@@ -107,7 +107,7 @@ pre u{color:var(--ink-faint);text-decoration:none}
 
 <section>
   <h2>Orientation</h2>
-  <p>Keel is a Claude Code plugin marketplace, cloned wherever you keep it. Every real project is a <strong>sibling folder</strong> with its own <code>keel.json</code>. Keel is the tooling; it is never the work.</p>
+  <p>Keel is a Claude Code plugin marketplace, cloned wherever you keep it. Every project you plan with keel is a <strong>sibling folder</strong> with its own <code>keel.json</code>. Keel's own project belongs at the top of this repository, though none is there yet.</p>
   <p>It exists because a plan held only in a conversation does not survive compaction, a new session, or three months. So the plan lives in files, the record lives in a state file the wrapper alone writes, and every claim about live state is re-measured rather than recalled.</p>
   <div class="note">
     <span class="lbl">The one sentence that predicts most of the design</span>
@@ -346,10 +346,10 @@ github.com/&lt;your chosen repo&gt;     signals arrive as issues; fixes return t
 <section>
   <h2>What keel is not</h2>
   <ul>
-    <li><strong>Not a project.</strong> If a session here is writing a contract or reconstructing a ledger, it is in the wrong folder.</li>
+    <li><strong>Not a home for other work.</strong> No project but keel's own belongs here. If a session here is writing a contract or reconstructing a ledger, it is in the wrong folder.</li>
     <li><strong>Not a replacement for the earlier workflow it was modelled on.</strong> The two do not merge, and a feature shaped for that one estate does not get imported because it exists there.</li>
     <li><strong>Not a vector store.</strong> Retrieval is a drift-checked heading index plus targeted reads. A semantic index that cannot be checked against disk would be a second authority that rots silently.</li>
-    <li><strong>Not a team tool.</strong> One person, one reviewer. No assignment, permissions or notifications.</li>
+    <li><strong>Not a team tool by default.</strong> A project belongs to one person unless it shares its progress through its repo; there each phase has one owner, and the wrapper refuses anyone else's gate verdict on it.</li>
     <li><strong>Not a second backlog.</strong> Signals are the queue. A <code>TODO.md</code> here would be the authority nobody reads.</li>
   </ul>
 </section>

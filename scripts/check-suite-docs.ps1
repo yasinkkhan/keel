@@ -1452,7 +1452,7 @@ if ($Strict) {
 # The check is cheap; the slow gate suite above stays -Strict.
 #
 # Presence-guarded in both directions, because the wiring must not assume an index
-# exists: a repo that is not a keel project, or a project that has not built an
+# exists: a repo that holds no project, or a project that has not built an
 # index yet, must not FAIL this gate - it is reported as skipped, and the skip is
 # visible in the ran ledger rather than silent.
 $IndexScript = Join-Path $RepoRoot 'plugins\keel-project\skills\keel-project-context\wrappers\keel-index.ps1'
@@ -1460,7 +1460,7 @@ $ProjectFile = Join-Path $RepoRoot 'keel.json'
 $IndexFile   = Join-Path $RepoRoot 'reference\INDEX.md'
 
 if (-not (Test-Path -LiteralPath $ProjectFile)) {
-    Ran 'index: skipped - this repo has no keel.json, so it is not a keel project'
+    Ran 'index: skipped - this repo has no keel.json, so it holds no project'
 }
 elseif (-not (Test-Path -LiteralPath $IndexFile)) {
     Ran 'index: skipped - no reference/INDEX.md exists yet, so there is no generated artifact to drift'
@@ -1473,9 +1473,11 @@ else {
     # nothing at all to stderr on that path, but its Fail helper (exit 91, no project
     # resolved) writes to [Console]::Error - and 2>&1 under Stop turns that into a
     # terminating error, so a working call would look broken. The EXIT CODE decides.
+    # -Path names this repo, so the index checked is this repo's, whatever folder the
+    # validator is run from.
     $indexPreference = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
-    $indexOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $IndexScript
+    $indexOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $IndexScript -Path $RepoRoot
     $indexCode   = $LASTEXITCODE
     $ErrorActionPreference = $indexPreference
 
@@ -1484,7 +1486,7 @@ else {
     }
     else {
         Problem ("reference/INDEX.md is stale or unreadable (keel-index.ps1 exit $indexCode). " +
-                 "Run: powershell -File plugins/keel-project/skills/keel-project-context/wrappers/keel-index.ps1 -Write")
+                 "Run from the repo root: powershell -File plugins/keel-project/skills/keel-project-context/wrappers/keel-index.ps1 -Write")
         foreach ($indexLine in @($indexOutput)) {
             if (-not [string]::IsNullOrWhiteSpace($indexLine)) { Note $indexLine }
         }

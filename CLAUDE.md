@@ -1,8 +1,9 @@
 # keel - working rules for a Claude session
 
 This repository is the `keel` plugin marketplace: the plugins under `plugins/`, the scripts under
-`scripts/`, `DESIGN-CHARTER.md`, the manifests and two generated inventories. It is not itself a
-keel project, so `keel-state.ps1 status` exits 91 here by design.
+`scripts/`, `DESIGN-CHARTER.md`, the manifests and two generated inventories. Keel's own project
+belongs at the top of this repository, though none is there yet: its `keel.json`, `CHARTER.md`,
+`plan/`, `record/`, `reference/` and `progress/` go beside `plugins/` and `scripts/`.
 
 - **Read `DESIGN-CHARTER.md` in full before changing anything under `plugins/`**, this session,
   with the Read tool. A repo-local `PreToolUse` gate (`.claude/settings.json` runs
