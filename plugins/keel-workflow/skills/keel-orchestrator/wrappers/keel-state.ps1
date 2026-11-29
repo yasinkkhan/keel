@@ -705,7 +705,8 @@ function Write-State {
 # under phases/<id>/gates/<gate>/, friction/, questions/, corrections/ and cap-lifts/;
 # phases/<id>/artifacts/, the gate artifacts; closed/<workstream id>.json, a closed or abandoned
 # workstream's phases folded into one file; acks/, one file per version acknowledgement. Every
-# file carries 'by' (a person id), 'machine' and 'at' with a UTC offset; on a file that is
+# file carries 'by' (a person id), 'machine' (the writing machine's code, from Get-MachineCode,
+# never its computer name) and 'at' with a UTC offset; on a file that is
 # rewritten they name the LAST writer, and git history names the earlier ones. The fields of each
 # kind are in New-SpForm and New-SpGateForm, and nowhere else.
 #
@@ -745,6 +746,9 @@ $SpClosedStatuses = @('DELIVERED', 'ABANDONED')
 $SpPhaseKeys = @('id', 'ws', 'scope', 'actor', 'runOrder', 'repos', 'due', 'promptPath', 'stage', 'waitingOn', 'reviewOn', 'iterations')
 $script:SpRoots = @{}
 $script:SpCtx = @{}
+# A person file Get-SpWriter found listing this machine by its computer name, per project: the
+# move to its code that this command's write makes (Write-SharedState, handoff).
+$script:SpSwap = @{}
 
 function Test-SharedProgress { param([string]$SpSlug) return $script:SpRoots.ContainsKey($SpSlug) }
 function Get-ProgressDir { param([string]$SpSlug) return (Join-Path $script:SpRoots[$SpSlug] 'progress') }
@@ -1218,30 +1222,85 @@ function Get-SpLatest {
     return $spBestText
 }
 
+function Find-SpMine {
+    # The person files that list a machine: those whose machines list holds its code, and those whose
+    # list holds its computer name (matched without case, as before codes). An empty code or name
+    # matches nothing. A machine is named by its code (Get-MachineCode); the name is read only to
+    # recognise a machine a keel older than this one listed under it.
+    param($FmPeople, [string]$FmCode, [string]$FmName)
+    $fmByCode = @()
+    $fmByName = @()
+    if ($FmCode) { $fmByCode = @(@($FmPeople) | Where-Object { @(Get-Prop $_ 'machines' @()) -contains $FmCode }) }
+    if ($FmName) { $fmByName = @(@($FmPeople) | Where-Object { @(Get-Prop $_ 'machines' @()) -contains $FmName }) }
+    $fmAll = @(@(@($fmByCode) + @($fmByName)) | Sort-Object -Property id -Unique)
+    return @{ ByCode = $fmByCode; ByName = $fmByName; All = $fmAll }
+}
+
+function Get-SpMovedList {
+    # A person file's machines list with every entry that is this machine's computer name replaced by
+    # its code, the code kept once.
+    param($MlOld, [string]$MlCode, [string]$MlName)
+    $mlOut = New-Object System.Collections.Generic.List[string]
+    foreach ($mlE in @($MlOld)) {
+        $mlV = [string]$mlE
+        if ($MlName -and $mlV -eq $MlName) { $mlV = $MlCode }
+        if (-not ($mlOut -ccontains $mlV)) { $mlOut.Add($mlV) }
+    }
+    return $mlOut.ToArray()
+}
+
 function Get-SpWriter {
-    # Which person this machine is: the one person file whose machines list names it. Decided at
-    # Read-State -ForWrite, before a writing verb changes anything, so a refusal writes nothing.
+    # Which person this machine is, for a write: the one person file whose machines list holds this
+    # machine's code or, where a keel older than this one listed it so, its computer name. Decided at
+    # Read-State -ForWrite, before a writing verb changes anything, so a refusal writes nothing: this
+    # function writes nothing either, not even machine-code.txt, which is made at the write itself
+    # (Get-MachineCode -ForShared). A file listing the name is held as a pending move
+    # ($script:SpSwap), which the verb's own write makes: Write-SharedState, handoff. A
+    # machine-code.txt that holds no code refuses here, at 96, before anything is written.
     param([string]$SpSlug)
+    $spCode = Get-MachineCodeIfAny
+    if ($spCode -eq 'BAD') { Fail 96 (Get-MachineCodeShareText) }
     $spM = $env:COMPUTERNAME
-    $spMine = @($script:SpCtx[$SpSlug].People | Where-Object { @(Get-Prop $_ 'machines' @()) -contains $spM })
+    $spFound = Find-SpMine $script:SpCtx[$SpSlug].People $spCode $spM
+    $spMine = @($spFound.All)
+    $spSay = if ($spCode) { "code $spCode" } else { 'no machine code yet' }
     if ($spMine.Count -eq 0) {
-        Fail 95 "This machine ('$spM') is not registered in '$SpSlug', which shares its progress, so a write here would name nobody as its author. Register it first: 'join' as a new person, or 'join -As <person id>' for a person already under progress/people/. Nothing was written."
+        Fail 95 "This machine ($spSay) is not registered in '$SpSlug', which shares its progress, so a write here would name nobody as its author. Register it first: 'join' as a new person, or 'join -As <person id>' for a person already under progress/people/. Nothing was written."
     }
     if ($spMine.Count -gt 1) {
         $spWho = ($spMine | ForEach-Object { "$($_.id) ($(Get-Prop $_ 'name' '?'))" }) -join ' and '
-        Fail 90 "This machine ('$spM') is listed by two person files, $spWho, most likely after a merge, so whose entry a write would be cannot be told. Take it off the one it is not: 'join -As <person id> -Clear'. Nothing was written."
+        Fail 90 "This machine ($spSay) is listed by two person files, $spWho, most likely after a merge, so whose entry a write would be cannot be told. Take it off the one it is not: 'join -As <person id> -Clear'. Nothing was written."
     }
+    $spOld = @(Get-Prop $spMine[0] 'machines' @())
+    if ($spM -and $spM -ne $spCode -and ($spOld -contains $spM)) {
+        $script:SpSwap[$SpSlug] = @{ Id = [string]$spMine[0].id; Display = [string](Get-Prop $spMine[0] 'name' ''); Old = $spOld; Name = $spM }
+    }
+    elseif ($script:SpSwap.ContainsKey($SpSlug)) { $script:SpSwap.Remove($SpSlug) }
     return [string]$spMine[0].id
 }
 
 function Get-SpMe {
-    # Which person this machine is, for READING: the one person file whose machines list names it,
-    # or $null when none does or two do. It never refuses; Get-SpWriter is the version that does.
+    # Which person this machine is, for READING: the one person file whose machines list holds this
+    # machine's code; where none does, the one whose list holds its computer name, as a keel older
+    # than this one wrote it; otherwise $null. It never refuses and never writes: with no
+    # machine-code.txt, or one that holds no code, it reads by the name alone. Get-SpWriter is the
+    # version that refuses.
     param([string]$SmSlug)
+    $smCode = Get-MachineCodeIfAny
+    if ($smCode -eq 'BAD') { $smCode = $null }
     $smM = $env:COMPUTERNAME
-    $smMine = @($script:SpCtx[$SmSlug].People | Where-Object { @(Get-Prop $_ 'machines' @()) -contains $smM })
-    if ($smMine.Count -ne 1) { return $null }
-    return $smMine[0]
+    $smFound = Find-SpMine $script:SpCtx[$SmSlug].People $smCode $smM
+    if (@($smFound.ByCode).Count -eq 1) { return @($smFound.ByCode)[0] }
+    if (@($smFound.ByCode).Count -gt 1) { return $null }
+    if (@($smFound.ByName).Count -eq 1) { return @($smFound.ByName)[0] }
+    return $null
+}
+
+function Write-SpSwapLine {
+    # The line a write prints when it moved this machine's entry from its computer name to its code.
+    # To the console directly: the functions that call it return values.
+    param($SlSwap, [string]$SlCode)
+    [Console]::Out.WriteLine("KEEL:   Moved this machine in person $($SlSwap.Id) ($($SlSwap.Display)) from its computer name to its machine code, $SlCode. Commit progress/people/$($SlSwap.Id).json with this change.")
 }
 
 # OWNERSHIP. In a project that shares its progress every phase has one owner, a person id set when
@@ -1528,7 +1587,8 @@ function Write-SharedState {
     $spCtx = $script:SpCtx[$SpSlug]
     $spDir = $spCtx.Dir
     $spWho = if ($SpExport) { $SpExporter } else { Get-SpWriter $SpSlug }
-    $spMachine = $env:COMPUTERNAME
+    # This machine's code, made here on its first write in any project that shares its progress.
+    $spMachine = Get-MachineCode -ForShared
     $spNow = [string](Add-SpOffset (Now))
     $spX = [bool]$SpExport
     $spWrites = [ordered]@{}
@@ -1665,6 +1725,17 @@ function Write-SharedState {
         $spRank[$spF] = 0
     }
 
+    # ---- this machine's person file, when it still lists the machine by its computer name: the
+    # entry becomes the code, in the same write (Get-SpWriter found it and wrote nothing)
+    $spSwapNow = $null
+    $spSwapFile = $null
+    if (-not $spX -and $script:SpSwap.ContainsKey($SpSlug)) {
+        $spSwapNow = $script:SpSwap[$SpSlug]
+        $spSwapFile = Join-Path (Join-Path $spDir 'people') "$($spSwapNow.Id).json"
+        $spWrites[$spSwapFile] = New-SpPersonObj $spSwapNow.Id $spSwapNow.Display (Get-SpMovedList $spSwapNow.Old $spMachine $spSwapNow.Name) $spMachine $spNow $false
+        $spRank[$spSwapFile] = 1
+    }
+
     # ---- the hash check, by text, on every file this command read and now replaces or removes,
     # all before the first write, so an 89 writes nothing
     foreach ($spF in @(@($spWrites.Keys) + @($spDeletes))) {
@@ -1689,6 +1760,14 @@ function Write-SharedState {
     }
     foreach ($spF in @($spDeletes)) {
         if (Test-Path -LiteralPath $spF) { Remove-Item -LiteralPath $spF -Force }
+    }
+    if ($null -ne $spSwapNow) {
+        # Written once: the context now holds the moved file, so a second write in this command
+        # neither repeats the move nor reads its own file as changed by someone else.
+        $spCtx.Texts[(Get-FullPathKey $spSwapFile)] = [System.IO.File]::ReadAllText($spSwapFile, [System.Text.Encoding]::UTF8)
+        $spCtx.People = @(@($spCtx.People | Where-Object { [string](Get-Prop $_ 'id' '') -cne $spSwapNow.Id }) + @($spWrites[$spSwapFile]))
+        $script:SpSwap.Remove($SpSlug)
+        Write-SpSwapLine $spSwapNow $spMachine
     }
     return $spWrites.Count
 }
@@ -1751,9 +1830,11 @@ function New-SpPersonId {
 }
 
 function New-SpPersonObj {
-    param([string]$SpPid, [string]$SpDisplay, [string[]]$SpMachines, [string]$SpAt, [bool]$SpExported)
+    # A person file. Its machines list holds machine codes, and its stamp is the writing machine's
+    # code ($SpStamp), as every progress file's is.
+    param([string]$SpPid, [string]$SpDisplay, [string[]]$SpMachines, [string]$SpStamp, [string]$SpAt, [bool]$SpExported)
     $spForm = [pscustomobject][ordered]@{ id = $SpPid; name = $SpDisplay; machines = @($SpMachines) }
-    return (New-SpFileObj $spForm $SpPid $env:COMPUTERNAME $SpAt $SpExported)
+    return (New-SpFileObj $spForm $SpPid $SpStamp $SpAt $SpExported)
 }
 
 function Assert-SpUnread {
@@ -4799,7 +4880,30 @@ function Format-IssueLink {
 # replaced in silence would change this machine's identity in published reports without anyone
 # deciding it. The refusal names the file; deleting it makes a new code on the next push. An empty
 # file reads as $null without throwing, which is why the read is null-checked.
+#
+# THE SAME CODE NAMES THIS MACHINE IN SHARED PROGRESS. In a project that shares its progress a
+# person file lists machine codes and every progress file is stamped with the writer's code, so a
+# write there makes the file on first need too (-ForShared). There a file that holds no code is
+# refused with what deleting it means for shared progress: the next code is a new machine in every
+# such project. Reading (Get-MachineCodeIfAny) never makes the file and never refuses.
+function Get-MachineCodeShareText {
+    return "'$MachineCodeFile' does not hold a machine code (m- and eight lowercase hex characters). In a project that shares its progress this machine is named by that code, so it is not replaced on its own: deleting the file makes a new code, and this machine is then a new machine in every such project, registered again there with 'join -As <person id>'. Nothing was written."
+}
+
+function Get-MachineCodeIfAny {
+    # This machine's code, $null when there is no file, or 'BAD' when the file holds no code.
+    # Creates nothing and refuses nothing.
+    if (-not (Test-Path -LiteralPath $MachineCodeFile -PathType Leaf)) { return $null }
+    $miRaw = $null
+    try { $miRaw = Get-Content -Raw -LiteralPath $MachineCodeFile } catch { $miRaw = $null }
+    $miText = ''
+    if ($null -ne $miRaw) { $miText = ([string]$miRaw).Trim() }
+    if ($miText -cnotmatch '^m-[0-9a-f]{8}$') { return 'BAD' }
+    return $miText
+}
+
 function Get-MachineCode {
+    param([switch]$ForShared)
     if (-not (Test-Path -LiteralPath $MachineCodeFile -PathType Leaf)) {
         $mcNew = 'm-' + [System.Guid]::NewGuid().ToString('N').Substring(0, 8)
         $mcTmp = Join-Path $KeelHome ('machine-code.' + [System.Guid]::NewGuid().ToString('N') + '.tmp')
@@ -4812,6 +4916,7 @@ function Get-MachineCode {
     $mcText = ''
     if ($null -ne $mcRaw) { $mcText = ([string]$mcRaw).Trim() }
     if ($mcText -cnotmatch '^m-[0-9a-f]{8}$') {
+        if ($ForShared) { Fail 96 (Get-MachineCodeShareText) }
         Fail 96 "'$MachineCodeFile' does not hold a machine code (m- and eight lowercase hex characters). Delete it and a new code is made on the next push. Nothing was sent."
     }
     return $mcText
@@ -5484,6 +5589,9 @@ switch ($Command) {
 # merge is put right; it reuses -Clear rather than adding a verb. Writes only progress/people/.
 # Deliberately NOT through Read-State -ForWrite, whose person check would refuse the one machine
 # this verb exists for: it reads the people files itself, under the same lock.
+# A machine is listed by its code (Get-MachineCode), made here on first need, after the refusals.
+# The computer name is read only to recognise a machine a keel older than this one listed under it:
+# joining from such a machine moves that entry to the code rather than registering a second person.
 'join' {
     $proj = Resolve-ProjectOrFail -StartPath $Path
     if (-not (Test-SharedProgress $proj.Slug)) {
@@ -5493,8 +5601,12 @@ switch ($Command) {
     [void](Read-SharedState $proj.Slug)
     $jnCtx = $script:SpCtx[$proj.Slug]
     $jnDir = Join-Path $jnCtx.Dir 'people'
-    $jnMachine = $env:COMPUTERNAME
-    $jnMine = @($jnCtx.People | Where-Object { @(Get-Prop $_ 'machines' @()) -contains $jnMachine })
+    $jnHave = Get-MachineCodeIfAny
+    if ($jnHave -eq 'BAD') { Fail 96 (Get-MachineCodeShareText) }
+    $jnComputer = $env:COMPUTERNAME
+    $jnHit = Find-SpMine $jnCtx.People $jnHave $jnComputer
+    $jnMine = @($jnHit.All)
+    $jnSay = if ($jnHave) { "code $jnHave" } else { 'no machine code yet' }
     $jnAt = [string](Add-SpOffset (Now))
 
     $jnTarget = $null
@@ -5509,27 +5621,44 @@ switch ($Command) {
     if ($Clear) {
         if ($null -eq $jnTarget) { Fail 90 "-Clear takes this machine off ONE person file: name it with -As <person id>. Nothing was written." }
         $jnHad = @(Get-Prop $jnTarget 'machines' @())
-        $jnLeft = @($jnHad | Where-Object { $_ -ne $jnMachine })
+        $jnLeft = @($jnHad | Where-Object { -not (($jnHave -and $_ -eq $jnHave) -or ($jnComputer -and $_ -eq $jnComputer)) })
         if ($jnLeft.Count -eq $jnHad.Count) {
-            Fail 90 "Person '$As' does not list this machine ('$jnMachine'), so there is nothing to take off. Nothing was written."
+            Fail 90 "Person '$As' does not list this machine ($jnSay), so there is nothing to take off. Nothing was written."
         }
         $jnFile = Join-Path $jnDir "$As.json"
         Assert-SpUnread $jnCtx $jnFile
-        Write-SpFile $jnFile (New-SpPersonObj $As ([string](Get-Prop $jnTarget 'name' '')) $jnLeft $jnAt $false)
-        Say "Took this machine ('$jnMachine') off person $As ($(Get-Prop $jnTarget 'name' '?'))."
+        $jnCode = Get-MachineCode -ForShared
+        Write-SpFile $jnFile (New-SpPersonObj $As ([string](Get-Prop $jnTarget 'name' '')) $jnLeft $jnCode $jnAt $false)
+        Say "Took this machine (code $jnCode) off person $As ($(Get-Prop $jnTarget 'name' '?'))."
         Say "  Commit progress/people/$As.json and push it, so the others see it too."
         exit 0
     }
 
+    # Listed by one person file under its computer name, as a keel older than this one wrote it:
+    # that entry becomes the code, and no second person is made.
+    $jnOld = @()
+    if ($jnMine.Count -eq 1) { $jnOld = @(Get-Prop $jnMine[0] 'machines' @()) }
+    if ($jnMine.Count -eq 1 -and $jnComputer -and $jnComputer -ne $jnHave -and ($jnOld -contains $jnComputer) -and (-not $As -or [string]$jnMine[0].id -ceq $As)) {
+        $jnMoveId = [string]$jnMine[0].id
+        $jnFile = Join-Path $jnDir "$jnMoveId.json"
+        Assert-SpUnread $jnCtx $jnFile
+        $jnCode = Get-MachineCode -ForShared
+        $jnMove = @{ Id = $jnMoveId; Display = [string](Get-Prop $jnMine[0] 'name' '') }
+        Write-SpFile $jnFile (New-SpPersonObj $jnMoveId $jnMove.Display (Get-SpMovedList $jnOld $jnCode $jnComputer) $jnCode $jnAt $false)
+        Write-SpSwapLine $jnMove $jnCode
+        exit 0
+    }
+
     if ($jnMine.Count -gt 0) {
-        Fail 90 "This machine ('$jnMachine') is already listed by $(($jnMine | ForEach-Object { "$($_.id) ($(Get-Prop $_ 'name' '?'))" }) -join ' and '). Nothing was written. To move it, take it off first: join -As <person id> -Clear."
+        Fail 90 "This machine ($jnSay) is already listed by $(($jnMine | ForEach-Object { "$($_.id) ($(Get-Prop $_ 'name' '?'))" }) -join ' and '). Nothing was written. To move it, take it off first: join -As <person id> -Clear."
     }
 
     if ($null -ne $jnTarget) {
         $jnFile = Join-Path $jnDir "$As.json"
         Assert-SpUnread $jnCtx $jnFile
-        Write-SpFile $jnFile (New-SpPersonObj $As ([string](Get-Prop $jnTarget 'name' '')) @(@(Get-Prop $jnTarget 'machines' @()) + @($jnMachine)) $jnAt $false)
-        Say "Added this machine ('$jnMachine') to person $As ($(Get-Prop $jnTarget 'name' '?'))."
+        $jnCode = Get-MachineCode -ForShared
+        Write-SpFile $jnFile (New-SpPersonObj $As ([string](Get-Prop $jnTarget 'name' '')) @(@(Get-Prop $jnTarget 'machines' @()) + @($jnCode)) $jnCode $jnAt $false)
+        Say "Added this machine (code $jnCode) to person $As ($(Get-Prop $jnTarget 'name' '?'))."
         Say "  Commit progress/people/$As.json and push it, so the others see it too."
         exit 0
     }
@@ -5539,8 +5668,9 @@ switch ($Command) {
         Fail 95 "git config user.name is not set for '$($proj.Root)', and a new person is named from it, once. Set it, then re-run: git -C `"$($proj.Root)`" config user.name `"<your name>`". Nothing was written."
     }
     $jnId = New-SpPersonId $jnDir
-    Write-SpFile (Join-Path $jnDir "$jnId.json") (New-SpPersonObj $jnId $jnName @($jnMachine) $jnAt $false)
-    Say "Registered this machine ('$jnMachine') as person $jnId ($jnName) in '$($proj.Slug)'."
+    $jnCode = Get-MachineCode -ForShared
+    Write-SpFile (Join-Path $jnDir "$jnId.json") (New-SpPersonObj $jnId $jnName @($jnCode) $jnCode $jnAt $false)
+    Say "Registered this machine (code $jnCode) as person $jnId ($jnName) in '$($proj.Slug)'."
     Say "  Every write from this machine now names $jnId as its author. Commit progress/people/$jnId.json and push it."
     exit 0
 }
@@ -5586,6 +5716,9 @@ switch ($Command) {
     $state = Read-State $proj.Slug -ForWrite
     $shStatePath = Get-StatePath $proj.Slug
     Save-ReadSha $proj.ConfigPath
+    # The exporter's machine is named by its code, made here before the first write if this machine
+    # has none yet; a file that holds no code refuses at 96, writing nothing.
+    $shCode = Get-MachineCode -ForShared
 
     $script:SpRoots[$proj.Slug] = $proj.Root
     $script:SpCtx[$proj.Slug] = New-SpContext $shDir
@@ -5593,7 +5726,7 @@ switch ($Command) {
     try {
         $shAt = [string](Add-SpOffset (Now))
         $shPid = New-SpPersonId (Join-Path $shDir 'people')
-        Write-SpFile (Join-Path (Join-Path $shDir 'people') "$shPid.json") (New-SpPersonObj $shPid $shName @($env:COMPUTERNAME) $shAt $true)
+        Write-SpFile (Join-Path (Join-Path $shDir 'people') "$shPid.json") (New-SpPersonObj $shPid $shName @($shCode) $shCode $shAt $true)
         $shCount = 1 + (Write-SharedState $proj.Slug $state -SpExport -SpExporter $shPid)
 
         $shArt = 0
@@ -5716,7 +5849,9 @@ switch ($Command) {
     #
     # Deliberately writes NO state. If it did, 'updated' would advance as a side effect
     # of writing the handoff and every handoff would be born stale - which is the one
-    # thing the drift check in 'status' must never do.
+    # thing the drift check in 'status' must never do. The one exception is a shared
+    # project's person file moved from a computer name to a machine code (below), and the
+    # handoff is stamped with that move's instant so it is not born stale either.
     $proj  = Resolve-ProjectOrFail -StartPath $Path
     $state = Read-State $proj.Slug
 
@@ -5749,13 +5884,28 @@ switch ($Command) {
     # its author's person id - two people ending with the same -Next no longer overwrite each other -
     # and says who wrote it and from where. The author is the writer every other write here names,
     # so a machine no person file lists is refused at 95, and one two list at 90, writing nothing.
+    # The machine is named by its code. Where this machine's person file still lists it by its
+    # computer name, the handoff moves that entry to the code (Get-SpWriter found it): the lock and
+    # the text check come first, so a refusal still writes nothing; the handoff is stamped with the
+    # later of the live revision and the move's own instant, so the person file it then writes
+    # leaves it current; then the handoff, then the person file.
     $hoAuthorLines = @()
+    $hoSwap = $null
     if (Test-SharedProgress $proj.Slug) {
         $hoPid = Get-SpWriter $proj.Slug
         $hoPerson = @($script:SpCtx[$proj.Slug].People | Where-Object { [string](Get-Prop $_ 'id' '') -ceq $hoPid })
         $hoAuthorName = if ($hoPerson.Count -gt 0) { [string](Get-Prop $hoPerson[0] 'name' '?') } else { '?' }
         $hoPath = Join-Path $hoDir "$hoPid-$hoSlug.md"
-        $hoAuthorLines = @("Author: $hoAuthorName ($hoPid)", "Machine: $env:COMPUTERNAME")
+        if ($script:SpSwap.ContainsKey($proj.Slug)) {
+            $hoSwap = $script:SpSwap[$proj.Slug]
+            Enter-WriteLock (Get-StatePath $proj.Slug) "project '$($proj.Slug)'"
+            $hoSwapFile = Join-Path (Join-Path $script:SpCtx[$proj.Slug].Dir 'people') "$($hoSwap.Id).json"
+            Assert-SpUnread $script:SpCtx[$proj.Slug] $hoSwapFile
+            $hoSwapAt = [string](Add-SpOffset (Now))
+            $hoStamp = Format-StateStamp (Get-SpLatest @($hoStamp, $hoSwapAt))
+        }
+        $hoCode = Get-MachineCode -ForShared
+        $hoAuthorLines = @("Author: $hoAuthorName ($hoPid)", "Machine: $hoCode")
     }
 
     $hoBody = @(
@@ -5781,6 +5931,10 @@ switch ($Command) {
     ) -join "`r`n"
 
     Write-TextNoBom $hoPath $hoBody
+    if ($null -ne $hoSwap) {
+        Write-SpFile $hoSwapFile (New-SpPersonObj $hoSwap.Id $hoSwap.Display (Get-SpMovedList $hoSwap.Old $hoCode $hoSwap.Name) $hoCode $hoSwapAt $false)
+        Write-SpSwapLine $hoSwap $hoCode
+    }
     Say "Handoff written: $hoPath"
     Say "  state revision: $hoStamp"
     Say "  'status' reports this path from now on, and marks it STALE once a later state write moves past that revision."
@@ -5853,6 +6007,15 @@ switch ($Command) {
         $stMerge = Get-SpMergeProblems $proj.Slug $state
         foreach ($stLine in @($stMerge.Lines)) { Say "  WARNING: after a merge, $stLine" }
         foreach ($stDrop in @(Get-OrderDropLines $proj $state)) { Say "  WARNING: $stDrop" }
+        # A person file that still lists a machine by its computer name, as a keel older than this
+        # one writes it. The entry itself is never printed: a status line can be copied into a
+        # record that is committed, and a computer name must not reach the project's repo that way.
+        foreach ($stPe in @($script:SpCtx[$proj.Slug].People | Sort-Object -Property id)) {
+            $stNamed = @(@(Get-Prop $stPe 'machines' @()) | Where-Object { [string]$_ -cnotmatch '^m-[0-9a-f]{8}$' }).Count
+            if ($stNamed -gt 0) {
+                Say "  WARNING: person $(Get-Prop $stPe 'id' '?') ($(Get-Prop $stPe 'name' '?')) lists $stNamed machine(s) by computer name, not by machine code. The next write from such a machine with this keel replaces its entry with its code; a keel older than this one recognises and writes computer names, so update keel there."
+            }
+        }
         $stMe = Get-SpMe $proj.Slug
     }
 

@@ -47,6 +47,7 @@ keel-state.ps1 status
 | `WARNING: the remote 'origin' holds work this copy has not pulled` / `WARNING: this copy is N commit(s) behind 'origin'` | A project that shares its progress, only. Someone else's work is on the remote and not in this copy, so every other line may be out of date. **Pull, then run `status` again, before acting on anything.** A sister line says when this reading could not be taken. See "Resuming a project that shares its progress" below. |
 | `WARNING: N progress file(s) written here are not committed` | A shared project's progress written on this machine that nobody else can see yet. Commit and push it once the work is consistent. |
 | `WARNING: after a merge, ...` | A shared project: two writes, each valid alone, merged into a whole that breaks a rule the wrapper refuses for a single writer. One line per broken rule, naming the ids. See below. |
+| `WARNING: person <id> (<name>) lists N machine(s) by computer name, not by machine code. ...` | A shared project: a person file still names a machine by its computer name, as a keel older than this one writes it. Nothing is refused: the next write from that machine with this keel replaces the entry with its code and says so. If the line stays, that machine runs an older keel; have keel updated there. See "Resuming a project that shares its progress" below. |
 | `others:` | A shared project: each other person's next phase, by name. There `next:` is **yours**: the first item in the project's order that you own, or, in a project with no order, the lowest-order runnable phase you own. |
 | `unowned:` | A shared project: derived items (a close-out or a legacy workstream's planning) that belong to nobody; whoever takes one says so. |
 | `your last handoff:` | A shared project: your own newest handoff, when someone else's is newer. `handoff:` names the newest by time, with its author. |
@@ -79,8 +80,18 @@ it"**, below.
 ### Resuming a project that shares its progress
 
 A project whose `keel.json` says `"progress": "repo"` keeps its progress under `progress/` in its
-own repo, written by several people (charter P15). Five things differ when a session resumes one:
+own repo, written by several people (charter P15). Six things differ when a session resumes one:
 
+- **A machine is known by its code, not its computer name.** A machine is registered and
+  recognised by a code keel keeps for it in `%USERPROFILE%\.keel\machine-code.txt` (`m-` and eight
+  hex characters), the code a published signal report names it by: a person file lists codes, and
+  every progress file and authored handoff names the code, never the computer's name. A machine
+  listed under its computer name, by a keel older than this one, is moved over by its first write
+  with this keel, which replaces the name with the code in its person file and prints a line saying
+  so; commit that person file with the write. A deleted or lost `machine-code.txt`, or a second
+  Windows account, is a new machine: register it again with `join -As <person id>`. A
+  `machine-code.txt` that holds no code refuses every write at 96 rather than being replaced, and
+  `status` still reads.
 - **The behind reading comes first.** If `status` says the remote holds work this copy has not
   pulled, or that this copy is behind, pull and run `status` again before anything else: every other
   line was computed from what this copy holds. If it says the reading was not taken, say so before

@@ -12,6 +12,23 @@
     the real state home must hold no project of this run.
 
     Groups, each case paired with a control that must behave differently:
+      CODE       a machine is named by the code its home's machine-code.txt holds, never by its
+                 computer name. Run first, on three fixtures of its own: NC, made by this wrapper;
+                 MV and JN, made and exported by the keel of -MoveRef (default v0.94.0), which lists
+                 a machine by its computer name. Before this keel writes, status recognises the
+                 exporting machine by that name and makes no code file, an unlisted machine sees
+                 everyone's next, and the person file is named in a warning that prints no machine
+                 name; a code file holding no code leaves status reading by the name and refuses a
+                 write at 96; a write refused at 94 moves nothing; the first valid write makes the
+                 code, moves the entry and prints the move line, a machine already listed by its
+                 code sees none; the older keel then refuses at 95 naming join, and after its join
+                 -As puts the name back, this keel's handoff moves it again, names the code and is
+                 not stale; join from a machine listed by name moves the entry with no second person;
+                 a joining machine and an authored handoff name its code. Every file changed in MV and
+                 JN since the export names a code and no machine name. Last of the run, a scan of
+                 every other fixture's progress/ and plan/handoffs/ finds no simulated machine name.
+                 The rows assert the form of a machines list (only codes, or an entry that is not
+                 one), never by comparing it with a simulated name.
       LAYOUT     every file under progress/ that the fixtures produce, gate artifacts aside, parses,
                  is UTF-8 with no byte-order mark and LF only, carries by (naming a person file),
                  machine and at with a UTC offset, holds exactly its kind's fields, and an entry's
@@ -109,6 +126,11 @@
                      90 if the copy at <rev> is this one or already knows share-progress.
       -RealState     EXPORT on a scratch copy of this machine's real 'keel' project state, read
                      only, with one abandoned workstream added to the copy.
+      -AgainstWrapper <path>  every row against another copy of the wrapper, in the repo's layout
+                     (a plugin.json two folders above its skills folder), in place of the working
+                     tree's; with -CodeOnly, only group CODE and the scan run. Against the wrapper
+                     of the release before machine codes, every CODE case row that asserts a code
+                     fails, and the scan lists fixture NC's files.
     The default run prints a NOT RUN line for each.
 
     Summary line, parsed by check-suite-docs.ps1 (a declared coupling):
@@ -121,6 +143,9 @@
 param(
     [string]$OldRef = '',
     [string]$SeedRef = 'v0.85.0',
+    [string]$MoveRef = 'v0.94.0',
+    [string]$AgainstWrapper = '',
+    [switch]$CodeOnly,
     [switch]$RealState,
     [switch]$Keep
 )
@@ -148,6 +173,10 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $wrapperRel = 'plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1'
 $wtWrapper = Join-Path $repoRoot ($wrapperRel -replace '/', '\')
 if (-not (Test-Path -LiteralPath $wtWrapper)) { Stop-Suite 90 'The working-tree wrapper was not found under plugins/.' }
+if ($AgainstWrapper) {
+    if (-not (Test-Path -LiteralPath $AgainstWrapper -PathType Leaf)) { Stop-Suite 90 '-AgainstWrapper names no file.' }
+    $wtWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path
+}
 
 $realEnv = @{}
 foreach ($evName in @('USERPROFILE', 'COMPUTERNAME', 'HOME', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'KEEL_OUTWARD')) {
@@ -198,6 +227,83 @@ function Get-SeedWrapper {
     $script:SeedWrapper = $swW
     return $swW
 }
+# The keel of -MoveRef (default v0.94.0), the last that named a machine by its computer name in
+# shared progress: group CODE exports with it and runs it as the older keel. Extracted as the seed is.
+$script:MoveWrapper = $null
+function Get-MoveWrapper {
+    if ($null -ne $script:MoveWrapper) { return $script:MoveWrapper }
+    $mwDir = Join-Path $scratch 'move'
+    New-Item -ItemType Directory -Path $mwDir -Force | Out-Null
+    $mwTar = Join-Path $scratch 'move.tar'
+    $mwRes = Invoke-G $repoRoot @('archive', '--format=tar', '-o', $mwTar, $MoveRef, 'plugins/keel-workflow')
+    if ($mwRes.Code -ne 0) { throw "-MoveRef '$MoveRef' could not be archived: $($mwRes.Out)" }
+    $mwPrior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $mwTar -C $mwDir 2>&1 | Out-Null
+    $ErrorActionPreference = $mwPrior
+    $mwW = Join-Path $mwDir ($wrapperRel -replace '/', '\')
+    if (-not (Test-Path -LiteralPath $mwW)) { throw "-MoveRef '$MoveRef' holds no wrapper." }
+    if ([System.IO.File]::ReadAllText($mwW) -match 'Get-MachineCodeIfAny') { Stop-Suite 90 "-MoveRef '$MoveRef' already names a machine by its code, so it cannot stand for an older keel." }
+    $script:MoveWrapper = $mwW
+    return $mwW
+}
+
+# A simulated machine is its scratch home: the code the wrapper keeps there names it.
+function Get-HomeCode {
+    param([string]$HcHome)
+    $hcFile = Join-Path $HcHome '.keel\machine-code.txt'
+    if (-not (Test-Path -LiteralPath $hcFile -PathType Leaf)) { return $null }
+    return ([System.IO.File]::ReadAllText($hcFile)).Trim()
+}
+function Test-AllCodes {
+    # Whether a machines list holds at least one entry and only machine codes.
+    param($AcList)
+    $acL = @($AcList)
+    return ($acL.Count -gt 0) -and (@($acL | Where-Object { [string]$_ -cnotmatch '^m-[0-9a-f]{8}$' }).Count -eq 0)
+}
+function Get-PersonMachines {
+    param([string]$PmDir, [string]$PmId)
+    $pmFile = Join-Path $PmDir "progress\people\$PmId.json"
+    if (-not $PmId -or -not (Test-Path -LiteralPath $pmFile)) { return @() }
+    return @((Read-JsonFile $pmFile).machines)
+}
+function Get-FileSha {
+    param([string]$FsPath)
+    if (-not (Test-Path -LiteralPath $FsPath -PathType Leaf)) { return '(none)' }
+    return (Get-Sha ([System.IO.File]::ReadAllBytes($FsPath)))
+}
+# Every simulated machine name a wrapper call was given, for the scans that look for one.
+$script:MachinesUsed = @{}
+function Get-NamePattern {
+    $npNames = @($script:MachinesUsed.Keys | Sort-Object -Descending | ForEach-Object { [regex]::Escape($_) })
+    if ($npNames.Count -eq 0) { return '(?!)' }
+    return '(?i)(?<![A-Za-z0-9-])(' + ($npNames -join '|') + ')(?![A-Za-z0-9-])'
+}
+function Test-CarriesCodes {
+    # The files git names as changed since a commit in a fixture, deleted ones aside: each must hold
+    # one of the codes as its writer (machine in a JSON file, Machine: in a handoff) and no simulated
+    # name. Returns how many it read and the ones that fail.
+    param([string]$CcDir, [string]$CcSince, [string[]]$CcCodes)
+    $ccList = @((Invoke-G $CcDir @('diff', '--name-only', '--diff-filter=d', $CcSince, 'HEAD')).Out -split "`n" | Where-Object { $_.Trim() })
+    $ccBad = New-Object System.Collections.Generic.List[string]
+    $ccPat = Get-NamePattern
+    foreach ($ccRel in $ccList) {
+        $ccText = [System.IO.File]::ReadAllText((Join-Path $CcDir ($ccRel -replace '/', '\')), [System.Text.Encoding]::UTF8)
+        $ccWho = ''
+        if ($ccRel -like '*.json') { $ccWho = [string](Get-Prop ($ccText | ConvertFrom-Json) 'machine' '') }
+        elseif ($ccText -match '(?m)^Machine:[ \t]*(\S+)') { $ccWho = $Matches[1] }
+        if ((@($CcCodes) -cnotcontains $ccWho) -or ($ccText -match $ccPat)) { $ccBad.Add($ccRel) }
+    }
+    return @{ Read = $ccList.Count; Bad = $ccBad.ToArray() }
+}
+function Get-Prop {
+    param($GpObj, [string]$GpName, $GpDefault)
+    if ($null -eq $GpObj) { return $GpDefault }
+    $gpP = $GpObj.PSObject.Properties[$GpName]
+    if ($null -eq $gpP) { return $GpDefault }
+    return $gpP.Value
+}
+
 function Test-HoldsWorkstream {
     # Whether the project at a folder already holds a workstream: its progress files when it shares
     # its progress, else the state file under the home.
@@ -220,6 +326,7 @@ function Invoke-K {
         if ($kPathAt -ge 0 -and ($kPathAt + 1) -lt @($KArgs).Count -and -not (Test-HoldsWorkstream $KHome $KArgs[$kPathAt + 1])) { $KWrapper = Get-SeedWrapper }
     }
     if (-not $KWrapper) { $KWrapper = $wtWrapper }
+    $script:MachinesUsed[$KMachine] = $true
     $env:USERPROFILE = $KHome
     $env:COMPUTERNAME = $KMachine
     if ($KOutward) { $env:KEEL_OUTWARD = $KOutward }
@@ -570,6 +677,160 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $v001 '.claude-plugin\plugin.json'), '{ "name": "keel-workflow", "version": "0.0.1" }')
     $v001Wrapper = Join-Path $v001 'skills\keel-orchestrator\wrappers\keel-state.ps1'
 
+    # ================================================================ CODE ==
+    # A machine is named by its code. Three fixtures of their own: NC, made by the wrapper under
+    # test, the scan's target; MV and JN, made and exported by -MoveRef's keel, which lists a
+    # machine by its computer name, so this wrapper's first write or join moves it over.
+    $moveWrapper = Get-MoveWrapper
+
+    # ---- NC
+    $homeNCA = New-Home 'NCA'; $homeNCB = New-Home 'NCB'
+    $dirNC = Join-Path $scratch "code\nc$runTag"
+    New-Repo $dirNC 'Code A'
+    Assert-K $homeNCA 'KSP-NCA' @('init-project', '-Path', $dirNC, '-Title', 'codes') | Out-Null
+    Assert-K $homeNCA 'KSP-NCA' @('add-goal', '-Path', $dirNC, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    Assert-K $homeNCA 'KSP-NCA' @('add-workstream', '-Path', $dirNC, '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1') | Out-Null
+    Assert-K $homeNCA 'KSP-NCA' @('add-phase', '-Path', $dirNC, '-Phase', 'W1.1', '-Scope', 'one', '-Actor', 'agent', '-RunOrder', '1') | Out-Null
+    Save-Commit $dirNC 'project'
+    Assert-K $homeNCA 'KSP-NCA' @('share-progress', '-Path', $dirNC) | Out-Null
+    Assert-G $dirNC @('config', 'user.name', 'Code B') | Out-Null
+    Assert-K $homeNCB 'KSP-NCB' @('join', '-Path', $dirNC) | Out-Null
+    Assert-K $homeNCA 'KSP-NCA' @('note-friction', '-Path', $dirNC, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'from NCA') | Out-Null
+    Assert-K $homeNCB 'KSP-NCB' @('note-friction', '-Path', $dirNC, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'from NCB') | Out-Null
+    Assert-K $homeNCB 'KSP-NCB' @('handoff', '-Path', $dirNC, '-Next', 'code scan', '-Detail', 'from NCB') | Out-Null
+    Save-Commit $dirNC 'codes'
+
+    # ---- MV: exported by the older keel from MA; MB joins with this wrapper.
+    $homeMA = New-Home 'MA'; $homeMB = New-Home 'MB'; $homeMU = New-Home 'MU'
+    $dirMV = Join-Path $scratch "code\mv$runTag"
+    New-Repo $dirMV 'Move A'
+    foreach ($mvc in @(@('init-project', '-Title', 'move over'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'one', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $homeMA 'KSP-MA' (@($mvc[0]) + @('-Path', $dirMV) + @($mvc | Select-Object -Skip 1)) $moveWrapper | Out-Null
+    }
+    Save-Commit $dirMV 'project'
+    Assert-K $homeMA 'KSP-MA' @('share-progress', '-Path', $dirMV) $moveWrapper | Out-Null
+    Save-Commit $dirMV 'export'
+    $mvExport = (Assert-G $dirMV @('rev-parse', 'HEAD')).Out.Trim()
+    $pidMA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirMV 'progress\people') -Filter '*.json' | ForEach-Object { (Read-JsonFile $_.FullName).id })[0])
+    $pfMA = Join-Path $dirMV "progress\people\$pidMA.json"
+    Assert-G $dirMV @('config', 'user.name', 'Move B') | Out-Null
+    $mvJoinB = Assert-K $homeMB 'KSP-MB' @('join', '-Path', $dirMV)
+    $pidMB = if ($mvJoinB.Out -match 'as person (p-[0-9a-f]{4}) ') { $Matches[1] } else { '' }
+    $pfMB = Join-Path $dirMV "progress\people\$pidMB.json"
+
+    # Before any write by this keel: reading recognises MA by its name, and makes no code file.
+    $mvS = Invoke-K $homeMA 'KSP-MA' @('status', '-Path', $dirMV)
+    $mvU = Invoke-K $homeMU 'KSP-MU' @('status', '-Path', $dirMV)
+    Add-Case 'CODE-status-before-first-write' (($mvS.Code -eq 0) -and ($mvS.Out -match 'next: W1\.1') -and ($mvS.Out -notmatch 'this machine is not registered')) "status from the exporting machine, listed only by its computer name, exits $($mvS.Code) and names its next with no not-registered note"
+    Add-Case 'CODE-status-before-first-write-CONTROL' (($mvU.Code -eq 0) -and ($mvU.Out -match 'this machine is not registered') -and ($mvU.Out -match 'next: W1\.1')) "status from a machine listed by neither code nor name exits $($mvU.Code) with the not-registered note and the whole project's next"
+    Add-Case 'CODE-first-write-makes-code-file-CONTROL' (-not (Test-Path -LiteralPath (Join-Path $homeMA '.keel\machine-code.txt'))) "status left no machine-code.txt in the reading machine's home"
+    $mvWarnLine = "WARNING: person $pidMA \(Move A\) lists 1 machine\(s\) by computer name, not by machine code"
+    Add-Case 'CODE-warning-names-person' (($mvS.Out -match $mvWarnLine) -and ($mvS.Out -notmatch (Get-NamePattern))) "status names the person file that lists a computer name, and prints no simulated name: $($mvS.Out -match $mvWarnLine)"
+
+    # A code file that holds no code: reading goes on by the name; a write refuses.
+    $mvCodeFile = Join-Path $homeMA '.keel\machine-code.txt'
+    New-Item -ItemType Directory -Path (Join-Path $homeMA '.keel') -Force | Out-Null
+    [System.IO.File]::WriteAllText($mvCodeFile, 'not a code')
+    $mvBadS = Invoke-K $homeMA 'KSP-MA' @('status', '-Path', $dirMV)
+    Add-Case 'CODE-bad-code-file-holds-write-CONTROL' (($mvBadS.Code -eq 0) -and ($mvBadS.Out -match 'next: W1\.1') -and ($mvBadS.Out -notmatch 'this machine is not registered')) "status with a machine-code.txt holding no code exits $($mvBadS.Code) and still recognises the machine by its name"
+    $mvSnapBad = Get-WriteSnapshot $dirMV $homeMA
+    $mvBadW = Invoke-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'bad code file')
+    Add-Case 'CODE-bad-code-file-holds-write' (($mvBadW.Code -eq 96) -and ($mvBadW.Err -match 'machine-code\.txt') -and ($mvBadW.Err -match 'join -As') -and ((Get-WriteSnapshot $dirMV $homeMA) -eq $mvSnapBad)) "a write with that file exits $($mvBadW.Code), names the file and join -As, and writes nothing"
+    Remove-Item -LiteralPath $mvCodeFile -Force
+
+    # A verb refused before it writes moves nothing; the next valid write moves the entry.
+    $mvShaA0 = Get-FileSha $pfMA
+    $mvR = Invoke-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W9.9', '-Kind', 'gap', '-Detail', 'undeclared')
+    Add-Case 'CODE-refused-write-moves-nothing' (($mvR.Code -eq 94) -and ($mvR.Err -match "'W9\.9' is not declared") -and ((Get-FileSha $pfMA) -eq $mvShaA0) -and (-not (Test-Path -LiteralPath $mvCodeFile))) "note-friction on an undeclared phase exits $($mvR.Code) with its message, the person file unchanged and no code file made"
+    $mvW = Invoke-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'first write')
+    $mvCodeA = Get-HomeCode $homeMA
+    $mvMachA = @(Get-PersonMachines $dirMV $pidMA)
+    Add-Case 'CODE-refused-write-moves-nothing-CONTROL' (($mvW.Code -eq 0) -and ((Get-FileSha $pfMA) -ne $mvShaA0)) "the same machine's valid write exits $($mvW.Code) and rewrites its person file"
+    Add-Case 'CODE-first-write-moves-entry' (($mvW.Out -match "Moved this machine in person $pidMA \(Move A\) from its computer name to its machine code") -and (Test-AllCodes $mvMachA) -and ($mvMachA.Count -eq 1) -and ($mvMachA[0] -ceq $mvCodeA)) "the first write prints the move line and the person file lists exactly the machine's code: $(Test-AllCodes $mvMachA), $($mvMachA.Count) entry"
+    Add-Case 'CODE-first-write-makes-code-file' (([string]$mvCodeA) -cmatch '^m-[0-9a-f]{8}$') "the first write made machine-code.txt holding a code: $(([string]$mvCodeA) -cmatch '^m-[0-9a-f]{8}$')"
+    $mvShaB0 = Get-FileSha $pfMB
+    $mvWB = Invoke-K $homeMB 'KSP-MB' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'from MB')
+    Add-Case 'CODE-first-write-moves-entry-CONTROL' (($mvWB.Code -eq 0) -and ($mvWB.Out -notmatch 'Moved this machine') -and ((Get-FileSha $pfMB) -eq $mvShaB0) -and (Test-AllCodes (Get-PersonMachines $dirMV $pidMB))) "a write from a machine already listed by its code exits $($mvWB.Code), prints no move line and leaves its person file unchanged"
+    $mvS2 = Invoke-K $homeMA 'KSP-MA' @('status', '-Path', $dirMV)
+    Add-Case 'CODE-warning-names-person-CONTROL' (($mvS2.Code -eq 0) -and ($mvS2.Out -notmatch 'by computer name')) "once every entry is a code, status prints no such warning"
+
+    # The older keel, on the moved project: refused, naming join; its join -As adds the name back.
+    $mvSnapO = Get-WriteSnapshot $dirMV $homeMA
+    $mvO = Invoke-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'older keel') $moveWrapper
+    Add-Case 'CODE-older-keel-refused' (($mvO.Code -eq 95) -and ($mvO.Err -match "'join'") -and ((Get-WriteSnapshot $dirMV $homeMA) -eq $mvSnapO)) "the older keel's write from the moved machine exits $($mvO.Code), names join, and writes nothing"
+    $mvN = Invoke-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'this keel')
+    Add-Case 'CODE-older-keel-refused-CONTROL' (($mvN.Code -eq 0) -and ($mvN.Out -notmatch 'Moved this machine')) "this keel's same write exits $($mvN.Code) with no move line"
+    $mvOJ = Invoke-K $homeMA 'KSP-MA' @('join', '-Path', $dirMV, '-As', $pidMA) $moveWrapper
+    $mvMachOJ = @(Get-PersonMachines $dirMV $pidMA)
+
+    # This keel's next write, a handoff, moves the entry again, and the handoff is not stale.
+    $mvH = Invoke-K $homeMA 'KSP-MA' @('handoff', '-Path', $dirMV, '-Next', 'code move', '-Detail', 'from MA')
+    $mvHFile = Join-Path $dirMV "plan\handoffs\$pidMA-code-move.md"
+    $mvHText = if (Test-Path -LiteralPath $mvHFile) { [System.IO.File]::ReadAllText($mvHFile) } else { '' }
+    $mvMachH = @(Get-PersonMachines $dirMV $pidMA)
+    $mvHS = Invoke-K $homeMA 'KSP-MA' @('status', '-Path', $dirMV)
+    $mvHOk = ($mvOJ.Code -eq 0) -and (@($mvMachOJ | Where-Object { [string]$_ -cnotmatch '^m-[0-9a-f]{8}$' }).Count -eq 1) -and ($mvH.Code -eq 0) -and ($mvH.Out -match "Moved this machine in person $pidMA ") -and
+        (Test-AllCodes $mvMachH) -and ($mvMachH.Count -eq 1) -and ($mvMachH[0] -ceq $mvCodeA) -and ($mvHText -match "(?m)^Machine: $mvCodeA\r?$") -and ($mvHS.Out -notmatch 'STALE')
+    Add-Case 'CODE-handoff-moves-and-stays-current' $mvHOk "after the older keel's join -As (exit $($mvOJ.Code)) put a name back, this keel's handoff exits $($mvH.Code), moves it, names the code, and status marks it current"
+    Start-Sleep -Seconds 1
+    Assert-K $homeMA 'KSP-MA' @('note-friction', '-Path', $dirMV, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'after the handoff') | Out-Null
+    $mvHS2 = Invoke-K $homeMA 'KSP-MA' @('status', '-Path', $dirMV)
+    Add-Case 'CODE-handoff-moves-and-stays-current-CONTROL' ($mvHS2.Out -match 'STALE') "after one more write, status marks the same handoff STALE"
+
+    Save-Commit $dirMV 'after the move'
+    $mvCarry = Test-CarriesCodes $dirMV $mvExport @($mvCodeA, (Get-HomeCode $homeMB))
+    Add-Case 'CODE-moved-project-files-carry-codes' (($mvCarry.Read -gt 0) -and ($mvCarry.Bad.Count -eq 0)) "files changed since the export: $($mvCarry.Read) read, $($mvCarry.Bad.Count) not naming a code or naming a computer name$(if ($mvCarry.Bad.Count) { ': ' + ($mvCarry.Bad -join ', ') })"
+
+    # ---- JN: exported by the older keel from JA; JA then joins with this wrapper, and JB.
+    $homeJA = New-Home 'JA'; $homeJB = New-Home 'JB'
+    $dirJN = Join-Path $scratch "code\jn$runTag"
+    New-Repo $dirJN 'Join A'
+    foreach ($jnc in @(@('init-project', '-Title', 'join over'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'one', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $homeJA 'KSP-JA' (@($jnc[0]) + @('-Path', $dirJN) + @($jnc | Select-Object -Skip 1)) $moveWrapper | Out-Null
+    }
+    Save-Commit $dirJN 'project'
+    Assert-K $homeJA 'KSP-JA' @('share-progress', '-Path', $dirJN) $moveWrapper | Out-Null
+    Save-Commit $dirJN 'export'
+    $jnExport = (Assert-G $dirJN @('rev-parse', 'HEAD')).Out.Trim()
+    $pidJA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirJN 'progress\people') -Filter '*.json' | ForEach-Object { (Read-JsonFile $_.FullName).id })[0])
+    $jjA = Invoke-K $homeJA 'KSP-JA' @('join', '-Path', $dirJN)
+    $jnCodeA = Get-HomeCode $homeJA
+    $jnMachA = @(Get-PersonMachines $dirJN $pidJA)
+    $jnPeople1 = @(Get-ChildItem -LiteralPath (Join-Path $dirJN 'progress\people') -Filter '*.json').Count
+    Add-Case 'CODE-join-moves-entry' (($jjA.Code -eq 0) -and ($jjA.Out -match "Moved this machine in person $pidJA ") -and ($jnPeople1 -eq 1) -and (Test-AllCodes $jnMachA) -and ($jnMachA.Count -eq 1) -and ($jnMachA[0] -ceq $jnCodeA)) "join from a machine listed by its computer name exits $($jjA.Code), moves the entry to its code, and leaves $jnPeople1 person file"
+    Assert-G $dirJN @('config', 'user.name', 'Join B') | Out-Null
+    $jjB = Invoke-K $homeJB 'KSP-JB' @('join', '-Path', $dirJN)
+    $pidJB = if ($jjB.Out -match 'as person (p-[0-9a-f]{4}) ') { $Matches[1] } else { '' }
+    $jnPeople2 = @(Get-ChildItem -LiteralPath (Join-Path $dirJN 'progress\people') -Filter '*.json').Count
+    Add-Case 'CODE-join-moves-entry-CONTROL' (($jjB.Code -eq 0) -and ($jnPeople2 -eq 2)) "join from a machine listed by neither exits $($jjB.Code) and makes a second person file: $jnPeople2"
+    $jnCodeB = Get-HomeCode $homeJB
+    $jnMachB = @(Get-PersonMachines $dirJN $pidJB)
+    Add-Case 'CODE-join-lists-code' ((Test-AllCodes $jnMachB) -and ($jnMachB.Count -eq 1) -and ($jnMachB[0] -ceq $jnCodeB)) "the joining machine's person file lists exactly the code its home holds: $(Test-AllCodes $jnMachB)"
+    Add-Case 'CODE-join-lists-code-CONTROL' (($null -ne $jnCodeA) -and ($jnMachB -notcontains $jnCodeA)) "it does not list the other machine's code"
+    Assert-K $homeJB 'KSP-JB' @('handoff', '-Path', $dirJN, '-Next', 'join code', '-Detail', 'from JB') | Out-Null
+    Assert-K $homeJA 'KSP-JA' @('handoff', '-Path', $dirJN, '-Next', 'join code', '-Detail', 'from JA') | Out-Null
+    $jnHB = Join-Path $dirJN "plan\handoffs\$pidJB-join-code.md"; $jnHA = Join-Path $dirJN "plan\handoffs\$pidJA-join-code.md"
+    $jnHBText = if (Test-Path -LiteralPath $jnHB) { [System.IO.File]::ReadAllText($jnHB) } else { '' }
+    $jnHAText = if (Test-Path -LiteralPath $jnHA) { [System.IO.File]::ReadAllText($jnHA) } else { '' }
+    Add-Case 'CODE-handoff-names-code' (($null -ne $jnCodeB) -and ($jnHBText -match "(?m)^Machine: $jnCodeB\r?$")) "an authored handoff's Machine: line holds the writing machine's code"
+    Add-Case 'CODE-handoff-names-code-CONTROL' (($null -ne $jnCodeA) -and ($jnCodeA -cne $jnCodeB) -and ($jnHAText -match "(?m)^Machine: $jnCodeA\r?$")) "the other machine's handoff holds its own code, which differs"
+    $jnCodeFile = Join-Path $homeJB '.keel\machine-code.txt'
+    $jnSaved = if (Test-Path -LiteralPath $jnCodeFile) { [System.IO.File]::ReadAllText($jnCodeFile) } else { $null }
+    New-Item -ItemType Directory -Path (Join-Path $homeJB '.keel') -Force | Out-Null
+    [System.IO.File]::WriteAllText($jnCodeFile, 'not a code')
+    $jnSnap = Get-WriteSnapshot $dirJN $homeJB
+    $jnBad = Invoke-K $homeJB 'KSP-JB' @('note-friction', '-Path', $dirJN, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'bad code file')
+    Add-Case 'CODE-bad-code-file-refuses-write' (($jnBad.Code -eq 96) -and ($jnBad.Err -match 'machine-code\.txt') -and ($jnBad.Err -match 'join -As') -and ((Get-WriteSnapshot $dirJN $homeJB) -eq $jnSnap)) "a write with a machine-code.txt holding no code exits $($jnBad.Code), names the file and join -As, and leaves the project and its state unchanged"
+    if ($null -ne $jnSaved) { [System.IO.File]::WriteAllText($jnCodeFile, $jnSaved) } else { Remove-Item -LiteralPath $jnCodeFile -Force }
+    $jnGood = Invoke-K $homeJB 'KSP-JB' @('note-friction', '-Path', $dirJN, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'good code file')
+    Add-Case 'CODE-bad-code-file-refuses-write-CONTROL' ($jnGood.Code -eq 0) "with the file restored, the same write exits $($jnGood.Code)"
+    Save-Commit $dirJN 'after the join'
+    $jnCarry = Test-CarriesCodes $dirJN $jnExport @($jnCodeA, $jnCodeB)
+    Add-Case 'CODE-moved-project-files-carry-codes-join' (($jnCarry.Read -gt 0) -and ($jnCarry.Bad.Count -eq 0)) "files changed since the export: $($jnCarry.Read) read, $($jnCarry.Bad.Count) not naming a code or naming a computer name$(if ($jnCarry.Bad.Count) { ': ' + ($jnCarry.Bad -join ', ') })"
+
+    if (-not $CodeOnly) {
     # ============================================================ TWO, PEOPLE ==
     $remote = Join-Path $scratch 'remote.git'
     New-Item -ItemType Directory -Path $remote -Force | Out-Null
@@ -616,7 +877,7 @@ try {
     $pfB = Join-Path $dirB "progress\people\$pidB.json"
     $pfBText = if ($pidB -and (Test-Path -LiteralPath $pfB)) { [System.IO.File]::ReadAllText($pfB) } else { '' }
     $pfBObj = if ($pfBText) { $pfBText | ConvertFrom-Json } else { $null }
-    $jbOk = ($jb.Code -eq 0) -and ($pidB -match '^p-[0-9a-f]{4}$') -and ($null -ne $pfBObj) -and ([string]$pfBObj.id -eq $pidB) -and ([string]$pfBObj.name -eq 'Person B') -and (@($pfBObj.machines) -contains 'KSP-B') -and ($pfBText -notmatch '@') -and ($pfBText -notmatch '"email"')
+    $jbOk = ($jb.Code -eq 0) -and ($pidB -match '^p-[0-9a-f]{4}$') -and ($null -ne $pfBObj) -and ([string]$pfBObj.id -eq $pidB) -and ([string]$pfBObj.name -eq 'Person B') -and (@($pfBObj.machines) -contains (Get-HomeCode $homeB)) -and ($pfBText -notmatch '@') -and ($pfBText -notmatch '"email"')
     Add-Case 'PEOPLE-join' $jbOk "exit $($jb.Code), id '$pidB', name from git config, machine listed, no email in the file"
     $ctl = Invoke-K $homeB 'KSP-B' @('note-friction', '-Path', $dirB, '-Phase', 'W2.1', '-Kind', 'gap', '-Detail', 'registered now')
     Add-Case 'PEOPLE-listed-CONTROL' ($ctl.Code -eq 0) "a write from a machine one person file lists exits $($ctl.Code)"
@@ -624,7 +885,7 @@ try {
     # join -As adds a second machine to that person; joining again from it is refused.
     $jc = Invoke-K $homeC 'KSP-C' @('join', '-Path', $dirB, '-As', $pidB)
     $pfBObj2 = Read-JsonFile $pfB
-    Add-Case 'PEOPLE-join-As' (($jc.Code -eq 0) -and (@($pfBObj2.machines) -contains 'KSP-C') -and (@($pfBObj2.machines) -contains 'KSP-B')) "exit $($jc.Code), machines now $(@($pfBObj2.machines) -join ', ')"
+    Add-Case 'PEOPLE-join-As' (($jc.Code -eq 0) -and (@($pfBObj2.machines) -contains (Get-HomeCode $homeC)) -and (@($pfBObj2.machines) -contains (Get-HomeCode $homeB))) "exit $($jc.Code), machines now $(@($pfBObj2.machines) -join ', ')"
     $snap1 = Get-WriteSnapshot $dirB $homeC
     $jc2 = Invoke-K $homeC 'KSP-C' @('join', '-Path', $dirB)
     Add-Case 'PEOPLE-join-again-90' (($jc2.Code -eq 90) -and ($jc2.Err -match 'already listed') -and ((Get-WriteSnapshot $dirB $homeC) -eq $snap1)) "exit $($jc2.Code), wrote nothing: $((Get-WriteSnapshot $dirB $homeC) -eq $snap1)"
@@ -696,7 +957,7 @@ try {
     Save-Commit $dirB 'X joins on B'
     Assert-G $dirB @('push', '-q') | Out-Null
     Assert-G $dirA @('pull', '-q', '--no-edit') | Out-Null
-    $xPeople = @(Get-ChildItem -LiteralPath (Join-Path $dirA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains 'KSP-X' })
+    $xPeople = @(Get-ChildItem -LiteralPath (Join-Path $dirA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains (Get-HomeCode $homeX) })
     $snap3 = Get-WriteSnapshot $dirA $homeX
     $xw = Invoke-K $homeX 'KSP-X' @('note-friction', '-Path', $dirA, '-Phase', 'W1.2', '-Kind', 'gap', '-Detail', 'from X')
     $xa = Invoke-K $homeX 'KSP-X' @('add-goal', '-Path', $dirA, '-Id', 'G7', '-Text', 'from X')
@@ -1049,7 +1310,7 @@ try {
     foreach ($oc in @(@('user.name', 'Person Q'), @('user.email', 'suite@example.invalid'), @('pull.rebase', 'false'), @('core.autocrlf', 'false'))) { Assert-G $dirQ @('config', $oc[0], $oc[1]) | Out-Null }
     $ojq = Assert-K $homeQ 'KSP-Q' @('join', '-Path', $dirQ)
     $pidQ = if ($ojq.Out -match 'as person (p-[0-9a-f]{4}) ') { $Matches[1] } else { throw 'join on Q printed no person id.' }
-    $pidP = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirP 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains 'KSP-P' })[0].id)
+    $pidP = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirP 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains (Get-HomeCode $homeP) })[0].id)
     foreach ($opl in @(@('W2.1', 1), @('W2.2', 2))) {
         Assert-K $homeQ 'KSP-Q' @('add-phase', '-Path', $dirQ, '-Phase', $opl[0], '-Scope', "phase $($opl[0])", '-Actor', 'agent', '-RunOrder', "$($opl[1])") | Out-Null
     }
@@ -1204,8 +1465,8 @@ try {
     Save-Push $dirQ 'Q hands off'
     Assert-G $dirP @('pull', '-q', '--no-edit') | Out-Null
     $hFilesOk = (Test-Path -LiteralPath $hFileP) -and (Test-Path -LiteralPath (Join-Path $hoDirP "$pidQ-same-text.md")) -and
-        ($hTextP -match "(?m)^Author: Person P \($pidP\)\r?$") -and ($hTextP -match '(?m)^Machine: KSP-P\r?$') -and
-        ($hTextQ -match "(?m)^Author: Person Q \($pidQ\)\r?$") -and ($hTextQ -match '(?m)^Machine: KSP-Q\r?$') -and
+        ($hTextP -match "(?m)^Author: Person P \($pidP\)\r?$") -and ($hTextP -match "(?m)^Machine: $(Get-HomeCode $homeP)\r?$") -and
+        ($hTextQ -match "(?m)^Author: Person Q \($pidQ\)\r?$") -and ($hTextQ -match "(?m)^Machine: $(Get-HomeCode $homeQ)\r?$") -and
         ($hStampP -ne '') -and ($hStampP -ceq $hLatestP) -and ($hStampQ -ceq $hLatestQ) -and ($hStampP -cne $hStampQ)
     Add-Case 'ORIENT-handoff-files' $hFilesOk "two people with one -Next wrote two files, each with Author and Machine; stamps $hStampP and $hStampQ, each the latest at under progress/ ($hLatestP, $hLatestQ)"
     # P's own file is made the last written, so the tie rule alone would pick it: only the instant
@@ -1348,9 +1609,10 @@ try {
     Assert-K $homeY 'KSP-Y' @('join', '-Path', $dirQ) | Out-Null
     Sync-Pair $dirP $dirQ 'Y and Z'
     $my = Get-OrBoth $homeP 'KSP-P' $dirP
-    $myLine ='WARNING: after a merge, machine KSP-Y is listed by two person files, p-[0-9a-f]{4} \([^)]*\) and p-[0-9a-f]{4} \([^)]*\), so writes from it are refused'
-    Add-Case 'ORIENT-merge-machine-twice' (($my.S -match $myLine) -and ($my.T -match $myLine)) "a machine that joined on both clones offline: status and tree name it and both person files"
-    Add-Case 'ORIENT-merge-machine-twice-CONTROL' (($my.S -notmatch 'machine KSP-Z') -and ($my.T -notmatch 'machine KSP-Z')) "a machine that joined on one clone only is not named"
+    $myLine ="WARNING: after a merge, machine $(Get-HomeCode $homeY) is listed by two person files, p-[0-9a-f]{4} \([^)]*\) and p-[0-9a-f]{4} \([^)]*\), so writes from it are refused"
+    Add-Case 'ORIENT-merge-machine-twice' (($my.S -match $myLine) -and ($my.T -match $myLine)) "a machine that joined on both clones offline: status and tree name its code and both person files"
+    $myZ = "machine $(Get-HomeCode $homeZ)"
+    Add-Case 'ORIENT-merge-machine-twice-CONTROL' (($my.S -notmatch $myZ) -and ($my.T -notmatch $myZ)) "a machine that joined on one clone only is not named"
 
     # =============================================================== OWNER ==
     # Ownership and hand-over, on its own bare remote and two clones, people A and B. Uses ORIENT's
@@ -1414,7 +1676,7 @@ try {
     Assert-K $homeOA 'KSP-OA' @('add-phase', '-Path', $dirOA, '-Phase', 'W2.1', '-Scope', 'phase W2.1 to hand over', '-Actor', 'self', '-RunOrder', '1', '-Repos', 'side', '-Due', '2099-01-02', '-PromptPath', 'plan/prompts/W2.1-prompt.md') | Out-Null
     Save-Commit $dirOA 'shared'
     Assert-G $dirOA @('push', '-q', '-u', 'origin', 'main') | Out-Null
-    $wPidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirOA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains 'KSP-OA' })[0].id)
+    $wPidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirOA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains (Get-HomeCode $homeOA) })[0].id)
     New-Item -ItemType Directory -Path (Join-Path $scratch 'cloneOB') -Force | Out-Null
     Assert-G (Join-Path $scratch 'cloneOB') @('clone', '-q', $wRemote, $wSlug) | Out-Null
     foreach ($oc in @(@('user.name', 'Owner B'), @('user.email', 'suite@example.invalid'), @('pull.rebase', 'false'), @('core.autocrlf', 'false'))) { Assert-G $dirOB @('config', $oc[0], $oc[1]) | Out-Null }
@@ -1700,7 +1962,7 @@ try {
     $nPidB = if ($njb.Out -match 'as person (p-[0-9a-f]{4}) ') { $Matches[1] } else { throw 'join on NB printed no person id.' }
     Save-Push $dirNB 'NB joins'
     Assert-G $dirNA @('pull', '-q', '--no-edit') | Out-Null
-    $nPidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirNA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains 'KSP-NA' })[0].id)
+    $nPidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $dirNA 'progress\people') -Filter '*.json' | ForEach-Object { Read-JsonFile $_.FullName } | Where-Object { @($_.machines) -contains (Get-HomeCode $homeNA) })[0].id)
     $fxS = [pscustomobject]@{ Home = $homeNA; Machine = 'KSP-NA'; Dir = $dirNA; Shared = $true; Own = ", owned by Need A \($nPidA\)"; Label = 'shared' }
     $fxB = [pscustomobject]@{ Home = $homeNB; Machine = 'KSP-NB'; Dir = $dirNB; Shared = $true; Own = ", owned by Need B \($nPidB\)"; Label = 'shared B' }
 
@@ -2088,6 +2350,28 @@ try {
         Add-Case 'EXPORT-real-layout' ($rProb.Count -eq 0) "layout problems in the real export: $($rProb.Count)$(if ($rProb.Count) { ': ' + (@($rProb | Select-Object -First 5) -join ' / ') })"
     }
     else { Write-Output 'NOT RUN: EXPORT-real-* need -RealState, a scratch copy of this machine''s keel project state.' }
+    }
+    else { Write-Output 'NOT RUN: every group but CODE, under -CodeOnly.' }
+
+    # ---- the scan: no simulated machine name in any fixture's progress files or handoffs, the two
+    # moved-over fixtures aside (their own rows read them through git) and LAYOUT's planted tree aside.
+    $scanSkip = @($dirMV, $dirJN, (Join-Path $scratch 'planted')) | ForEach-Object { [System.IO.Path]::GetFullPath($_).TrimEnd('\') }
+    $scanPat = Get-NamePattern
+    $scanRead = 0
+    $scanHit = New-Object System.Collections.Generic.List[string]
+    foreach ($scanCfg in @(Get-ChildItem -LiteralPath $scratch -Recurse -Filter 'keel.json' -File -ErrorAction SilentlyContinue)) {
+        $scanDir = [System.IO.Path]::GetFullPath($scanCfg.DirectoryName).TrimEnd('\')
+        if (@($scanSkip | Where-Object { $scanDir -eq $_ -or $scanDir.StartsWith($_ + '\', [System.StringComparison]::OrdinalIgnoreCase) }).Count -gt 0) { continue }
+        foreach ($scanSub in @('progress', 'plan\handoffs')) {
+            $scanRoot = Join-Path $scanDir $scanSub
+            if (-not (Test-Path -LiteralPath $scanRoot -PathType Container)) { continue }
+            foreach ($scanF in @(Get-ChildItem -LiteralPath $scanRoot -Recurse -File | Where-Object { $_.FullName -notmatch '\\artifacts\\' })) {
+                $scanRead++
+                if ([System.IO.File]::ReadAllText($scanF.FullName, [System.Text.Encoding]::UTF8) -match $scanPat) { $scanHit.Add($scanF.Name) }
+            }
+        }
+    }
+    Add-Case 'CODE-scan-no-machine-name' (($scanRead -gt 0) -and ($scanHit.Count -eq 0)) "progress files and handoffs read: $scanRead; holding a simulated machine name: $($scanHit.Count)$(if ($scanHit.Count) { ' (first: ' + (@($scanHit | Select-Object -First 3) -join ', ') + ')' })"
 }
 catch {
     $script:HarnessError = $_.Exception.Message

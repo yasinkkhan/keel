@@ -4,6 +4,58 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.95.0 - 2026-11-29
+
+- **`keel-workflow` 0.87.0: in a project that shares its progress, a machine is named by its
+  machine code, never by its computer name.** Such a project commits its person files and progress
+  files to its repo, and each of them named the computer that wrote it, so a repo that is public
+  published every contributor's computer name.
+  - **`keel-state.ps1`**: a person file's `machines` list holds machine codes, the `m-` and eight
+    lowercase hex characters already kept in `%USERPROFILE%\.keel\machine-code.txt` for published
+    signal reports, and every progress file's `machine` field and an authored handoff's `Machine:`
+    line hold the writing machine's code. `join`, `share-progress` and every other write in such a
+    project make that file on first need. For a write, this machine is the one person file whose
+    list holds its code or its computer name; for reading (`status`), the one whose list holds its
+    code, or, where none does, the one whose list holds its computer name.
+  - A person file that lists this machine by its computer name, as an earlier keel wrote it, is
+    moved over by the first write from this machine with this keel: in the same write the entry
+    becomes the code, and the write prints `Moved this machine in person <id> (<name>) from its
+    computer name to its machine code, <code>.` with the file to commit. `join` from such a machine
+    moves the entry and makes no second person file. `handoff` moves it too, and stamps the handoff
+    so that `status` does not mark it STALE because of the move. A command refused before it writes
+    moves nothing and makes no `machine-code.txt`, and `status` makes none either.
+  - `status` prints `WARNING: person <id> (<name>) lists N machine(s) by computer name, not by
+    machine code.` for each person file still holding such an entry, naming the person file and
+    never the entry.
+  - A `machine-code.txt` that holds no code refuses every write in such a project at 96, naming the
+    file and saying that deleting it makes this machine a new machine in every such project, to be
+    registered again with `join -As <person id>`. `status` still reads, recognising the machine by
+    its computer name. A signal push refuses such a file with its own message, as before.
+  - **`keel-orchestrator`**: "Resuming a project that shares its progress" says a machine is known
+    by its code, how a machine listed by its computer name is moved over, and what a lost or
+    damaged code file means; the `status` table gains a row for the warning.
+  - **`scripts/test-shared-progress.ps1`** gains group CODE, run first: two fixtures exported by the
+    previous release's keel, which lists a machine by its computer name, and one made by this keel.
+    It checks reading before the first write, the warning and its silence, a code file holding no
+    code for a read and for a write, a refused write moving nothing, the first write, `join` and
+    `handoff` moving the entry, the previous release's keel refused on a moved project and its
+    `join -As`, the code in a new person file and an authored handoff, every file changed since
+    the export naming a code, and, last of the run, no simulated computer name in any other
+    fixture's progress files or handoffs. New modes, human-invoked and off the push path:
+    `-AgainstWrapper <path>`, `-CodeOnly` and `-MoveRef <rev>`. Its person lookups read codes.
+    Against the previous release's wrapper, every group CODE row that asserts a code fails.
+  - **`scripts/test-ordered-plan.ps1`** passes each simulated machine to every keel it runs as the
+    code its scratch home holds, so the older keels it compares with recognise the same machine,
+    and its person lookups read codes. No row is added.
+  - **Known limits, not a complete list.** Only the person file's entry is moved: stamps in other
+    progress files, authored handoffs and git history keep a computer name an earlier keel wrote. A
+    keel older than this one, run on a moved project, refuses to write until its own
+    `join -As <person id>`, which lists the computer name again until this keel's next write from
+    that machine. The code is kept per state home, so a deleted `%USERPROFILE%\.keel` or a second
+    Windows account is a new machine. A machine listed by its computer name in one person file and
+    by its code in another is not seen by a reader elsewhere; that machine's own next write
+    refuses at 90, as for any machine two person files list.
+
 ## marketplace 0.94.0 - 2026-11-26
 
 - **`keel-workflow` 0.86.0: a project can send work to another project on this machine, and the

@@ -4,6 +4,11 @@
     'tree's positions, and the same in a project that shares its progress through its repo; and for
     goals reworded with 'revise-goal'.
 
+    Each simulated machine is passed to every keel as the machine code its scratch home holds, in
+    place of a computer name, so a keel from before machine codes and this one recognise the same
+    machine in a project that shares its progress (Get-HomeCode); test-shared-progress.ps1 is the
+    suite for what a machine is named by.
+
     Runs in a scratch home ONLY. USERPROFILE and COMPUTERNAME are set for every wrapper call; HOME
     and GIT_CONFIG_GLOBAL point at an empty scratch file and GIT_CONFIG_NOSYSTEM is set, so no real
     git identity is read; KEEL_OUTWARD is 'block' throughout. The suite refuses to start (exit 90)
@@ -221,11 +226,26 @@ function Test-HoldsWorkstream {
     return @(([System.IO.File]::ReadAllText($hwState) | ConvertFrom-Json).nodes | Where-Object { $_.role -eq 'workstream' }).Count -gt 0
 }
 
+function Get-HomeCode {
+    # The machine code a fixture's scratch home holds, made there on first need as the wrapper makes
+    # one. Each simulated machine is passed to every keel as that code, in place of a computer name,
+    # so a keel older than machine codes (which recognises a machine by its computer name) and this
+    # one recognise the same machine: this suite runs both on one shared project, and the suite for
+    # what a machine is named by is test-shared-progress.ps1, which keeps names and codes apart.
+    param([string]$HcHome)
+    $hcFile = Join-Path $HcHome '.keel\machine-code.txt'
+    if (-not (Test-Path -LiteralPath $hcFile -PathType Leaf)) {
+        New-Item -ItemType Directory -Path (Split-Path -Parent $hcFile) -Force | Out-Null
+        [System.IO.File]::WriteAllText($hcFile, 'm-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+    }
+    return ([System.IO.File]::ReadAllText($hcFile)).Trim()
+}
+
 function Invoke-X {
     # A wrapper call on a fixture; -XMust throws on a non-zero exit, which fails the case's rows.
     param($XFx, [string[]]$XArgs, [switch]$XMust, [string]$XWrapper = '')
     if (-not $XWrapper -and $XArgs[0] -eq 'add-workstream' -and -not ($XFx.PSObject.Properties['Fresh'] -and $XFx.Fresh) -and -not (Test-HoldsWorkstream $XFx)) { $XWrapper = $oldWrapper }
-    $xRes = Invoke-K $XFx.Home $XFx.Machine (@($XArgs) + @('-Path', $XFx.Dir)) $XWrapper
+    $xRes = Invoke-K $XFx.Home (Get-HomeCode $XFx.Home) (@($XArgs) + @('-Path', $XFx.Dir)) $XWrapper
     if ($XMust -and $xRes.Code -ne 0) { throw "'$($XArgs[0])' exited $($xRes.Code): $($xRes.Err) $($xRes.Out)" }
     return $xRes
 }
@@ -658,7 +678,7 @@ try {
     Add-Ph $sB 'W2.1' 1
     Save-Push $sB.Dir 'B joins and plans'
     Assert-G $sA.Dir @('pull', '-q', '--no-edit') | Out-Null
-    $pidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $sA.Dir 'progress\people') -Filter '*.json' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json } | Where-Object { @($_.machines) -contains 'KOP-A' })[0].id)
+    $pidA = [string](@(Get-ChildItem -LiteralPath (Join-Path $sA.Dir 'progress\people') -Filter '*.json' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json } | Where-Object { @($_.machines) -contains (Get-HomeCode $sA.Home) })[0].id)
 
     # ---- (c)'s control first, before anything is placed: next and others as the baseline prints them
     $sCtlA = Invoke-X $sA @('status'); $sCtlAB = Invoke-X $sA @('status') -XWrapper $baseWrapper
@@ -988,8 +1008,8 @@ try {
     Save-Push $kB.Dir 'B joins'
     Assert-G $kA.Dir @('pull', '-q', '--no-edit') | Out-Null
     $kPeople = @(Get-ChildItem -LiteralPath (Join-Path $kA.Dir 'progress\people') -Filter '*.json' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json })
-    $kPidA = [string](@($kPeople | Where-Object { @($_.machines) -contains 'KOK-A' })[0].id)
-    $kPidB = [string](@($kPeople | Where-Object { @($_.machines) -contains 'KOK-B' })[0].id)
+    $kPidA = [string](@($kPeople | Where-Object { @($_.machines) -contains (Get-HomeCode $kA.Home) })[0].id)
+    $kPidB = [string](@($kPeople | Where-Object { @($_.machines) -contains (Get-HomeCode $kB.Home) })[0].id)
 
     # files carry kind
     Invoke-X $kA @('add-workstream', '-Id', 'W3', '-Title', 'Plan more', '-Parent', 'root', '-Kind', 'planning') | Out-Null
@@ -1248,7 +1268,7 @@ function Invoke-Hook {
     param($IhFx)
     if (-not (Test-Path -LiteralPath $utHook)) { throw 'no keel-session-start.ps1 beside the wrapper under test' }
     $env:USERPROFILE = $IhFx.Home
-    $env:COMPUTERNAME = $IhFx.Machine
+    $env:COMPUTERNAME = Get-HomeCode $IhFx.Home
     $ihPrior = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     Push-Location -LiteralPath $IhFx.Dir
