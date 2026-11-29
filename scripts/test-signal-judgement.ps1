@@ -41,11 +41,19 @@
 #                  attaches a known issue, with its refusals; 'signal -Id' records a sighting,
 #                  with its refusals, and 'signals' lists it; signals-push posts it as a checked
 #                  comment. Its own fake gh, which reads bodies from standard input.
+#   the project    group NAME: an issue body and a sighting's comment name their project by a code
+#                  kept in the state home, proj- and eight hex, unless signals-name has allowed its
+#                  name; one code per project, made without touching the project's folder or state;
+#                  signals-name's listing, -Allow, -Clear and refusals; and a report whose only
+#                  private name was its project line, held by the keel of -NameRef and not by this
+#                  one. Its own copy of PUBLISH's fake gh.
 #
-# -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, -LinkOnly
-# runs group LINK alone, -PublishOnly runs group PUBLISH alone and -RecordOnly runs group RECORD
-# alone. They exist to show a row able to fail, by running it against a copy
-# with one thing broken; neither is on the push path, which runs this suite with no switches.
+# -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, and -LinkOnly,
+# -PublishOnly, -RecordOnly and -NameOnly run only the groups they name. They exist to show a row
+# able to fail, by running it against a copy with one thing broken; none is on the push path, which
+# runs this suite with no switches. -NameRef <rev> (default v0.95.0) is the older keel row PN7
+# compares with, refused if it already knows signals-name. -List prints every row, not only the
+# failures.
 #
 # THE REFUSAL COVERAGE IS STATED AS A FRACTION ON PURPOSE: how many refusal paths the verb
 # has, and how many of them this suite exercises. judge-signal has FIFTEEN refusal paths
@@ -82,7 +90,10 @@ param(
     [string]$AgainstWrapper = '',
     [switch]$LinkOnly,
     [switch]$PublishOnly,
-    [switch]$RecordOnly
+    [switch]$RecordOnly,
+    [switch]$NameOnly,
+    [string]$NameRef = 'v0.95.0',
+    [switch]$List
 )
 
 $ErrorActionPreference = 'Stop'
@@ -2076,6 +2087,293 @@ function Invoke-PublishCases {
 }
 
 
+# ---------------------------------------------------------------------------
+# GROUP NAME - a published report names its project by a code unless its name is allowed
+#
+# signals-push's issue body and a sighting's comment name the project a report came from by a code
+# kept in the state home (project-codes.json), proj- and eight lowercase hex characters, unless
+# 'signals-name -Project <name> -Allow' has allowed that project's name; 'signals-name' lists the
+# codes and allowances, and -Clear withdraws one. This group runs on its OWN scratch home, its own
+# projects and its own copy of the publish fake (New-PublishGh), destination example/pub. Every
+# project is a folder 'pn' plus a letter plus a random suffix, so no literal name is in this file.
+#
+# ROW PN7 RUNS AN OLDER KEEL: the keel of -NameRef (default v0.95.0, the release before project codes),
+# extracted with git archive and the Windows tar, as test-shared-progress.ps1 extracts its older
+# keels. It is refused if it already knows signals-name, since it then cannot stand for the older
+# behaviour. Git variables a hook may export are cleared around the archive call.
+# ---------------------------------------------------------------------------
+function Get-NameRefWrapper {
+    param([string]$SjNrRoot)
+    $SjNrGitVars = @('GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY',
+                     'GIT_ALTERNATE_OBJECT_DIRECTORIES', 'GIT_COMMON_DIR', 'GIT_PREFIX', 'GIT_NAMESPACE')
+    $SjNrSaved = @{}
+    foreach ($SjNrV in $SjNrGitVars) {
+        $SjNrSaved[$SjNrV] = [Environment]::GetEnvironmentVariable($SjNrV, 'Process')
+        Remove-Item -LiteralPath "Env:\$SjNrV" -ErrorAction SilentlyContinue
+    }
+    $SjNrPrev = $ErrorActionPreference
+    try {
+        $SjNrDir = Join-Path $SjNrRoot 'name-ref'
+        New-Item -ItemType Directory -Path $SjNrDir -Force | Out-Null
+        $SjNrTar = Join-Path $SjNrRoot 'name-ref.tar'
+        $ErrorActionPreference = 'Continue'
+        $null = & git -C $SjRepoRoot archive --format=tar -o $SjNrTar $NameRef plugins/keel-workflow 2>$null
+        $SjNrCode = $LASTEXITCODE
+        if ($SjNrCode -ne 0) { throw "-NameRef '$NameRef' could not be archived (git exit $SjNrCode)" }
+        & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $SjNrTar -C $SjNrDir 2>&1 | Out-Null
+        $ErrorActionPreference = $SjNrPrev
+        $SjNrW = Join-Path $SjNrDir 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
+        if (-not (Test-Path -LiteralPath $SjNrW)) { throw "-NameRef '$NameRef' holds no wrapper" }
+        if ([System.IO.File]::ReadAllText($SjNrW) -match 'signals-name') {
+            throw "-NameRef '$NameRef' already knows signals-name, so it cannot stand for the keel before project codes"
+        }
+        return $SjNrW
+    }
+    finally {
+        $ErrorActionPreference = $SjNrPrev
+        foreach ($SjNrV in $SjNrGitVars) { if ($null -ne $SjNrSaved[$SjNrV]) { Set-Item -LiteralPath "Env:\$SjNrV" -Value $SjNrSaved[$SjNrV] } }
+    }
+}
+
+# A project's entry in the scratch home's code store, or $null.
+function Get-NameEntry {
+    param([string]$SjNeHome, [string]$SjNeProject)
+    $SjNeFile = Join-Path (Join-Path $SjNeHome '.keel') 'project-codes.json'
+    if (-not (Test-Path -LiteralPath $SjNeFile)) { return $null }
+    $SjNeObj = Get-Content -Raw -LiteralPath $SjNeFile | ConvertFrom-Json
+    if ($null -eq $SjNeObj) { return $null }
+    foreach ($SjNeE in @(Get-Prop2 $SjNeObj 'projects')) {
+        if ([string](Get-Prop2 $SjNeE 'project') -eq $SjNeProject) { return $SjNeE }
+    }
+    return $null
+}
+
+function Get-NameCode {
+    param([string]$SjNcHome, [string]$SjNcProject)
+    $SjNcE = Get-NameEntry -SjNeHome $SjNcHome -SjNeProject $SjNcProject
+    if ($null -eq $SjNcE) { return '' }
+    return [string](Get-Prop2 $SjNcE 'code')
+}
+
+function Get-NameStoreSha {
+    param([string]$SjNsHome)
+    $SjNsFile = Join-Path (Join-Path $SjNsHome '.keel') 'project-codes.json'
+    if (-not (Test-Path -LiteralPath $SjNsFile)) { return 'none' }
+    return (Get-FileSha -SjPath $SjNsFile)
+}
+
+# The line after a preview's 'BODY:' line, or after its first 'COMMENT 1 ->' line, for one signal.
+function Get-NameLineAfter {
+    param([string]$SjNlText, [string]$SjNlId, [string]$SjNlLead)
+    $SjNlParsed = Get-PubSections -SjText $SjNlText
+    if (-not $SjNlParsed.Sections.ContainsKey($SjNlId)) { return '' }
+    $SjNlBody = @($SjNlParsed.Sections[$SjNlId].Body)
+    for ($SjNlK = 0; $SjNlK -lt ($SjNlBody.Count - 1); $SjNlK++) {
+        if ($SjNlBody[$SjNlK].StartsWith($SjNlLead)) { return [string]$SjNlBody[$SjNlK + 1] }
+    }
+    return ''
+}
+
+# The first line of the last issue body the fake received.
+function Get-NameSentFirst {
+    param([string]$SjNfBodies)
+    $SjNfAll = @(Get-PubBodies -SjBodies $SjNfBodies)
+    if ($SjNfAll.Count -eq 0) { return '' }
+    return ((([string](Get-Prop2 $SjNfAll[$SjNfAll.Count - 1] 'body')) -split "`n")[0]).TrimEnd("`r")
+}
+
+# Every file under a folder, as one string of relative path and hash per file.
+function Get-NameTreeSha {
+    param([string]$SjNtDir)
+    $SjNtOut = @()
+    foreach ($SjNtF in @(Get-ChildItem -LiteralPath $SjNtDir -Recurse -File -Force | Sort-Object FullName)) {
+        $SjNtOut += ($SjNtF.FullName.Substring($SjNtDir.Length) + '|' + (Get-FileSha -SjPath $SjNtF.FullName))
+    }
+    return ($SjNtOut -join "`n")
+}
+
+function Invoke-NameCases {
+    param([string]$SjTempRoot)
+
+    $SjNmHome = Join-Path $SjTempRoot 'name-home'
+    $SjNmGh   = Join-Path $SjTempRoot 'name-gh'
+    $SjNmMode = Join-Path $SjTempRoot 'name-gh-mode'
+    $SjNmLog  = Join-Path $SjTempRoot 'name-gh.log'
+    $SjNmBod  = Join-Path $SjTempRoot 'name-gh-bodies.txt'
+    New-PublishGh -SjDir $SjNmGh -SjLog $SjNmLog -SjBodies $SjNmBod -SjMode $SjNmMode
+    Set-PubMode -SjMode $SjNmMode -SjWord 'private'
+    $SjNmSfx = [System.Guid]::NewGuid().ToString('N').Substring(0, 6)
+    $SjNmMachine = 'QZ' + 'NAMEHOST-' + $SjNmSfx.ToUpper()
+    $SjNmArgs = @{ SjHome = $SjNmHome; SjGhDir = $SjNmGh; SjMachine = $SjNmMachine }
+    $SjNmRepo = @{}
+    $SjNmName = @{}
+    foreach ($SjNmL in @('a', 'b', 'c', 'd', 'e', 'f')) {
+        $SjNmName[$SjNmL] = 'pn' + $SjNmL + $SjNmSfx
+        $SjNmRepo[$SjNmL] = Join-Path $SjTempRoot $SjNmName[$SjNmL]
+        New-Fixture -SjRepo $SjNmRepo[$SjNmL] -SjHome $SjNmHome
+    }
+    $SjNmT = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-target', '-Repo', 'example/pub')
+    if ($SjNmT.Code -ne 0) { throw "fixture signals-target failed (exit $($SjNmT.Code))" }
+    $SjNmCodeRx = '^proj-[0-9a-f]{8}$'
+
+    # --- HARNESS: each fixture project is known by its folder's name ------------------------
+    $SjNmList = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('list')
+    $SjNmFirst = @(@($SjNmList.Text -split "`n") | ForEach-Object { (([string]$_).Trim() -split '\s+')[0] })
+    $SjNmKnown = @($SjNmName.Values | Where-Object { $SjNmFirst -contains $_ }).Count
+    Add-Result 'PN-HARNESS-CONTROL-projects-known' (($SjNmList.Code -eq 0) -and ($SjNmKnown -eq 6)) "list must name each of the six fixture projects by its folder's name; exit $($SjNmList.Code), named $SjNmKnown"
+
+    # --- PN1 (a): the issue body names a project not allowed by its code --------------------
+    $SjNmA = $SjNmName['a']
+    $SjNm1Id = New-PubSignal -SjRepo $SjNmRepo['a'] @SjNmArgs -SjDetail 'fixture detail for the project line'
+    $SjNm1 = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm1Id, '-Path', $SjNmRepo['a'])
+    $SjNm1Line = Get-NameLineAfter -SjNlText $SjNm1.Text -SjNlId $SjNm1Id -SjNlLead 'BODY:'
+    $SjNm1Code = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmA
+    # The control previews the SAME signal once its project's name is allowed; the name is then
+    # withdrawn and the signal sent, so the body sent can be compared with the case's preview.
+    $SjNm1Allow = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmA, '-Allow')
+    $SjNm1b = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm1Id, '-Path', $SjNmRepo['a'])
+    $SjNm1bLine = Get-NameLineAfter -SjNlText $SjNm1b.Text -SjNlId $SjNm1Id -SjNlLead 'BODY:'
+    $SjNm1Clear = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmA, '-Clear')
+    $SjNm1Ap = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Apply', '-Id', $SjNm1Id, '-Path', $SjNmRepo['a'])
+    $SjNm1Sent = Get-NameSentFirst -SjNfBodies $SjNmBod
+    $SjNm1Want = "**Signal $SjNm1Id** filed from project ``$SjNm1Code``, phase ``W1.1``."
+    $SjNm1Ok = ($SjNm1.Code -eq 0) -and ($SjNm1Code -cmatch $SjNmCodeRx) -and ($SjNm1Line -ceq $SjNm1Want) -and
+               -not (Test-PubHas $SjNm1Line $SjNmA) -and ($SjNm1Clear.Code -eq 0) -and ($SjNm1Ap.Code -eq 0) -and ($SjNm1Sent -ceq $SjNm1Line)
+    $SjNm1bOk = ($SjNm1Allow.Code -eq 0) -and ($SjNm1bLine -ceq "**Signal $SjNm1Id** filed from project ``$SjNmA``, phase ``W1.1``.")
+    Add-Pair 'PN1-body-names-the-project-by-its-code' `
+        $SjNm1Ok "a project not allowed must preview 'filed from project <code>', proj- and eight hex, the store's code and not the name, and -Apply after -Clear must send that same first line; preview exit $($SjNm1.Code), code shape $($SjNm1Code -cmatch $SjNmCodeRx), line matches $($SjNm1Line -ceq $SjNm1Want), clear exit $($SjNm1Clear.Code), apply exit $($SjNm1Ap.Code), sent equal $($SjNm1Sent -ceq $SjNm1Line)" `
+        $SjNm1bOk "after signals-name -Project <name> -Allow a preview of the same signal must name the project; allow exit $($SjNm1Allow.Code), line matches $($SjNm1bOk)" `
+        ($SjNm1Ok -and $SjNm1bOk -and ($SjNm1Line -cne $SjNm1bLine)) 'an allowed and a not-allowed project must be named differently'
+
+    # --- PN2 (b): one project's pushes carry one code, two projects two codes ----------------
+    $SjNm2Codes = @()
+    foreach ($SjNm2L in @('b', 'b', 'c')) {
+        $SjNm2Id = New-PubSignal -SjRepo $SjNmRepo[$SjNm2L] @SjNmArgs -SjDetail 'fixture detail for one code per project'
+        $SjNm2Ap = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Apply', '-Id', $SjNm2Id, '-Path', $SjNmRepo[$SjNm2L])
+        $SjNm2First = Get-NameSentFirst -SjNfBodies $SjNmBod
+        $SjNm2Got = ''
+        if (($SjNm2Ap.Code -eq 0) -and ($SjNm2First -match '^\*\*Signal S\d{4}\*\* filed from project `([^`]+)`')) { $SjNm2Got = $Matches[1] }
+        $SjNm2Codes += $SjNm2Got
+    }
+    $SjNm2Same = ($SjNm2Codes[0] -cmatch $SjNmCodeRx) -and ($SjNm2Codes[0] -ceq $SjNm2Codes[1])
+    $SjNm2Diff = ($SjNm2Codes[2] -cmatch $SjNmCodeRx) -and ($SjNm2Codes[2] -cne $SjNm2Codes[0])
+    Add-Pair 'PN2-one-code-per-project' `
+        $SjNm2Same "two pushes from one project must carry one code of the form; got shapes $($SjNm2Codes[0] -cmatch $SjNmCodeRx)/$($SjNm2Codes[1] -cmatch $SjNmCodeRx), equal $($SjNm2Codes[0] -ceq $SjNm2Codes[1])" `
+        $SjNm2Diff "a push from a second project must carry a different code of the form; shape $($SjNm2Codes[2] -cmatch $SjNmCodeRx), differs $($SjNm2Codes[2] -cne $SjNm2Codes[0])" `
+        ($SjNm2Same -and $SjNm2Diff) 'the code must follow the project'
+
+    # --- PN3 (c): a code is made in the state home, never in a project folder or its state ----
+    $SjNmD = $SjNmName['d']
+    $SjNm3Id = New-PubSignal -SjRepo $SjNmRepo['d'] @SjNmArgs -SjDetail 'fixture detail for where a code is kept'
+    $SjNm3State = Join-Path (Join-Path (Join-Path (Join-Path $SjNmHome '.keel') 'projects') $SjNmD) 'state.json'
+    $SjNm3Before = Get-NameTreeSha -SjNtDir $SjNmRepo['d']
+    $SjNm3StateBefore = Get-FileSha -SjPath $SjNm3State
+    $SjNm3Had = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmD
+    $SjNm3 = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm3Id, '-Path', $SjNmRepo['d'])
+    $SjNm3Line = Get-NameLineAfter -SjNlText $SjNm3.Text -SjNlId $SjNm3Id -SjNlLead 'BODY:'
+    $SjNm3Code = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmD
+    $SjNm3Ok = ($SjNm3.Code -eq 0) -and ($SjNm3Had -eq '') -and ($SjNm3Code -cmatch $SjNmCodeRx) -and
+               ($SjNm3Line -ceq "**Signal $SjNm3Id** filed from project ``$SjNm3Code``, phase ``W1.1``.") -and
+               ((Get-NameTreeSha -SjNtDir $SjNmRepo['d']) -ceq $SjNm3Before) -and ((Get-FileSha -SjPath $SjNm3State) -ceq $SjNm3StateBefore)
+    # The control: the same two instruments see a write that does change the project's state.
+    $SjNm3Fr = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('note-friction', '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'fixture friction', '-Path', $SjNmRepo['d'])
+    $SjNm3CtlOk = ($SjNm3Fr.Code -eq 0) -and ((Get-FileSha -SjPath $SjNm3State) -cne $SjNm3StateBefore)
+    Add-Pair 'PN3-code-kept-in-the-state-home' `
+        $SjNm3Ok "a preview making a project's first code must leave its folder and state.json byte-identical while the state home's store gains that code, the one the preview printed; exit $($SjNm3.Code), had a code before '$($SjNm3Had -ne '')', store code shape $($SjNm3Code -cmatch $SjNmCodeRx)" `
+        $SjNm3CtlOk "a note-friction on the same project must move its state.json's hash; exit $($SjNm3Fr.Code)" `
+        ($SjNm3Ok -and $SjNm3CtlOk) 'the hash must see a change to the state and see none from the code'
+
+    # --- PN4 (d): signals-name lists codes and allowances; -Clear brings the code back -------
+    $SjNmB = $SjNmName['b']
+    $SjNm4CodeA = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmA
+    $SjNm4CodeB = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmB
+    $SjNm4Allow = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmA, '-Allow')
+    $SjNm4L1 =Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name')
+    $SjNm4L1Lines = @(@($SjNm4L1.Text -split "`n") | ForEach-Object { ([string]$_).TrimEnd("`r") })
+    $SjNm4AAllowed = @($SjNm4L1Lines | Where-Object { $_ -cmatch ('^  ' + [regex]::Escape($SjNmA) + '\s+' + [regex]::Escape($SjNm4CodeA) + '\s+name allowed since ') }).Count
+    $SjNm4BCode = @($SjNm4L1Lines | Where-Object { $_ -cmatch ('^  ' + [regex]::Escape($SjNmB) + '\s+' + [regex]::Escape($SjNm4CodeB) + '\s+code$') }).Count
+    $SjNm4Ok = ($SjNm4Allow.Code -eq 0) -and ($SjNm4L1.Code -eq 0) -and ($SjNm4CodeA -cmatch $SjNmCodeRx) -and ($SjNm4CodeB -cmatch $SjNmCodeRx) -and ($SjNm4AAllowed -eq 1) -and ($SjNm4BCode -eq 1)
+    $SjNm4Clr = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmA, '-Clear')
+    $SjNm4L2 = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name')
+    $SjNm4ACode = @(@($SjNm4L2.Text -split "`n") | ForEach-Object { ([string]$_).TrimEnd("`r") } | Where-Object { $_ -cmatch ('^  ' + [regex]::Escape($SjNmA) + '\s+' + [regex]::Escape($SjNm4CodeA) + '\s+code$') }).Count
+    $SjNm4Id = New-PubSignal -SjRepo $SjNmRepo['a'] @SjNmArgs -SjDetail 'fixture detail after the name is withdrawn'
+    $SjNm4Pv = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm4Id, '-Path', $SjNmRepo['a'])
+    $SjNm4Line = Get-NameLineAfter -SjNlText $SjNm4Pv.Text -SjNlId $SjNm4Id -SjNlLead 'BODY:'
+    $SjNm4CtlOk = ($SjNm4Clr.Code -eq 0) -and ($SjNm4L2.Code -eq 0) -and ($SjNm4ACode -eq 1) -and ($SjNm4Line -ceq "**Signal $SjNm4Id** filed from project ``$SjNm4CodeA``, phase ``W1.1``.")
+    Add-Pair 'PN4-signals-name-lists-and-clears' `
+        $SjNm4Ok "signals-name must list the allowed project with its code as 'name allowed since' and another with its code as 'code'; exit $($SjNm4L1.Code), allowed line $SjNm4AAllowed, code line $SjNm4BCode" `
+        $SjNm4CtlOk "after -Clear the listing must show that project's same code as 'code' and its next preview must name it by that code; clear exit $($SjNm4Clr.Code), code line $SjNm4ACode, preview line matches $($SjNm4Line -ceq "**Signal $SjNm4Id** filed from project ``$SjNm4CodeA``, phase ``W1.1``.")" `
+        ($SjNm4Ok -and $SjNm4CtlOk) 'one project must be listed differently before and after -Clear'
+
+    # --- PN5 (e): signals-name's refusals write nothing, beside a success on the same store -----
+    $SjNm5Before = Get-NameStoreSha -SjNsHome $SjNmHome
+    $SjNm5Ok = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmB, '-Allow')
+    $SjNm5After = Get-NameStoreSha -SjNsHome $SjNmHome
+    $SjNm5Undo = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmB, '-Clear')
+    $SjNm5CtlOk = ($SjNm5Ok.Code -eq 0) -and ($SjNm5After -ne $SjNm5Before) -and ($SjNm5Undo.Code -eq 0)
+    $SjNm5CtlWhy = "signals-name -Project <known> -Allow must exit 0 and move the store's hash; exit $($SjNm5Ok.Code), moved $($SjNm5After -ne $SjNm5Before), undo exit $($SjNm5Undo.Code)"
+    $SjNm5Unknown = 'pn' + 'zz' + $SjNmSfx
+    $SjNm5Cases = @(
+        @('unknown-project', @('signals-name', '-Project', $SjNm5Unknown, '-Allow'), 91, 'is known on this machine'),
+        @('allow-and-clear', @('signals-name', '-Project', $SjNmB, '-Allow', '-Clear'), 90, 'not both'),
+        @('project-alone',   @('signals-name', '-Project', $SjNmB), 90, '-Project needs -Allow'),
+        @('allow-alone',     @('signals-name', '-Allow'), 90, 'act on one project'))
+    foreach ($SjNm5C in $SjNm5Cases) {
+        $SjNm5S0 = Get-NameStoreSha -SjNsHome $SjNmHome
+        $SjNm5R = Invoke-Wrapper -SjHome $SjNmHome -SjArgs $SjNm5C[1]
+        $SjNm5S1 = Get-NameStoreSha -SjNsHome $SjNmHome
+        $SjNm5CaseOk = ($SjNm5R.Code -eq $SjNm5C[2]) -and (Test-PubHas $SjNm5R.Text $SjNm5C[3]) -and (Test-PubHas $SjNm5R.Text 'Nothing was changed') -and ($SjNm5S0 -ceq $SjNm5S1)
+        Add-Pair ('PN5-refuses-' + $SjNm5C[0]) `
+            $SjNm5CaseOk "must exit $($SjNm5C[2]) naming why and that nothing was changed, with the store's hash unchanged; exit $($SjNm5R.Code), message $((Test-PubHas $SjNm5R.Text $SjNm5C[3])), unchanged $($SjNm5S0 -ceq $SjNm5S1)" `
+            $SjNm5CtlOk $SjNm5CtlWhy `
+            ($SjNm5CaseOk -and $SjNm5CtlOk -and ($SjNm5R.Code -ne $SjNm5Ok.Code)) 'a refusal and a success on the same store must be answered differently'
+    }
+
+    # --- PN6 (f): a sighting's comment names its project the same way --------------------------
+    $SjNmE = $SjNmName['e']
+    $SjNm6Id = New-PubSignal -SjRepo $SjNmRepo['e'] @SjNmArgs -SjDetail 'fixture detail for the sighting line'
+    $SjNm6Ap = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Apply', '-Id', $SjNm6Id, '-Path', $SjNmRepo['e'])
+    $SjNm6Sg = Invoke-WrapperPub @SjNmArgs -SjArgs @('signal', '-Id', $SjNm6Id, '-Phase', 'W1.1', '-Detail', 'fixture sighting for the project line', '-Evidence', 'fixture', '-Path', $SjNmRepo['e'])
+    $SjNm6Pv = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm6Id, '-Path', $SjNmRepo['e'])
+    $SjNm6Line = Get-NameLineAfter -SjNlText $SjNm6Pv.Text -SjNlId $SjNm6Id -SjNlLead 'COMMENT 1 ->'
+    $SjNm6Code = Get-NameCode -SjNcHome $SjNmHome -SjNcProject $SjNmE
+    $SjNm6Ok = ($SjNm6Ap.Code -eq 0) -and ($SjNm6Sg.Code -eq 0) -and ($SjNm6Code -cmatch $SjNmCodeRx) -and
+               ($SjNm6Line -ceq "**Signal $SjNm6Id seen again**, from project ``$SjNm6Code``, phase ``W1.1``.")
+    $SjNm6Allow = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmE, '-Allow')
+    $SjNm6Pv2 = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm6Id, '-Path', $SjNmRepo['e'])
+    $SjNm6Line2 = Get-NameLineAfter -SjNlText $SjNm6Pv2.Text -SjNlId $SjNm6Id -SjNlLead 'COMMENT 1 ->'
+    $SjNm6CtlOk = ($SjNm6Allow.Code -eq 0) -and ($SjNm6Line2 -ceq "**Signal $SjNm6Id seen again**, from project ``$SjNmE``, phase ``W1.1``.")
+    $null = Invoke-Wrapper -SjHome $SjNmHome -SjArgs @('signals-name', '-Project', $SjNmE, '-Clear')
+    Add-Pair 'PN6-sighting-names-the-project-by-its-code' `
+        $SjNm6Ok "a sighting's comment from a project not allowed must read 'from project <code>' with the store's code; push exit $($SjNm6Ap.Code), sighting exit $($SjNm6Sg.Code), code shape $($SjNm6Code -cmatch $SjNmCodeRx), line matches $($SjNm6Ok)" `
+        $SjNm6CtlOk "once its name is allowed the same comment must name it; allow exit $($SjNm6Allow.Code), line matches $SjNm6CtlOk" `
+        ($SjNm6Ok -and $SjNm6CtlOk -and ($SjNm6Line -cne $SjNm6Line2)) 'an allowed and a not-allowed project must be named differently in a comment'
+
+    # --- PN7 (g): a report whose only private name was its project line is no longer held -----
+    $SjNmF = $SjNmName['f']
+    $SjNm7Old = Get-NameRefWrapper -SjNrRoot $SjTempRoot
+    Add-Result 'PN-HARNESS-CONTROL-older-keel-extracted' (Test-Path -LiteralPath $SjNm7Old) "the keel of -NameRef must extract to a wrapper that does not know signals-name"
+    Set-PubList -SjHome $SjNmHome -SjLines @('# fixture list', $SjNmF)
+    $SjNm7Id = New-PubSignal -SjRepo $SjNmRepo['f'] @SjNmArgs -SjDetail 'fixture detail that names nothing private'
+    $SjNm7 = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm7Id, '-Path', $SjNmRepo['f'])
+    $SjNm7Parsed = Get-PubSections -SjText $SjNm7.Text
+    $SjNm7Count = -2
+    if ($SjNm7Parsed.Sections.ContainsKey($SjNm7Id)) { $SjNm7Count = $SjNm7Parsed.Sections[$SjNm7Id].Count }
+    $SjNm7Saved = $script:SjStateWrapper
+    try {
+        $script:SjStateWrapper = $SjNm7Old
+        $SjNm7o = Invoke-WrapperPub @SjNmArgs -SjArgs @('signals-push', '-Id', $SjNm7Id, '-Path', $SjNmRepo['f'])
+    }
+    finally { $script:SjStateWrapper = $SjNm7Saved }
+    $SjNm7oFs = @(Get-PubFindingsOf (Get-PubSections -SjText $SjNm7o.Text) $SjNm7Id | Where-Object { ($_.Category -ceq 'a private-names entry') -and ($_.ListLine -eq 2) -and ($_.Places -ceq 'body line 1') })
+    Set-PubList -SjHome $SjNmHome -SjLines $null
+    Add-Pair 'PN7-project-line-not-held' `
+        (($SjNm7.Code -eq 0) -and ($SjNm7Count -eq 0)) "with the project's name on the list, this keel's preview of a report that names nothing private must show FINDINGS: 0; exit $($SjNm7.Code), findings $SjNm7Count" `
+        (($SjNm7o.Code -eq 0) -and ($SjNm7oFs.Count -eq 1)) "the keel of -NameRef previewing the same report must hold exactly one list-entry finding, on body line 1, the project line; exit $($SjNm7o.Code), such findings $($SjNm7oFs.Count)" `
+        (($SjNm7Count -eq 0) -and ($SjNm7oFs.Count -eq 1)) 'the project line must be what the older keel found and this one no longer sends'
+}
+
+
 # A property of a parsed record, or $null when it has none: under strict mode a missing property
 # throws on a plain read.
 function Get-Prop2 {
@@ -2701,21 +2999,25 @@ $SjFailed = 0
 $SjHarnessOk = $false
 $SjSandboxOk = $false
 try {
-    if (-not $LinkOnly -and -not $PublishOnly -and -not $RecordOnly) { Invoke-Cases -SjTempRoot $SjTempRoot }
-    if (-not $PublishOnly -and -not $RecordOnly) { Invoke-LinkCases -SjTempRoot $SjTempRoot }
-    if (-not $LinkOnly -and -not $RecordOnly) { Invoke-PublishCases -SjTempRoot $SjTempRoot }
-    if (-not $LinkOnly -and -not $PublishOnly) { Invoke-RecordCases -SjTempRoot $SjTempRoot }
+    # With no -...Only switch every group runs; with one or more, only those named.
+    $SjOnly = $LinkOnly -or $PublishOnly -or $RecordOnly -or $NameOnly
+    if (-not $SjOnly) { Invoke-Cases -SjTempRoot $SjTempRoot }
+    if ((-not $SjOnly) -or $LinkOnly) { Invoke-LinkCases -SjTempRoot $SjTempRoot }
+    if ((-not $SjOnly) -or $PublishOnly) { Invoke-PublishCases -SjTempRoot $SjTempRoot }
+    if ((-not $SjOnly) -or $RecordOnly) { Invoke-RecordCases -SjTempRoot $SjTempRoot }
+    if ((-not $SjOnly) -or $NameOnly) { Invoke-NameCases -SjTempRoot $SjTempRoot }
 
     foreach ($SjResult in @($script:SjResults)) {
         if (-not $SjResult.Ok) {
             $SjFailed++
             Write-Output ("  FAIL  {0,-46} {1}" -f $SjResult.Name, $SjResult.Why)
         }
+        elseif ($List) { Write-Output ("  ok    {0}" -f $SjResult.Name) }
         if ($SjResult.Name -eq 'HARNESS-CONTROL-judge-signal-succeeds') { $SjHarnessOk = $SjResult.Ok }
         if ($SjResult.Name -eq 'HARNESS-CONTROL-store-is-sandboxed')    { $SjSandboxOk = $SjResult.Ok }
     }
 
-    if ($LinkOnly -or $PublishOnly -or $RecordOnly) { $SjHarnessOk = $true; $SjSandboxOk = $true }
+    if ($SjOnly) { $SjHarnessOk = $true; $SjSandboxOk = $true }
     if ($SjHarnessOk -ne $true) {
         Write-Output ''
         Write-Output '  HARNESS CONTROL FAILED: judge-signal did not succeed on a freshly filed OPEN scratch signal.'

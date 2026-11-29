@@ -4,6 +4,43 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.96.0 - 2026-11-29
+
+- **`keel-workflow` 0.88.0: a published signal report names its project by a code unless its name
+  is allowed.** The issue body and a sighting's comment named the project a report came from, and a
+  project's name is often on the machine's private-names list, so the check before publishing held
+  every report from such a project, and a report sent past it published the name.
+  - **`keel-state.ps1`**: the issue body's `filed from project` line and a sighting comment's `from
+    project` line name the project by its code, `proj-` and eight lowercase hex characters, kept in
+    `%USERPROFILE%\.keel\project-codes.json` and made at the first push or preview that needs one;
+    random, never derived from the name, one per project on this machine. The preview shows the code
+    exactly as `-Apply` sends it. The title and the resolution comment are unchanged, and the local
+    signal records keep the project's name.
+  - A new verb, `signals-name`: with no arguments it lists each project this machine knows, its code
+    and whether its name is allowed; `-Project <name> -Allow` lets reports and sightings from it name
+    it by name, and `-Clear` withdraws that, so they carry its code again. It refuses an unknown
+    project at 91, and at 90 `-Allow` with `-Clear`, either without `-Project`, and `-Project` with
+    neither, each writing nothing. It makes no network call.
+  - A `project-codes.json` that does not hold the store refuses a push, a preview and `signals-name`
+    at 96, naming the file; it is not replaced on its own.
+  - **`keel-orchestrator`**: "Signals cross machines; improvements cross back" says how a report
+    names its project, that allowing a name is the operator's decision, and that a report's own text
+    can still name the project.
+  - **`GETTING-STARTED.md`**: "Where keel keeps things" lists `project-codes.json` and what deleting
+    it does.
+  - **`scripts/test-signal-judgement.ps1`** gains group NAME: the code in a preview and in the body
+    sent, the name once allowed, one code per project, the code kept in the state home with the
+    project's folder and state unchanged, the listing and `-Clear`, each refusal beside a success, a
+    sighting's comment, and a report whose only private name was its project line, held by the
+    previous release's keel and not by this one. New switches, human-invoked and off the push path:
+    `-NameOnly`, `-NameRef <rev>` and `-List`, which prints every row.
+  - **Known limits, not a complete list.** A report's own title, detail and evidence can still name
+    the project, and the findings check holds them as before. Issues already published keep the
+    name. A project has a different code on each machine, and a deleted `%USERPROFILE%\.keel` makes
+    new codes. A preview may now write `project-codes.json`, as it may write `machine-code.txt`. Two
+    commands reading or changing the codes at once wait on each other's lock, which each holds only
+    for its read or write; one kept waiting more than 10 seconds refuses at 89, writing nothing.
+
 ## marketplace 0.95.0 - 2026-11-29
 
 - **`keel-workflow` 0.87.0: in a project that shares its progress, a machine is named by its

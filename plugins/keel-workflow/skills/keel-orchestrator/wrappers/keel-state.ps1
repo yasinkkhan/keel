@@ -134,6 +134,7 @@ param(
     [switch]$Apply,
     [switch]$CloseIssue,
     [switch]$Clear,
+    [switch]$Allow,
     # A workstream with no planning phase W<n>.0, for 'add-workstream': its one phase's own plan gate
     # carries the plan.
     [switch]$Express,
@@ -160,6 +161,8 @@ $SignalsTargetFile = Join-Path $KeelHome 'signals-target.txt'
 # This machine's code, shown in a published report in place of its name (Get-MachineCode). Under the
 # state home for the same reason as the destination: a fixture that overrides USERPROFILE gets its own.
 $MachineCodeFile = Join-Path $KeelHome 'machine-code.txt'
+$ProjectCodesFile = Join-Path $KeelHome 'project-codes.json'
+$ProjectCodePattern = '^proj-[0-9a-f]{8}$'
 # The per-machine list of private names. Its format has one home, the comment on section 16 of
 # scripts/check-suite-docs.ps1; this wrapper is its second reader (Read-PrivateNameList).
 $PrivateNamesFile = Join-Path $KeelHome 'private-names.txt'
@@ -4874,7 +4877,8 @@ function Format-IssueLink {
 #
 # MADE THROUGH A TEMP FILE AND A MOVE, so two first uses at once cannot leave two codes: a move onto
 # a name that exists throws, and the loser reads the winner's file. A preview needs the code too, to
-# show the exact body (charter P6), so a preview may create this one file and writes nothing else.
+# show the exact body (charter P6), so a preview may create this file, and add a project's first code
+# to project-codes.json for the same reason (THE PROJECT CODE, below), and writes nothing else.
 #
 # A FILE THAT DOES NOT HOLD A CODE IS REFUSED, NOT REPLACED. An empty, truncated or hand-edited file
 # replaced in silence would change this machine's identity in published reports without anyone
@@ -4920,6 +4924,110 @@ function Get-MachineCode {
         Fail 96 "'$MachineCodeFile' does not hold a machine code (m- and eight lowercase hex characters). Delete it and a new code is made on the next push. Nothing was sent."
     }
     return $mcText
+}
+
+# THE PROJECT CODE. A published report names the project it was filed from by this code unless the
+# operator has allowed that project's name on this machine with 'signals-name -Project <name>
+# -Allow'. A project's name is as private as a machine's: every project on a machine may sit on its
+# private-names list, and one push sends every project's reports. Random rather than derived from
+# the name, for the reason the machine code is; made on first need, kept per project, and the same
+# on every report from this state home after that. The signal record keeps the name locally.
+#
+# ONE FILE UNDER THE STATE HOME, NEVER IN A PROJECT FOLDER. One push sends every project's reports,
+# so a code kept in a project folder would be written from outside that project. And a project is
+# known here by the name a signal record holds, which for an adopted record is free text, so no
+# path is ever built from it: the names are entries in one file.
+#
+# READ AND WRITTEN ONLY UNDER ITS OWN WRITE LOCK, which is let go as soon as the read or the write
+# is done. Under it, two previews at once cannot make two codes for one project, and no reader meets
+# the file half written, since Write-Json writes in place. Let go at once, so a push that makes a code
+# does not hold the store through its GitHub calls. signals-push -Apply holds the signal store's lock
+# when it builds a body and takes this one second; signals-name takes this one alone; nothing takes
+# them in the other order, and nothing takes this one while already holding it. A preview needs the
+# code to show the exact body (charter P6), so a preview may write this file, and only to add a code.
+#
+# A FILE THAT DOES NOT HOLD THE STORE IS REFUSED, NOT REPLACED, as machine-code.txt is: replaced in
+# silence it would change how published reports name a project without anyone deciding it.
+function Get-ProjectCodeBadText {
+    return "'$ProjectCodesFile' does not hold keel's project codes (a 'projects' list, each entry a project name and a code of proj- and eight lowercase hex characters). Published reports name each project by the code it holds, so it is not replaced on its own: deleting it makes a new code for each project at its next push or preview, and issues already published keep the old codes. Nothing was written or sent."
+}
+
+function Read-ProjectCodeStore {
+    # The store's entries; nothing when there is no file. Called only under Enter-ProjectCodeLock.
+    # The caller wraps the answer in @().
+    if (-not (Test-Path -LiteralPath $ProjectCodesFile -PathType Leaf)) { return @() }
+    $pcObj = $null
+    try { $pcObj = Read-Json $ProjectCodesFile } catch { $pcObj = $null }
+    # An empty file parses to $null without throwing.
+    if ($null -eq $pcObj -or $null -eq $pcObj.PSObject.Properties['projects']) { Fail 96 (Get-ProjectCodeBadText) }
+    $pcList = @($pcObj.projects)
+    foreach ($pcEntry in $pcList) {
+        if ($null -eq $pcEntry -or $null -eq $pcEntry.PSObject) { Fail 96 (Get-ProjectCodeBadText) }
+        $pcName = [string](Get-Prop $pcEntry 'project' '')
+        $pcCode = [string](Get-Prop $pcEntry 'code' '')
+        if ([string]::IsNullOrWhiteSpace($pcName) -or $pcCode -cnotmatch $ProjectCodePattern) { Fail 96 (Get-ProjectCodeBadText) }
+    }
+    return $pcList
+}
+
+# A project's entry, by its name ignoring case, as the projects home compares folder names.
+function Find-ProjectCodeEntry {
+    param([object[]]$FpEntries, [string]$FpProject)
+    foreach ($fpEntry in @($FpEntries)) {
+        if ([string](Get-Prop $fpEntry 'project' '') -eq $FpProject) { return $fpEntry }
+    }
+    return $null
+}
+
+function New-ProjectCodeEntry {
+    param([object[]]$NpEntries, [string]$NpProject)
+    $npTaken = @(@($NpEntries) | ForEach-Object { [string](Get-Prop $_ 'code' '') })
+    do { $npCode = 'proj-' + [System.Guid]::NewGuid().ToString('N').Substring(0, 8) } while ($npTaken -contains $npCode)
+    return [pscustomobject]@{ project = $NpProject; code = $npCode; nameAllowed = $false; allowedAt = $null }
+}
+
+# Takes the store's lock and records what the file holds now, so the write that follows refuses at
+# 89 rather than erase a write another command made meanwhile.
+function Enter-ProjectCodeLock {
+    Enter-WriteLock $ProjectCodesFile 'the project code store'
+    Save-ReadSha $ProjectCodesFile
+}
+
+function Exit-ProjectCodeLock {
+    $xpName = Get-WriteLockName $ProjectCodesFile
+    if (-not $script:WriteLocks.ContainsKey($xpName)) { return }
+    $xpMutex = $script:WriteLocks[$xpName]
+    try { $xpMutex.ReleaseMutex() } catch { }
+    $xpMutex.Dispose()
+    $script:WriteLocks.Remove($xpName)
+    $script:ReadShas.Remove((Get-FullPathKey $ProjectCodesFile))
+}
+
+function Save-ProjectCodeStore {
+    param([object[]]$SvEntries)
+    Write-GuardedJson $ProjectCodesFile ([pscustomobject]@{ projects = @($SvEntries) })
+}
+
+# What a published line names a project by: its name once allowed, else its code, made here on
+# first need. One answer per name for the whole run, so one push names one project one way.
+$script:ProjectShown = @{}
+function Get-ProjectPublicName {
+    param([string]$PpProject)
+    if ([string]::IsNullOrWhiteSpace($PpProject) -or $PpProject -eq '?') { return '?' }
+    $ppKey = $PpProject.ToLowerInvariant()
+    if ($script:ProjectShown.ContainsKey($ppKey)) { return $script:ProjectShown[$ppKey] }
+    Enter-ProjectCodeLock
+    $ppAll = @(Read-ProjectCodeStore)
+    $ppEntry = Find-ProjectCodeEntry $ppAll $PpProject
+    if ($null -eq $ppEntry) {
+        $ppEntry = New-ProjectCodeEntry $ppAll $PpProject
+        Save-ProjectCodeStore (@($ppAll) + @($ppEntry))
+    }
+    Exit-ProjectCodeLock
+    $ppShown = [string]$ppEntry.code
+    if ([bool](Get-Prop $ppEntry 'nameAllowed' $false)) { $ppShown = $PpProject }
+    $script:ProjectShown[$ppKey] = $ppShown
+    return $ppShown
 }
 
 # WHAT A REPORT IS CHECKED FOR BEFORE IT LEAVES THE MACHINE. signals-push sends a record's title and
@@ -5085,7 +5193,7 @@ function Write-VisibilityLine {
 function Format-IssueBody {
     param($Sig)
     $lines = @()
-    $lines += "**Signal $($Sig.id)** filed from project ``$($Sig.project)``, phase ``$($Sig.phase)``."
+    $lines += "**Signal $($Sig.id)** filed from project ``$(Get-ProjectPublicName ([string](Get-Prop $Sig 'project' '')))``, phase ``$($Sig.phase)``."
     $lines += ''
     $lines += "| | |"
     $lines += "|---|---|"
@@ -5121,7 +5229,7 @@ function Format-IssueBody {
 function Format-SightingComment {
     param($Sig, $ScSight)
     $scLines = @()
-    $scLines += "**Signal $($Sig.id) seen again**, from project ``$(Get-Prop $ScSight 'project' '?')``, phase ``$(Get-Prop $ScSight 'phase' '?')``."
+    $scLines += "**Signal $($Sig.id) seen again**, from project ``$(Get-ProjectPublicName ([string](Get-Prop $ScSight 'project' '?')))``, phase ``$(Get-Prop $ScSight 'phase' '?')``."
     $scLines += ''
     $scLines += "| | |"
     $scLines += "|---|---|"
@@ -5293,11 +5401,13 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  Execution:  set-stage  set-waiting  clear-waiting  record-verdict"
     Write-Output "              new-iteration  lift-cap  note-friction  open-question  abandon  hand-over"
     Write-Output "              close  dispatch-open  dispatch-close"
-    Write-Output "  Signals:    signal  signals  signals-target  signals-push  adopt-signal  judge-signal"
-    Write-Output "              resolve-signal  signals-relink"
+    Write-Output "  Signals:    signal  signals  signals-target  signals-name  signals-push  adopt-signal"
+    Write-Output "              judge-signal  resolve-signal  signals-relink"
     Write-Output "  Items:      send  answer-item  items"
     Write-Output ""
     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
+    Write-Output "  'signals-name' lists how a published report names each project: by a code kept on this"
+    Write-Output "  machine, or by name once 'signals-name -Project <name> -Allow' allows it; -Clear withdraws it."
     Write-Output "  'revise-goal -Id G<n> -Text <new wording> -Detail <why>' rewords a goal and keeps the wording"
     Write-Output "  it replaces on the goal, with the reason and the date; tree marks the goal '(reworded <date>)'."
     Write-Output "  'add-phase -Needs <ids>' and 'revise-phase -Needs <ids|none>' declare the phases (W4.2) or"
@@ -8107,6 +8217,106 @@ switch ($Command) {
 }
 
 # --------------------------------------------------------------------------- #
+'signals-name' {
+    # HOW A PUBLISHED REPORT NAMES ITS PROJECT, on this machine. Bare lists each project this machine
+    # knows, its code and whether its name is allowed; -Project <name> -Allow lets reports from it
+    # name it by name, and -Clear withdraws that, so they name it by its code again. Kept in one file
+    # under the state home, written only through the functions above (charter P15). Allowing a name
+    # decides whether it is published, so it is the operator's act. Nothing here touches the network.
+    $sxGiven = $PSBoundParameters.ContainsKey('Project')
+    if ($Allow -and $Clear) { Fail 90 'Pass -Allow OR -Clear, not both. Nothing was changed.' }
+    if (($Allow -or $Clear) -and -not $sxGiven) {
+        Fail 90 "-Allow and -Clear act on one project: name it with -Project <name>, as 'keel-state.ps1 signals-name' lists them. Nothing was changed."
+    }
+    if ($sxGiven -and -not $Allow -and -not $Clear) {
+        Fail 90 "-Project needs -Allow, so reports from it name it by name, or -Clear, so they name it by its code again. 'keel-state.ps1 signals-name' alone lists every project. Nothing was changed."
+    }
+    if ($sxGiven -and [string]::IsNullOrWhiteSpace($Project)) {
+        Fail 90 "-Project is empty: name a project as 'keel-state.ps1 signals-name' lists them. Nothing was changed."
+    }
+
+    # The projects this machine knows, by name ignoring case: the projects home's, every signal
+    # record's, and the store's. The first spelling met is the one shown.
+    $sxNames = @()
+    $sxSeen = @{}
+    if (Test-Path -LiteralPath $ProjectsHome) {
+        foreach ($sxDir in @(Get-ChildItem -LiteralPath $ProjectsHome -Directory -ErrorAction SilentlyContinue)) {
+            if ($null -eq (Read-KnownProject $sxDir.FullName)) { continue }
+            if (-not $sxSeen.ContainsKey($sxDir.Name.ToLowerInvariant())) { $sxSeen[$sxDir.Name.ToLowerInvariant()] = $true; $sxNames += $sxDir.Name }
+        }
+    }
+    foreach ($sxSig in @(Get-Signals -Slug '' -FilterKind '')) {
+        $sxP = [string](Get-Prop $sxSig 'project' '')
+        if ($sxP -ne '' -and -not $sxSeen.ContainsKey($sxP.ToLowerInvariant())) { $sxSeen[$sxP.ToLowerInvariant()] = $true; $sxNames += $sxP }
+    }
+    Enter-ProjectCodeLock
+    $sxStore = @(Read-ProjectCodeStore)
+    Exit-ProjectCodeLock
+    foreach ($sxE in $sxStore) {
+        $sxP = [string]$sxE.project
+        if (-not $sxSeen.ContainsKey($sxP.ToLowerInvariant())) { $sxSeen[$sxP.ToLowerInvariant()] = $true; $sxNames += $sxP }
+    }
+
+    if (-not $sxGiven) {
+        Say 'How a published signal report names each project this machine knows: by its code, kept in the state home and made at the first push or preview that needs one, or by its name once allowed.'
+        if ($sxNames.Count -eq 0) { Say '  No project is known on this machine yet.' }
+        foreach ($sxN in @($sxNames | Sort-Object)) {
+            $sxE = Find-ProjectCodeEntry $sxStore $sxN
+            $sxCode = 'none yet'
+            $sxHow = 'code'
+            if ($null -ne $sxE) {
+                $sxCode = [string]$sxE.code
+                if ([bool](Get-Prop $sxE 'nameAllowed' $false)) { $sxHow = "name allowed since $(Get-Prop $sxE 'allowedAt' 'an unrecorded date')" }
+            }
+            Write-Output ("  {0,-22} {1,-15} {2}" -f $sxN, $sxCode, $sxHow)
+        }
+        Say "Allow a project's name with -Project <name> -Allow, and withdraw it with -Project <name> -Clear. Allowing a name publishes it in every report and sighting sent from this machine."
+        exit 0
+    }
+
+    $sxWant = $Project.Trim()
+    $sxName = $null
+    foreach ($sxN in $sxNames) { if ($sxN -eq $sxWant) { $sxName = $sxN; break } }
+    if ($null -eq $sxName) {
+        Fail 91 "No project '$sxWant' is known on this machine: the projects home holds no state for it, no signal record names it and the code store holds no code for it. 'keel-state.ps1 signals-name' lists the projects this machine knows. Nothing was changed."
+    }
+
+    Enter-ProjectCodeLock
+    $sxAll = @(Read-ProjectCodeStore)
+    $sxEntry = Find-ProjectCodeEntry $sxAll $sxName
+    if ($Allow) {
+        if ($null -ne $sxEntry -and [bool](Get-Prop $sxEntry 'nameAllowed' $false)) {
+            Say "Project '$sxName' is already allowed: published reports from it name it by name. Nothing changed."
+            exit 0
+        }
+        if ($null -eq $sxEntry) {
+            $sxEntry = New-ProjectCodeEntry $sxAll $sxName
+            $sxAll = @($sxAll) + @($sxEntry)
+        }
+        Set-Prop $sxEntry 'nameAllowed' $true
+        Set-Prop $sxEntry 'allowedAt' (Now)
+        Save-ProjectCodeStore $sxAll
+        Say "Project '$sxName': published reports and sightings sent from this machine now name it by name, in place of its code $($sxEntry.code). Withdraw it with: keel-state.ps1 signals-name -Project $sxName -Clear"
+        Say "  Issues already published keep what they were sent with."
+        exit 0
+    }
+
+    if ($null -eq $sxEntry) {
+        Say "Project '$sxName' was not allowed and has no code yet: one is made at its first push or preview, and published reports from it carry that code. Nothing changed."
+        exit 0
+    }
+    if (-not [bool](Get-Prop $sxEntry 'nameAllowed' $false)) {
+        Say "Project '$sxName' was not allowed: published reports from it already name it by its code $($sxEntry.code). Nothing changed."
+        exit 0
+    }
+    Set-Prop $sxEntry 'nameAllowed' $false
+    Set-Prop $sxEntry 'allowedAt' $null
+    Save-ProjectCodeStore $sxAll
+    Say "Project '$sxName': published reports and sightings sent from this machine name it by its code $($sxEntry.code) again. Issues already published keep what they were sent with."
+    exit 0
+}
+
+# --------------------------------------------------------------------------- #
 'signals-push' {
     # Preview by default; -Apply performs the outward write (charter P6).
     #
@@ -8135,7 +8345,8 @@ switch ($Command) {
 
     # With -Apply the store lock is taken before any signal is read, so a judgement or a
     # resolution made meanwhile waits rather than being written over. The preview writes nothing
-    # to the store; it may create machine-code.txt, the one file Get-MachineCode makes on first need.
+    # to the store; it may create machine-code.txt, which Get-MachineCode makes on first need, and add
+    # a project's first code to project-codes.json, which Get-ProjectPublicName does.
     if ($Apply) { Enter-WriteLock $SignalsHome 'the signal store' }
 
     # WHAT A PUSH SENDS: each OPEN record with no issue, as a new issue, and each SIGHTING not yet

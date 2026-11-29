@@ -188,6 +188,7 @@ every round's findings to you. Only you can grant more rounds.
 | `projects\<project>\phases\<phase>\` | each gate's record: `grounding.md`, `plan.md`, `verify-report.md` and so on |
 | `signals\` | reports about keel itself, one file each (see [Reporting a problem](#reporting-a-problem-or-suggesting-a-change)) |
 | `signals-target.txt` | where reports are sent, if you have chosen anywhere |
+| `project-codes.json` | the code a published report names each project by, and which projects' names you have allowed with `keel-state.ps1 signals-name`. Deleting it gives every project a new code and withdraws every allowance. |
 | `quarantine\<project>\` | sensitive material, for projects that chose quarantine |
 
 **In your project folder**, as the work goes on:

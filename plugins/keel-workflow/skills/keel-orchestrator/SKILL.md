@@ -147,6 +147,8 @@ keel-state.ps1 signals-target -Repo owner/name # choose it (one value per machin
 keel-state.ps1 signals-push            # PREVIEW - the exact issue title and body
 keel-state.ps1 signals-push -Apply     # creates them
 keel-state.ps1 signals-push -Id S0007  # scope to ONE signal (preview, then -Apply)
+keel-state.ps1 signals-name            # how a published report names each project: its code, or its name once allowed
+keel-state.ps1 signals-name -Project <name> -Allow  # publish that project's name (-Clear withdraws it)
 ```
 
 **With no destination chosen, nothing is sent.** `signals-push` and `adopt-signal` refuse at exit 90
@@ -173,6 +175,17 @@ as for `-Apply` itself. `resolve-signal -CloseIssue` checks its comment the same
 records the resolution and leaves the issue open until it is re-run with `-Clearance`. A published
 issue names the machine by a random code kept in `machine-code.txt` in the state home, never by its
 name.
+
+**A published report names its project by a code unless its name is allowed.** The issue body's
+`filed from project` line and a sighting's `from project` line carry a code kept on this machine, in
+`project-codes.json` in the state home (`proj-` and eight hex characters, made at the first push or
+preview that needs one), never the project's name, until that name is allowed. `signals-name` lists
+each project this machine knows, its code and whether its name is allowed; `signals-name -Project
+<name> -Allow` lets reports from it name it by name, and `-Clear` withdraws that. **Allowing a name is
+the operator's decision, never a session's:** it publishes the project's name in every report and
+sighting sent from this machine, so do not run `-Allow` unprompted. This covers only the line keel
+adds: a report's own title, detail and evidence can still name the project, and the findings check
+still holds that as it did. Issues already published keep the name they were sent with.
 
 **A signal's issue is its repo and its number.** The repo is read from the record's stored link,
 and a record with no link is read as on the destination the call uses. `adopt-signal` refuses only
