@@ -2260,6 +2260,64 @@ if ($Strict) {
     }
 }
 
+# --- 26. the rule hooks still behave: run their committed suite ---------------
+#
+# The twelfth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23 and 24.
+# scripts/test-rule-hooks.ps1 sends hook payloads through .claude/settings.json and checks that
+# each rule hook adds its rule for its pattern and nothing for a near miss, that none of them
+# denies, that the base release's hooks add none of it, and that the script-rules hook delivers
+# its file once per agent outside the repo. A checker that is not wired to anything is a
+# violation of charter P11.
+#
+# It starts a few hundred hook processes, so it costs two minutes or so. -Strict ONLY, like the
+# other suites, so the commit gate stays fast.
+if ($Strict) {
+    $rhSuitePath = Join-Path $RepoRoot 'scripts\test-rule-hooks.ps1'
+    if (-not (Test-Path -LiteralPath $rhSuitePath)) {
+        Problem 'scripts/test-rule-hooks.ps1 is missing. The rule hooks ship with the suite that re-checks them (charter P11).'
+    }
+    else {
+        # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+        # The EXIT CODE decides.
+        $rhSuitePrior = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $rhSuiteOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $rhSuitePath
+        $rhSuiteCode   = $LASTEXITCODE
+        $ErrorActionPreference = $rhSuitePrior
+
+        if ($rhSuiteCode -ne 0) {
+            Problem "scripts/test-rule-hooks.ps1 reported failures (exit $rhSuiteCode). The rule hooks do not behave as specified."
+            foreach ($rhSuiteLine in @($rhSuiteOutput)) {
+                if (-not [string]::IsNullOrWhiteSpace($rhSuiteLine)) { Note $rhSuiteLine }
+            }
+        }
+        else {
+            # A DECLARED coupling to another script's output wording, taken openly as the sibling
+            # sections take theirs: the count is parsed from the suite's summary line, and an
+            # unparseable summary is a PROBLEM, never a zero and never a silent skip. Explicit
+            # loop, not a Where-Object, for the reason section 20 gives.
+            $rhSuiteCases = -1
+            $rhSuiteFails = -1
+            foreach ($rhSuiteLine in @($rhSuiteOutput)) {
+                if ($rhSuiteLine -match '^test-rule-hooks:\s+(\d+)\s+case\(s\),\s+(\d+)\s+failure\(s\)') {
+                    $rhSuiteCases = [int]$Matches[1]
+                    $rhSuiteFails = [int]$Matches[2]
+                }
+            }
+            if ($rhSuiteCases -lt 0) {
+                Problem ("scripts/test-rule-hooks.ps1 exited 0 but its summary line could not be parsed, so this gate cannot say how many cases actually ran. " +
+                         "Expected a line matching: test-rule-hooks: <n> case(s), <n> failure(s). If the suite's output format moved, move this pattern with it.")
+                foreach ($rhSuiteLine in @($rhSuiteOutput)) {
+                    if (-not [string]::IsNullOrWhiteSpace($rhSuiteLine)) { Note $rhSuiteLine }
+                }
+            }
+            else {
+                Ran ("rule hooks suite: {0} case(s), {1} failure(s) (scripts/test-rule-hooks.ps1)" -f $rhSuiteCases, $rhSuiteFails)
+            }
+        }
+    }
+}
+
 # --- 25. no user folder path in anything this repo carries ------------------
 #
 # Defined above section 1, where its reasoning is written; called here, at both gates. Its
