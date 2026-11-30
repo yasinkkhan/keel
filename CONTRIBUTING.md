@@ -31,6 +31,13 @@ move with the change.
    `powershell -File scripts/gen-suite-docs.ps1 -Write` for the README inventory.
 5. **Commit.** The pre-commit hook runs the validator on staged files; pre-push runs it strict.
 
+- A changelog entry says what changed and why, in general terms; which piece of work produced it
+  belongs in that work's records, since the product's files state each rule in general terms.
+- Read the last committed version with `git show HEAD:plugins/<name>/.claude-plugin/plugin.json`; the
+  working tree is exactly one increment above it, however many edits came before the commit, so repeated edits never stack two bumps.
+- A release note for a detector says what was tested and lists, as known limits, what it does not
+  see; never describe the detector in general, which promises more than the tests showed.
+
 ## Versioning
 
 Semantic-ish, per plugin:
@@ -79,6 +86,17 @@ happens on `main`, and `release` moves only when a release is cut. Each release 
 The README and this file are read from `main` and are not plugin content, so a change to them alone
 needs no release.
 
+## Pushing
+
+- Run the pre-push with `PSModulePath` unset (`env -u PSModulePath powershell.exe ...`) until a push
+  without it has been measured; a Windows PowerShell child that inherits PowerShell 7's module path
+  lacks some cmdlets. Example: a rebuild failed on a hashing cmdlet "not recognized", and a hook
+  refused as though the index were stale.
+- Budget a push for the slowest run of its checks: the pre-push runs every suite, the first run after a
+  while is several times slower, and it can outlast a tool's default timeout; give it a long timeout or
+  run it in the background. Example: a push was killed at a two-minute timeout before any network work
+  began.
+
 ## Adding a skill
 
 The default answer is no (charter P12). Before proposing one, name which existing skill could
@@ -101,6 +119,121 @@ claude plugin details keel-workflow@keel
   refusal passing and every success path broken, which a happy-path test would have called green.
 - **Keep it ASCII and 5.1-compatible.** It runs under `powershell.exe -NoProfile`.
 - **Widen, do not tighten** (P24). A new required parameter with no default strands in-flight work.
+
+## Writing a suite
+
+The suites under `scripts/` are what `scripts/check-suite-docs.ps1 -Strict` runs at push. A suite is
+evidence only if each of its rows could fail; these rules are the ways rows were found unable to.
+
+### Isolation
+
+- A suite works in a scratch home under the temp folder, overriding `USERPROFILE`, and refuses to run
+  if that home does not resolve there, so a fixture whose override failed cannot write the real state.
+- Before any other row, a harness row proves the fixture's writes land inside the scratch home; a
+  fixture writing into the real store would pass every other row.
+- Overriding `USERPROFILE` sandboxes keel's state and nothing else; put a fake `gh` first on `PATH`
+  that fails loudly if called, so no test reaches a real remote. Example: a fixture following the usual
+  pattern could have commented on and closed a real issue.
+- Allow an outward call in a test only after checking its destination resolves inside the scratch
+  home; one that escapes acts on the real remote.
+- A suite that may run from a git hook clears the hook's `GIT_` variables and points `HOME`,
+  `GIT_CONFIG_GLOBAL` and `GIT_CONFIG_NOSYSTEM` away from the real ones, or its git calls read the real
+  repository and identity; it refuses to run unless git resolves its scratch repository as its own top
+  level.
+- In a file the history or private-names check reads, build any example id or fixture term at run time
+  rather than writing it as a literal, and keep the allowlist to the few examples used on purpose; the
+  check reads the suite's own file too.
+  Example: a comment explaining the history check, with a refused form as its example, made the check
+  refuse its own file. **Check:** `scripts/check-suite-docs.ps1` section 18 refuses a record id, and
+  section 16 an entry of the private-names list, in a staged or tracked file, a suite's own comments
+  included.
+
+### Cases and controls
+
+- Pair every case with a control on the same input that must behave differently: where the case
+  asserts a refusal, the control is a success from the same verb on the same store, so a refusal of
+  everything cannot pass.
+- Emit a case, its control and a row asserting the two differ from one helper, so a pair cannot be
+  added without its discrimination row. Example: two discrimination rows were the literal true, in a
+  suite whose header called that row the point.
+- Show a suite can fail: mutate the code under test and check that exactly the rows it should fail do,
+  then revert. A row that cannot fail is not evidence.
+- Show each limb of a case can fail on its own; a comparison against the committed code may exercise
+  only one of them.
+- Keep control rows for the cases a repair must not change beside the rows it must flip, and re-run
+  them with every repair, since a repair can break what already worked. Example: a fix for one arming gap left every new case green and silently made
+  the gate unarmable; only the rows that had to keep working caught it.
+- Pair an absence assertion with one demanding the thing be present, or deleting the feature passes it.
+  Example: deleting a marker from the code left a suite green, because every assertion about it was an
+  absence.
+- A fixture that asserts on an exit code owes a row in which that code is known to be non-zero, or a
+  fixture reading a stale code can never fail.
+- A staged-file control must change the file's text from the base commit, or `git add` stages nothing
+  and the row passes having read nothing.
+- Where a case's control cannot be built, keep the case and label it uncontrolled in its row name, so
+  no reader takes it as shown able to fail.
+- Name rows so a reader can tell which may pass on the old code (harness rows and controls) and which
+  must fail there (cases), so a row passing on the old code is not mistaken for a broken case.
+
+### What a row asserts
+
+- Assert the message as well as the exit code wherever other paths exit with the same code, and expect
+  the message a wrong path at that site would print; a bare code is satisfied by a neighbouring path.
+- A refusal row also asserts that nothing was written; a verb that wrote half its change before
+  refusing still exits with the right code.
+- Assert the value of a count, and that it moves by exactly one under a known act, not only that a line
+  is there; a line can be present with the wrong number in it.
+- Test every output mode that prints a value, not only the one the test happens to call; a repair in
+  one mode can leave another wrong.
+- Assert what the next reader of an artifact sees, not only the artifact the command wrote; a correct
+  file can still be read wrong.
+- Match the whole printed line, never a fragment that another line can contain. Example: a row matching
+  a file name with an opening bracket also matched a longer name holding it, and failed against correct
+  code.
+- Make a failing assertion print the value it saw, so the failure can be explained without re-running
+  it.
+- Where one verb makes several outward calls, assert each one; a case declining one leaves the others
+  untested while looking covered.
+- Enumerate a script's native calls from its syntax tree: a call through a variable has no command name
+  for a text search to find.
+
+### Comparison modes, races and states
+
+- A comparison mode builds its cases from the copy under test, never from the working tree, or two
+  identical copies can score differently.
+- A control that compares with the committed copy compares the code with itself once the change is
+  committed; say so where it is declared, pin a ref that predates the change, and also assert the
+  expected text itself.
+- When a comparison has several start and end states, write out the table of them before writing the
+  rows; a state left out of the table gets no row. Example: two review rounds each found a label
+  nobody had tabulated.
+- A result that depends on a race is printed as a report, not scored, since it moves between runs.
+- Make a race deterministic by pausing a writer at its critical point, for example with a fake `git`
+  first on its `PATH`, instead of hoping two processes collide.
+- Build a state the current code can no longer create with an older keel, extracted at a pinned ref,
+  rather than by editing a state file, which gives a state no keel ever wrote.
+- Where a test orders events by timestamps kept to the second, make the later event at least a second
+  later, or the two stamps compare equal.
+
+### Couplings, limits and hooks
+
+- A script that reads another script's output, a summary line or a computed name, declares the coupling
+  in a comment beside it, and treats an unparseable summary as a failure, never as zero, so a change
+  in the other script's wording is found rather than read as a clean result.
+- Where a hook parses a script's output, run the hook in the suite rather than imitating its parse; an
+  imitation agrees with itself, not with the hook.
+- Take a file's line-ending pin from `git check-attr eol`, never by parsing `.gitattributes` by hand.
+  Example: a hand-written matcher keyed on one attribute pinned every file, and one keyed on file names
+  silently skipped the one pattern with a folder in it.
+- A commit-time check reads the staged files only, so drift in an untouched file cannot refuse an
+  unrelated commit; the push-time check reads every tracked file.
+- A check with nothing to read says so (`NOT CHECKED`) and never passes silently, which would read as
+  clean.
+- A suite names in its header the cases it does not cover, so no reader takes it as covering them.
+- Never write a check demanding a complete list of what a detector cannot see, which can never pass;
+  ask that each stated limit be true.
+- In a Claude Code hook's payload, `cwd` follows a `cd` or `Set-Location`, while `CLAUDE_PROJECT_DIR`
+  stays at the folder the session started in; resolve a command's paths from `cwd`.
 
 ## What never goes in this repo
 
