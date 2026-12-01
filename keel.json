@@ -1,0 +1,16 @@
+﻿{
+    "$schema":  "keel/project",
+    "name":  "keel",
+    "title":  "keel - the tooling itself",
+    "created":  "2026-12-01",
+    "git":  true,
+    "tracker":  {
+                    "kind":  "none",
+                    "ref":  null
+                },
+    "quarantine":  false,
+    "repos":  {
+
+              },
+    "keelVersion":  "0.89.0"
+}
