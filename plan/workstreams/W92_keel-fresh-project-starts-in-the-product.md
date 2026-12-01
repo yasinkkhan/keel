@@ -1,6 +1,6 @@
 # W92 - Keel's fresh project starts in the product
 
-**Status: IN PROGRESS - W92.1 delivered.** · **Created:** 2026-11-30 · **Last updated:** 2026-12-01
+**Status: IN PROGRESS - W92.2 delivered.** · **Created:** 2026-11-30 · **Last updated:** 2026-12-01
 
 **Parent:** E3
 **Goals:** G5, G7
@@ -397,6 +397,23 @@ per-machine `state.json` (both slugs are `keel`; measured by verify round 2 of W
 the old folder between steps 2 and 7, and a failure in that window is repaired by putting the hold
 back before anything else; the hash in C3 says whether it came back whole.
 **Out of scope for this phase:** switching the old folder off (W92.3); the open signals (W93).
+
+#### Delivery record - W92.2 (delivered 2026-12-01)
+
+Keel's fresh project is in the product, on the public `main` (`76ac9f7` the project, records and
+index; `91d2122` its shared progress; `git ls-remote`: `main` at `91d2122...`). It holds G1 to G7
+with the old state's texts, G1, G2 and G6 marked `UNADDRESSED` (D12); E3; W92 holding W92.3; W93,
+W94 and W95 with their planning phases and needs; order W92, W93, W94, W95. The old `state.json` was
+set aside for the start and put back unchanged (the same SHA-256 at steps 1 and 7); the four
+shared-id folders were empty, and `share-progress` copied `0 artifact(s)`. A pre-flight of steps 3
+to 6 on a scratch clone passed both commit hooks first. Plan review: 6 findings in one round,
+resolved, one of them put to the operator (D12). One verify round: C1 to C6 PASS, C7 post-enact,
+answered after the enact: PASS. Human gate APPROVED 2026-12-01 ("proceed with recommendation").
+Enact: the push (pre-push `-Strict` clean), then in the old state W73.5 abandoned pointing at W94,
+W73 closed, and W92.3, W93.0, W94.0, W95.0, W93, W94 and W95 abandoned naming the fresh project; W92
+closed there after this record (D4). Docs impact: none. Remaining phases: unchanged. Full record:
+the old W92.2 phase folder's `delivery-record.md`, in the frozen private records once W92.3 moves
+them.
 
 ### Phase W92.3 - the old folder switched off, run in the fresh project
 
