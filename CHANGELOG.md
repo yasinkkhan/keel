@@ -4,6 +4,51 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.97.0 - 2026-12-01
+
+- **`keel-workflow` 0.89.0: `init-project` no longer replaces another project's state, and a project
+  that shares its progress no longer commits a full path in its verify binding.** A project's name is
+  its folder's last name, and its state on this machine is kept under that name, so `init-project` in
+  a second folder with the same last name replaced the first project's state with no warning. And in
+  a project that shares its progress, the binding a passed verify stores named each tree by its full
+  path, which is written into `progress/` and committed, so a user folder's path went into the repo
+  and the user-path check refused the commit in a public project.
+  - **`keel-state.ps1`, `init-project`**: refuses at 90, writing nothing, when a project with the same
+    name already has its state on this machine. The message names that project's root and the state
+    file, says a project's name comes from its folder's name, and says to rename the folder; where
+    that root is this folder, it says the `keel.json` is missing and is to be restored. A name whose
+    state folder holds only a shared project's renamed state file is not refused, since nothing there
+    would be replaced. Only a new project's first command meets the refusal.
+  - **`keel-state.ps1`, the verify binding**: in a project that shares its progress, each tree's
+    folder is stored relative to the project folder: `.` for the project itself, a declared repo by
+    its `keel.json` path as written there, any other folder by its relative path, and only a folder on
+    another drive by its full path. The `human`, `enact` and `record` gates and `status` resolve a
+    relative folder against the project folder, never against the working directory; a stored full
+    path is used as it is, so a binding written by an earlier keel still compares. A binding error's
+    stored text has the project's and each declared repo's folder put in the same form, and any user
+    folder path left written `~`. A per-machine project's binding is unchanged.
+  - **`keel-state.ps1`, `share-progress`**: an existing verify binding is exported in the same form,
+    its folders relative and its stored error texts cleaned the same way; the state file it renames is
+    not rewritten.
+  - **`scripts/test-shared-progress.ps1`** gains group LEAF (the refusal beside another name in the
+    same home and beside a shared project's renamed state) and group RELDIR (the stored folders, no
+    user folder or scratch root anywhere under `progress/`, the error text, the export, the gates
+    quiet with nothing changed and naming a changed file, and verify entries written by the previous
+    release's keel still compared). New switches, human-invoked and off the push path: `-FolderOnly`,
+    which runs only those two groups, and `-BindRef <rev>`, the keel that writes the older entries
+    (default `v0.96.0`).
+  - **`.claude/rules/shell-and-measurement.md`**: a rule on `sed` and the pipe: in this shell's GNU
+    `sed` an escaped pipe is alternation, a literal pipe is `|` or `[|]`, and the two characters `\|`
+    are `[\][|]`.
+  - **Known limits, not a complete list.** A keel older than this one reads a relative folder wrongly:
+    it resolves it against its working directory and never matches an act log's `Produced:` path to
+    it, so in a project shared between two keel versions it can print a moved-binding warning that is
+    not true, at the `human`, `enact` and `record` gates and in `status`; it never refuses. Bindings
+    already committed keep their full paths. A binding error's text is cleaned of the folders named
+    above and of user folder paths in the spellings matched, not of every path a tool could print. A
+    shared project and a per-machine project with the same name still share one per-machine scratch
+    folder and one `list` row.
+
 ## marketplace 0.96.0 - 2026-11-29
 
 - **`keel-workflow` 0.88.0: a published signal report names its project by a code unless its name

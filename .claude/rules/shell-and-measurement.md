@@ -29,6 +29,10 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
   and reported that the pattern occurred nowhere.
 - `-i` with two or more `-e` patterns aborts the same way, exit 134 and nothing printed; use one
   `-iE 'a|b'` alternation instead.
+- In this shell's GNU `sed`, a basic regular expression reads `\|` as alternation, which can match the
+  empty string, so `s/\|/X/` matches at the start of every line. A literal pipe is `|` or `[|]`, and the
+  two characters `\|` are `[\][|]`. Example: on `a|b`, `s/\|/X/p` prints `Xa|b` and `s/[|]/X/p` prints
+  `aXb`; `s/[\][|]/X/p` prints nothing on `a|b` and `aXb` on `a\|b`.
 - `git grep -c` prints nothing when nothing matches, where `grep -c` prints 0; assert its exit code (1
   absent, 0 present) or count with `git grep -o ... | wc -l`.
 - Documents here are hard-wrapped, so a phrase can span two lines and `grep` misses it; flatten the

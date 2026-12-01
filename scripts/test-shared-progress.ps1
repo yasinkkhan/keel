@@ -29,7 +29,22 @@
                  every other fixture's progress/ and plan/handoffs/ finds no simulated machine name.
                  The rows assert the form of a machines list (only codes, or an entry that is not
                  one), never by comparing it with a simulated name.
-      LAYOUT     every file under progress/ that the fixtures produce, gate artifacts aside, parses,
+      LEAF       a project's name is its folder's leaf: init-project in a second folder with the
+                 same leaf, in the same home, is refused at 90 with the first project's state
+                 unchanged, no keel.json written, and a message naming the first project's root and
+                 saying to rename the folder. Controls: another leaf in the same home exits 0, and so
+                 does a leaf whose state folder holds only a shared project's renamed state file.
+      RELDIR     in a project that shares its progress the verify binding names each tree's folder
+                 relative to the project ('.', a declared repo by its keel.json path), so no file
+                 under progress/ holds the scratch root or a user folder, a binding error's stored
+                 text included; share-progress puts an exported binding in the same form. Controls:
+                 with nothing changed the human gate prints neither a moved-binding warning nor a
+                 could-not-compare line (a '.' resolved against the suite's own folder would print
+                 the second), and a file changed after verify is named. A shared project whose verify
+                 entries were written by the keel of -BindRef (default v0.96.0), full paths and all,
+                 still compares under this wrapper: quiet with nothing changed, the file named once
+                 one changed.
+      LAYOUT    every file under progress/ that the fixtures produce, gate artifacts aside, parses,
                  is UTF-8 with no byte-order mark and LF only, carries by (naming a person file),
                  machine and at with a UTC offset, holds exactly its kind's fields, and an entry's
                  name is <yyyyMMddTHHmmssZ>-<person id>-<4 hex>.json; all 13 kinds are produced.
@@ -130,7 +145,10 @@
                      (a plugin.json two folders above its skills folder), in place of the working
                      tree's; with -CodeOnly, only group CODE and the scan run. Against the wrapper
                      of the release before machine codes, every CODE case row that asserts a code
-                     fails, and the scan lists fixture NC's files.
+                     fails, and the scan lists fixture NC's files. With -FolderOnly, only groups LEAF
+                     and RELDIR run; against the wrapper of the release before relative folders, the
+                     LEAF and RELDIR case rows fail and every CONTROL row passes, and the old-entry
+                     rows pass as they must on any keel that compares a full path.
     The default run prints a NOT RUN line for each.
 
     Summary line, parsed by check-suite-docs.ps1 (a declared coupling):
@@ -146,6 +164,8 @@ param(
     [string]$MoveRef = 'v0.94.0',
     [string]$AgainstWrapper = '',
     [switch]$CodeOnly,
+    [switch]$FolderOnly,
+    [string]$BindRef = 'v0.96.0',
     [switch]$RealState,
     [switch]$Keep
 )
@@ -173,6 +193,7 @@ $repoRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $wrapperRel = 'plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1'
 $wtWrapper = Join-Path $repoRoot ($wrapperRel -replace '/', '\')
 if (-not (Test-Path -LiteralPath $wtWrapper)) { Stop-Suite 90 'The working-tree wrapper was not found under plugins/.' }
+if ($CodeOnly -and $FolderOnly) { Stop-Suite 90 '-CodeOnly and -FolderOnly each run only their own groups; give one of them.' }
 if ($AgainstWrapper) {
     if (-not (Test-Path -LiteralPath $AgainstWrapper -PathType Leaf)) { Stop-Suite 90 '-AgainstWrapper names no file.' }
     $wtWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path
@@ -246,6 +267,26 @@ function Get-MoveWrapper {
     if ([System.IO.File]::ReadAllText($mwW) -match 'Get-MachineCodeIfAny') { Stop-Suite 90 "-MoveRef '$MoveRef' already names a machine by its code, so it cannot stand for an older keel." }
     $script:MoveWrapper = $mwW
     return $mwW
+}
+# The keel of -BindRef (default v0.96.0), the last whose verify binding stored each tree's full
+# folder in a shared project: group RELDIR writes an older entry with it. Extracted as the seed is.
+$script:BindRefWrapper = $null
+function Get-BindRefWrapper {
+    if ($null -ne $script:BindRefWrapper) { return $script:BindRefWrapper }
+    $brDir = Join-Path $scratch 'bindref'
+    New-Item -ItemType Directory -Path $brDir -Force | Out-Null
+    $brTar = Join-Path $scratch 'bindref.tar'
+    $brRes = Invoke-G $repoRoot @('archive', '--format=tar', '-o', $brTar, $BindRef, 'plugins/keel-workflow')
+    if ($brRes.Code -ne 0) { throw "-BindRef '$BindRef' could not be archived: $($brRes.Out)" }
+    $brPrior = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $brTar -C $brDir 2>&1 | Out-Null
+    $ErrorActionPreference = $brPrior
+    $brW = Join-Path $brDir ($wrapperRel -replace '/', '\')
+    if (-not (Test-Path -LiteralPath $brW)) { throw "-BindRef '$BindRef' holds no wrapper." }
+    if ([System.IO.File]::ReadAllText($brW) -match 'Get-BindStoredDir') { Stop-Suite 90 "-BindRef '$BindRef' already stores a binding's folders relative to the project, so it cannot stand for an older keel." }
+    $script:BindRefWrapper = $brW
+    return $brW
 }
 
 # A simulated machine is its scratch home: the code the wrapper keeps there names it.
@@ -504,6 +545,45 @@ function Get-FriendlyFiles {
     } | Where-Object { $_ -notmatch '^phases/[^/]+/artifacts/' } | Sort-Object)
 }
 
+function Get-GateEntry {
+    # A shared phase's newest entry for one gate, parsed; $null when there is none.
+    param([string]$GeDir, [string]$GePhase, [string]$GeGate)
+    $geFolder = Join-Path $GeDir "progress\phases\$GePhase\gates\$GeGate"
+    if (-not (Test-Path -LiteralPath $geFolder)) { return $null }
+    $geFile = @(Get-ChildItem -LiteralPath $geFolder -Filter '*.json' | Sort-Object Name | Select-Object -Last 1)
+    if ($geFile.Count -eq 0) { return $null }
+    return (Read-JsonFile $geFile[0].FullName)
+}
+
+function Get-StoredTreeDir {
+    # The folder a phase's verify entry stores for the tree of that name; $null when there is none.
+    param([string]$SdDir, [string]$SdPhase, [string]$SdTree)
+    $sdTrees = @(Get-Prop (Get-Prop (Get-GateEntry $SdDir $SdPhase 'verify') 'binding' $null) 'trees' @())
+    foreach ($sdT in $sdTrees) { if ([string](Get-Prop $sdT 'name' '') -eq $SdTree) { return [string](Get-Prop $sdT 'dir' '') } }
+    return $null
+}
+
+function Get-PathHits {
+    # The files under a fixture's progress/ holding a user folder's name or the scratch root, as
+    # written or escaped as JSON writes it; with how many files were read. Names, never paths.
+    param([string]$PhDir)
+    $phRoot = Join-Path $PhDir 'progress'
+    $phPats = @('Users', [regex]::Escape($scratch), [regex]::Escape(($scratch -replace '\\', '\\')))
+    $phRead = 0
+    $phHits = New-Object System.Collections.Generic.List[string]
+    if (Test-Path -LiteralPath $phRoot) {
+        foreach ($phF in @(Get-ChildItem -LiteralPath $phRoot -Recurse -File)) {
+            $phRead++
+            $phText = [System.IO.File]::ReadAllText($phF.FullName)
+            if (@($phPats | Where-Object { $phText -match $_ }).Count -gt 0) { $phHits.Add($phF.Name) }
+        }
+    }
+    return @{ Read = $phRead; Hits = $phHits.ToArray() }
+}
+
+$BindMovedLine = 'no longer matches what it verified'
+$BindErrorLine = 'could not compare'
+
 # ------------------------------------------------------- the layout check --
 $EntryName = '^\d{8}T\d{6}Z-p-[0-9a-f]{4}-[0-9a-f]{4}\.json$'
 $OffsetStamp = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$'
@@ -677,6 +757,7 @@ try {
     [System.IO.File]::WriteAllText((Join-Path $v001 '.claude-plugin\plugin.json'), '{ "name": "keel-workflow", "version": "0.0.1" }')
     $v001Wrapper = Join-Path $v001 'skills\keel-orchestrator\wrappers\keel-state.ps1'
 
+    if (-not $FolderOnly) {
     # ================================================================ CODE ==
     # A machine is named by its code. Three fixtures of their own: NC, made by the wrapper under
     # test, the scan's target; MV and JN, made and exported by -MoveRef's keel, which lists a
@@ -829,8 +910,150 @@ try {
     Save-Commit $dirJN 'after the join'
     $jnCarry = Test-CarriesCodes $dirJN $jnExport @($jnCodeA, $jnCodeB)
     Add-Case 'CODE-moved-project-files-carry-codes-join' (($jnCarry.Read -gt 0) -and ($jnCarry.Bad.Count -eq 0)) "files changed since the export: $($jnCarry.Read) read, $($jnCarry.Bad.Count) not naming a code or naming a computer name$(if ($jnCarry.Bad.Count) { ': ' + ($jnCarry.Bad -join ', ') })"
+    }
+    else { Write-Output 'NOT RUN: group CODE, under -FolderOnly.' }
 
     if (-not $CodeOnly) {
+    # ================================================================ LEAF ==
+    # A project's name is its folder's leaf, and its state is kept under that name in the home, so a
+    # second init-project under the same leaf in the same home met the first project's state.
+    $homeL = New-Home 'L'
+    $lfA = Join-Path $scratch 'leaf\a\keel'; $lfB = Join-Path $scratch 'leaf\b\keel'; $lfC = Join-Path $scratch 'leaf\c\other'
+    foreach ($lfD in @($lfA, $lfB, $lfC)) { New-Item -ItemType Directory -Path $lfD -Force | Out-Null }
+    Assert-K $homeL 'KSP-L' @('init-project', '-Path', $lfA, '-Title', 'Project A') | Out-Null
+    Assert-K $homeL 'KSP-L' @('add-goal', '-Path', $lfA, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    $lfState = Join-Path $homeL '.keel\projects\keel\state.json'
+    $lfSha0 = Get-FileSha $lfState
+    $lfRootA = (Resolve-Path -LiteralPath $lfA).Path
+    $lfB1 = Invoke-K $homeL 'KSP-L' @('init-project', '-Path', $lfB, '-Title', 'Project B')
+    $lfSame = ($lfSha0 -ne '(none)') -and ((Get-FileSha $lfState) -eq $lfSha0)
+    $lfNoCfg = -not (Test-Path -LiteralPath (Join-Path $lfB 'keel.json'))
+    $lfNames = $lfB1.Err.Contains($lfRootA)
+    $lfRename = $lfB1.Err -match 'rename'
+    Add-Case 'LEAF-same-name-refused' (($lfB1.Code -eq 90) -and $lfSame -and $lfNoCfg -and $lfNames -and $lfRename) "init-project under a leaf whose state is in the home exits $($lfB1.Code); the first project's state unchanged: $lfSame; no keel.json written: $lfNoCfg; names the first project's root: $lfNames; says rename: $lfRename"
+    $lfC1 = Invoke-K $homeL 'KSP-L' @('init-project', '-Path', $lfC, '-Title', 'Project C')
+    Add-Case 'LEAF-other-name-CONTROL' ($lfC1.Code -eq 0) "init-project under another leaf in the same home exits $($lfC1.Code)"
+    $lfS1 = Join-Path $scratch "leaf\s1\shr$runTag"; $lfS2 = Join-Path $scratch "leaf\s2\shr$runTag"
+    New-Repo $lfS1 'Leaf S'
+    Assert-K $homeL 'KSP-L' @('init-project', '-Path', $lfS1, '-Title', 'shared first') | Out-Null
+    Save-Commit $lfS1 'project'
+    Assert-K $homeL 'KSP-L' @('share-progress', '-Path', $lfS1) | Out-Null
+    $lfHeld = @(Get-ChildItem -LiteralPath (Join-Path $homeL ".keel\projects\shr$runTag") -File | ForEach-Object { $_.Name })
+    $lfOnlyShared = (@($lfHeld | Where-Object { $_ -like 'state.json.shared-*' }).Count -eq 1) -and ($lfHeld -notcontains 'state.json')
+    New-Item -ItemType Directory -Path $lfS2 -Force | Out-Null
+    $lfS2r = Invoke-K $homeL 'KSP-L' @('init-project', '-Path', $lfS2, '-Title', 'beside a shared one')
+    Add-Case 'LEAF-shared-only-CONTROL' (($lfS2r.Code -eq 0) -and $lfOnlyShared) "the state folder held only a shared project's renamed state: $lfOnlyShared; init-project under that leaf exits $($lfS2r.Code)"
+
+    # ============================================================== RELDIR ==
+    # A shared project's verify binding names each tree's folder relative to the project, so no full
+    # path reaches progress/, and it still resolves against the project folder when it is compared.
+    # The children run with the suite's own working directory, which is not any fixture's folder.
+
+    # ---- R: shared from the start, a declared repo beside it
+    $homeRD = New-Home 'RD'
+    $rdSide = Join-Path $scratch "reldir\side$runTag"
+    New-Repo $rdSide 'Rel Side'
+    [System.IO.File]::WriteAllText((Join-Path $rdSide 'one.txt'), "one`n")
+    Save-Commit $rdSide 'side'
+    $rdDir = Join-Path $scratch "reldir\work\rl$runTag"
+    New-Repo $rdDir 'Rel R'
+    [System.IO.File]::WriteAllText((Join-Path $rdDir 'tracked.txt'), "one`n")
+    Assert-K $homeRD 'KSP-RD' @('init-project', '-Path', $rdDir, '-Title', 'relative folders') | Out-Null
+    Assert-K $homeRD 'KSP-RD' @('add-repo', '-Path', $rdDir, '-Name', 'side', '-RepoPath', "../../side$runTag") | Out-Null
+    Assert-K $homeRD 'KSP-RD' @('add-goal', '-Path', $rdDir, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    Assert-K $homeRD 'KSP-RD' @('add-workstream', '-Path', $rdDir, '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1') | Out-Null
+    foreach ($rdP in @(@('W1.1', 1), @('W1.2', 2), @('W1.3', 3))) {
+        Assert-K $homeRD 'KSP-RD' @('add-phase', '-Path', $rdDir, '-Phase', $rdP[0], '-Scope', "phase $($rdP[0])", '-Actor', 'agent', '-RunOrder', "$($rdP[1])", '-Repos', 'side') | Out-Null
+    }
+    Save-Commit $rdDir 'project'
+    Assert-K $homeRD 'KSP-RD' @('share-progress', '-Path', $rdDir) | Out-Null
+    Save-Commit $rdDir 'shared'
+    foreach ($rdP in @('W1.1', 'W1.2', 'W1.3')) {
+        Write-Artifacts (Get-ArtDir $rdDir $homeRD $rdP -AShared) $rdP @('side')
+        Invoke-Gates $homeRD 'KSP-RD' $rdDir $rdP @('ground', 'investigate', 'plan', 'implement', 'verify') | Out-Null
+    }
+    $rdProjDir = Get-StoredTreeDir $rdDir 'W1.1' '(project)'
+    $rdSideDir = Get-StoredTreeDir $rdDir 'W1.1' 'side'
+    Add-Case 'RELDIR-project-dir-dot' (($rdProjDir -ceq '.') -and ($rdSideDir -ceq "../../side$runTag")) "the verify entry stores the project tree as '.': $($rdProjDir -ceq '.'); the declared repo by its keel.json path: $($rdSideDir -ceq "../../side$runTag")"
+    $rdQ = Invoke-K $homeRD 'KSP-RD' @('record-verdict', '-Path', $rdDir, '-Phase', 'W1.1', '-Gate', 'human', '-Verdict', 'APPROVED')
+    $rdQText = $rdQ.Out + "`n" + $rdQ.Err
+    Add-Case 'RELDIR-quiet-CONTROL' (($rdQ.Code -eq 0) -and ($rdQText -notmatch $BindMovedLine) -and ($rdQText -notmatch $BindErrorLine)) "with nothing changed the human gate exits $($rdQ.Code), prints a moved-binding warning: $($rdQText -match $BindMovedLine), a could-not-compare line: $($rdQText -match $BindErrorLine)"
+    [System.IO.File]::WriteAllText((Join-Path $rdDir 'tracked.txt'), "one changed`n")
+    $rdM = Invoke-K $homeRD 'KSP-RD' @('record-verdict', '-Path', $rdDir, '-Phase', 'W1.2', '-Gate', 'human', '-Verdict', 'APPROVED')
+    $rdMText = $rdM.Out + "`n" + $rdM.Err
+    Add-Case 'RELDIR-moved-warns-CONTROL' (($rdM.Code -eq 0) -and ($rdMText -match 'tracked\.txt') -and ($rdMText -notmatch $BindErrorLine)) "a project file changed after verify: the human gate exits $($rdM.Code), names it: $($rdMText -match 'tracked\.txt'), prints a could-not-compare line: $($rdMText -match $BindErrorLine)"
+    $rdAway = "$rdSide-away"
+    Rename-Item -LiteralPath $rdSide -NewName (Split-Path -Leaf $rdAway)
+    try {
+        $rdE = Invoke-K $homeRD 'KSP-RD' @('record-verdict', '-Path', $rdDir, '-Phase', 'W1.3', '-Gate', 'human', '-Verdict', 'APPROVED')
+    }
+    finally { Rename-Item -LiteralPath $rdAway -NewName (Split-Path -Leaf $rdSide) }
+    $rdEText = $rdE.Out + "`n" + $rdE.Err
+    $rdEErr = [string](Get-Prop (Get-Prop (Get-GateEntry $rdDir 'W1.3' 'human') 'bindingCheck' $null) 'error' '')
+    $rdEClean = ($rdEErr -notmatch 'Users') -and ($rdEErr -notmatch [regex]::Escape($scratch)) -and ($rdEErr -notmatch [regex]::Escape(($scratch -replace '\\', '/')))
+    Add-Case 'RELDIR-error-text-relative' (($rdE.Code -eq 0) -and ($rdEText -match $BindErrorLine) -and $rdEErr -and $rdEClean) "with the declared repo's folder gone the human gate exits $($rdE.Code) and cannot compare: $($rdEText -match $BindErrorLine); its stored error is not empty: $([bool]$rdEErr) and holds no user folder or scratch root: $rdEClean"
+    $rdHits = Get-PathHits $rdDir
+    Add-Case 'RELDIR-no-full-path' (($rdHits.Read -gt 0) -and ($rdHits.Hits.Count -eq 0)) "files under progress/ read: $($rdHits.Read); holding a user folder or the scratch root: $($rdHits.Hits.Count)$(if ($rdHits.Hits.Count) { ' (' + (@($rdHits.Hits | Select-Object -First 3) -join ', ') + ')' })"
+
+    # ---- X: per machine to a verify PASS, then exported
+    $homeRX = New-Home 'RX'
+    $rxSide = Join-Path $scratch "reldir\xside$runTag"
+    New-Repo $rxSide 'Rel X Side'
+    [System.IO.File]::WriteAllText((Join-Path $rxSide 'one.txt'), "one`n")
+    Save-Commit $rxSide 'side'
+    $rxDir = Join-Path $scratch "reldir\xwork\rx$runTag"
+    New-Repo $rxDir 'Rel X'
+    [System.IO.File]::WriteAllText((Join-Path $rxDir 'tracked.txt'), "one`n")
+    Assert-K $homeRX 'KSP-RX' @('init-project', '-Path', $rxDir, '-Title', 'exported folders') | Out-Null
+    Assert-K $homeRX 'KSP-RX' @('add-repo', '-Path', $rxDir, '-Name', 'side', '-RepoPath', "../../xside$runTag") | Out-Null
+    Assert-K $homeRX 'KSP-RX' @('add-goal', '-Path', $rxDir, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    Assert-K $homeRX 'KSP-RX' @('add-workstream', '-Path', $rxDir, '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1') | Out-Null
+    Assert-K $homeRX 'KSP-RX' @('add-phase', '-Path', $rxDir, '-Phase', 'W1.1', '-Scope', 'phase W1.1', '-Actor', 'agent', '-RunOrder', '1', '-Repos', 'side') | Out-Null
+    Save-Commit $rxDir 'project'
+    Write-Artifacts (Get-ArtDir $rxDir $homeRX 'W1.1') 'W1.1' @('side')
+    Invoke-Gates $homeRX 'KSP-RX' $rxDir 'W1.1' @('ground', 'investigate', 'plan', 'implement', 'verify') | Out-Null
+    Assert-K $homeRX 'KSP-RX' @('share-progress', '-Path', $rxDir) | Out-Null
+    Save-Commit $rxDir 'shared'
+    $rxProjDir = Get-StoredTreeDir $rxDir 'W1.1' '(project)'
+    $rxSideDir = Get-StoredTreeDir $rxDir 'W1.1' 'side'
+    $rxHits = Get-PathHits $rxDir
+    Add-Case 'RELDIR-export-relative' (($rxProjDir -ceq '.') -and ($rxSideDir -ceq "../../xside$runTag") -and ($rxHits.Read -gt 0) -and ($rxHits.Hits.Count -eq 0)) "the exported verify entry stores the project tree as '.': $($rxProjDir -ceq '.'); the declared repo by its keel.json path: $($rxSideDir -ceq "../../xside$runTag"); files under progress/ read: $($rxHits.Read), holding a user folder or the scratch root: $($rxHits.Hits.Count)"
+    [System.IO.File]::WriteAllText((Join-Path $rxDir 'tracked.txt'), "one changed`n")
+    $rxH = Invoke-K $homeRX 'KSP-RX' @('record-verdict', '-Path', $rxDir, '-Phase', 'W1.1', '-Gate', 'human', '-Verdict', 'APPROVED')
+    $rxHText = $rxH.Out + "`n" + $rxH.Err
+    Add-Case 'RELDIR-export-resolves-CONTROL' (($rxH.Code -eq 0) -and ($rxHText -match 'tracked\.txt') -and ($rxHText -notmatch $BindErrorLine)) "after the export a project file changed: the human gate exits $($rxH.Code), names it: $($rxHText -match 'tracked\.txt'), prints a could-not-compare line: $($rxHText -match $BindErrorLine)"
+
+    # ---- O: verify entries written by the keel of -BindRef, which stores full paths
+    $bindRefW = Get-BindRefWrapper
+    $homeRO = New-Home 'RO'
+    $roDir = Join-Path $scratch "reldir\old\ro$runTag"
+    New-Repo $roDir 'Rel O'
+    [System.IO.File]::WriteAllText((Join-Path $roDir 'tracked.txt'), "one`n")
+    foreach ($roc in @(@('init-project', '-Title', 'older entries'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'one', '-Actor', 'agent', '-RunOrder', '1'), @('add-phase', '-Phase', 'W1.2', '-Scope', 'two', '-Actor', 'agent', '-RunOrder', '2'))) {
+        Assert-K $homeRO 'KSP-RO' (@($roc[0]) + @('-Path', $roDir) + @($roc | Select-Object -Skip 1)) $bindRefW | Out-Null
+    }
+    Save-Commit $roDir 'project'
+    Assert-K $homeRO 'KSP-RO' @('share-progress', '-Path', $roDir) $bindRefW | Out-Null
+    Save-Commit $roDir 'shared'
+    foreach ($roP in @('W1.1', 'W1.2')) {
+        Write-Artifacts (Get-ArtDir $roDir $homeRO $roP -AShared) $roP
+        Invoke-Gates $homeRO 'KSP-RO' $roDir $roP @('ground', 'investigate', 'plan', 'implement', 'verify') $bindRefW | Out-Null
+    }
+    $roProjDir = Get-StoredTreeDir $roDir 'W1.1' '(project)'
+    $roFull = (-not [string]::IsNullOrEmpty($roProjDir)) -and [System.IO.Path]::IsPathRooted($roProjDir)
+    Add-Case 'RELDIR-old-entry-is-full' $roFull "the older keel's verify entry stores the project tree as a full path: $roFull"
+    $roQ = Invoke-K $homeRO 'KSP-RO' @('record-verdict', '-Path', $roDir, '-Phase', 'W1.1', '-Gate', 'human', '-Verdict', 'APPROVED')
+    $roQText = $roQ.Out + "`n" + $roQ.Err
+    Add-Case 'RELDIR-old-entry-quiet' (($roQ.Code -eq 0) -and ($roQText -notmatch $BindMovedLine) -and ($roQText -notmatch $BindErrorLine)) "an older entry with nothing changed: this wrapper's human gate exits $($roQ.Code), prints a moved-binding warning: $($roQText -match $BindMovedLine), a could-not-compare line: $($roQText -match $BindErrorLine)"
+    [System.IO.File]::WriteAllText((Join-Path $roDir 'tracked.txt'), "one changed`n")
+    $roM = Invoke-K $homeRO 'KSP-RO' @('record-verdict', '-Path', $roDir, '-Phase', 'W1.2', '-Gate', 'human', '-Verdict', 'APPROVED')
+    $roMText = $roM.Out + "`n" + $roM.Err
+    Add-Case 'RELDIR-old-entry-warns' (($roM.Code -eq 0) -and ($roMText -match 'tracked\.txt') -and ($roMText -notmatch $BindErrorLine)) "an older entry with a project file changed: this wrapper's human gate exits $($roM.Code), names it: $($roMText -match 'tracked\.txt'), prints a could-not-compare line: $($roMText -match $BindErrorLine)"
+    }
+    else { Write-Output 'NOT RUN: groups LEAF and RELDIR, under -CodeOnly.' }
+
+    if (-not $CodeOnly -and -not $FolderOnly) {
     # ============================================================ TWO, PEOPLE ==
     $remote = Join-Path $scratch 'remote.git'
     New-Item -ItemType Directory -Path $remote -Force | Out-Null
@@ -2351,8 +2574,10 @@ try {
     }
     else { Write-Output 'NOT RUN: EXPORT-real-* need -RealState, a scratch copy of this machine''s keel project state.' }
     }
-    else { Write-Output 'NOT RUN: every group but CODE, under -CodeOnly.' }
+    elseif ($CodeOnly) { Write-Output 'NOT RUN: every group but CODE, under -CodeOnly.' }
+    else { Write-Output 'NOT RUN: every group but LEAF and RELDIR, and the machine-name scan, under -FolderOnly.' }
 
+    if (-not $FolderOnly) {
     # ---- the scan: no simulated machine name in any fixture's progress files or handoffs, the two
     # moved-over fixtures aside (their own rows read them through git) and LAYOUT's planted tree aside.
     $scanSkip = @($dirMV, $dirJN, (Join-Path $scratch 'planted')) | ForEach-Object { [System.IO.Path]::GetFullPath($_).TrimEnd('\') }
@@ -2372,6 +2597,7 @@ try {
         }
     }
     Add-Case 'CODE-scan-no-machine-name' (($scanRead -gt 0) -and ($scanHit.Count -eq 0)) "progress files and handoffs read: $scanRead; holding a simulated machine name: $($scanHit.Count)$(if ($scanHit.Count) { ' (first: ' + (@($scanHit | Select-Object -First 3) -join ', ') + ')' })"
+    }
 }
 catch {
     $script:HarnessError = $_.Exception.Message

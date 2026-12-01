@@ -2626,6 +2626,77 @@ function Get-BindTrees {
     return $bdTrees
 }
 
+function Get-BindStoredDir {
+    # The folder a binding stores for a tree. In a project that shares its progress the binding is
+    # committed with the project and read on other machines, so it names the folder relative to the
+    # project folder: '.' for the project itself, a declared repo by its keel.json path as written
+    # there, any other folder by its relative path. Only a folder with no relative form (another
+    # drive) keeps its full path. Per machine, the full path, as it always was. Never throws.
+    param([string]$BdRoot, [string]$BdFull, $BdCfg, [bool]$BdShared)
+    if (-not $BdShared -or [string]::IsNullOrWhiteSpace($BdFull)) { return $BdFull }
+    try {
+        $bdRootFull = ([IO.Path]::GetFullPath($BdRoot)).TrimEnd('\')
+        $bdFullN = ([IO.Path]::GetFullPath($BdFull)).TrimEnd('\')
+        if ($bdFullN -ieq $bdRootFull) { return '.' }
+        $bdReg = Get-Prop $BdCfg 'repos' $null
+        if ($null -ne $bdReg) {
+            foreach ($bdRegP in @($bdReg.PSObject.Properties)) {
+                $bdRegPath = [string](Get-Prop $bdRegP.Value 'path' '')
+                if (-not $bdRegPath) { continue }
+                $bdRegFull = if ([IO.Path]::IsPathRooted($bdRegPath)) { $bdRegPath } else { Join-Path $bdRootFull $bdRegPath }
+                if (([IO.Path]::GetFullPath($bdRegFull)).TrimEnd('\') -ieq $bdFullN) { return $bdRegPath }
+            }
+        }
+        $bdRel = ([Uri]($bdRootFull + '\')).MakeRelativeUri([Uri]($bdFullN + '\'))
+        if ($bdRel.IsAbsoluteUri) { return $BdFull }
+        $bdRelText = [Uri]::UnescapeDataString($bdRel.ToString()).Replace('/', '\').TrimEnd('\')
+        if (-not $bdRelText) { return '.' }
+        return $bdRelText
+    }
+    catch { return $BdFull }
+}
+
+function Resolve-BindTreeDir {
+    # A stored tree folder as a full path: a rooted one as stored (a per-machine binding, or one an
+    # older keel wrote), a relative one against the project folder. Never against the working
+    # directory, which is wherever the command happened to be run from.
+    param([string]$BdRoot, [string]$BdDir)
+    if ([string]::IsNullOrWhiteSpace($BdDir) -or [IO.Path]::IsPathRooted($BdDir)) { return $BdDir }
+    return ([IO.Path]::GetFullPath((Join-Path $BdRoot $BdDir))).TrimEnd('\')
+}
+
+function Get-BindSafeText {
+    # A binding error's text as it is stored. In a project that shares its progress it is committed,
+    # and a failed git call names the folder it ran in, so each declared repo's folder and then the
+    # project folder are put back in their stored form, in either slash and any case, and any user
+    # folder path left is written '~'. Per machine, the text as it is. Never throws.
+    param([string]$BdText, [string]$BdRoot, $BdCfg, [bool]$BdShared)
+    if (-not $BdShared -or [string]::IsNullOrEmpty($BdText)) { return $BdText }
+    try {
+        $bdOut = $BdText
+        $bdRootFull = ([IO.Path]::GetFullPath($BdRoot)).TrimEnd('\')
+        $bdPairs = New-Object System.Collections.Generic.List[object]
+        $bdReg = Get-Prop $BdCfg 'repos' $null
+        if ($null -ne $bdReg) {
+            foreach ($bdRegP in @($bdReg.PSObject.Properties)) {
+                $bdRegPath = [string](Get-Prop $bdRegP.Value 'path' '')
+                if (-not $bdRegPath -or [IO.Path]::IsPathRooted($bdRegPath)) { continue }
+                $bdPairs.Add(@(([IO.Path]::GetFullPath((Join-Path $bdRootFull $bdRegPath))).TrimEnd('\'), $bdRegPath))
+            }
+        }
+        $bdPairs.Add(@($bdRootFull, '.'))
+        foreach ($bdPair in $bdPairs) {
+            foreach ($bdForm in @($bdPair[0], ($bdPair[0] -replace '\\', '/'))) {
+                $bdOut = [regex]::Replace($bdOut, [regex]::Escape($bdForm), $bdPair[1].Replace('$', '$$'), 'IgnoreCase')
+            }
+        }
+        $bdOut = [regex]::Replace($bdOut, '(?i)[A-Za-z]:[\\/]+Users[\\/]+[^\\/''"\s]+', '~')
+        $bdOut = [regex]::Replace($bdOut, '(?i)/[A-Za-z]/Users/[^/''"\s]+', '~')
+        return $bdOut
+    }
+    catch { return $BdText }
+}
+
 function Get-BindProduced {
     # act-log.md 'Produced:' paths that NO bound tree covers - outside every tree, or inside one
     # but ignored by git. A path in the quarantine store is keyed by a hash of the path, so
@@ -2671,6 +2742,9 @@ function New-Binding {
         $bdPd = Get-PhaseDir $BdProj.Slug $BdPhaseObj.id
         $bdFolder = Get-BindFolderFiles $bdPd $bdWsId
         $bdTreeList = @(Get-BindTrees $BdProj $BdCfg $BdPhaseObj)
+        # The reading takes full folders; what is stored is each folder's stored form, relative to
+        # the project in a project that shares its progress (Get-BindStoredDir).
+        $bdShared = Test-SharedProgress $BdProj.Slug
         $bdStored = @()
         foreach ($bdTr in $bdTreeList) {
             $bdHd = Invoke-BindGit $bdTr.dir @('rev-parse', '--verify', '-q', 'HEAD')
@@ -2678,7 +2752,7 @@ function New-Binding {
             $bdFiles = Get-BindTreeFiles $bdTr.dir $bdBase (Test-Quarantine $BdCfg)
             $bdStored += [pscustomobject]@{
                 name   = $bdTr.name
-                dir    = $bdTr.dir
+                dir    = (Get-BindStoredDir $BdProj.Root $bdTr.dir $BdCfg $bdShared)
                 base   = $bdBase
                 count  = $bdFiles.Count
                 digest = (Get-BindDigest $bdFiles)
@@ -2694,7 +2768,7 @@ function New-Binding {
         $bdOut.folder   = @{}
         $bdOut.trees    = @()
         $bdOut.produced = @{}
-        $bdOut.error    = $_.Exception.Message
+        $bdOut.error    = Get-BindSafeText $_.Exception.Message $BdProj.Root $BdCfg (Test-SharedProgress $BdProj.Slug)
     }
     return $bdOut
 }
@@ -2741,7 +2815,19 @@ function Compare-Binding {
             if ($bdK -match $BindFolderArtifact) { $bdMoved.Add((New-BindMove 'phase folder' $bdK 'new')) }
         }
 
-        $bdOldTrees = @(Get-Prop $BdOld 'trees' @())
+        # Copies of the stored trees with each folder made full: a relative one (a shared project's)
+        # against the project folder, a rooted one as stored. The stored objects are never written,
+        # so whatever re-serialises the verify entry later still holds what was stored.
+        $bdOldTrees = @(@(Get-Prop $BdOld 'trees' @()) | ForEach-Object {
+            [pscustomobject]@{
+                name   = (Get-Prop $_ 'name' '')
+                dir    = (Resolve-BindTreeDir $BdProj.Root ([string](Get-Prop $_ 'dir' '')))
+                base   = (Get-Prop $_ 'base' '')
+                count  = (Get-Prop $_ 'count' 0)
+                digest = (Get-Prop $_ 'digest' '')
+                files  = (Get-Prop $_ 'files' $null)
+            }
+        })
         foreach ($bdTr in $bdOldTrees) {
             $bdTn = [string](Get-Prop $bdTr 'name' '')
             $bdTreeDir = [string](Get-Prop $bdTr 'dir' '')
@@ -2779,7 +2865,10 @@ function Compare-Binding {
         }
         $bdRes.moved = $bdMoved.ToArray()
     }
-    catch { $bdRes.error = $_.Exception.Message }
+    catch {
+        $bdRes.error = $_.Exception.Message
+        try { $bdRes.error = Get-BindSafeText $bdRes.error $BdProj.Root (Read-ProjectConfig $BdProj.ConfigPath) (Test-SharedProgress $BdProj.Slug) } catch { }
+    }
     return $bdRes
 }
 
@@ -5529,6 +5618,20 @@ switch ($Command) {
         Fail 93 "'$($outer.Root)' is already a keel project, so this folder would nest inside it. Projects are siblings, never nested (charter P20)."
     }
 
+    # A project's name is its folder's leaf, and its state is kept under that name, so a folder
+    # with the same leaf as another project on this machine would replace that project's state.
+    # Refused before anything is written. A name whose folder holds only a shared project's
+    # renamed state file is not refused: nothing there would be replaced.
+    $initStatePath = Get-StatePath $slug
+    if (Test-Path -LiteralPath $initStatePath -PathType Leaf) {
+        $initOtherRoot = $null
+        try { $initOtherRoot = [string](Get-Prop (Read-Json $initStatePath) 'root' '') } catch { $initOtherRoot = $null }
+        $initSame = ''
+        if ([string]::IsNullOrWhiteSpace($initOtherRoot)) { $initOtherRoot = '(not readable from its state file)' }
+        elseif ($initOtherRoot.TrimEnd('\') -ieq $root.TrimEnd('\')) { $initSame = " That project is this folder, so its keel.json is missing: restore it rather than initialising again." }
+        Fail 90 "A project named '$slug' already has its state on this machine ('$initStatePath'), for the project at '$initOtherRoot'. A project's name comes from its folder's name, so initialising this folder would replace that project's state. Rename this folder and run init-project again.$initSame Nothing was written."
+    }
+
     $trackerKind = if ([string]::IsNullOrWhiteSpace($Tracker)) { 'none' } else { $Tracker.ToLower() }
     Assert-Enum $trackerKind $TrackerKinds 'Tracker'
 
@@ -5829,6 +5932,29 @@ switch ($Command) {
     # The exporter's machine is named by its code, made here before the first write if this machine
     # has none yet; a file that holds no code refuses at 96, writing nothing.
     $shCode = Get-MachineCode -ForShared
+
+    # A verify binding taken here holds each tree's full folder, which the export would commit. In
+    # the copy being exported (the state file itself is not written), each rooted folder takes its
+    # stored form for a shared project and each stored error text has its paths put the same way.
+    foreach ($shP in @(Get-Phases $state)) {
+        $shGates = Get-Prop $shP 'gates' $null
+        if ($null -eq $shGates) { continue }
+        $shBind = Get-Prop (Get-Prop $shGates 'verify' $null) 'binding' $null
+        if ($null -ne $shBind) {
+            foreach ($shTr in @(Get-Prop $shBind 'trees' @())) {
+                $shTd = [string](Get-Prop $shTr 'dir' '')
+                if ($shTd -and [IO.Path]::IsPathRooted($shTd)) { Set-Prop $shTr 'dir' (Get-BindStoredDir $proj.Root $shTd $shCfg $true) }
+            }
+            $shErr = [string](Get-Prop $shBind 'error' '')
+            if ($shErr) { Set-Prop $shBind 'error' (Get-BindSafeText $shErr $proj.Root $shCfg $true) }
+        }
+        foreach ($shGn in @('human', 'enact', 'record')) {
+            $shChk = Get-Prop (Get-Prop $shGates $shGn $null) 'bindingCheck' $null
+            if ($null -eq $shChk) { continue }
+            $shErr = [string](Get-Prop $shChk 'error' '')
+            if ($shErr) { Set-Prop $shChk 'error' (Get-BindSafeText $shErr $proj.Root $shCfg $true) }
+        }
+    }
 
     $script:SpRoots[$proj.Slug] = $proj.Root
     $script:SpCtx[$proj.Slug] = New-SpContext $shDir
@@ -7617,6 +7743,8 @@ switch ($Command) {
                 if ($bindCheck.error) {
                     $bindErrText = [string]$bindCheck.error
                     if ($bindCheck.notTaken) { $bindErrText = "it was not taken at verify ($($bindCheck.error))" }
+                    # Stored: an older keel's binding error can still name a full path.
+                    $bindErrText = Get-BindSafeText $bindErrText $proj.Root (Read-ProjectConfig $proj.ConfigPath) (Test-SharedProgress $proj.Slug)
                 }
                 # count is null when the comparison could not run, so a failure can never store
                 # the value that means "nothing moved".
@@ -7632,7 +7760,10 @@ switch ($Command) {
     catch {
         $bindCheck = $null
         if ($Gate -eq 'verify') {
-            Set-Prop $entry 'binding' ([pscustomobject]@{ takenAt = (Now); boundTo = $Verdict; folder = @{}; trees = @(); produced = @{}; error = $_.Exception.Message })
+            # Stored, so in a project that shares its progress its paths are put in stored form.
+            $bindSafe = $_.Exception.Message
+            try { $bindSafe = Get-BindSafeText $bindSafe $proj.Root (Read-ProjectConfig $proj.ConfigPath) (Test-SharedProgress $proj.Slug) } catch { }
+            Set-Prop $entry 'binding' ([pscustomobject]@{ takenAt = (Now); boundTo = $Verdict; folder = @{}; trees = @(); produced = @{}; error = $bindSafe })
             $bindNote = "note: $Phase's verify verdict is recorded, but its binding could not be taken: $($_.Exception.Message). Later gates will say so."
         }
         else {
