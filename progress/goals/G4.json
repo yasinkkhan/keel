@@ -1,0 +1,12 @@
+{
+    "id":  "G4",
+    "text":  "Nothing sensitive leaves this machine by accident, in any project",
+    "status":  "OPEN",
+    "statusReason":  null,
+    "statusSetAt":  null,
+    "created":  "2026-12-01T14:12:43-05:00",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:43-05:00",
+    "source":  "export"
+}

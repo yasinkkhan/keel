@@ -1,0 +1,31 @@
+{
+    "id":  "W95",
+    "role":  "workstream",
+    "title":  "The old records frozen and archived",
+    "parent":  "E3",
+    "goals":  [
+                  "G4",
+                  "G5"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-01T14:12:53-05:00",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  4,
+    "needs":  [
+                  {
+                      "id":  "W93",
+                      "at":  "2026-12-01T14:12:53-05:00"
+                  },
+                  {
+                      "id":  "W94",
+                      "at":  "2026-12-01T14:12:53-05:00"
+                  }
+              ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:53-05:00",
+    "source":  "export"
+}

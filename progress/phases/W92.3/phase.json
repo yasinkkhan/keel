@@ -1,0 +1,23 @@
+{
+    "id":  "W92.3",
+    "ws":  "W92",
+    "scope":  "Run in the fresh project: the old folder\u0027s `keel.json` renamed and its pre-commit changed (D7); the old state moved (D8); this machine\u0027s local pointers name the product, from a closed list of four: the product\u0027s memory notes (the two missing ones added, adapted to the product), the old folder\u0027s memory notes (a note that keel work is in the product), the product\u0027s `CLAUDE.local.md` (keel\u0027s records are here), the old folder\u0027s `.claude/settings.json` hooks (pointing at the product\u0027s scripts)",
+    "actor":  "agent",
+    "runOrder":  3,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-01T14:12:49-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:49-05:00",
+    "source":  "export"
+}

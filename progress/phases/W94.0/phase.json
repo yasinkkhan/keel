@@ -1,0 +1,24 @@
+{
+    "id":  "W94.0",
+    "ws":  "W94",
+    "scope":  "Plan W94 - Keel developed from a second machine, with the trial\u0027s exercises",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-01T14:12:52-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:52-05:00",
+    "source":  "export"
+}

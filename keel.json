@@ -12,5 +12,6 @@
     "repos":  {
 
               },
-    "keelVersion":  "0.89.0"
+    "keelVersion":  "0.89.0",
+    "progress":  "repo"
 }

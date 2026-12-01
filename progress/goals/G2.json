@@ -1,0 +1,12 @@
+{
+    "id":  "G2",
+    "text":  "Work gets done and independently verified - including the work only I can do",
+    "status":  "UNADDRESSED",
+    "statusReason":  "No workstream in this fresh project serves it yet: the workstreams that served it are in the frozen private records, and new work claims it.",
+    "statusSetAt":  "2026-12-01T14:12:57-05:00",
+    "created":  "2026-12-01T14:12:41-05:00",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:57-05:00",
+    "source":  "export"
+}

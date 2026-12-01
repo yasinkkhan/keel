@@ -1,0 +1,12 @@
+{
+    "id":  "G5",
+    "text":  "Someone other than me can clone keel and use it on their own machine without editing it first",
+    "status":  "OPEN",
+    "statusReason":  null,
+    "statusSetAt":  null,
+    "created":  "2026-12-01T14:12:44-05:00",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T14:12:44-05:00",
+    "source":  "export"
+}
