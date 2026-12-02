@@ -1,0 +1,40 @@
+# The twelve suites under scripts/ (scripts/check-suite-docs.ps1 -Strict), run on GitHub.
+#
+# The pre-push hook runs every other check on the pushing machine, in seconds; these suites take
+# about an hour, so they run here instead, after a push to main that changes a path outside the
+# records paths, and on demand (gh workflow run suites.yml --ref <branch>).
+#
+# paths-ignore is held equal to the records paths that scripts/check-suite-docs.ps1 defines
+# ($script:RecordsFiles and $script:RecordsFolders, plus a docs root keel.json declares); its
+# section 27 refuses any commit or push while the two differ. A push whose every changed file is
+# a records path runs no suite.
+name: suites
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'keel.json'
+      - 'CHARTER.md'
+      - 'plan/**'
+      - 'record/**'
+      - 'reference/**'
+      - 'progress/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  suites:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      # Windows PowerShell 5.1, as the git hooks use: a powershell.exe child started from pwsh
+      # would inherit PowerShell 7's module path and lack some cmdlets.
+      - name: check-suite-docs -Strict
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-suite-docs.ps1 -Strict
+          exit $LASTEXITCODE

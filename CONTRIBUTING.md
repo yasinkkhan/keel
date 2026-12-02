@@ -29,7 +29,9 @@ move with the change.
 4. **Move the docs with it**: `CHANGELOG.md` entry, version bump in BOTH
    `plugins/<name>/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and
    `powershell -File scripts/gen-suite-docs.ps1 -Write` for the README inventory.
-5. **Commit.** The pre-commit hook runs the validator on staged files; pre-push runs it strict.
+5. **Commit.** The pre-commit hook runs the validator on staged files. The pre-push hook runs every
+   check except the twelve suites, in seconds; a push to `main` that changes code runs the suites
+   on GitHub (see "Pushing").
 
 - A changelog entry says what changed and why, in general terms; which piece of work produced it
   belongs in that work's records, since the product's files state each rule in general terms.
@@ -68,15 +70,19 @@ happens on `main`, and `release` moves only when a release is cut. Each release 
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/keel-release.ps1
    ```
    It refuses, naming why and changing nothing, unless the tree is clean, the branch is `main`,
-   `main` is on the remote (read live with `git ls-remote`), the tag `v<version>` does not exist
-   here or on the remote, the remote's `release` would fast-forward to `main`, and
-   `scripts/check-suite-docs.ps1 -Strict` passes. Its header lists the exit code for each.
+   `main` is on the remote (read live with `git ls-remote`), GitHub's run of the suites
+   (`.github/workflows/suites.yml`) for that exact commit has finished and succeeded, the tag
+   `v<version>` does not exist here or on the remote, and the remote's `release` would fast-forward
+   to `main`. It prints the run it read. Its header lists the exit code for each. A release waits
+   for a green run: while the run is going, wait for it (`gh run watch <id>`); a commit with no run
+   (a push GitHub skipped, or one holding only records) gets one with
+   `gh workflow run suites.yml --ref main`.
 3. **Cut it:**
    ```
    powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/keel-release.ps1 -Apply
    ```
    One atomic push moves `release` to `main`'s commit and creates the tag there. The pre-push hook
-   runs `-Strict` again on that push, so budget for two runs of it.
+   runs its quick checks on that push.
 4. **Confirm:**
    ```
    git ls-remote origin refs/heads/main refs/heads/release refs/tags/v<version>
@@ -92,10 +98,17 @@ needs no release.
   without it has been measured; a Windows PowerShell child that inherits PowerShell 7's module path
   lacks some cmdlets. Example: a rebuild failed on a hashing cmdlet "not recognized", and a hook
   refused as though the index were stale.
-- Budget a push for the slowest run of its checks: the pre-push runs every suite, the first run after a
-  while is several times slower, and it can outlast a tool's default timeout; give it a long timeout or
-  run it in the background. Example: a push was killed at a two-minute timeout before any network work
-  began.
+- The pre-push runs `scripts/check-suite-docs.ps1 -PushGate`: every check except the twelve suites,
+  in seconds. The twelve suites run on GitHub (`.github/workflows/suites.yml`) after a push to `main`
+  that changes a path outside the records paths (`keel.json`, `CHARTER.md`, `plan/`, `record/`,
+  `reference/`, `progress/`, and a docs root `keel.json` declares), not after a push holding only
+  those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour.
+- Read a run with `gh run list --workflow suites.yml` and `gh run view <id>`, and a failure with
+  `gh run view <id> --log-failed`. A failed run is answered by a follow-up commit; nothing blocks the
+  push it ran after, so read the run before building on it.
+- `scripts/check-suite-docs.ps1 -Strict` still runs every check and all twelve suites by hand, in
+  about an hour; give it a long timeout or run it in the background. Example: a push that ran the
+  suites was killed at a two-minute timeout before any network work began.
 
 ## Adding a skill
 
@@ -122,8 +135,11 @@ claude plugin details keel-workflow@keel
 
 ## Writing a suite
 
-The suites under `scripts/` are what `scripts/check-suite-docs.ps1 -Strict` runs at push. A suite is
-evidence only if each of its rows could fail; these rules are the ways rows were found unable to.
+The suites under `scripts/` are what `scripts/check-suite-docs.ps1 -Strict` runs: on GitHub after a
+push to `main` that changes code, and by hand. A new suite must also pass on GitHub's Windows runner,
+where `-Strict` runs under Windows PowerShell 5.1 in a fresh checkout, with no keel state home, no
+signal store and no private-names list. A suite is evidence only if each of its rows could fail;
+these rules are the ways rows were found unable to.
 
 ### Isolation
 

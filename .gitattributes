@@ -18,6 +18,10 @@
 # other data formats above already are.
 *.txt  text eol=lf
 
+# A GitHub workflow is YAML that GitHub reads from the repo; keep it LF like the other data
+# formats, so a checkout on any machine holds the bytes GitHub parses.
+*.yml  text eol=lf
+
 # A patch is a byte record of a diff and must keep its bytes. Under text=auto git strips
 # the carriage returns from a patch's blob, so a committed patch of a CRLF file no longer
 # matches the change it records. -text stores it exactly as written.

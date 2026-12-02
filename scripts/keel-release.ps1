@@ -18,9 +18,13 @@
       3  the current branch is not main (a detached HEAD included)
       4  the remote's main could not be read, or is not this HEAD. The remote is read live
          with git ls-remote; the local origin/main is a cache and is never consulted.
+      6  GitHub's run of .github/workflows/suites.yml (the twelve suites, check-suite-docs.ps1
+         -Strict) for HEAD's commit could not be read (gh failed or is missing), does not exist,
+         has not finished, or did not succeed. Read with gh run list --workflow suites.yml
+         --commit <HEAD>; the newest run for the commit decides, and the run read is printed.
+         A commit with no run gets one with: gh workflow run suites.yml --ref main
       5  the tag v<version> already exists, here or on the remote
       7  the remote's release branch is not an ancestor of HEAD, so it would not fast-forward
-      6  scripts/check-suite-docs.ps1 -Strict failed (run last, because it is the slow one)
     With -Apply, after every check passes:
       8  the push failed. Nothing was created locally before it, so nothing is left behind.
     0 is a clean preview, or a release that landed.
@@ -30,7 +34,8 @@
     own sha for it, the same as for main and release; an annotated tag would print the tag
     object's sha instead. No local ref is made before the push, so a run killed mid-push leaves
     nothing here, and a retry after a push that did land is refused at 5 by the remote tag. The
-    pre-push hook, where one is active, runs -Strict again on that push.
+    pre-push hook, where one is active, runs its quick checks (check-suite-docs.ps1 -PushGate) on
+    that push.
 
     Windows PowerShell 5.1 compatible. ASCII only.
 #>
@@ -56,6 +61,25 @@ function Invoke-Git {
     try {
         $out = @(& git @args)
         $script:GitExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $saved
+    }
+    return $out
+}
+
+# Every gh call goes through here, the same way: the exit code lands in $script:GhExit and decides,
+# stderr reaches the console on its own. A gh that is not installed raises CommandNotFoundException,
+# which is caught and reported as exit 127, so it refuses like any other failed read.
+$script:GhExit = 0
+function Invoke-Gh {
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $out = @()
+    try {
+        $out = @(& gh @args)
+        $script:GhExit = $LASTEXITCODE
+    } catch [System.Management.Automation.CommandNotFoundException] {
+        $script:GhExit = 127
     } finally {
         $ErrorActionPreference = $saved
     }
@@ -125,6 +149,42 @@ if ($remoteMainSha -ne $head) {
     Stop-Release 4 "main is not pushed: HEAD is $head, the remote's main is $remoteMainSha. Push main first."
 }
 
+# --- 6: GitHub ran the suites on this commit, and they passed ---------------------------------
+#
+# The twelve suites take about an hour, so they run on GitHub, not here: after a push to main that
+# changes code, or on demand. A release reads GitHub's run for this exact commit. A run for an
+# earlier commit does not count, and neither does none: a push whose diff GitHub skipped leaves a
+# commit with no run, which gets one with gh workflow run.
+
+$runFields = 'databaseId,status,conclusion,headSha,createdAt,event,url'
+$runLines = @(Invoke-Gh run list --workflow suites.yml --commit $head --limit 20 --json $runFields)
+if ($script:GhExit -ne 0) {
+    Stop-Release 6 "gh run list exited $($script:GhExit) (127 here means gh is not installed), so GitHub's run of the suites for $head could not be read. Check gh auth status and retry."
+}
+$runsParsed = $null
+try { $runsParsed = ($runLines -join "`n") | ConvertFrom-Json }
+catch { Stop-Release 6 "gh run list printed output that is not JSON, so GitHub's run of the suites for $head could not be read." }
+# Windows PowerShell 5.1's ConvertFrom-Json emits a JSON array as ONE object, so wrapping its
+# pipeline output in @() nests it and a later pipeline sees the whole array as a single run. The
+# array is walked by hand instead; empty output parses to $null, which is not a run either.
+$runs = @()
+foreach ($runItem in @($runsParsed)) {
+    if ($null -ne $runItem) { $runs += $runItem }
+}
+if ($runs.Count -eq 0) {
+    Stop-Release 6 "GitHub has no run of suites.yml for $head. Start one with: gh workflow run suites.yml --ref main - then wait for it to finish green and run this again."
+}
+$run = @($runs | Sort-Object -Property { [string]$_.createdAt } -Descending)[0]
+$runConclusion = [string]$run.conclusion
+if ($runConclusion -eq '') { $runConclusion = '-' }
+Write-Output ("keel-release: suites   run {0} {1}/{2} for {3} ({4}) {5}" -f $run.databaseId, $run.status, $runConclusion, $run.headSha, $run.event, $run.url)
+if ([string]$run.status -ne 'completed') {
+    Stop-Release 6 "GitHub's run $($run.databaseId) of the suites for $head has not finished (status $($run.status)). Wait for it (gh run watch $($run.databaseId)), then run this again."
+}
+if ([string]$run.conclusion -ne 'success') {
+    Stop-Release 6 "GitHub's run $($run.databaseId) of the suites for $head finished '$($run.conclusion)', not 'success'. Read it with: gh run view $($run.databaseId) --log-failed"
+}
+
 # --- 5: the tag is new, here and there --------------------------------------------------------
 
 $localTag = @(Invoke-Git tag -l $tag)
@@ -149,17 +209,6 @@ if ($remoteRelease.Count -gt 0) {
     if ($script:GitExit -ne 0) {
         Stop-Release 7 "the remote's release is at $releaseFrom, which is not an ancestor of HEAD $head (or is not in this clone). It would not fast-forward."
     }
-}
-
-# --- 6: the full validator --------------------------------------------------------------------
-
-$checker = Join-Path $top 'scripts\check-suite-docs.ps1'
-if (-not (Test-Path -LiteralPath $checker)) { Stop-Release 6 "no validator at $checker." }
-Write-Output "keel-release: running check-suite-docs.ps1 -Strict (several minutes) ..."
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $checker -Strict | Out-Host
-$strictExit = $LASTEXITCODE
-if ($strictExit -ne 0) {
-    Stop-Release 6 "check-suite-docs.ps1 -Strict exited $strictExit. Fix what it names before releasing."
 }
 
 # --- preview, then the release ----------------------------------------------------------------

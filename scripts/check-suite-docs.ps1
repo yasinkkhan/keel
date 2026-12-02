@@ -10,7 +10,9 @@
     and Claude Code hooks via powershell.exe -NoProfile, which is 5.1, not pwsh 7.x.
 
       -CommitGate        check only what is STAGED (used by .githooks/pre-commit)
-      -Strict            every check, including slow ones (used by .githooks/pre-push)
+      -PushGate          every check except the twelve suites (used by .githooks/pre-push)
+      -Strict            every check, including the twelve suites (run by .github/workflows/suites.yml
+                         on GitHub after a push to main that changes code, and by hand)
       -PrivateNamesOnly  run section 16 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
       -HistoryOnly       run section 18 and the verdict only; used by scripts/test-history-ids.ps1
@@ -19,7 +21,7 @@
                          against a scratch repository. The hooks never pass it.
 #>
 
-param([switch]$CommitGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly)
+param([switch]$CommitGate, [switch]$PushGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -1099,7 +1101,8 @@ if ($CommitGate) {
 # authority for which version
 # is current - the top-level `version` in marketplace.json - so a second reader or
 # a second notion of "current" would be a charter P10 violation, not a
-# convenience. 7a keeps its -Strict guard; 7b and 7c run at BOTH gates.
+# convenience. 7a runs at -Strict and -PushGate, not at the commit gate; 7b and 7c run at
+# every gate.
 if ((Test-Path -LiteralPath $MarketPath) -and (Test-Path -LiteralPath $ChangelogPath)) {
     $mkt = Read-JsonOrProblem -FilePath $MarketPath -Label 'marketplace.json'
     $mv = if ($null -eq $mkt) { '' } else { $mkt.version }
@@ -1126,7 +1129,7 @@ if ((Test-Path -LiteralPath $MarketPath) -and (Test-Path -LiteralPath $Changelog
         }
 
         # --- 7a. an entry heading for the current version exists SOMEWHERE ------
-        if ($Strict) {
+        if ($Strict -or $PushGate) {
             if (-not $headingFound) {
                 Problem ("CHANGELOG.md has no ENTRY HEADING for marketplace version $mv. Looked for a line matching '## marketplace $mv'. " +
                          "Mentioning the version in an entry body is not an entry: a release body names the old version too, so a file headed with the wrong version would pass.")
@@ -1307,8 +1310,9 @@ else {
 # scripts/test-plugins-gate.ps1 exists precisely so the gate's behaviour can be
 # re-checked rather than re-argued. This is the wire.
 #
-# -Strict ONLY, so the commit gate stays fast. The suite spawns one powershell.exe
-# per case. That is a per-push cost, not a per-commit one.
+# -Strict ONLY: neither git hook runs it. The suite spawns one powershell.exe per
+# case. The pre-push runs -PushGate, and GitHub runs -Strict after a push that changes
+# code (.github/workflows/suites.yml).
 #
 # ITS RUNTIME IS NOT A STABLE NUMBER. With no code change between runs, the first
 # run can take several times as long as the runs after it, so any single figure is
@@ -1606,7 +1610,8 @@ else {
 # That is exactly the shape of a handoff document written CRLF, and it is how such
 # documents go unnoticed. So the staged limb catches a NEW or CONTENT-CHANGED file
 # whose terminators are wrong - the case a session creates while working - and
-# -Strict at push is what catches pure terminator drift in a file nobody edited.
+# the push gate, which reads every tracked file, is what catches pure terminator drift
+# in a file nobody edited.
 #
 # THE INVARIANT IS OVER TERMINATORS, NOT OVER A LINE COUNT. "CRLF pairs equals line
 # count" is the natural rule and it is wrong: a file with no trailing newline has
@@ -2313,6 +2318,121 @@ if ($Strict) {
             }
             else {
                 Ran ("rule hooks suite: {0} case(s), {1} failure(s) (scripts/test-rule-hooks.ps1)" -f $rhSuiteCases, $rhSuiteFails)
+            }
+        }
+    }
+}
+
+# The twelve suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24 and 26) run at
+# -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
+# suite never reads like a clean one: the ran ledger then holds no suite's case count at all.
+if ($PushGate -and -not $Strict) {
+    Ran 'suites: the twelve suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
+}
+
+# --- 27. the workflow's records-only skip equals the records paths ----------
+#
+# .github/workflows/suites.yml runs the twelve suites on GitHub after a push to main, and
+# its paths-ignore list is what lets a push holding only records run none. That list
+# repeats the records paths defined above section 16, so it is held equal to them here,
+# at every gate: a list that lost a records path would run an hour of suites for a
+# records-only push, and one that gained a product path would let a code push skip them.
+# The expected list is built from $script:RecordsFiles (each as itself),
+# $script:RecordsFolders (each as <folder>/**) and a declared docs root (<root>/**), so
+# the records paths keep one authority (charter P10).
+#
+# A LINE READER, NOT A YAML PARSER. Windows PowerShell 5.1 ships none. Exactly one line may
+# hold a paths-ignore key; its entries are either a flow list on that line ([a, b]) or the
+# lines after it of the form '- entry', indented at least as deep as the key, ending at the
+# first line that is neither an entry, blank nor a comment. Surrounding quotes are
+# stripped and a trailing ' #' comment is dropped. Not read: anchors and aliases, a flow
+# list over several lines, and which trigger the key sits under. Every form it cannot read
+# is a problem, never a pass. The comparison is ordinal: each missing, extra and repeated
+# entry is named.
+$wfRel  = '.github/workflows/suites.yml'
+$wfPath = Join-Path $RepoRoot '.github\workflows\suites.yml'
+Initialize-RecordsPaths
+$wfExpected = @()
+foreach ($wfFile in $script:RecordsFiles) { $wfExpected += $wfFile }
+foreach ($wfDir in $script:RecordsFolders) { $wfExpected += "$wfDir/**" }
+if ($script:RecordsDocs -ne '') { $wfExpected += "$($script:RecordsDocs)/**" }
+if (-not (Test-Path -LiteralPath $wfPath)) {
+    Problem ("workflow skip: $wfRel is missing, so no workflow runs the twelve suites on GitHub and nothing holds its paths-ignore to the records paths. " +
+             "Restore it; the pre-push hook skips the suites on the understanding that GitHub runs them.")
+    Ran "workflow skip: $wfRel NOT FOUND, so its paths-ignore was not compared with the records paths"
+}
+else {
+    $wfLines = @(Get-Content -LiteralPath $wfPath -Encoding UTF8)
+    $wfKeyLines = @()
+    for ($wfI = 0; $wfI -lt $wfLines.Count; $wfI++) {
+        if ($wfLines[$wfI] -match '^\s*paths-ignore\s*:') { $wfKeyLines += $wfI }
+    }
+    if ($wfKeyLines.Count -ne 1) {
+        Problem ("workflow skip: $wfRel holds {0} paths-ignore key(s); this check reads exactly one, the push trigger's, so it cannot tell which list skips a push." -f $wfKeyLines.Count)
+        Ran ("workflow skip: $wfRel NOT COMPARED - {0} paths-ignore key(s) found, one expected" -f $wfKeyLines.Count)
+    }
+    else {
+        $wfAt = $wfKeyLines[0]
+        $null = $wfLines[$wfAt] -match '^(\s*)paths-ignore\s*:(.*)$'
+        $wfKeyIndent = $Matches[1].Length
+        $wfRest = ($Matches[2] -replace '\s+#.*$', '').Trim()
+        $wfRaw = @()
+        $wfReadable = $true
+        if ($wfRest -ne '') {
+            if ($wfRest -match '^\[(.*)\]$') {
+                foreach ($wfPart in $Matches[1].Split(',')) {
+                    if ($wfPart.Trim() -ne '') { $wfRaw += $wfPart.Trim() }
+                }
+            }
+            else { $wfReadable = $false }
+        }
+        else {
+            for ($wfJ = $wfAt + 1; $wfJ -lt $wfLines.Count; $wfJ++) {
+                $wfLine = $wfLines[$wfJ]
+                if ($wfLine.Trim() -eq '' -or $wfLine.Trim().StartsWith('#')) { continue }
+                if ($wfLine -notmatch '^(\s*)-\s+(.*)$') { break }
+                if ($Matches[1].Length -lt $wfKeyIndent) { break }
+                $wfRaw += ($Matches[2] -replace '\s+#.*$', '').Trim()
+            }
+        }
+        $wfEntries = @()
+        foreach ($wfEntry in $wfRaw) {
+            if ($wfEntry.Length -ge 2 -and (($wfEntry.StartsWith("'") -and $wfEntry.EndsWith("'")) -or ($wfEntry.StartsWith('"') -and $wfEntry.EndsWith('"')))) {
+                $wfEntry = $wfEntry.Substring(1, $wfEntry.Length - 2)
+            }
+            $wfEntries += $wfEntry
+        }
+        if (-not $wfReadable -or $wfEntries.Count -eq 0) {
+            Problem ("workflow skip: the paths-ignore key on line {0} of $wfRel holds no entry this check can read. Write it as a list of '- <path>' lines under the key, or as [a, b] on the key's line." -f ($wfAt + 1))
+            Ran "workflow skip: $wfRel NOT COMPARED - its paths-ignore list could not be read"
+        }
+        else {
+            $wfMissing = @()
+            $wfExtra = @()
+            $wfRepeated = @()
+            foreach ($wfWant in $wfExpected) {
+                if (-not ($wfEntries -ccontains $wfWant)) { $wfMissing += $wfWant }
+            }
+            $wfSeen = @()
+            foreach ($wfHave in $wfEntries) {
+                if (-not ($wfExpected -ccontains $wfHave)) { $wfExtra += $wfHave }
+                if ($wfSeen -ccontains $wfHave) { $wfRepeated += $wfHave }
+                $wfSeen += $wfHave
+            }
+            if ($wfMissing.Count -gt 0) {
+                Problem ("workflow skip: $wfRel paths-ignore lacks the records path(s) {0}, so a push holding only those would still run the twelve suites. Add them, or change the records paths and this list together." -f ($wfMissing -join ', '))
+            }
+            if ($wfExtra.Count -gt 0) {
+                Problem ("workflow skip: $wfRel paths-ignore lists {0}, which is not a records path, so a push changing only that would skip the twelve suites. Remove it." -f ($wfExtra -join ', '))
+            }
+            if ($wfRepeated.Count -gt 0) {
+                Problem ("workflow skip: $wfRel paths-ignore lists {0} more than once." -f ($wfRepeated -join ', '))
+            }
+            if ($wfMissing.Count -eq 0 -and $wfExtra.Count -eq 0 -and $wfRepeated.Count -eq 0) {
+                Ran ("workflow skip: $wfRel paths-ignore equals the records paths ({0} entries: {1})" -f $wfEntries.Count, ($wfEntries -join ', '))
+            }
+            else {
+                Ran ("workflow skip: $wfRel paths-ignore ({0} entries) compared with the records paths ({1}): {2} missing, {3} not a records path, {4} repeated" -f $wfEntries.Count, ($wfExpected -join ', '), $wfMissing.Count, $wfExtra.Count, $wfRepeated.Count)
             }
         }
     }
