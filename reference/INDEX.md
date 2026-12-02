@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 3eb36abb7a2c0fd2
+Inputs hash: 101799d8bb7f8a60
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md`
-W96 - Pushes stop waiting on unchanged code  (31777 bytes, modified 2026-12-02, sha f3c4f5d0c040)
+W96 - Pushes stop waiting on unchanged code  (33000 bytes, modified 2026-12-02, sha ba0a2663843a)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions

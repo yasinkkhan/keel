@@ -1,0 +1,17 @@
+{
+    "gate":  "record",
+    "verdict":  "DONE",
+    "artifact":  "delivery-record.md",
+    "bindingCheck":  {
+                         "at":  "2026-12-02T10:34:50-05:00",
+                         "count":  2,
+                         "moved":  [
+                                       "phase folder:investigation.md (changed)",
+                                       "(project):.github/workflows/suites.yml (new since PASS)"
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T10:34:49-05:00"
+}

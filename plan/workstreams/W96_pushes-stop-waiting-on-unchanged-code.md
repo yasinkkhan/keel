@@ -358,6 +358,21 @@ archive <tag>`. C9: no `plugins/` path in either commit; the pre-commit was clea
 impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W96.1/artifacts/delivery-record.md`.
 
+#### Delivery record - W96.2 (delivered 2026-12-02)
+
+One cause, one change: `suites.yml`'s checkout now fetches every branch and tag (`fetch-depth: 0`),
+so the four suites that `git archive` an older tag run on the runner. Product commit `5e92333`,
+green on `ci-trial` (run 46886633676, 45m08s), merged as `515e7df` and pushed; `ci-trial` deleted.
+Case counts on GitHub equal a local `-Strict` run at `88f0250` for all twelve suites; no suite file
+changed. Plan review: 3 findings, two taken, one moot. Verify round 1: C1 and C2 PASS, C3 to C6
+INCONCLUSIVE by declaration (C6's `plugins/` half PASS). Human gate APPROVED 2026-12-02 ("proceed
+with recommendation"). After enact: C3 PASS (run 46902204478 on `515e7df`, success, twelve suites at
+0 failures, 56m13s); C5 PASS (the release preview in a fresh clone printed that run, then refused at
+5 on the existing tag `v0.97.0`); C4 PASS (records-only `2bc257a` had no run 10 minutes after its
+push, the code commit had one); C6 PASS (no `plugins/` path; no `ci-trial` on the remote).
+`actions/checkout@v4`'s Node.js 20 annotation left as a follow-up. Docs impact: none. Remaining
+phases: no phases remain. Full record: `progress/phases/W96.2/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **Outside pull requests, issue and pull request templates, a security policy** - the later epic
