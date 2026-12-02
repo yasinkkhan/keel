@@ -1,0 +1,220 @@
+{
+    "ws":  "W92",
+    "phases":  [
+                   {
+                       "id":  "W92.3",
+                       "ws":  "W92",
+                       "scope":  "Run in the fresh project: the old folder\u0027s `keel.json` renamed and its pre-commit changed (D7); the old state moved (D8); this machine\u0027s local pointers name the product, from a closed list of four: the product\u0027s memory notes (the two missing ones added, adapted to the product), the old folder\u0027s memory notes (a note that keel work is in the product), the product\u0027s `CLAUDE.local.md` (keel\u0027s records are here), the old folder\u0027s `.claude/settings.json` hooks (pointing at the product\u0027s scripts)",
+                       "actor":  "agent",
+                       "runOrder":  3,
+                       "repos":  [
+
+                                 ],
+                       "due":  null,
+                       "promptPath":  "plan/prompts/W92.3-prompt.md",
+                       "created":  "2026-12-01T14:12:49-05:00",
+                       "revisedAt":  null,
+                       "owner":  "p-3f0f",
+                       "needs":  [
+
+                                 ],
+                       "continues":  null,
+                       "stage":  "delivered",
+                       "waitingOn":  null,
+                       "reviewOn":  null,
+                       "iterations":  1,
+                       "abandonedReason":  null,
+                       "declaredBy":  "p-3f0f",
+                       "declaredMachine":  "m-a1dfa0e0",
+                       "declaredAt":  "2026-12-01T17:47:39-05:00",
+                       "by":  "p-3f0f",
+                       "machine":  "m-a1dfa0e0",
+                       "at":  "2026-12-01T20:30:50-05:00",
+                       "gates":  [
+                                     {
+                                         "gate":  "ground",
+                                         "verdict":  "DONE",
+                                         "artifact":  "grounding.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T18:53:42-05:00"
+                                     },
+                                     {
+                                         "gate":  "investigate",
+                                         "verdict":  "DONE",
+                                         "artifact":  "investigation.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T18:56:09-05:00"
+                                     },
+                                     {
+                                         "gate":  "plan",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  "plan.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T19:15:34-05:00"
+                                     },
+                                     {
+                                         "gate":  "implement",
+                                         "verdict":  "DONE",
+                                         "artifact":  null,
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T19:20:48-05:00"
+                                     },
+                                     {
+                                         "gate":  "verify",
+                                         "verdict":  "INCONCLUSIVE",
+                                         "artifact":  "verify-report.md",
+                                         "binding":  {
+                                                         "takenAt":  "2026-12-01T19:29:15-05:00",
+                                                         "boundTo":  "INCONCLUSIVE",
+                                                         "folder":  {
+                                                                        "act-log.md":  "71fefb8ad33a95fb87954069aa949b3327aedba742d2df41b32c9f6994c668c9",
+                                                                        "plan.md":  "ecb159346b7a6e3756b782a8955e388747ec82e9d4e5ea4f03a9a5237d17f327",
+                                                                        "verify-report.md":  "97b41d1abfc2ebfa09710e26a849b6ece99d12ac6be4a855d310d199048f903e",
+                                                                        "investigation.md":  "feac3b1d25acc13450ac45746ce08c077f3e7b61f8d0ff6055d39cc9e28422fc",
+                                                                        "grounding.md":  "a621806d8b87de9d5114f674bb6955d604e8220ddbbc6bca0a3705facfb07244"
+                                                                    },
+                                                         "trees":  [
+                                                                       {
+                                                                           "name":  "(project)",
+                                                                           "dir":  ".",
+                                                                           "base":  "f7ec693b04a79c862005d169a11ad1b93a086ee4",
+                                                                           "count":  1,
+                                                                           "digest":  "b63c71598e0f0b8bec127ef932c3798d8d32384bc0154a460dd0af263a4d2abd",
+                                                                           "files":  {
+                                                                                         "progress/phases/W92.3/artifacts/verify-report.md":  "452ec479cb148a03136355ffd4cf2a93c46a6e1c"
+                                                                                     }
+                                                                       }
+                                                                   ],
+                                                         "produced":  {
+
+                                                                      },
+                                                         "error":  null
+                                                     },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T19:29:15-05:00"
+                                     },
+                                     {
+                                         "gate":  "human",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  null,
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-01T19:32:07-05:00",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T19:32:07-05:00"
+                                     },
+                                     {
+                                         "gate":  "enact",
+                                         "verdict":  "DONE",
+                                         "artifact":  "enact-record.md",
+                                         "reversible":  "partial",
+                                         "observable":  "yes",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-01T19:32:39-05:00",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T19:32:38-05:00"
+                                     },
+                                     {
+                                         "gate":  "record",
+                                         "verdict":  "DONE",
+                                         "artifact":  "delivery-record.md",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-01T20:30:50-05:00",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-01T20:30:50-05:00"
+                                     }
+                                 ],
+                       "friction":  [
+                                        {
+                                            "kind":  "rework",
+                                            "detail":  "iteration 1 triggered by plan: Plan review round 1: 8 findings, 1 in a measured fact (C9\u0027s ordering clause fails as written: f7a61eb holds both the delivery-record append and the handoff), which is escalated because C9 was written from D4 and D9; others: C6 evidence cannot tell hook from --no-verify, act-log not in the checked commit, no enact/record product commits planned, second memory note does not name the product, commit timing vs spec enact line unstated, commit messages not drafted, worktree claim needs its caveat.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-01T19:03:28-05:00"
+                                        },
+                                        {
+                                            "kind":  "gap",
+                                            "detail":  "W92.3-C9, written at W92.0, predicted a separate handoff commit after W92.2\u0027s delivery-record commit; W92.2\u0027s record session made one commit (f7a61eb). The check was written from D4 and needed an operator amendment (D13) for a commit-shape guess.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-01T19:15:29-05:00"
+                                        },
+                                        {
+                                            "kind":  "gap",
+                                            "detail":  "The operator reported that almost every keel session waits on a long test run, sometimes twice. Measured: the product\u0027s pre-push runs check-suite-docs -Strict, 12 suites, 1,284 cases, about an hour, on every push, including records-only pushes; W92.2 pushed twice and re-ran it on unchanged code. Operator chose: one push per phase now (D14), and W96 next (records-only skip plus checks on GitHub).",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-01T19:15:31-05:00"
+                                        }
+                                    ],
+                       "questions":  [
+                                         {
+                                             "question":  "W92.3-C9 asks for a handoff commit after the commit carrying W92.2\u0027s delivery record; the old repo has one commit (f7a61eb) holding both. Does C9 fail?",
+                                             "answer":  "No decision is contradicted: D4 asks for the handoff, its index rebuild and a commit, not a separate commit. The handoff\u0027s Written stamp (18:47:52) is after W92.2\u0027s record verdict (18:47:13) and names the product; the index is in the same commit. Recorded as a dated SUPERSEDED line under C9 reading \u0027in or after\u0027, shown at the human gate, re-taken by the verifier.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-01T18:55:57-05:00"
+                                         },
+                                         {
+                                             "question":  "Does moving the old state.json hide the 30 open signals W93 needs?",
+                                             "answer":  "No: signals are stored under ~/.keel/signals (SignalsHome in the wrapper), not in state.json.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-01T18:56:02-05:00"
+                                         },
+                                         {
+                                             "question":  "Will session start print its keel: line from the old folder once keel.json is renamed?",
+                                             "answer":  "Predicted no: Test-SessionOnKeel needs the product folder or a nearest keel.json declaring it; no keel.json exists above the old folder (ls of three parents exit 2). Measured at verify (C2).",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-01T18:56:04-05:00"
+                                         },
+                                         {
+                                             "question":  "Is the old records repo\u0027s remote private, as the enact step assumes?",
+                                             "answer":  "Yes: gh repo view prints visibility PRIVATE, not archived.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-01T18:56:06-05:00"
+                                         }
+                                     ],
+                       "corrections":  [
+
+                                       ],
+                       "capLifts":  [
+
+                                    ]
+                   }
+               ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T20:47:32-05:00"
+}

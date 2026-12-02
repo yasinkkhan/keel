@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 8 findings, 1 in a measured fact (C9\u0027s ordering clause fails as written: f7a61eb holds both the delivery-record append and the handoff), which is escalated because C9 was written from D4 and D9; others: C6 evidence cannot tell hook from --no-verify, act-log not in the checked commit, no enact/record product commits planned, second memory note does not name the product, commit timing vs spec enact line unstated, commit messages not drafted, worktree claim needs its caveat.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T19:03:28-05:00"
-}

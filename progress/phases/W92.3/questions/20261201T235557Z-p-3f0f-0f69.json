@@ -1,8 +1,0 @@
-{
-    "question":  "W92.3-C9 asks for a handoff commit after the commit carrying W92.2\u0027s delivery record; the old repo has one commit (f7a61eb) holding both. Does C9 fail?",
-    "answer":  "No decision is contradicted: D4 asks for the handoff, its index rebuild and a commit, not a separate commit. The handoff\u0027s Written stamp (18:47:52) is after W92.2\u0027s record verdict (18:47:13) and names the product; the index is in the same commit. Recorded as a dated SUPERSEDED line under C9 reading \u0027in or after\u0027, shown at the human gate, re-taken by the verifier.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T18:55:57-05:00"
-}

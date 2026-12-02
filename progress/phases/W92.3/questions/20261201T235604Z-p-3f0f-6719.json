@@ -1,8 +1,0 @@
-{
-    "question":  "Will session start print its keel: line from the old folder once keel.json is renamed?",
-    "answer":  "Predicted no: Test-SessionOnKeel needs the product folder or a nearest keel.json declaring it; no keel.json exists above the old folder (ls of three parents exit 2). Measured at verify (C2).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T18:56:04-05:00"
-}

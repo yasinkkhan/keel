@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 447dcd55542fe141
+Inputs hash: 06a3147a252b905d
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -40,7 +40,7 @@ E3 - keel is one public repo, built as a product  (19897 bytes, modified 2026-12
 ## spec
 
 ### `plan/workstreams/W92_keel-fresh-project-starts-in-the-product.md`
-W92 - Keel's fresh project starts in the product  (50715 bytes, modified 2026-12-01, sha 2aadcc2d4f33)
+W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12-01, sha fb9faa697838)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -71,6 +71,11 @@ W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, mod
 
 ### `plan/handoffs/p-3f0f-close-w92-unowned-in-status-reads-the-frozen-fri.md`
 Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modified 2026-12-01, sha 3c1a3a6c0853)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w96-0-plan-w96-pushes-that-stop-waiting-on-u.md`
+Handoff - run-w96-0-plan-w96-pushes-that-stop-waiting-on-u  (1336 bytes, modified 2026-12-01, sha a731e4a8e0b1)
 - Next
 - Why this is next
 

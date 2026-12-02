@@ -7,15 +7,20 @@
                   "G5",
                   "G7"
               ],
-    "status":  "PLANNED",
+    "status":  "DELIVERED",
     "created":  "2026-12-01T14:12:48-05:00",
     "revisedAt":  null,
-    "closedAt":  null,
+    "closedAt":  "2026-12-01T20:47:32-05:00",
     "abandonedReason":  null,
     "abandonedAt":  null,
     "order":  1,
+    "phaseStages":  {
+                        "W92.3":  "delivered"
+                    },
+    "handedOver":  {
+
+                   },
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T14:12:48-05:00",
-    "source":  "export"
+    "at":  "2026-12-01T20:47:32-05:00"
 }

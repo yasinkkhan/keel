@@ -1,6 +1,6 @@
 # W92 - Keel's fresh project starts in the product
 
-**Status: IN PROGRESS - W92.2 delivered.** · **Created:** 2026-11-30 · **Last updated:** 2026-12-01
+**Status: DELIVERED 2026-12-01.** · **Created:** 2026-11-30 · **Last updated:** 2026-12-01
 
 **Parent:** E3
 **Goals:** G5, G7
@@ -542,4 +542,33 @@ phases: no phases remain. Full record: `progress/phases/W92.3/artifacts/delivery
 
 ## 8. Process lessons
 
+- **A plan that moves state between projects is rehearsed in a scratch home before verify, not
+  reasoned through.** W92.0 reasoned about what the wrapper would do and took five verify rounds;
+  three of them failed on a design defect outside the check rows, each found by a verifier's scratch
+  probe of the wrapper's real behaviour: `add-phase` creates the phase folder, so D8's move would
+  take W92.3's own; old-state writes scheduled after the hash moved it; shared progress wrote the
+  project folder's full path. W92.2 rehearsed its whole sequence in a scratch home first and passed
+  with one plan-review round and no failed verify. (W92.0 friction 5 to 8, read from the frozen
+  export, D9.)
+- **A check written for a later phase states the outcome it needs, not the shape that phase will
+  give it.** W92.3-C9, written at W92.0, predicted a separate handoff commit; W92.2's record session
+  made one commit holding both, and the check needed an operator amendment (D13) over a guess about
+  commit shape. (W92.3 friction 2.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-01 at close-out, against the charter's section on what "done" means and the goals W92
+claims, G5 and G7: the charter has no "Why this is worth doing" section, so the first rung of the
+ladder was unavailable, and this broader standard is the weaker test.*
+
+**Did it achieve what it was for?** Yes. Keel's own project now runs from the product and shares
+its progress through the repo (G7): `resolve` from the product finds `keel` (exit 0), the old folder
+no longer resolves (exit 91, re-taken at close-out), and W92.3 ran its eight gates through the shared
+progress. For G5 the gain is indirect: a clone of the product now carries keel's plans and records,
+and the defects found on the way (a same-name start replacing another project's state, full paths
+in shared progress) were fixed in W92.1 before anyone else could meet them.
+
+**Is the declared order still right?** W96 ahead of W93 is right: every push currently runs about an
+hour of suites, and W93, W94 and W95 each end in pushes. W93 and W94 are unblocked by this close. One
+thing to re-judge in W95's planning: the old records are already frozen under `~/.keel/frozen/` by
+W92.3, so W95 may shrink to the archive alone. Nothing is proposed for dropping now.
