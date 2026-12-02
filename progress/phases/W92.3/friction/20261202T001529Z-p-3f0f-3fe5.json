@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "W92.3-C9, written at W92.0, predicted a separate handoff commit after W92.2\u0027s delivery-record commit; W92.2\u0027s record session made one commit (f7a61eb). The check was written from D4 and needed an operator amendment (D13) for a commit-shape guess.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T19:15:29-05:00"
+}

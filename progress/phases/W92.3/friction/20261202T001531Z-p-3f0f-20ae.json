@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The operator reported that almost every keel session waits on a long test run, sometimes twice. Measured: the product\u0027s pre-push runs check-suite-docs -Strict, 12 suites, 1,284 cases, about an hour, on every push, including records-only pushes; W92.2 pushed twice and re-ran it on unchanged code. Operator chose: one push per phase now (D14), and W96 next (records-only skip plus checks on GitHub).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T19:15:31-05:00"
+}

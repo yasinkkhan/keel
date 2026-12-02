@@ -1,0 +1,8 @@
+{
+    "question":  "Is the old records repo\u0027s remote private, as the enact step assumes?",
+    "answer":  "Yes: gh repo view prints visibility PRIVATE, not archived.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T18:56:06-05:00"
+}

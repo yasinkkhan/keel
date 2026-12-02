@@ -1,0 +1,8 @@
+{
+    "question":  "Does moving the old state.json hide the 30 open signals W93 needs?",
+    "answer":  "No: signals are stored under ~/.keel/signals (SignalsHome in the wrapper), not in state.json.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T18:56:02-05:00"
+}

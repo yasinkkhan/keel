@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 93c8b8bbc3d7b00a
+Inputs hash: 8ee831cf3170cc90
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -40,7 +40,7 @@ E3 - keel is one public repo, built as a product  (19897 bytes, modified 2026-12
 ## spec
 
 ### `plan/workstreams/W92_keel-fresh-project-starts-in-the-product.md`
-W92 - Keel's fresh project starts in the product  (47313 bytes, modified 2026-12-01, sha c2a5fdee5981)
+W92 - Keel's fresh project starts in the product  (49614 bytes, modified 2026-12-01, sha 0caf3c50ec9a)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
