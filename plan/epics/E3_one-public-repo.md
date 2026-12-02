@@ -1,6 +1,6 @@
 # E3 - keel is one public repo, built as a product
 
-**Status: PLANNING - 7 of 7 areas decomposed.** · **Created:** 2026-11-26 · **Last updated:** 2026-12-01
+**Status: PLANNING - 7 of 7 areas decomposed.** · **Created:** 2026-11-26 · **Last updated:** 2026-12-02
 
 **Groups:** the product changes one public repo needs, the working rules rewritten for the public repo, and the move of keel's own plans and records into it from a fresh start
 **Parent:** project root
@@ -128,6 +128,11 @@ also sits under E3 and appears in section 5; it is not an area.
   in this repo, with E3, W92 (holding W92.3) and W93 to W95 registered here. It is unchanged except
   that pointers into the old records now say so, rather than giving the old phase folders' paths.
   W88 to W91 and the first three phases of W92 are delivered there and are not registered here.
+- 2026-12-02: W93.0 planned W93 as three phases: W93.1 adds a re-filed verdict to keel (a
+  release), W93.2 and W93.3 each re-check 15 open signals and resolve or re-file them, and W93.3
+  then moves this machine's signal destination to the public repo. Row 5 is read as covering all 30
+  open signals, not 26, by the operator's decision (W93 spec D2); its delivery record is
+  `progress/phases/W93.0/artifacts/delivery-record.md`.
 
 ## 5. Workstream manifest
 

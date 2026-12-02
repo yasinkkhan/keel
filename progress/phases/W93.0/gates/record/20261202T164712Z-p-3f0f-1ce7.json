@@ -1,0 +1,16 @@
+{
+    "gate":  "record",
+    "verdict":  "DONE",
+    "artifact":  "delivery-record.md",
+    "bindingCheck":  {
+                         "at":  "2026-12-02T11:47:13-05:00",
+                         "count":  1,
+                         "moved":  [
+                                       "(project):plan/epics/E3_one-public-repo.md (new since PASS)"
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T11:47:12-05:00"
+}

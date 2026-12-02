@@ -376,6 +376,16 @@ issue), then `signals-target -Repo yasinkkhan/keel`.
 reports to the public repo (E3 D5), guarded by the push preview and findings check.
 **Out of scope for this phase:** fixing any live defect; S0076 to S0138; any other project's signals.
 
+#### Delivery record - W93.0 (planning, delivered 2026-12-02)
+
+This spec was written and approved, and phases W93.1, W93.2 and W93.3 registered as section 4 says.
+Operator answers at investigate (D1) and at plan (D2). Plan review: two rounds, 11 findings each,
+all answered, one escalated (D2). Verify: round 1 FAIL on one section 1 reading, repaired; round 2
+PASS; two artifact lines repaired after it; round 3 PASS on all eight fixed checks; the post-enact
+half of the eighth PASS on the rows read back. Human gate APPROVED 2026-12-02 ("proceed with
+recommendation"). Docs impact: none. Remaining phases: unchanged. Full record:
+`progress/phases/W93.0/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **Fixing the live defects**: each re-filed signal is triaged later in keel, as any signal is.
