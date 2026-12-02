@@ -10,7 +10,12 @@
                 },
     "quarantine":  false,
     "repos":  {
-
+                  "keel":  {
+                               "path":  ".",
+                               "branch":  "main",
+                               "external":  false,
+                               "note":  "the product: this repo\u0027s own top folder"
+                           }
               },
     "keelVersion":  "0.89.0",
     "progress":  "repo"

@@ -1,0 +1,22 @@
+{
+    "id":  "W96.2",
+    "ws":  "W96",
+    "scope":  "The twelve suites pass on GitHub\u0027s Windows runner with no case removed or skipped; the records-only skip and the release read observed against GitHub",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-01T21:40:38-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T21:40:38-05:00"
+}

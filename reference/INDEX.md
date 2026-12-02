@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: bbf44f517bd46630
+Inputs hash: 066f3d08ac6cd6b6
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md`
-W96 - Pushes stop waiting on unchanged code  (29300 bytes, modified 2026-12-01, sha 9a0905e2d0b8)
+W96 - Pushes stop waiting on unchanged code  (29961 bytes, modified 2026-12-01, sha 3e7e990297c1)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -72,6 +72,17 @@ W96 - Pushes stop waiting on unchanged code  (29300 bytes, modified 2026-12-01, 
 
 ### `plan/prompts/W92.3-prompt.md`
 W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, modified 2026-12-01, sha 4f85df04b0f1)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W96.1-prompt.md`
+W96.1 - The push gate, the workflow and the release read  (15730 bytes, modified 2026-12-01, sha 999a90cb7797)
 - Start here
 - What this phase changes
 - What is already true

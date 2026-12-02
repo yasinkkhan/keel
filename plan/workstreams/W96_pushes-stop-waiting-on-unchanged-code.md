@@ -325,6 +325,16 @@ depends on this machine in a way the runner cannot copy may need a redesign of t
 fixture.
 **Out of scope for this phase:** any file under `plugins/`; new cases; a release.
 
+#### Delivery record - W96.0 (planning, delivered 2026-12-01)
+
+This spec, E3 D13 and charter C5 were written and approved; the repo `keel` and phases W96.1 and
+W96.2 registered as section 4 says. Plan review: 14 findings in one round, one escalated (the
+`ci-trial` pushes), all answered. Verify: round 1 FAIL on the check forms, repaired; round 2 PASS on
+all eight fixed checks; the post-enact half of the eighth PASS on the rows read back. Human gate
+APPROVED 2026-12-01 ("proceed with recommendation"). Not pushed: out with W96.1's push (D8). Docs
+impact: none. Remaining phases: unchanged. Full record:
+`progress/phases/W96.0/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **Outside pull requests, issue and pull request templates, a security policy** - the later epic
