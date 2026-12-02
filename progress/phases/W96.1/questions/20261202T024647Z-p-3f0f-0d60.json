@@ -1,0 +1,8 @@
+{
+    "question":  "Which shell runs the suites on GitHub\u0027s Windows runner?",
+    "answer":  "shell: powershell (Windows PowerShell 5.1), running the checker as a child powershell.exe -NoProfile like the hooks; a pwsh step would hand 5.1 children PowerShell 7\u0027s PSModulePath, which CONTRIBUTING.md Pushing records as breaking cmdlets.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T21:46:47-05:00"
+}

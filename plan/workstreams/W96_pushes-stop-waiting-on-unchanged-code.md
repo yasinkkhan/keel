@@ -243,6 +243,13 @@ W96.1-C9 covers no requirement: it bounds the phase.
   shows it reads the commits), and the pre-commit passes on every commit made (its section 18
   refuses a record id in a product file). Unmeasured today: the phase's commits do not exist.
   (from D10)
+  SUPERSEDED in part, 2026-12-01, at W96.1's plan gate: the phase's product commit is made after its
+  human gate, so "over the phase's commits" and "every commit made" cannot be measured at verify;
+  that half is `post-enact` and is answered in the delivery record, as C8 is. Its working
+  replacement at verify: `git diff HEAD --name-only` (after `git add -N` of the new workflow) lists
+  none under `plugins/` and does list the phase's six product paths, and
+  `check-suite-docs.ps1 -CommitGate` with exactly those six paths staged exits 0 with section 18's
+  ran line.
 
 **Repos:** keel
 **Due:** -

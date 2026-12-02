@@ -1,0 +1,8 @@
+{
+    "question":  "Which run does the release read when a commit has several?",
+    "answer":  "The one with the greatest createdAt among gh run list --workflow suites.yml --commit \u003csha\u003e (limit 20), sorted by the script rather than trusting gh\u0027s order; its status must be completed and conclusion success.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T21:46:52-05:00"
+}

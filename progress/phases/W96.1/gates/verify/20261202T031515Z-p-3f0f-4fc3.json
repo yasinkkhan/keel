@@ -1,0 +1,56 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-01T22:15:15-05:00",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "plan.md":  "0952688709419f2a2c0365b08461507d2e853bb9e3b580dba7f88ef1a05d1453",
+                                   "changes-keel.patch":  "ad6061c226235e35042163f350f1235b636af86644a245b135f6376c2b273511",
+                                   "investigation.md":  "e10d984133a723fd4bf763d44468abbdb1f5fc972669b23425f259534a203edb",
+                                   "grounding.md":  "3f57e11b53aeb73e60a0988918ba74c614b8e54bd5be28105875ac92745c06f1",
+                                   "verify-report.md":  "5249e7dd0951f63bb24c0144c75d426e3b0a9acb5500e796ee37d4adf1e56868"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "adefa1eeda90993275784c4ff3571bfe546ca7e2",
+                                      "count":  22,
+                                      "digest":  "fd61dedf6d4961c3abd8f611298db013f6cacbf43e10b652789256c2f7d77095",
+                                      "files":  {
+                                                    "progress/phases/W96.1/gates/implement/20261202T030114Z-p-3f0f-4e32.json":  "8ca98f8f546092f572deb06161193939616bae60",
+                                                    ".github/workflows/suites.yml":  "a0444ec0253a807585e1bd03788d7cab60e5508a",
+                                                    "progress/phases/W96.1/artifacts/investigation.md":  "77f253357d2a26f4cb63c7b02cfd479efb9580aa",
+                                                    "progress/phases/W96.1/artifacts/changes-keel.patch":  "995c490a2f196bb42900e9bfe8fbc750f5fbba56",
+                                                    "progress/phases/W96.1/gates/plan/20261202T025231Z-p-3f0f-1bb4.json":  "d1b21f107400fa1bac88608a19a14d0cbcc10863",
+                                                    "scripts/check-suite-docs.ps1":  "060b45b22995179a7f01ff703e75517fd85f3f61",
+                                                    "plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md":  "e5fd5609f7d655e7db3475b4a68c28a09f3350f9",
+                                                    "progress/phases/W96.1/gates/investigate/20261202T024655Z-p-3f0f-1ad1.json":  "5b9fc19cfbc06aea873855aeb8bd73fed04b1285",
+                                                    ".gitattributes":  "fec7a778de68c2fc50100a681ce406eb71a17ac8",
+                                                    "progress/phases/W96.1/artifacts/plan.md":  "99d23016940fb1391517f1d4c1682c6e5ae4e23b",
+                                                    "progress/phases/W96.1/questions/20261202T024647Z-p-3f0f-0d60.json":  "88658589825039362822a3c0bdeeff235e184894",
+                                                    "CONTRIBUTING.md":  "26b339db14a1a06d44faea5e2ca13207a9ff8c77",
+                                                    "progress/phases/W96.1/questions/20261202T024652Z-p-3f0f-481d.json":  "cced9a69d536f2f25dc5f5012f0c1242022d1d18",
+                                                    "progress/phases/W96.1/gates/ground/20261202T024540Z-p-3f0f-38f0.json":  "a6959d5dee7ec9ea6128d5f20e059bfb8202c3dc",
+                                                    ".githooks/pre-push":  "0c442c43c17222fc46c3582a65de268732ea154c",
+                                                    "progress/phases/W96.1/friction/20261202T025143Z-p-3f0f-693c.json":  "c3f82bcc1398fdb535351cf77657b4fa948ede2b",
+                                                    "progress/phases/W96.1/questions/20261202T024649Z-p-3f0f-0b9f.json":  "972e984429ddb65942d637e6603f870156dce0a7",
+                                                    "progress/phases/W96.1/artifacts/grounding.md":  "591247c321b589ac3457a152d60abb6ed9fc4b1d",
+                                                    "progress/phases/W96.1/run.json":  "ff067325a2f5c3dc9a1ba954bab648c855adde26",
+                                                    "reference/INDEX.md":  "06dcdc6be5325e072de639716e568619e454bdaa",
+                                                    "scripts/keel-release.ps1":  "c8d8a10da80ad56674326d007afecec96401ace9",
+                                                    "progress/phases/W96.1/artifacts/verify-report.md":  "d3a9c0f517a95fec02f02099ea7f25a57825966e"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T22:15:15-05:00"
+}
