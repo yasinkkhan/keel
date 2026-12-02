@@ -1,0 +1,8 @@
+{
+    "question":  "Can GitHub\u0027s records-only skip (paths-ignore) miss a push that changed code?",
+    "answer":  "Yes, per GitHub\u0027s workflow syntax docs: a diff over 300 files can skip the workflow. So the release check reads the run for the release commit itself and the workflow takes workflow_dispatch to run one when none exists.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T20:59:30-05:00"
+}

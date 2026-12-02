@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 06a3147a252b905d
+Inputs hash: bbf44f517bd46630
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -15,7 +15,7 @@ read the document, or measure with keel-state.ps1.
 ## charter
 
 ### `CHARTER.md`
-keel - the tooling itself  (4922 bytes, modified 2026-12-01, sha 03d12f8da1e9)
+keel - the tooling itself  (5741 bytes, modified 2026-12-01, sha 5bb30ce46173)
 - 1. What keel is
 - 2. What "done" means
 - 3. Scope boundary
@@ -27,7 +27,7 @@ keel - the tooling itself  (4922 bytes, modified 2026-12-01, sha 03d12f8da1e9)
 ## epic
 
 ### `plan/epics/E3_one-public-repo.md`
-E3 - keel is one public repo, built as a product  (19897 bytes, modified 2026-12-01, sha f015419e5e8c)
+E3 - keel is one public repo, built as a product  (20964 bytes, modified 2026-12-01, sha bc6e13e71308)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -49,6 +49,20 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - Phase W92.1 - keel refuses a same-name start, shared progress stops writing full paths, and the sed rule
 - Phase W92.2 - the fresh project starts in the product
 - Phase W92.3 - the old folder switched off, run in the fresh project
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md`
+W96 - Pushes stop waiting on unchanged code  (29300 bytes, modified 2026-12-01, sha 9a0905e2d0b8)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W96.1 - the push gate, the workflow and the release read
+- Phase W96.2 - the suites pass on GitHub, and the skip and the release read are observed
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons

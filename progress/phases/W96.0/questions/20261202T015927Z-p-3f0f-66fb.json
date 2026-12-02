@@ -1,0 +1,8 @@
+{
+    "question":  "Does the push that carries the pre-push change run the old hook or the new one?",
+    "answer":  "The new one: a scratch repo pushed twice, printing HOOK-OLD then HOOK-NEW after the hook was edited and committed. So the first W96 push does not pay the hour.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T20:59:27-05:00"
+}

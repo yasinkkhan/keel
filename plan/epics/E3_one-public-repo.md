@@ -20,11 +20,15 @@ path; the old private records are frozen and archived, and nothing reads them.
 
 **Not part of done:** taking outside pull requests, checks on GitHub, issue and pull request templates,
 and a security policy (D3). Deleting the old records (D9).
+Amended 2026-12-01 (D13): the suites run as checks on GitHub after a push that changes code; the
+rest stands.
 
 ## 2. Scope boundary
 
 - **Outside contributions and product polish** go to a later epic: whether pull requests are taken, and
   the checks on GitHub, templates and security policy that would come with it (D3).
+  Amended 2026-12-01 (D13): the suites run as checks on GitHub after a push that changes code; the
+  rest stands.
 - **Nothing is deleted.** The old records are frozen and kept (D9); a deletion would be its own later
   decision on its own confirmation.
 - **Copies held on other machines** stay outside, as E1 D9 already said.
@@ -161,6 +165,7 @@ as W92 is delivered. W73 holds only W73.5, which W92 closes pointing at W94 (D7)
 | **D10** | 2026-11-27 | Public records never carry a private-names entry or a user folder path. The commit and push checks refuse both (area 1 adds the path), and every machine that writes keel's records holds the list (area 6). | **Proposed by the planning session.** Follows from D1 and from the measurement that every other project's name on this machine is on the list; the path rule from W88.1's plan review. |
 | **D11** | 2026-11-27 | Ledger row 1 is amended in two places. W89 is done on `main` and pushed, and cuts a release only if a plugin file changes. Its user-path refusal covers the whole repo (every file's content and path, and unpushed commit messages), not only the records and progress folders. | **Decided by the operator**, 2026-11-27, approving two options put to them on these points at W89.0 ("proceed with recommendation", each time). A release moves the marketplace version, which moves with plugin content, and W89 changes no plugin; the whole-repo refusal matches section 1's "nothing in it ... carries a user folder path" and needs no product change today. Rejected: a marketplace bump and release with no plugin change; the refusal over the records and progress folders only. |
 | **D12** | 2026-11-28 | Ledger row 2's "with an already shared project migrated and still working" is met by W90.1's automated move-over rows: a project shared by keel 0.94.0, then written to by the new keel, whose person file moves from the computer's name to its code while work goes on. No project on this machine shares its progress. | **Decided by the operator**, 2026-11-28, approving option A of a question put to them at W90.0's plan gate ("proceed with recommendation"). Rejected: a phase on the work machine upgrading a real shared project there, which would hold W90 and W92 until it ran; sharing one of this machine's projects first, which keel has no command to undo. |
+| **D13** | 2026-12-01 | Amends D3 for checks on GitHub: they come forward from the later epic into W96, which sits at the project root. The twelve suites run on GitHub after a push to `main` that changes code, a records-only push runs none, and a release waits for GitHub's result. Outside pull requests, issue and pull request templates and a security policy stay with the later epic. | **Decided by the operator**, 2026-12-01, approving option 1 put to them on this point during W92.3's plan gate ("proceed with recommendation"), whose text said the work "would amend D3 as your decision". D3 deferred the checks as part of the package for outside contributions; push speed, an hour per push, was never weighed there. The sentence on what stays with the later epic is the planning session's reading (W96 spec D9). Recorded as charter C5. |
 
 ## 7. Open questions
 

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: FAIL on W96.0-C3, 4 checks (W96.1-C9, W96.2-C3, C4, C6) name a control without its output, unmeasured or a broken-instrument form; 0 findings in a measured fact. Noted outside the verdict: D2 mechanism over-attributed, paths-ignore file limit on github.com may be 3,000 not 300, C7 broken-instrument clause inapplicable, test-items also fakes gh, records paths repeated in a test fixture, backticks in the W96.1 scope.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T21:27:48-05:00"
+}

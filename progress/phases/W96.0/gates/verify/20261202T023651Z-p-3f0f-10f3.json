@@ -1,0 +1,53 @@
+{
+    "gate":  "verify",
+    "verdict":  "PASS",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-01T21:36:51-05:00",
+                    "boundTo":  "PASS",
+                    "folder":  {
+                                   "act-log.md":  "9e82aa1162cf2374ec90f297fc2f5b3504d401513609d5d08320c2ccfad635d5",
+                                   "plan.md":  "0743654e5e4c79d4ecc49dda3a234762ecf154d0ee4b0d636eef6e7491740f64",
+                                   "verify-report.md":  "9c8671c85c5d61303f1cd5976fab5f5a20032a5b30e2e9e9612fb2a002e035f8",
+                                   "investigation.md":  "ea8778dd87c13398ebc39f5ab0fe90f3f7dea10c97ff4c099981494298278456",
+                                   "grounding.md":  "3ac546bd1556b1c2ea7f10e1ea859ca0165f78868a9c39e0ab39b67723b7aaff"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "fce8d25fa1b76e21e91d29d1f98b0c2ba32fa6bb",
+                                      "count":  19,
+                                      "digest":  "892e65bff152b50541dea0d5206894479ea50f4462284a2299ee12944335180a",
+                                      "files":  {
+                                                    "progress/phases/W96.0/gates/implement/20261202T021744Z-p-3f0f-01a4.json":  "8d3d651e74d3a42d460d6412ad8c392b6c631d16",
+                                                    "progress/phases/W96.0/friction/20261202T022748Z-p-3f0f-21b0.json":  "093ec1631aa1ee6d82d1bc87c49297f63183cc5b",
+                                                    "progress/phases/W96.0/questions/20261202T015927Z-p-3f0f-66fb.json":  "8381b5a7226680d7540b9e8f04ddef27b58fc2ff",
+                                                    "progress/phases/W96.0/artifacts/grounding.md":  "9753e78dcad5948f852a43cb3761865a853845b0",
+                                                    "plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md":  "18c3a40059d180e15a71d267826db06cc9f9cd52",
+                                                    "progress/phases/W96.0/gates/plan/20261202T021507Z-p-3f0f-3e60.json":  "5eff41e9c2982136ba1fc51160b12de5e09741f0",
+                                                    "progress/phases/W96.0/run.json":  "485df2db41c3a4cb2c53bd74c21121c5003a2b6b",
+                                                    "progress/phases/W96.0/questions/20261202T015930Z-p-3f0f-5433.json":  "f2a9d815d9d3a9ffc2c5aaeebd98045f885ef920",
+                                                    "progress/phases/W96.0/artifacts/investigation.md":  "ca144e567826ac6f63be95d7f254b70f35a55c62",
+                                                    "progress/phases/W96.0/gates/verify/20261202T022746Z-p-3f0f-0531.json":  "46ee640277bd63cc810600db7e401cca11ade79e",
+                                                    "progress/phases/W96.0/artifacts/verify-report.md":  "ea16a9a5fa3819ff5c5565476ae92f7a07e1e7b9",
+                                                    "progress/phases/W96.0/gates/investigate/20261202T015935Z-p-3f0f-6d6b.json":  "85d5564720bbcd7d21e1da50fb114f578b80403e",
+                                                    "progress/phases/W96.0/artifacts/act-log.md":  "f7bd1826d1ef7c646bd1af5dd7fedda98792c798",
+                                                    "progress/phases/W96.0/artifacts/plan.md":  "5088e39e627de2b864c85a21b896c0b54f36bf35",
+                                                    "progress/phases/W96.0/questions/20261202T015932Z-p-3f0f-18aa.json":  "5f110a0786252f72cfbc0b1cbd83f5411ed29cf0",
+                                                    "progress/phases/W96.0/friction/20261202T021345Z-p-3f0f-186a.json":  "3d79d1ff18a69466111bc297e860e1e419a1ed6e",
+                                                    "CHARTER.md":  "abd1e6774966ede72ec8f12578d44903a48f6634",
+                                                    "plan/epics/E3_one-public-repo.md":  "823291af3bbcd1198e06971b834bdd037587cdbe",
+                                                    "progress/phases/W96.0/gates/ground/20261202T015832Z-p-3f0f-506e.json":  "883c22c67388b20def042b98f5398642f4e89028"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T21:36:51-05:00"
+}
