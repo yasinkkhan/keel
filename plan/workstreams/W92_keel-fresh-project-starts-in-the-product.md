@@ -513,6 +513,20 @@ in the product (public).
 **Risk:** low - each step is a rename or a move, undone by its reverse.
 **Out of scope for this phase:** the frozen note and the archive (W95); the open signals (W93).
 
+#### Delivery record - W92.3 (delivered 2026-12-01)
+
+The old records folder is no longer a keel project: `keel.json` renamed `keel.json.frozen`, its
+pre-commit passing with one line when no `keel.json` is present (`bac154a`, through the hook, pushed
+to its private `main`). The old state and 205 old phase folders are under
+`~/.keel/frozen/keel-records/`, byte for byte (8033 files, one SHA-256 manifest before and after;
+the state's hash taken just before the move and equal after). This machine's four pointers name the
+product. D13 and D14 above were decided by the operator at the plan gate. Plan review: 8 findings
+in one round, one escalated (D13). One verify round: C1 to C6 and C9 PASS, C7 and C8 post-enact,
+answered after the enact: PASS (old repo `main` at `bac154a`; product `main` at `a6c8589`, its
+pre-push `-Strict` 19:32:54 to 20:29:57, clean). Human gate APPROVED 2026-12-01 ("proceed with
+recommendation"). The record commit goes out with the next push (D14). Docs impact: none. Remaining
+phases: no phases remain. Full record: `progress/phases/W92.3/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **The open signals** go to W93, the second machine to W94, the archive to W95 (E3 ledger).
