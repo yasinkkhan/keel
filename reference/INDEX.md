@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 2b030f2c26a80bea
+Inputs hash: 0d0b83eccdcad1ae
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -49,6 +49,21 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - Phase W92.1 - keel refuses a same-name start, shared progress stops writing full paths, and the sed rule
 - Phase W92.2 - the fresh project starts in the product
 - Phase W92.3 - the old folder switched off, run in the fresh project
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W93_open-signals-re-checked-and-re-filed.md`
+W93 - Open signals re-checked and the live ones re-filed  (34073 bytes, modified 2026-12-02, sha 55b191c0dbd3)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W93.1 - the re-filed verdict
+- Phase W93.2 - the first 15 signals judged and moved
+- Phase W93.3 - the other 15 signals judged and moved, and the destination switched
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons

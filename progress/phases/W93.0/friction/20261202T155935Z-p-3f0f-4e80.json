@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 11 findings, 2 in a measured fact (W93.2-C1\u0027s control names E3, which holds no signal ids; the W93.1 scope\u0027s backticks would be eaten by PowerShell at add-phase). Others: 9 checks lack a C3 form, W93.3 written by reference, no check on preview-and-confirm, closing comments unreviewed, order requirements checked by end state only, date-granularity and signals-name checks unable to fail, section 5 fields missing; 1 escalate: 26 vs 30 signals.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T10:59:35-05:00"
+}

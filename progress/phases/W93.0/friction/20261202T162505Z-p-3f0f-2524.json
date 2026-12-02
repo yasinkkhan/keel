@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Verify round 1: FAIL on C1, 1 finding in a measured fact: section 1 says the wrapper grep for supersed|refile|re-file printed only line 2022; it prints 3 lines (2022, 4110, 7510), none a signal route. 3 notes deciding nothing: the 82 PROMOTED figure names no pattern (anchored ^ +PROMOTED: gives 82, unanchored 85); section 7 says filed where plan says pushed; E3\u0027s 0 is a negative control.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T11:25:05-05:00"
+}

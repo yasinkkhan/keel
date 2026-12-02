@@ -1,0 +1,8 @@
+{
+    "question":  "E3 row 5 names 26 open signals; 30 are open today. Does W93 cover the four filed since (S0170 to S0173)?",
+    "answer":  "Yes, all 30. E3 D4 says each open signal is re-checked, and E3 section 3 counted \u0027every open one on this machine\u0027; the 26 was the count on 2026-11-26, not a limit. Measured: the signal store loop prints 30 OPEN, all project keel; S0170-S0173 created 2026-11-28/29.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T10:48:13-05:00"
+}
