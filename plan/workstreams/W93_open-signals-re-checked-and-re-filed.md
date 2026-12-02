@@ -1,6 +1,6 @@
 # W93 - Open signals re-checked and the live ones re-filed
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-02
+**Status: IN PROGRESS - W93.1 delivered; W93.2 next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-02
 
 **Parent:** E3
 **Goals:** G3, G4
@@ -386,6 +386,17 @@ PASS; two artifact lines repaired after it; round 3 PASS on all eight fixed chec
 half of the eighth PASS on the rows read back. Human gate APPROVED 2026-12-02 ("proceed with
 recommendation"). Docs impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W93.0/artifacts/delivery-record.md`.
+
+#### Delivery record - W93.1 (the re-filed verdict, delivered 2026-12-02)
+
+`resolve-signal -As REFILED -Into S<nnnn>` shipped in `keel-workflow` 0.90.0, marketplace 0.98.0:
+commit 79f8f24 on `main`, tag `v0.98.0` and `release` on the same sha, GitHub run 46991566581
+`success`. Operator answer at plan (D9: the `-Into` refusal on the other verdicts kept, minor
+release). Plan review: one round, 5 findings, all answered. Verify: round 1 C1-C6 and C8 PASS, C7
+post-enact, one finding outside the rows (a lowercase `-Into` stored lowercase), repaired; round 2
+the same, nothing outside the rows. Human gate APPROVED 2026-12-02 ("proceed with recommendation").
+C7 PASS after enact. Suite 298 -> 343 cases, 0 failures. Docs impact: none. Remaining phases:
+unchanged. Full record: `progress/phases/W93.1/artifacts/delivery-record.md`.
 
 ## 6. Out of scope
 

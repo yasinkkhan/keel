@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: afec42588893de18
+Inputs hash: 9d49915918180870
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W93_open-signals-re-checked-and-re-filed.md`
-W93 - Open signals re-checked and the live ones re-filed  (35751 bytes, modified 2026-12-02, sha f3ecb7cc73a4)
+W93 - Open signals re-checked and the live ones re-filed  (36591 bytes, modified 2026-12-02, sha 5ec9e0c377c7)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -98,6 +98,17 @@ W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, mod
 
 ### `plan/prompts/W93.1-prompt.md`
 W93.1 - Keel gains a re-filed verdict  (11205 bytes, modified 2026-12-02, sha 4ec84c5db95a)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W93.2-prompt.md`
+W93.2 - The first 15 signals judged and moved  (12677 bytes, modified 2026-12-02, sha e35c62a28a58)
 - Start here
 - What this phase changes
 - What is already true

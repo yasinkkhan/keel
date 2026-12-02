@@ -17,4 +17,19 @@ Observable: yes - `git ls-remote origin`, `gh run list --workflow suites.yml --c
 
 ## What happened
 
-(filled in as each act lands)
+1. Commit `79f8f24` "keel-workflow 0.90.0: resolve-signal gains a re-filed verdict", 32 paths,
+   pre-commit check `clean`.
+2. `git push origin main`: exit 0, `73a6740..79f8f24  main -> main`, pre-push `clean`;
+   `git ls-remote origin refs/heads/main` read `79f8f249efd5942fd511695a64a7b32ce2015510`.
+3. GitHub run 46991566581 (`suites.yml`, push, headSha 79f8f249...), watched with
+   `gh run watch --exit-status`: exit 0; `gh run view` reads `completed` / `success`. One annotation:
+   `actions/checkout@v4` targets Node.js 20, forced to Node.js 24 (the known follow-up, out of scope).
+4. Fresh clone of `origin` at 79f8f249 under the phase's scratch folder. `keel-release.ps1` preview:
+   exit 0, named run 46991566581 completed/success, version 0.98.0, tag v0.98.0, release moving from
+   12504ad to 79f8f24. `-Apply`: exit 0, its pre-push `clean`, `12504ad..79f8f24  HEAD -> release`,
+   `[new tag] HEAD -> v0.98.0`, `RELEASED`.
+5. `git ls-remote origin refs/heads/main refs/heads/release refs/tags/v0.98.0`: all three
+   `79f8f249efd5942fd511695a64a7b32ce2015510`.
+
+Proposed lines: none. The closing comment's form, `Resolved as REFILED into <new id> (<new issue
+link>): <resolution>`, follows spec D1 and R3, approved with the change set at the human gate.
