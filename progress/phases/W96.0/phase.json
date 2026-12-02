@@ -1,0 +1,23 @@
+{
+    "id":  "W96.0",
+    "ws":  "W96",
+    "scope":  "Plan W96 - Pushes stop waiting on unchanged code: records-only pushes skip the suites, the slow suites run as checks on GitHub",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-01T20:31:32-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-01T20:31:32-05:00"
+}

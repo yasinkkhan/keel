@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: d53a1706ecf72cc6
+Inputs hash: 447dcd55542fe141
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,5 +66,12 @@ W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, mod
 - The enact step
 - The delivery record
 - Do not
+
+## plan
+
+### `plan/handoffs/p-3f0f-close-w92-unowned-in-status-reads-the-frozen-fri.md`
+Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modified 2026-12-01, sha 3c1a3a6c0853)
+- Next
+- Why this is next
 
 <!-- END GENERATED INDEX -->
