@@ -1,0 +1,50 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-02T08:55:08-05:00",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "grounding.md":  "0a57fe0425e8fb4b038f57a7f02a4794619138d390bd26dcabeb185f022c6137",
+                                   "changes-keel.patch":  "961d1a6db3cb4b264539a7307cb24f5dbd65776298c0e0ff14452a295cfc8170",
+                                   "act-log.md":  "9a4495f984e5bb99d0ee5366dd1bef6d42d780925609a295c9237c0df49dd1b2",
+                                   "plan.md":  "d89f7ec8898ad6c89921d6bbb196fd3be2f25ac4386d4d247624abdcd9acb9fb",
+                                   "investigation.md":  "6c123ac1cec184576a1de371fb41060c071be19017e0a96864d44d228ea4ba33",
+                                   "verify-report.md":  "aa777f2687c7179f5c418e36e2855e962775106109a49c44a872edd7b6c17dc2"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "3c420f5f3134633c47885df95399bb99a53227fd",
+                                      "count":  15,
+                                      "digest":  "34a03a5a40f624c2fde5cd46cf9d750bec397eb96b044434cace4c438a90b477",
+                                      "files":  {
+                                                    "progress/phases/W96.2/artifacts/verify-report.md":  "4f97829a5e9204189333f4a4927af359145eb341",
+                                                    "progress/phases/W96.2/artifacts/plan.md":  "5ce8d81d3bfbe19b5f6ef2dd29f8cf14b21226c5",
+                                                    "progress/phases/W96.2/artifacts/grounding.md":  "8002f7fb50123430a1ebb282a14c7b1f5410b748",
+                                                    "progress/phases/W96.2/questions/20261202T125030Z-p-3f0f-18dc.json":  "f9e108dde2340269fc2fecefc3333d02d45ac8fb",
+                                                    "progress/phases/W96.2/artifacts/investigation.md":  "8cb760f18630f988ff1842c1a26423d575961b55",
+                                                    "progress/phases/W96.2/gates/implement/20261202T135116Z-p-3f0f-12d5.json":  "2428369f16003146a443e1ebc723aa40d36e1da4",
+                                                    "progress/phases/W96.2/friction/20261202T125655Z-p-3f0f-346e.json":  "03491a6945a352f951226b29366a533aedfd6338",
+                                                    "progress/phases/W96.2/gates/investigate/20261202T125034Z-p-3f0f-4992.json":  "4faf783540d3d8005519c6f354026714600d6eb5",
+                                                    "progress/phases/W96.2/artifacts/act-log.md":  "711c57565126ab0fefdb748d1259195234f406d1",
+                                                    "progress/phases/W96.2/gates/ground/20261202T124932Z-p-3f0f-71e4.json":  "c3228f3e6629d3df60c6b9d2aaa3ca5e5993e4cf",
+                                                    "progress/phases/W96.2/questions/20261202T125027Z-p-3f0f-1efe.json":  "038372fd2a66155d28931e0bed47551433a32016",
+                                                    "progress/phases/W96.2/artifacts/changes-keel.patch":  "f8199dcad91f8d8a36b76e65de26b47eb18ad39b",
+                                                    "progress/phases/W96.2/gates/plan/20261202T125729Z-p-3f0f-7436.json":  "4ada710e284004e818f289fd454fdc6dbead04dd",
+                                                    "progress/phases/W96.2/questions/20261202T134457Z-p-3f0f-5a5e.json":  "cc057877efbdee11c58346d4c99c10daff124dad",
+                                                    "progress/phases/W96.2/run.json":  "7926dad83b776fc174ac55ad6efb90f7c8a4c3fb"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T08:55:08-05:00"
+}

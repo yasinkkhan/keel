@@ -1,0 +1,16 @@
+diff --git a/.github/workflows/suites.yml b/.github/workflows/suites.yml
+index a0444ec..cf864e2 100644
+--- a/.github/workflows/suites.yml
++++ b/.github/workflows/suites.yml
+@@ -30,7 +30,11 @@ jobs:
+     runs-on: windows-latest
+     timeout-minutes: 150
+     steps:
++      # Every branch and tag: four suites extract an older release with git archive <tag>, and the
++      # default checkout fetches one commit and no tags.
+       - uses: actions/checkout@v4
++        with:
++          fetch-depth: 0
+       # Windows PowerShell 5.1, as the git hooks use: a powershell.exe child started from pwsh
+       # would inherit PowerShell 7's module path and lack some cmdlets.
+       - name: check-suite-docs -Strict

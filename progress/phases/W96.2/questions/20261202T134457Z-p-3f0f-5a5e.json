@@ -1,0 +1,8 @@
+{
+    "question":  "The green run\u0027s job took 45m08s (12:59:04Z to 13:44:12Z). Do the texts saying the suites take \u0027about an hour\u0027 on GitHub need correcting?",
+    "answer":  "No: 45 minutes is within \u0027about an hour\u0027, so plan change 3 makes no edit and the merged commit is the one that ran green, with no extra run. The measured figure is recorded in the act log and the delivery record.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T08:44:57-05:00"
+}
