@@ -342,6 +342,22 @@ APPROVED 2026-12-01 ("proceed with recommendation"). Not pushed: out with W96.1'
 impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W96.0/artifacts/delivery-record.md`.
 
+#### Delivery record - W96.1 (delivered 2026-12-02)
+
+The pre-push runs `-PushGate` (22 seconds on the push that carried it, `clean`); `suites.yml` runs
+`-Strict` on GitHub after a code push to `main` and on demand; section 27 holds its `paths-ignore`
+equal to the records paths; `*.yml` pinned LF; `keel-release.ps1` reads GitHub's run for HEAD as
+refusal 6, before the tag step; `CONTRIBUTING.md` updated. Product commit `c2fd2dd`, pushed with
+`88f0250` and the five waiting commits (`a6c8589..88f0250`). Plan review: 3 findings in one round,
+all taken; C9's commit half declared `post-enact` by the dated line under it. Verify round 1: C1 to
+C7 and C9's verify-time half PASS, C8 INCONCLUSIVE by declaration. Human gate APPROVED 2026-12-02
+("proceed with recommendation"). C8 after the push: the remote's `main` equals the pushed HEAD; the
+first run, 46866572997, concluded **failure** in 16m15s: eight suites passed, and four (sections
+15, 21, 22, 26) failed before their first case because the checkout holds no tags for their `git
+archive <tag>`. C9: no `plugins/` path in either commit; the pre-commit was clean on both. Docs
+impact: none. Remaining phases: unchanged. Full record:
+`progress/phases/W96.1/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **Outside pull requests, issue and pull request templates, a security policy** - the later epic
