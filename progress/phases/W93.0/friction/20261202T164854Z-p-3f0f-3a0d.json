@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "After W93.0 registered W93.1-W93.3, status warned that W95 needs W93, which was revised after the need was declared, though the need had not changed: open signal S0165\u0027s defect seen again. Re-declared with revise-workstream -Id W95 -Needs W93,W94. Evidence for W93.3\u0027s judgement of S0165.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T11:48:54-05:00"
+}
