@@ -47,9 +47,14 @@
 #                  signals-name's listing, -Allow, -Clear and refusals; and a report whose only
 #                  private name was its project line, held by the keel of -NameRef and not by this
 #                  one. Its own copy of PUBLISH's fake gh.
+#   re-filing      group REFILE: resolve-signal -As REFILED -Into <open signal> ends a signal,
+#                  storing the signal it was re-filed as; every refusal of -Into writes nothing;
+#                  -CloseIssue comments with the new signal's id and issue link, and refuses before
+#                  calling gh while the new signal has no issue; a retry keeps the stored -Into;
+#                  'signals' shows where it went. RECORD's fake gh, with its own log.
 #
 # -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, and -LinkOnly,
-# -PublishOnly, -RecordOnly and -NameOnly run only the groups they name. They exist to show a row
+# -PublishOnly, -RecordOnly, -NameOnly and -RefileOnly run only the groups they name. They exist to show a row
 # able to fail, by running it against a copy with one thing broken; none is on the push path, which
 # runs this suite with no switches. -NameRef <rev> (default v0.95.0) is the older keel row PN7
 # compares with, refused if it already knows signals-name. -List prints every row, not only the
@@ -92,6 +97,7 @@ param(
     [switch]$PublishOnly,
     [switch]$RecordOnly,
     [switch]$NameOnly,
+    [switch]$RefileOnly,
     [string]$NameRef = 'v0.95.0',
     [switch]$List
 )
@@ -2977,6 +2983,253 @@ function Invoke-RecordCases {
 }
 
 # ---------------------------------------------------------------------------
+# GROUP REFILE - resolve-signal -As REFILED -Into <open signal>
+#
+# A signal re-filed in new words is ended as REFILED, naming the open signal that carries it on.
+# Its own scratch homes, destination example/rec, and group RECORD's fake gh with a log and a
+# bodies file of its own, so a row reads the exact closing comment sent. Every refusal row compares
+# the SHA-256 of the whole store before and after, because a refusal asserted by its exit code alone
+# passes a verb that wrote and then failed; and each refusal's text must name what refused it, so a
+# copy of the wrapper that refuses the verdict itself at 90 cannot pass a row meant for -Into. Every
+# id is parsed from the wrapper's output, every issue number is held in a variable, and the missing
+# signal is the allowlisted fixture id S9999, because validator section 18 refuses record ids and
+# issue-number phrases in product files.
+# ---------------------------------------------------------------------------
+
+# A child run with the whole store's SHA-256 taken before and after it.
+function Invoke-RefileRun {
+    param($SjFx, [string]$SjGhDir, [string[]]$SjArgs)
+    $SjBefore = Get-StoreSha -SjStore $SjFx.Store
+    $SjR = Invoke-WrapperRec -SjHome $SjFx.Home -SjGhDir $SjGhDir -SjArgs $SjArgs
+    $SjAfter = Get-StoreSha -SjStore $SjFx.Store
+    return [pscustomobject]@{ Code = $SjR.Code; Text = $SjR.Text; Same = ($SjBefore -ceq $SjAfter) }
+}
+
+# Everything the fake gh has written to its bodies file so far, '' when it has written nothing.
+function Get-RefileBodies {
+    param([string]$SjBodies)
+    if (-not (Test-Path -LiteralPath $SjBodies)) { return '' }
+    $SjT = Get-Content -Raw -LiteralPath $SjBodies
+    if ($null -eq $SjT) { return '' }
+    return [string]$SjT
+}
+
+# What the bodies file gained after it was SjLen characters long.
+function Get-RefileBodiesSince {
+    param([string]$SjBodies, [int]$SjLen)
+    $SjT = Get-RefileBodies -SjBodies $SjBodies
+    if ($SjT.Length -le $SjLen) { return '' }
+    return $SjT.Substring($SjLen)
+}
+
+function Invoke-RefileCases {
+    param([string]$SjTempRoot)
+
+    $SjRoot   = Join-Path $SjTempRoot 'refile'
+    $SjGhDir  = Join-Path $SjRoot 'gh'
+    $SjLog    = Join-Path $SjRoot 'gh.log'
+    $SjFix    = Join-Path $SjRoot 'fixtures'
+    $SjBodies = Join-Path $SjRoot 'bodies.txt'
+    New-Item -ItemType Directory -Path $SjRoot -Force | Out-Null
+    New-RecordGh -SjDir $SjGhDir -SjLog $SjLog -SjFix $SjFix -SjBodies $SjBodies
+
+    # --- RF1: a REFILED resolution ends the record and names the signal it went to ----------
+    $SjFx1 = New-RecHome -SjRoot $SjRoot -SjName 'refiled'
+    $SjA = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A, the old wording. x'
+    $SjB = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B, the new wording. x'
+    $SjC = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture C, rejected. x'
+    $SjR1 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA, '-As', 'REFILED', '-Into', $SjB, '-Detail', 'x')
+    $SjC1 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjC, '-As', 'REJECTED', '-Detail', 'x')
+    $SjRecA = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjA
+    $SjRecB = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjB
+    $SjRecC = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjC
+    $SjIntoA = [string](Get-Prop2 $SjRecA 'refiledInto')
+    $SjIntoC = Get-Prop2 $SjRecC 'refiledInto'
+    $SjCase1 = ($SjR1.Code -eq 0) -and ([string]$SjRecA.state -ceq 'REFILED') -and ([string](Get-Prop2 $SjRecA 'resolvedAs') -ceq 'REFILED') -and
+               ([string](Get-Prop2 $SjRecA 'resolution') -ceq 'x') -and (-not [string]::IsNullOrWhiteSpace([string](Get-Prop2 $SjRecA 'resolvedAt'))) -and
+               ($SjIntoA -ceq $SjB) -and ([string]$SjRecB.state -ceq 'OPEN')
+    Add-Pair 'RF1-refiled-ends-and-names-the-new-signal' `
+        $SjCase1 "REFILED -Into must exit 0 and store state and resolvedAs REFILED, resolution x, resolvedAt, refiledInto the new signal, the new signal still OPEN; exit $($SjR1.Code), state $($SjRecA.state), resolvedAs $(Get-Prop2 $SjRecA 'resolvedAs'), refiledInto [$SjIntoA], new signal $($SjRecB.state): $($SjR1.Text)" `
+        (($SjC1.Code -eq 0) -and ([string]$SjRecC.state -ceq 'REJECTED') -and ($null -eq $SjIntoC)) "a REJECTED resolution must store no refiledInto; exit $($SjC1.Code), state $($SjRecC.state), refiledInto [$SjIntoC]" `
+        ($SjIntoA -cne [string]$SjIntoC) 'the verdict must decide whether refiledInto is stored'
+
+    # A lowercase -Into names the same record, since the store's file names ignore case; it must be
+    # stored as the id is written everywhere else, in upper case.
+    $SjA7 = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A7, a lowercase -Into. x'
+    $SjB7 = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B7, named in lowercase. x'
+    $SjLowB7 = $SjB7.ToLowerInvariant()
+    $SjR7 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA7, '-As', 'REFILED', '-Into', $SjLowB7, '-Detail', 'x')
+    $SjInto7 = [string](Get-Prop2 (Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjA7) 'refiledInto')
+    Add-Pair 'RF1-lowercase-into-is-stored-upper-case' `
+        (($SjR7.Code -eq 0) -and ($SjInto7 -ceq $SjB7)) "-Into given in lowercase must be stored as the upper-case id; exit $($SjR7.Code), refiledInto [$SjInto7], expected [$SjB7]" `
+        ($SjLowB7 -cne $SjB7) "the id given must differ in case from the stored form, or the row tests nothing; given [$SjLowB7]" `
+        ($SjInto7 -cne $SjLowB7) 'the stored value must not be the lowercase text given'
+
+    # --- RF2: every refusal writes nothing ----------------------------------------------------
+    # One OPEN victim takes every refusal, since none of them may write. Each control is the same
+    # call without the one thing varied and must succeed: RF1's call where -Into is what varies,
+    # and a call on a signal of its own where the verdict is.
+    $SjV = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture victim, never resolved. x'
+    $SjP = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture P, promoted. x'
+    $SjU = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture U, unreproducible. x'
+
+    $SjNoInto = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Detail', 'x')
+    Add-Pair 'RF2-refiled-without-into-refuses-95' `
+        (($SjNoInto.Code -eq 95) -and $SjNoInto.Same -and ($SjNoInto.Text -like '*-Into*')) "REFILED with no -Into must exit 95 naming -Into and leave the store byte-identical; exit $($SjNoInto.Code), store unchanged $($SjNoInto.Same): $($SjNoInto.Text)" `
+        ($SjR1.Code -eq 0) "the same call with -Into (RF1) must succeed; exit $($SjR1.Code)" `
+        ($SjNoInto.Code -ne $SjR1.Code) '-Into must decide'
+
+    $SjIntoProm = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'PROMOTED', '-Addresses', 'defect', '-Into', $SjB, '-Detail', 'x')
+    $SjCtlProm  = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjP, '-As', 'PROMOTED', '-Addresses', 'defect', '-Detail', 'x')
+    Add-Pair 'RF2-into-with-promoted-refuses-90' `
+        (($SjIntoProm.Code -eq 90) -and $SjIntoProm.Same -and ($SjIntoProm.Text -like '*-Into*')) "-Into with PROMOTED must exit 90 naming -Into and write nothing; exit $($SjIntoProm.Code), store unchanged $($SjIntoProm.Same): $($SjIntoProm.Text)" `
+        ($SjCtlProm.Code -eq 0) "PROMOTED without -Into must succeed; exit $($SjCtlProm.Code): $($SjCtlProm.Text)" `
+        ($SjIntoProm.Code -ne $SjCtlProm.Code) '-Into must decide'
+
+    $SjIntoRej = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REJECTED', '-Into', $SjB, '-Detail', 'x')
+    Add-Pair 'RF2-into-with-rejected-refuses-90' `
+        (($SjIntoRej.Code -eq 90) -and $SjIntoRej.Same -and ($SjIntoRej.Text -like '*-Into*')) "-Into with REJECTED must exit 90 naming -Into and write nothing; exit $($SjIntoRej.Code), store unchanged $($SjIntoRej.Same): $($SjIntoRej.Text)" `
+        ($SjC1.Code -eq 0) "REJECTED without -Into (RF1's control) must succeed; exit $($SjC1.Code)" `
+        ($SjIntoRej.Code -ne $SjC1.Code) '-Into must decide'
+
+    $SjIntoUnr = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'UNREPRODUCIBLE', '-Into', $SjB, '-Detail', 'x')
+    $SjCtlUnr  = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjU, '-As', 'UNREPRODUCIBLE', '-Detail', 'x')
+    Add-Pair 'RF2-into-with-unreproducible-refuses-90' `
+        (($SjIntoUnr.Code -eq 90) -and $SjIntoUnr.Same -and ($SjIntoUnr.Text -like '*-Into*')) "-Into with UNREPRODUCIBLE must exit 90 naming -Into and write nothing; exit $($SjIntoUnr.Code), store unchanged $($SjIntoUnr.Same): $($SjIntoUnr.Text)" `
+        ($SjCtlUnr.Code -eq 0) "UNREPRODUCIBLE without -Into must succeed; exit $($SjCtlUnr.Code): $($SjCtlUnr.Text)" `
+        ($SjIntoUnr.Code -ne $SjCtlUnr.Code) '-Into must decide'
+
+    $SjMissing = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', 'S9999', '-Detail', 'x')
+    Add-Pair 'RF2-into-missing-signal-refuses-94' `
+        (($SjMissing.Code -eq 94) -and $SjMissing.Same -and ($SjMissing.Text -like '*-Into*')) "-Into naming no record must exit 94 naming -Into and write nothing; exit $($SjMissing.Code), store unchanged $($SjMissing.Same): $($SjMissing.Text)" `
+        ($SjR1.Code -eq 0) "-Into naming an open record (RF1) must succeed; exit $($SjR1.Code)" `
+        ($SjMissing.Code -ne $SjR1.Code) 'whether the -Into record exists must decide'
+
+    $SjSelf = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', $SjV, '-Detail', 'x')
+    Add-Pair 'RF2-into-itself-refuses-90' `
+        (($SjSelf.Code -eq 90) -and $SjSelf.Same -and ($SjSelf.Text -like '*-Into*')) "-Into naming the signal itself must exit 90 naming -Into and write nothing; exit $($SjSelf.Code), store unchanged $($SjSelf.Same): $($SjSelf.Text)" `
+        ($SjR1.Code -eq 0) "-Into naming another signal (RF1) must succeed; exit $($SjR1.Code)" `
+        ($SjSelf.Code -ne $SjR1.Code) 'whether -Into is the signal itself must decide'
+
+    $SjNotOpen = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', $SjC, '-Detail', 'x')
+    Add-Pair 'RF2-into-not-open-refuses-90' `
+        (($SjNotOpen.Code -eq 90) -and $SjNotOpen.Same -and ($SjNotOpen.Text -like '*-Into*')) "-Into naming a REJECTED record must exit 90 naming -Into and write nothing; exit $($SjNotOpen.Code), store unchanged $($SjNotOpen.Same): $($SjNotOpen.Text)" `
+        ($SjR1.Code -eq 0) "-Into naming an OPEN record (RF1) must succeed; exit $($SjR1.Code)" `
+        ($SjNotOpen.Code -ne $SjR1.Code) 'whether the -Into record is OPEN must decide'
+
+    $SjBadShape = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', 'not-an-id', '-Detail', 'x')
+    Add-Pair 'RF2-into-malformed-refuses-90' `
+        (($SjBadShape.Code -eq 90) -and $SjBadShape.Same -and ($SjBadShape.Text -like '*-Into*')) "-Into not shaped S<nnnn> must exit 90 naming -Into and write nothing; exit $($SjBadShape.Code), store unchanged $($SjBadShape.Same): $($SjBadShape.Text)" `
+        ($SjR1.Code -eq 0) "-Into shaped as a signal id (RF1) must succeed; exit $($SjR1.Code)" `
+        ($SjBadShape.Code -ne $SjR1.Code) 'the shape of -Into must decide'
+
+    # --- RF3: -CloseIssue comments with the new signal and its link, or refuses before gh -----
+    $SjFx3 = New-RecHome -SjRoot $SjRoot -SjName 'closing'
+    $SjA2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A2, an old issue. x'
+    $SjB2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B2, a new issue. x'
+    $SjP2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture P2, promoted and closed. x'
+    $SjA3 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A3, an old issue. x'
+    $SjB3 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B3, never pushed. x'
+    # B2's issue sits on example/other, which is neither A2's repo nor the destination, as in real
+    # use: a link built from the old issue's repo or from the destination would name example/rec.
+    $SjNumA2 = 201
+    $SjNumB2 = 202
+    $SjNumP2 = 203
+    $SjNumA3 = 204
+    $SjUrlB2 = "https://github.com/example/other/issues/$SjNumB2"
+    $SjWrongB2 = "example/rec/issues/$SjNumB2"
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA2 -SjNum $SjNumA2 -SjLink "https://github.com/example/rec/issues/$SjNumA2"
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB2 -SjNum $SjNumB2 -SjLink $SjUrlB2
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjP2 -SjNum $SjNumP2 -SjLink "https://github.com/example/rec/issues/$SjNumP2"
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA3 -SjNum $SjNumA3 -SjLink "https://github.com/example/rec/issues/$SjNumA3"
+
+    # The positive control first: an existing PROMOTED close, whose body the fake must capture.
+    $SjLenP = (Get-RefileBodies -SjBodies $SjBodies).Length
+    $SjRP = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjP2, '-As', 'PROMOTED', '-Addresses', 'defect', '-Detail', 'z', '-CloseIssue')
+    $SjBodyP = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLenP
+
+    $SjLog3 = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjLen3 = (Get-RefileBodies -SjBodies $SjBodies).Length
+    $SjR3 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA2, '-As', 'REFILED', '-Into', $SjB2, '-Detail', 'y', '-CloseIssue')
+    $SjNew3 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog3 -SjEvery)
+    $SjBody3 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen3
+    $SjRecA2 = Get-SignalRecord -SjHome $SjFx3.Home -SjId $SjA2
+    $SjClosed3 = $SjNew3 -contains "issue close $SjNumA2 --repo example/rec"
+    $SjCase3 = ($SjR3.Code -eq 0) -and $SjBody3.Contains($SjB2) -and $SjBody3.Contains($SjUrlB2) -and (-not $SjBody3.Contains($SjWrongB2)) -and
+               $SjBody3.Contains('Resolved as REFILED') -and $SjClosed3 -and ($null -ne (Get-Prop2 $SjRecA2 'issueClosedAt'))
+    Add-Pair 'RF3-close-comment-names-the-new-signal-and-link' `
+        $SjCase3 "REFILED -CloseIssue must post a comment holding the new signal's id and its own issue link on example/other, then close the old issue; exit $($SjR3.Code), closed $SjClosed3, issueClosedAt [$(Get-Prop2 $SjRecA2 'issueClosedAt')], body [$($SjBody3.Trim())]" `
+        (($SjRP.Code -eq 0) -and $SjBodyP.Contains('Resolved as PROMOTED: z') -and (-not $SjBodyP.Contains(' into '))) "the fake must capture an existing PROMOTED close's body, which names no new signal; exit $($SjRP.Code), body [$($SjBodyP.Trim())]" `
+        ($SjBody3.Contains($SjB2) -and (-not $SjBodyP.Contains($SjB2))) 'the verdict must decide whether the comment names a new signal'
+
+    # The fallback: a new record holding an issue number and no stored link is linked on the repo
+    # Get-SignalIssueRepo falls back to, the destination.
+    $SjA6 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A6, an old issue. x'
+    $SjB6 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B6, a number and no link. x'
+    $SjNumA6 = 207
+    $SjNumB6 = 208
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA6 -SjNum $SjNumA6 -SjLink "https://github.com/example/rec/issues/$SjNumA6"
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB6 -SjNum $SjNumB6 -SjLink ''
+    $SjLen6 = (Get-RefileBodies -SjBodies $SjBodies).Length
+    $SjR6 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA6, '-As', 'REFILED', '-Into', $SjB6, '-Detail', 'v', '-CloseIssue')
+    $SjBody6 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen6
+    $SjUrlB6 = "https://github.com/example/rec/issues/$SjNumB6"
+    Add-Pair 'RF3-close-comment-link-falls-back-to-the-destination' `
+        (($SjR6.Code -eq 0) -and $SjBody6.Contains($SjB6) -and $SjBody6.Contains($SjUrlB6)) "a new record with a number and no link must be linked on the destination, example/rec; exit $($SjR6.Code), body [$($SjBody6.Trim())]" `
+        ($SjBody3.Contains('https://github.com/example/other/issues/')) "a new record with a stored link (B2 above) must be linked on its own repo; body [$($SjBody3.Trim())]" `
+        ($SjBody6.Contains('example/rec/issues/') -ne $SjBody3.Contains("example/rec/issues/$SjNumB2")) 'the stored link must decide the repo'
+
+    $SjLog4 = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjLen4 = (Get-RefileBodies -SjBodies $SjBodies).Length
+    $SjNoIss = Invoke-RefileRun -SjFx $SjFx3 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA3, '-As', 'REFILED', '-Into', $SjB3, '-Detail', 'w', '-CloseIssue')
+    $SjNew4 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog4 -SjEvery)
+    $SjBody4 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen4
+    Add-Pair 'RF3-close-refuses-while-the-new-signal-has-no-issue' `
+        (($SjNoIss.Code -eq 90) -and $SjNoIss.Same -and ($SjNew4.Count -eq 0) -and ($SjBody4 -eq '') -and ($SjNoIss.Text -like "*$SjB3*") -and ($SjNoIss.Text -like "*signals-push -Id $SjB3*")) "REFILED -CloseIssue into a signal with no issue must exit 90 naming it and signals-push -Id, write nothing and call gh not at all; exit $($SjNoIss.Code), store unchanged $($SjNoIss.Same), gh lines [$($SjNew4 -join ' || ')]: $($SjNoIss.Text)" `
+        (($SjR3.Code -eq 0) -and ($SjNew3.Count -gt 0)) "the same call into a signal holding an issue (above) must reach gh; exit $($SjR3.Code), gh lines $($SjNew3.Count)" `
+        ($SjNew4.Count -ne $SjNew3.Count) 'whether the new signal holds an issue must decide'
+
+    # --- RF4: signals shows where a re-filed signal went, and the legend explains it ---------
+    $SjL4 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('signals')
+    $SjLines4 = Get-RunLines -SjText $SjL4.Text
+    $SjFolA = @(Get-RowFollowers -SjLines $SjLines4 -SjId $SjA)
+    $SjFolC = @(Get-RowFollowers -SjLines $SjLines4 -SjId $SjC)
+    $SjTermA = @($SjFolA | Where-Object { $_.StartsWith("      REFILED into $($SjB): x") }).Count
+    $SjLegend = @($SjLines4 | Where-Object { $_ -like '*REFILED into <id> =*' }).Count
+    $SjTermC = @($SjFolC | Where-Object { $_.StartsWith('      REJECTED: x') }).Count
+    $SjIntoOnC = @($SjFolC | Where-Object { $_ -like '* into *' }).Count
+    Add-Pair 'RF4-signals-shows-the-new-signal-and-legend' `
+        (($SjL4.Code -eq 0) -and ($SjTermA -eq 1) -and ($SjLegend -eq 1)) "the re-filed row must carry one line 'REFILED into <new id>: x' and the listing one legend line for REFILED; exit $($SjL4.Code), lines $SjTermA, legend $SjLegend, followers [$($SjFolA -join ' || ')]" `
+        (($SjTermC -eq 1) -and ($SjIntoOnC -eq 0)) "the REJECTED row must carry 'REJECTED: x' and no 'into'; lines $SjTermC, into $SjIntoOnC, followers [$($SjFolC -join ' || ')]" `
+        ($SjTermA -ne $SjIntoOnC) 'the stored refiledInto must decide what the terminal line says'
+
+    # --- RF5: a retry re-attempts the close; it does not change where the signal went --------
+    # FAILME in the detail makes the fake refuse the comment, so the resolution is written and the
+    # issue stays open: the state a retry exists for.
+    $SjA5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A5, a retried close. x'
+    $SjB5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B5, the new issue. x'
+    $SjO5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture O5, another open signal. x'
+    $SjNumA5 = 205
+    $SjNumB5 = 206
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA5 -SjNum $SjNumA5 -SjLink "https://github.com/example/rec/issues/$SjNumA5"
+    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB5 -SjNum $SjNumB5 -SjLink "https://github.com/example/rec/issues/$SjNumB5"
+    $SjF5 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
+    $SjRecA5 = Get-SignalRecord -SjHome $SjFx3.Home -SjId $SjA5
+    $SjLog5 = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjMis = Invoke-RefileRun -SjFx $SjFx3 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjO5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
+    $SjNew5 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5 -SjEvery)
+    $SjLog5b = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjMat = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
+    $SjNew5b = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5b -SjEvery)
+    $SjApi5b = @($SjNew5b | Where-Object { $_ -like 'api *' }).Count
+    $SjSetup5 = ($SjF5.Code -eq 0) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
+    Add-Pair 'RF5-retry-into-another-signal-refuses-90' `
+        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a failed close, a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
+        (($SjMat.Code -eq 0) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again; exit $($SjMat.Code), api lines $SjApi5b" `
+        ($SjNew5.Count -ne $SjNew5b.Count) 'whether -Into matches the stored one must decide'
+}
+
+# ---------------------------------------------------------------------------
 # Entry
 # ---------------------------------------------------------------------------
 $SjTempBase = [System.IO.Path]::GetTempPath()
@@ -3000,12 +3253,13 @@ $SjHarnessOk = $false
 $SjSandboxOk = $false
 try {
     # With no -...Only switch every group runs; with one or more, only those named.
-    $SjOnly = $LinkOnly -or $PublishOnly -or $RecordOnly -or $NameOnly
+    $SjOnly = $LinkOnly -or $PublishOnly -or $RecordOnly -or $NameOnly -or $RefileOnly
     if (-not $SjOnly) { Invoke-Cases -SjTempRoot $SjTempRoot }
     if ((-not $SjOnly) -or $LinkOnly) { Invoke-LinkCases -SjTempRoot $SjTempRoot }
     if ((-not $SjOnly) -or $PublishOnly) { Invoke-PublishCases -SjTempRoot $SjTempRoot }
     if ((-not $SjOnly) -or $RecordOnly) { Invoke-RecordCases -SjTempRoot $SjTempRoot }
     if ((-not $SjOnly) -or $NameOnly) { Invoke-NameCases -SjTempRoot $SjTempRoot }
+    if ((-not $SjOnly) -or $RefileOnly) { Invoke-RefileCases -SjTempRoot $SjTempRoot }
 
     foreach ($SjResult in @($script:SjResults)) {
         if (-not $SjResult.Ok) {

@@ -1,0 +1,8 @@
+{
+    "from":  "0.89.0",
+    "to":  "0.90.0",
+    "detail":  "keel 0.90.0 is this project\u0027s own W93.1 change, read live from the working tree: CHANGELOG entry marketplace 0.98.0 adds the REFILED verdict to resolve-signal (a widening) and refuses -Into with the other three verdicts (a tightening of a value that was dropped; no caller in this repo). No in-flight phase here passes -Into to resolve-signal, and no stored record changes.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T18:01:30-05:00"
+}

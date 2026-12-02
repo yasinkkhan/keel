@@ -1,0 +1,613 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 3c0277a..ed11f51 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+   "name": "keel",
+-  "version": "0.97.0",
++  "version": "0.98.0",
+   "description": "Multi-project planning and delivery marketplace. Ships the keel-workflow pipeline (funnel, orchestrator, plan project/epic/workstream, run-phase, close) plus its keel-project grounding router and keel-surfaces tracker/document companions. One project per folder, siblings under a projects root of your choosing. Windows only (Windows PowerShell 5.1).",
+   "owner": {
+     "name": "Yasin Khan"
+@@ -11,7 +11,7 @@
+       "name": "keel-workflow",
+       "description": "End-to-end pipeline for any keel project, software or otherwise: one gate-enforced sequence (ground -> investigate -> plan -> implement -> verify -> human -> enact -> record) driven from a plan tree in the project folder. Owns the durable per-project state under %USERPROFILE%\\.keel. A phase's actor (agent / self / external) selects which evidence a check accepts, never which gates run. Windows only.",
+       "source": "./plugins/keel-workflow",
+-      "version": "0.89.0",
++      "version": "0.90.0",
+       "author": { "name": "Yasin Khan" },
+       "category": "productivity"
+     },
+diff --git a/ARCHITECTURE.html b/ARCHITECTURE.html
+index b98648a..d777a59 100644
+--- a/ARCHITECTURE.html
++++ b/ARCHITECTURE.html
+@@ -335,7 +335,7 @@ github.com/&lt;your chosen repo&gt;     signals arrive as issues; fixes return t
+     <tbody>
+       <tr><td><code>keel-project</code></td><td>0.4.9</td><td><code>keel-project-context</code></td></tr>
+       <tr><td><code>keel-surfaces</code></td><td>0.4.0</td><td><code>keel-documents</code>, <code>keel-tracker</code></td></tr>
+-      <tr><td><code>keel-workflow</code></td><td>0.89.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
++      <tr><td><code>keel-workflow</code></td><td>0.90.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
+     </tbody>
+   </table>
+   </div>
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d2a04b8..4d003e5 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,40 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+ at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
+ changed and why.
+ 
++## marketplace 0.98.0 - 2026-12-02
++
++- **`keel-workflow` 0.90.0: a signal re-filed in new words can be ended as re-filed, naming the
++  signal that carries it on.** A signal whose defect still stands but whose wording no longer fits
++  could only be ended as REJECTED, which reads as declined, or left open beside its new filing, so
++  one defect held two open records and its old issue was closed by hand with nothing recorded.
++  - **`keel-state.ps1`, `resolve-signal`**: a fourth verdict, `-As REFILED -Into S<nnnn>`, where
++    `-Into` names the OPEN signal the old one was re-filed as. The old record ends as the other
++    verdicts end it, with `state` and `resolvedAs` REFILED, its `resolution` and `resolvedAt`, and a
++    new field `refiledInto` holding the new signal's id, upper-cased if typed in lower case; the new
++    signal stays OPEN. Refusals, each
++    writing nothing: REFILED with no `-Into` at 95; `-Into` with PROMOTED, REJECTED or
++    UNREPRODUCIBLE at 90; `-Into` not shaped `S<nnnn>` at 90; `-Into` naming no signal at 94; `-Into`
++    naming the signal being resolved at 90; `-Into` naming a signal that is not OPEN at 90.
++  - **With `-CloseIssue`**, the closing comment reads `Resolved as REFILED into <new id> (<new
++    issue link>): <resolution>`. The link is the new record's own stored link, else its issue number
++    on the repo its record falls back to, the destination; never the old issue's repo, since the two
++    can be on different repos. While the new signal holds no issue, the call refuses at 90, writing
++    nothing and calling gh not at all, and names `signals-push -Id` to push it first. A retry of a
++    REFILED close must name the same `-Into` as the one stored, else it refuses at 90, writing
++    nothing.
++  - **`signals`**: a re-filed record's terminal line reads `REFILED into <new id>: <resolution>`, and
++    the legend gains a line explaining `REFILED into <id>`. A record without the new field prints
++    what it printed before.
++  - **A tightening, stated:** `-Into` with the other three verdicts was accepted and dropped; it is
++    now refused, because a dropped answer reads to the caller as an accepted one. Nothing in this
++    repository passed `-Into` to this verb, and no stored record changes.
++  - **`scripts/test-signal-judgement.ps1`** gains group REFILE, each refusal compared by the SHA-256
++    of the whole store before and after, the closing comment read from a fake gh's captured bodies;
++    and a new switch, `-RefileOnly`, human-invoked and off the push path, which runs only that group.
++  - **Known limits, not a complete list.** The wrapper checks that `-Into` names an open signal, not
++    that it describes the same defect. A retry does not re-test the new signal's state. The link is
++    built from the new record as stored and is not read back from GitHub.
++
+ ## marketplace 0.97.0 - 2026-12-01
+ 
+ - **`keel-workflow` 0.89.0: `init-project` no longer replaces another project's state, and a project
+diff --git a/README.md b/README.md
+index 6d11e13..c235cc6 100644
+--- a/README.md
++++ b/README.md
+@@ -186,7 +186,7 @@ updates the plugin, with no install step. Two consequences worth knowing:
+ |---|---|---|
+ | `keel-project` | 0.4.9 | `keel-project-context` |
+ | `keel-surfaces` | 0.4.0 | `keel-documents`, `keel-tracker` |
+-| `keel-workflow` | 0.89.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
++| `keel-workflow` | 0.90.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
+ <!-- END GENERATED INVENTORY -->
+ 
+ Generated by `scripts/gen-suite-docs.ps1 -Write` and checked by `scripts/check-suite-docs.ps1`.
+diff --git a/plan/workstreams/W93_open-signals-re-checked-and-re-filed.md b/plan/workstreams/W93_open-signals-re-checked-and-re-filed.md
+index 7cf9402..8a96180 100644
+--- a/plan/workstreams/W93_open-signals-re-checked-and-re-filed.md
++++ b/plan/workstreams/W93_open-signals-re-checked-and-re-filed.md
+@@ -102,6 +102,7 @@ batches.
+ | **D6** | 2026-12-02 | Each judging phase writes `record/W93/W93.<p>-judgement.md`: a verdict table whose first cell in each row is the signal judged (other ids may appear in later cells), every re-filing draft (title, detail, evidence) and every resolution text, each with a `Proposed lines:` list beside it quoting every line of it that cites no source in the row's measurement (`Proposed lines: none` when every line does). | **Proposed by the planning session.** |
+ | **D7** | 2026-12-02 | A signal whose defect is fixed is resolved PROMOTED with `-Addresses defect` naming the change; one only partly fixed, or fixed in one instance, is live and re-filed. Unwanted is REJECTED and not reproducible is UNREPRODUCIBLE, each with its reason. | **Proposed by the planning session.** Follows E3 D4 and the wrapper's rule that an instance fix leaves the defect open. |
+ | **D8** | 2026-12-02 | Every outward act in W93.2 and W93.3 is previewed by its exact text at the phase's human gate: for each resolution the exact `resolve-signal` command with its `-Detail` text; for each re-filing the exact `signal` command with its title, detail and evidence. A draft the operator turns down is never filed. At enact, in this order: the operator's answer on naming the project is applied; then for each re-filing the signal is filed, its `signals-push -Id <id> -Repo yasinkkhan/keel` preview is saved to the phase folder and compared with the approved title, detail and evidence, it is pushed with `-Apply` only on a match, and its old record is resolved REFILED with `-CloseIssue`; resolutions of the other verdicts follow. The enact record carries the approved texts, and the published texts are compared with them after the act. | **Proposed by the planning session.** `resolve-signal` has no preview mode and `signals-push` previews only a signal already filed; E3 D4 requires each act previewed and confirmed. The closing comment of a REFILED resolution names the new issue's link, which exists only after the push, so what is approved for it is its `-Detail` text and the comment's form as W93.1 ships it. |
++| **D9** | 2026-12-02 | W93.1 keeps R2's refusal of `-Into` with PROMOTED, REJECTED or UNREPRODUCIBLE (exit 90, writing nothing), though `resolve-signal` accepts and drops `-Into` there today, and ships as a minor release (`keel-workflow` 0.90.0). Amends section 2's "changes no existing invocation" and section 5's "unchanged (charter P24)" for that one invocation only; checks W93.1-C2 and C5 stand as written. | **Decided by the operator**, 2026-12-02, approving option 1 put to them on this point at W93.1's plan gate ("proceed with recommendation"), after the plan reviewer classed the refusal a tightening under charter P24, which CONTRIBUTING calls major. Rejected: dropping the refusal, which leaves a mistyped verdict with `-Into` resolving the wrong way silently; a major release, which overstates refusing a value no caller in the repo passes (0 by `git grep` at 73a6740, control 22). Precedent: `keel-workflow` 0.89.0 shipped a new refusal of `init-project` as a minor release. |
+ 
+ ## 4. Phase table
+ 
+diff --git a/plugins/keel-workflow/.claude-plugin/plugin.json b/plugins/keel-workflow/.claude-plugin/plugin.json
+index eaa4fae..278fab3 100644
+--- a/plugins/keel-workflow/.claude-plugin/plugin.json
++++ b/plugins/keel-workflow/.claude-plugin/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "keel-workflow",
+-  "version": "0.89.0",
++  "version": "0.90.0",
+   "description": "The keel pipeline: one funnel, one dispatcher, seven skills covering project, epic, workstream and phase, eight gates per phase, and the state wrapper that is the only writer of project state. Windows only.",
+   "author": { "name": "Yasin Khan" }
+ }
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index e8e12aa..7ae5cf2 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -123,7 +123,8 @@ param(
+     # carries no text, and NOT -Detail, which is resolve-signal's resolution.
+     [string]$Clearance,
+     # The plan item an accepted item lands in, for 'answer-item -As accepted': a workstream (W<n>) or
+-    # a phase (W<n>.<p>) in the receiving project's state.
++    # a phase (W<n>.<p>) in the receiving project's state. For 'resolve-signal -As REFILED', the open
++    # signal (S<nnnn>) the resolved one was re-filed as.
+     [string]$Into,
+     [string]$Name,
+     [string]$RepoPath,
+@@ -5540,6 +5541,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "  into this machine's store, so 'signals' and 'resolve-signal' work on it unchanged."
+     Write-Output "  A record's issue is its repo and number, the repo read from its stored link."
+     Write-Output "  'resolve-signal -CloseIssue' acts on that repo and refuses a -Repo naming another."
++    Write-Output "  'resolve-signal -As REFILED -Into S<nnnn>' ends a signal re-filed in new words as another OPEN"
++    Write-Output "  one, storing which; with -CloseIssue its comment names the new signal and its issue link, and"
++    Write-Output "  it refuses, writing nothing, while the new signal has no issue. -Into is refused on other verdicts."
+     Write-Output "  'signals-relink -From owner/name [-Repo owner/name]' re-points records whose issues moved"
+     Write-Output "  under the same numbers, checked by title: a preview, then -Apply; -Id adds a mismatch."
+     Write-Output "  'signals-relink -Id <id> -Issue <n> [-Repo owner/name]' attaches a known issue to an open"
+@@ -9480,6 +9484,10 @@ switch ($Command) {
+             # plain line.
+             $rsScope = Get-Prop $s 'addresses' ''
+             $rsSuffix = if ($rsScope -ne '') { " ($rsScope)" } else { '' }
++            # A REFILED record says where it went, read through Get-Prop with a default, so a
++            # record without the key prints exactly what it printed before (charter P24).
++            $rsWent = [string](Get-Prop $s 'refiledInto' '')
++            if ($rsWent -ne '') { $rsSuffix += " into $rsWent" }
+             Write-Output ("      {0}{1}: {2}" -f $s.state, $rsSuffix, (Get-Prop $s 'resolution' ''))
+         }
+     }
+@@ -9492,6 +9500,7 @@ switch ($Command) {
+     Write-Output "  DEPRIORITISED = judged real and consciously not scheduled; CONFIRMED = judged real, still queued"
+     Write-Output "  UNSCHEDULED = deprioritised with no return date; 'review <date>' = when it is read again; DUE = that date has arrived"
+     Write-Output "  SEEN = the defect seen again, recorded with 'signal -Id'; POSTED = sent to its issue as a comment"
++    Write-Output "  REFILED into <id> = ended because the defect was re-filed as the signal named, which carries it on"
+     Say "$($open.Count) open of $($all.Count) total; $($unpushedOpen.Count) open signal(s) not yet pushed."
+     Say $sigReviewLine
+     exit 0
+@@ -9502,10 +9511,42 @@ switch ($Command) {
+     Require-Param $Id 'Id'
+     if ($Id -notmatch '^S\d{4}$') { Fail 90 "-Id '$Id' is not a signal id. Expected S<nnnn>, e.g. S0007." }
+     Require-Param $As 'As'
+-    Assert-Enum $As.ToUpper() @('PROMOTED', 'REJECTED', 'UNREPRODUCIBLE') 'As'
++    # REFILED IS A FOURTH VERDICT, AND THE ARGUMENT ABOVE 'judge-signal' IS MET RATHER THAN
++    # CONTRADICTED. That comment declined a fourth -As value because it would sit in this enum, in
++    # this verb's refusal text and in the retry guard beside three verdicts that END a signal while
++    # not ending one. REFILED does end one: the old record becomes terminal exactly as the other three
++    # make it, and what it adds is where the defect went - the open signal it was re-filed as, in
++    # new words, which carries it on. So its name asserts nothing the code does not do.
++    Assert-Enum $As.ToUpper() @('PROMOTED', 'REJECTED', 'UNREPRODUCIBLE', 'REFILED') 'As'
+     Require-Param $Detail 'Detail'
+     $asUpper = $As.ToUpper()
+ 
++    # -Into NAMES THE SIGNAL A REFILED ONE WENT TO, and these checks need nothing but the arguments,
++    # so they run before the store is read and before anything is written.
++    #
++    # WHY 95 FOR A MISSING -Into: it is a mandatory answer not supplied, as -Addresses is on PROMOTED
++    # below; the wrapper can check that the answer names an open signal, not that it is the right one.
++    #
++    # WHY -Into IS REFUSED WITH THE OTHER THREE VERDICTS, though this verb dropped it silently before:
++    # a dropped answer reads to the caller as an accepted one, so a mistyped verdict paired with -Into
++    # would resolve the wrong way with nothing said - the reason -Addresses is refused off PROMOTED.
++    # This is a tightening of an invocation that exited 0 (charter P24), shipped as a minor release
++    # because the value refused was never read and no caller in this repository passed it.
++    $rsInto = ''
++    if ($asUpper -eq 'REFILED') {
++        if ([string]::IsNullOrWhiteSpace($Into)) {
++            Fail 95 "-Into S<nnnn> is required to resolve '$Id' as REFILED: the open signal it was re-filed as, which carries the defect on. Nothing was written."
++        }
++        # UPPER-CASED BEFORE ANY CHECK: -notmatch and the store's file names both ignore case, so a
++        # lowercase id would pass every check below and be stored and printed in lowercase.
++        $rsInto = $Into.Trim().ToUpperInvariant()
++        if ($rsInto -notmatch '^S\d{4}$') { Fail 90 "-Into '$rsInto' is not a signal id. Expected S<nnnn>, e.g. S0007. Nothing was written." }
++        if ($rsInto -eq $Id) { Fail 90 "-Into '$rsInto' is the signal being resolved. A signal is re-filed as ANOTHER open signal. Nothing was written." }
++    }
++    elseif (-not [string]::IsNullOrWhiteSpace($Into)) {
++        Fail 90 "-Into is only meaningful with -As REFILED: it names the signal a re-filed one went to. A $asUpper signal went nowhere. Nothing was written."
++    }
++
+     # A clearance covers the closing comment, so it means nothing without -CloseIssue. Both checks
+     # run before anything is written; $PSBoundParameters so a value of only spaces refuses.
+     $rsClearGiven = $PSBoundParameters.ContainsKey('Clearance')
+@@ -9565,6 +9606,38 @@ switch ($Command) {
+         $isRetry = $true
+     }
+ 
++    # THE SIGNAL -Into NAMES IS READ HERE, after the retry guard and before any write, so every
++    # refusal below leaves the store as it was.
++    #   - It must exist (94, as an unknown -Id is).
++    #   - On a first resolution it must be OPEN: a defect re-filed as a signal that is already
++    #     resolved would point at a record that no longer carries it.
++    #   - On a retry it must be the one stored: a retry re-attempts only the close, exactly as the
++    #     guard above refuses a different verdict, so it cannot change where the signal went. Its
++    #     state is not re-tested then, because the retry changes nothing about the resolution.
++    #   - With -CloseIssue it must hold an issue. The closing comment names the new issue's link, and
++    #     an old issue closed pointing at nothing is the one outcome this verdict exists to avoid, so
++    #     the call refuses before gh is resolved or called at all.
++    $rsIntoSig = $null
++    if ($rsInto -ne '') {
++        $rsIntoPath = Join-Path $SignalsHome "$rsInto.json"
++        if (-not (Test-Path -LiteralPath $rsIntoPath)) { Fail 94 "-Into '$rsInto': signal '$rsInto' does not exist. Nothing was written." }
++        $rsIntoSig = Read-Json $rsIntoPath
++        if ($null -eq $rsIntoSig) { Fail 96 "-Into '$rsInto': the record at $rsIntoPath is empty or unreadable. Nothing was written." }
++        if ($isRetry) {
++            $rsStoredInto = [string](Get-Prop $sig 'refiledInto' '')
++            if ($rsStoredInto -ne $rsInto) {
++                Fail 90 "Signal '$Id' is already REFILED into $rsStoredInto, not $rsInto (-Into). A retry re-attempts the close; it does not change where the signal went. Nothing was written."
++            }
++        }
++        elseif ($rsIntoSig.state -ne 'OPEN') {
++            Fail 90 "-Into '$rsInto' is $($rsIntoSig.state), not OPEN. A signal is re-filed as an OPEN signal that carries the defect on. Nothing was written."
++        }
++        if ($CloseIssue -and $null -eq (Get-Prop $rsIntoSig 'issue' $null)) {
++            Fail 90 ("-Into '$rsInto' holds no GitHub issue yet, so the closing comment would point at nothing. Push it first: " +
++                     "keel-state.ps1 signals-push -Id $rsInto (a preview; add -Apply to send), then re-run this command. Nothing was written and nothing was sent.")
++        }
++    }
++
+     # A SIGNAL'S TITLE NAMES A DEFECT AND ITS EVIDENCE NAMES ONE INSTANCE OF IT, so this asks
+     # which of the two a fix addressed. Without the question, a fix aimed at the instance
+     # closes the issue and leaves the defect standing, permanently, because a resolved
+@@ -9674,8 +9747,12 @@ switch ($Command) {
+         # MEANS addresses = instance, and writing the word beside it would be one fact
+         # with two homes (charter P10).
+         if ($addressesLower -ne '') { Set-Prop $sig 'addresses' $addressesLower }
++        # WHERE A REFILED SIGNAL WENT, written only on REFILED, for the reason 'addresses' above is
++        # written only when non-empty: a key every other verdict would carry empty is a non-fact.
++        if ($rsInto -ne '') { Set-Prop $sig 'refiledInto' $rsInto }
+         Write-GuardedJson $sp $sig
+-        Say "Signal $Id -> $($asUpper): $Detail"
++        if ($rsInto -ne '') { Say "Signal $Id -> $($asUpper) into $($rsInto): $Detail" }
++        else { Say "Signal $Id -> $($asUpper): $Detail" }
+     }
+ 
+     $issueNum = Get-Prop $sig 'issue' $null
+@@ -9742,6 +9819,18 @@ switch ($Command) {
+                 $commentOk = $true
+                 if ($null -eq (Get-Prop $sig 'issueCommentedAt' $null)) {
+                     $commentBody = "Resolved as $($asUpper): $(Get-Prop $sig 'resolution' '')"
++                    # A REFILED COMMENT NAMES THE NEW SIGNAL AND ITS ISSUE, so a reader of the old
++                    # issue can follow the defect. The link is the new record's own: its stored link,
++                    # else its number on the repo Get-SignalIssueRepo reads for it - never the old
++                    # issue's repo, since the old and new issues can sit on different repos. The
++                    # check above refused before this point if the new record held no issue.
++                    if ($rsInto -ne '' -and $null -ne $rsIntoSig) {
++                        $rsIntoUrl = [string](Get-Prop $rsIntoSig 'issueUrl' '')
++                        if ([string]::IsNullOrWhiteSpace($rsIntoUrl)) {
++                            $rsIntoUrl = "https://github.com/$(Get-SignalIssueRepo $rsIntoSig $slug)/issues/$(Get-Prop $rsIntoSig 'issue' '')"
++                        }
++                        $commentBody = "Resolved as $($asUpper) into $rsInto ($($rsIntoUrl.Trim())): $(Get-Prop $sig 'resolution' '')"
++                    }
+                     # THE COMMENT IS CHECKED LIKE A PUSHED BODY, with the same visibility line. On an
+                     # uncleared finding neither the comment nor the close is made: the resolution is
+                     # already recorded above, and a re-run with -Clearance reaches this point again
+diff --git a/progress/phases/W93.1/run.json b/progress/phases/W93.1/run.json
+index 3e82dc3..bf8f0c2 100644
+--- a/progress/phases/W93.1/run.json
++++ b/progress/phases/W93.1/run.json
+@@ -1,10 +1,10 @@
+ {
+-    "stage":  "planned",
++    "stage":  "verifying",
+     "waitingOn":  null,
+     "reviewOn":  null,
+-    "iterations":  0,
++    "iterations":  2,
+     "abandonedReason":  null,
+     "by":  "p-3f0f",
+     "machine":  "m-a1dfa0e0",
+-    "at":  "2026-12-02T11:44:45-05:00"
++    "at":  "2026-12-02T17:28:05-05:00"
+ }
+diff --git a/reference/INDEX.md b/reference/INDEX.md
+index 2fdb367..a557590 100644
+--- a/reference/INDEX.md
++++ b/reference/INDEX.md
+@@ -4,7 +4,7 @@
+ command under "Rebuilding the index" in the keel-project-context skill, which gives the path
+ to keel-index.ps1 for the copy of keel installed on this machine.
+ 
+-Inputs hash: 32dc84dcc935493d
++Inputs hash: afec42588893de18
+ 
+ Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
+ This index says what EXISTS and where. It never says what is currently TRUE - for that,
+@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
+ - 9. Was it worth it
+ 
+ ### `plan/workstreams/W93_open-signals-re-checked-and-re-filed.md`
+-W93 - Open signals re-checked and the live ones re-filed  (34759 bytes, modified 2026-12-02, sha 4c2540263057)
++W93 - Open signals re-checked and the live ones re-filed  (35751 bytes, modified 2026-12-02, sha f3ecb7cc73a4)
+ - 1. The finding
+ - 2. Scope decision - what this workstream does not repair
+ - 3. Decisions
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index fcefbfd..ffaaedd 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -47,9 +47,14 @@
+ #                  signals-name's listing, -Allow, -Clear and refusals; and a report whose only
+ #                  private name was its project line, held by the keel of -NameRef and not by this
+ #                  one. Its own copy of PUBLISH's fake gh.
++#   re-filing      group REFILE: resolve-signal -As REFILED -Into <open signal> ends a signal,
++#                  storing the signal it was re-filed as; every refusal of -Into writes nothing;
++#                  -CloseIssue comments with the new signal's id and issue link, and refuses before
++#                  calling gh while the new signal has no issue; a retry keeps the stored -Into;
++#                  'signals' shows where it went. RECORD's fake gh, with its own log.
+ #
+ # -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, and -LinkOnly,
+-# -PublishOnly, -RecordOnly and -NameOnly run only the groups they name. They exist to show a row
++# -PublishOnly, -RecordOnly, -NameOnly and -RefileOnly run only the groups they name. They exist to show a row
+ # able to fail, by running it against a copy with one thing broken; none is on the push path, which
+ # runs this suite with no switches. -NameRef <rev> (default v0.95.0) is the older keel row PN7
+ # compares with, refused if it already knows signals-name. -List prints every row, not only the
+@@ -92,6 +97,7 @@ param(
+     [switch]$PublishOnly,
+     [switch]$RecordOnly,
+     [switch]$NameOnly,
++    [switch]$RefileOnly,
+     [string]$NameRef = 'v0.95.0',
+     [switch]$List
+ )
+@@ -2976,6 +2982,253 @@ function Invoke-RecordCases {
+         ($SjNewU.Count -ne $SjNew7.Count) 'whether the signal has an issue must decide'
+ }
+ 
++# ---------------------------------------------------------------------------
++# GROUP REFILE - resolve-signal -As REFILED -Into <open signal>
++#
++# A signal re-filed in new words is ended as REFILED, naming the open signal that carries it on.
++# Its own scratch homes, destination example/rec, and group RECORD's fake gh with a log and a
++# bodies file of its own, so a row reads the exact closing comment sent. Every refusal row compares
++# the SHA-256 of the whole store before and after, because a refusal asserted by its exit code alone
++# passes a verb that wrote and then failed; and each refusal's text must name what refused it, so a
++# copy of the wrapper that refuses the verdict itself at 90 cannot pass a row meant for -Into. Every
++# id is parsed from the wrapper's output, every issue number is held in a variable, and the missing
++# signal is the allowlisted fixture id S9999, because validator section 18 refuses record ids and
++# issue-number phrases in product files.
++# ---------------------------------------------------------------------------
++
++# A child run with the whole store's SHA-256 taken before and after it.
++function Invoke-RefileRun {
++    param($SjFx, [string]$SjGhDir, [string[]]$SjArgs)
++    $SjBefore = Get-StoreSha -SjStore $SjFx.Store
++    $SjR = Invoke-WrapperRec -SjHome $SjFx.Home -SjGhDir $SjGhDir -SjArgs $SjArgs
++    $SjAfter = Get-StoreSha -SjStore $SjFx.Store
++    return [pscustomobject]@{ Code = $SjR.Code; Text = $SjR.Text; Same = ($SjBefore -ceq $SjAfter) }
++}
++
++# Everything the fake gh has written to its bodies file so far, '' when it has written nothing.
++function Get-RefileBodies {
++    param([string]$SjBodies)
++    if (-not (Test-Path -LiteralPath $SjBodies)) { return '' }
++    $SjT = Get-Content -Raw -LiteralPath $SjBodies
++    if ($null -eq $SjT) { return '' }
++    return [string]$SjT
++}
++
++# What the bodies file gained after it was SjLen characters long.
++function Get-RefileBodiesSince {
++    param([string]$SjBodies, [int]$SjLen)
++    $SjT = Get-RefileBodies -SjBodies $SjBodies
++    if ($SjT.Length -le $SjLen) { return '' }
++    return $SjT.Substring($SjLen)
++}
++
++function Invoke-RefileCases {
++    param([string]$SjTempRoot)
++
++    $SjRoot   = Join-Path $SjTempRoot 'refile'
++    $SjGhDir  = Join-Path $SjRoot 'gh'
++    $SjLog    = Join-Path $SjRoot 'gh.log'
++    $SjFix    = Join-Path $SjRoot 'fixtures'
++    $SjBodies = Join-Path $SjRoot 'bodies.txt'
++    New-Item -ItemType Directory -Path $SjRoot -Force | Out-Null
++    New-RecordGh -SjDir $SjGhDir -SjLog $SjLog -SjFix $SjFix -SjBodies $SjBodies
++
++    # --- RF1: a REFILED resolution ends the record and names the signal it went to ----------
++    $SjFx1 = New-RecHome -SjRoot $SjRoot -SjName 'refiled'
++    $SjA = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A, the old wording. x'
++    $SjB = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B, the new wording. x'
++    $SjC = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture C, rejected. x'
++    $SjR1 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA, '-As', 'REFILED', '-Into', $SjB, '-Detail', 'x')
++    $SjC1 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjC, '-As', 'REJECTED', '-Detail', 'x')
++    $SjRecA = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjA
++    $SjRecB = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjB
++    $SjRecC = Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjC
++    $SjIntoA = [string](Get-Prop2 $SjRecA 'refiledInto')
++    $SjIntoC = Get-Prop2 $SjRecC 'refiledInto'
++    $SjCase1 = ($SjR1.Code -eq 0) -and ([string]$SjRecA.state -ceq 'REFILED') -and ([string](Get-Prop2 $SjRecA 'resolvedAs') -ceq 'REFILED') -and
++               ([string](Get-Prop2 $SjRecA 'resolution') -ceq 'x') -and (-not [string]::IsNullOrWhiteSpace([string](Get-Prop2 $SjRecA 'resolvedAt'))) -and
++               ($SjIntoA -ceq $SjB) -and ([string]$SjRecB.state -ceq 'OPEN')
++    Add-Pair 'RF1-refiled-ends-and-names-the-new-signal' `
++        $SjCase1 "REFILED -Into must exit 0 and store state and resolvedAs REFILED, resolution x, resolvedAt, refiledInto the new signal, the new signal still OPEN; exit $($SjR1.Code), state $($SjRecA.state), resolvedAs $(Get-Prop2 $SjRecA 'resolvedAs'), refiledInto [$SjIntoA], new signal $($SjRecB.state): $($SjR1.Text)" `
++        (($SjC1.Code -eq 0) -and ([string]$SjRecC.state -ceq 'REJECTED') -and ($null -eq $SjIntoC)) "a REJECTED resolution must store no refiledInto; exit $($SjC1.Code), state $($SjRecC.state), refiledInto [$SjIntoC]" `
++        ($SjIntoA -cne [string]$SjIntoC) 'the verdict must decide whether refiledInto is stored'
++
++    # A lowercase -Into names the same record, since the store's file names ignore case; it must be
++    # stored as the id is written everywhere else, in upper case.
++    $SjA7 = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A7, a lowercase -Into. x'
++    $SjB7 = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B7, named in lowercase. x'
++    $SjLowB7 = $SjB7.ToLowerInvariant()
++    $SjR7 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA7, '-As', 'REFILED', '-Into', $SjLowB7, '-Detail', 'x')
++    $SjInto7 = [string](Get-Prop2 (Get-SignalRecord -SjHome $SjFx1.Home -SjId $SjA7) 'refiledInto')
++    Add-Pair 'RF1-lowercase-into-is-stored-upper-case' `
++        (($SjR7.Code -eq 0) -and ($SjInto7 -ceq $SjB7)) "-Into given in lowercase must be stored as the upper-case id; exit $($SjR7.Code), refiledInto [$SjInto7], expected [$SjB7]" `
++        ($SjLowB7 -cne $SjB7) "the id given must differ in case from the stored form, or the row tests nothing; given [$SjLowB7]" `
++        ($SjInto7 -cne $SjLowB7) 'the stored value must not be the lowercase text given'
++
++    # --- RF2: every refusal writes nothing ----------------------------------------------------
++    # One OPEN victim takes every refusal, since none of them may write. Each control is the same
++    # call without the one thing varied and must succeed: RF1's call where -Into is what varies,
++    # and a call on a signal of its own where the verdict is.
++    $SjV = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture victim, never resolved. x'
++    $SjP = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture P, promoted. x'
++    $SjU = New-RecSignal -SjFx $SjFx1 -SjGhDir $SjGhDir -SjDetail 'Refile fixture U, unreproducible. x'
++
++    $SjNoInto = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Detail', 'x')
++    Add-Pair 'RF2-refiled-without-into-refuses-95' `
++        (($SjNoInto.Code -eq 95) -and $SjNoInto.Same -and ($SjNoInto.Text -like '*-Into*')) "REFILED with no -Into must exit 95 naming -Into and leave the store byte-identical; exit $($SjNoInto.Code), store unchanged $($SjNoInto.Same): $($SjNoInto.Text)" `
++        ($SjR1.Code -eq 0) "the same call with -Into (RF1) must succeed; exit $($SjR1.Code)" `
++        ($SjNoInto.Code -ne $SjR1.Code) '-Into must decide'
++
++    $SjIntoProm = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'PROMOTED', '-Addresses', 'defect', '-Into', $SjB, '-Detail', 'x')
++    $SjCtlProm  = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjP, '-As', 'PROMOTED', '-Addresses', 'defect', '-Detail', 'x')
++    Add-Pair 'RF2-into-with-promoted-refuses-90' `
++        (($SjIntoProm.Code -eq 90) -and $SjIntoProm.Same -and ($SjIntoProm.Text -like '*-Into*')) "-Into with PROMOTED must exit 90 naming -Into and write nothing; exit $($SjIntoProm.Code), store unchanged $($SjIntoProm.Same): $($SjIntoProm.Text)" `
++        ($SjCtlProm.Code -eq 0) "PROMOTED without -Into must succeed; exit $($SjCtlProm.Code): $($SjCtlProm.Text)" `
++        ($SjIntoProm.Code -ne $SjCtlProm.Code) '-Into must decide'
++
++    $SjIntoRej = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REJECTED', '-Into', $SjB, '-Detail', 'x')
++    Add-Pair 'RF2-into-with-rejected-refuses-90' `
++        (($SjIntoRej.Code -eq 90) -and $SjIntoRej.Same -and ($SjIntoRej.Text -like '*-Into*')) "-Into with REJECTED must exit 90 naming -Into and write nothing; exit $($SjIntoRej.Code), store unchanged $($SjIntoRej.Same): $($SjIntoRej.Text)" `
++        ($SjC1.Code -eq 0) "REJECTED without -Into (RF1's control) must succeed; exit $($SjC1.Code)" `
++        ($SjIntoRej.Code -ne $SjC1.Code) '-Into must decide'
++
++    $SjIntoUnr = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'UNREPRODUCIBLE', '-Into', $SjB, '-Detail', 'x')
++    $SjCtlUnr  = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjU, '-As', 'UNREPRODUCIBLE', '-Detail', 'x')
++    Add-Pair 'RF2-into-with-unreproducible-refuses-90' `
++        (($SjIntoUnr.Code -eq 90) -and $SjIntoUnr.Same -and ($SjIntoUnr.Text -like '*-Into*')) "-Into with UNREPRODUCIBLE must exit 90 naming -Into and write nothing; exit $($SjIntoUnr.Code), store unchanged $($SjIntoUnr.Same): $($SjIntoUnr.Text)" `
++        ($SjCtlUnr.Code -eq 0) "UNREPRODUCIBLE without -Into must succeed; exit $($SjCtlUnr.Code): $($SjCtlUnr.Text)" `
++        ($SjIntoUnr.Code -ne $SjCtlUnr.Code) '-Into must decide'
++
++    $SjMissing = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', 'S9999', '-Detail', 'x')
++    Add-Pair 'RF2-into-missing-signal-refuses-94' `
++        (($SjMissing.Code -eq 94) -and $SjMissing.Same -and ($SjMissing.Text -like '*-Into*')) "-Into naming no record must exit 94 naming -Into and write nothing; exit $($SjMissing.Code), store unchanged $($SjMissing.Same): $($SjMissing.Text)" `
++        ($SjR1.Code -eq 0) "-Into naming an open record (RF1) must succeed; exit $($SjR1.Code)" `
++        ($SjMissing.Code -ne $SjR1.Code) 'whether the -Into record exists must decide'
++
++    $SjSelf = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', $SjV, '-Detail', 'x')
++    Add-Pair 'RF2-into-itself-refuses-90' `
++        (($SjSelf.Code -eq 90) -and $SjSelf.Same -and ($SjSelf.Text -like '*-Into*')) "-Into naming the signal itself must exit 90 naming -Into and write nothing; exit $($SjSelf.Code), store unchanged $($SjSelf.Same): $($SjSelf.Text)" `
++        ($SjR1.Code -eq 0) "-Into naming another signal (RF1) must succeed; exit $($SjR1.Code)" `
++        ($SjSelf.Code -ne $SjR1.Code) 'whether -Into is the signal itself must decide'
++
++    $SjNotOpen = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', $SjC, '-Detail', 'x')
++    Add-Pair 'RF2-into-not-open-refuses-90' `
++        (($SjNotOpen.Code -eq 90) -and $SjNotOpen.Same -and ($SjNotOpen.Text -like '*-Into*')) "-Into naming a REJECTED record must exit 90 naming -Into and write nothing; exit $($SjNotOpen.Code), store unchanged $($SjNotOpen.Same): $($SjNotOpen.Text)" `
++        ($SjR1.Code -eq 0) "-Into naming an OPEN record (RF1) must succeed; exit $($SjR1.Code)" `
++        ($SjNotOpen.Code -ne $SjR1.Code) 'whether the -Into record is OPEN must decide'
++
++    $SjBadShape = Invoke-RefileRun -SjFx $SjFx1 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjV, '-As', 'REFILED', '-Into', 'not-an-id', '-Detail', 'x')
++    Add-Pair 'RF2-into-malformed-refuses-90' `
++        (($SjBadShape.Code -eq 90) -and $SjBadShape.Same -and ($SjBadShape.Text -like '*-Into*')) "-Into not shaped S<nnnn> must exit 90 naming -Into and write nothing; exit $($SjBadShape.Code), store unchanged $($SjBadShape.Same): $($SjBadShape.Text)" `
++        ($SjR1.Code -eq 0) "-Into shaped as a signal id (RF1) must succeed; exit $($SjR1.Code)" `
++        ($SjBadShape.Code -ne $SjR1.Code) 'the shape of -Into must decide'
++
++    # --- RF3: -CloseIssue comments with the new signal and its link, or refuses before gh -----
++    $SjFx3 = New-RecHome -SjRoot $SjRoot -SjName 'closing'
++    $SjA2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A2, an old issue. x'
++    $SjB2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B2, a new issue. x'
++    $SjP2 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture P2, promoted and closed. x'
++    $SjA3 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A3, an old issue. x'
++    $SjB3 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B3, never pushed. x'
++    # B2's issue sits on example/other, which is neither A2's repo nor the destination, as in real
++    # use: a link built from the old issue's repo or from the destination would name example/rec.
++    $SjNumA2 = 201
++    $SjNumB2 = 202
++    $SjNumP2 = 203
++    $SjNumA3 = 204
++    $SjUrlB2 = "https://github.com/example/other/issues/$SjNumB2"
++    $SjWrongB2 = "example/rec/issues/$SjNumB2"
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA2 -SjNum $SjNumA2 -SjLink "https://github.com/example/rec/issues/$SjNumA2"
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB2 -SjNum $SjNumB2 -SjLink $SjUrlB2
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjP2 -SjNum $SjNumP2 -SjLink "https://github.com/example/rec/issues/$SjNumP2"
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA3 -SjNum $SjNumA3 -SjLink "https://github.com/example/rec/issues/$SjNumA3"
++
++    # The positive control first: an existing PROMOTED close, whose body the fake must capture.
++    $SjLenP = (Get-RefileBodies -SjBodies $SjBodies).Length
++    $SjRP = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjP2, '-As', 'PROMOTED', '-Addresses', 'defect', '-Detail', 'z', '-CloseIssue')
++    $SjBodyP = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLenP
++
++    $SjLog3 = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjLen3 = (Get-RefileBodies -SjBodies $SjBodies).Length
++    $SjR3 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA2, '-As', 'REFILED', '-Into', $SjB2, '-Detail', 'y', '-CloseIssue')
++    $SjNew3 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog3 -SjEvery)
++    $SjBody3 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen3
++    $SjRecA2 = Get-SignalRecord -SjHome $SjFx3.Home -SjId $SjA2
++    $SjClosed3 = $SjNew3 -contains "issue close $SjNumA2 --repo example/rec"
++    $SjCase3 = ($SjR3.Code -eq 0) -and $SjBody3.Contains($SjB2) -and $SjBody3.Contains($SjUrlB2) -and (-not $SjBody3.Contains($SjWrongB2)) -and
++               $SjBody3.Contains('Resolved as REFILED') -and $SjClosed3 -and ($null -ne (Get-Prop2 $SjRecA2 'issueClosedAt'))
++    Add-Pair 'RF3-close-comment-names-the-new-signal-and-link' `
++        $SjCase3 "REFILED -CloseIssue must post a comment holding the new signal's id and its own issue link on example/other, then close the old issue; exit $($SjR3.Code), closed $SjClosed3, issueClosedAt [$(Get-Prop2 $SjRecA2 'issueClosedAt')], body [$($SjBody3.Trim())]" `
++        (($SjRP.Code -eq 0) -and $SjBodyP.Contains('Resolved as PROMOTED: z') -and (-not $SjBodyP.Contains(' into '))) "the fake must capture an existing PROMOTED close's body, which names no new signal; exit $($SjRP.Code), body [$($SjBodyP.Trim())]" `
++        ($SjBody3.Contains($SjB2) -and (-not $SjBodyP.Contains($SjB2))) 'the verdict must decide whether the comment names a new signal'
++
++    # The fallback: a new record holding an issue number and no stored link is linked on the repo
++    # Get-SignalIssueRepo falls back to, the destination.
++    $SjA6 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A6, an old issue. x'
++    $SjB6 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B6, a number and no link. x'
++    $SjNumA6 = 207
++    $SjNumB6 = 208
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA6 -SjNum $SjNumA6 -SjLink "https://github.com/example/rec/issues/$SjNumA6"
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB6 -SjNum $SjNumB6 -SjLink ''
++    $SjLen6 = (Get-RefileBodies -SjBodies $SjBodies).Length
++    $SjR6 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA6, '-As', 'REFILED', '-Into', $SjB6, '-Detail', 'v', '-CloseIssue')
++    $SjBody6 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen6
++    $SjUrlB6 = "https://github.com/example/rec/issues/$SjNumB6"
++    Add-Pair 'RF3-close-comment-link-falls-back-to-the-destination' `
++        (($SjR6.Code -eq 0) -and $SjBody6.Contains($SjB6) -and $SjBody6.Contains($SjUrlB6)) "a new record with a number and no link must be linked on the destination, example/rec; exit $($SjR6.Code), body [$($SjBody6.Trim())]" `
++        ($SjBody3.Contains('https://github.com/example/other/issues/')) "a new record with a stored link (B2 above) must be linked on its own repo; body [$($SjBody3.Trim())]" `
++        ($SjBody6.Contains('example/rec/issues/') -ne $SjBody3.Contains("example/rec/issues/$SjNumB2")) 'the stored link must decide the repo'
++
++    $SjLog4 = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjLen4 = (Get-RefileBodies -SjBodies $SjBodies).Length
++    $SjNoIss = Invoke-RefileRun -SjFx $SjFx3 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA3, '-As', 'REFILED', '-Into', $SjB3, '-Detail', 'w', '-CloseIssue')
++    $SjNew4 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog4 -SjEvery)
++    $SjBody4 = Get-RefileBodiesSince -SjBodies $SjBodies -SjLen $SjLen4
++    Add-Pair 'RF3-close-refuses-while-the-new-signal-has-no-issue' `
++        (($SjNoIss.Code -eq 90) -and $SjNoIss.Same -and ($SjNew4.Count -eq 0) -and ($SjBody4 -eq '') -and ($SjNoIss.Text -like "*$SjB3*") -and ($SjNoIss.Text -like "*signals-push -Id $SjB3*")) "REFILED -CloseIssue into a signal with no issue must exit 90 naming it and signals-push -Id, write nothing and call gh not at all; exit $($SjNoIss.Code), store unchanged $($SjNoIss.Same), gh lines [$($SjNew4 -join ' || ')]: $($SjNoIss.Text)" `
++        (($SjR3.Code -eq 0) -and ($SjNew3.Count -gt 0)) "the same call into a signal holding an issue (above) must reach gh; exit $($SjR3.Code), gh lines $($SjNew3.Count)" `
++        ($SjNew4.Count -ne $SjNew3.Count) 'whether the new signal holds an issue must decide'
++
++    # --- RF4: signals shows where a re-filed signal went, and the legend explains it ---------
++    $SjL4 = Invoke-WrapperRec -SjHome $SjFx1.Home -SjGhDir $SjGhDir -SjArgs @('signals')
++    $SjLines4 = Get-RunLines -SjText $SjL4.Text
++    $SjFolA = @(Get-RowFollowers -SjLines $SjLines4 -SjId $SjA)
++    $SjFolC = @(Get-RowFollowers -SjLines $SjLines4 -SjId $SjC)
++    $SjTermA = @($SjFolA | Where-Object { $_.StartsWith("      REFILED into $($SjB): x") }).Count
++    $SjLegend = @($SjLines4 | Where-Object { $_ -like '*REFILED into <id> =*' }).Count
++    $SjTermC = @($SjFolC | Where-Object { $_.StartsWith('      REJECTED: x') }).Count
++    $SjIntoOnC = @($SjFolC | Where-Object { $_ -like '* into *' }).Count
++    Add-Pair 'RF4-signals-shows-the-new-signal-and-legend' `
++        (($SjL4.Code -eq 0) -and ($SjTermA -eq 1) -and ($SjLegend -eq 1)) "the re-filed row must carry one line 'REFILED into <new id>: x' and the listing one legend line for REFILED; exit $($SjL4.Code), lines $SjTermA, legend $SjLegend, followers [$($SjFolA -join ' || ')]" `
++        (($SjTermC -eq 1) -and ($SjIntoOnC -eq 0)) "the REJECTED row must carry 'REJECTED: x' and no 'into'; lines $SjTermC, into $SjIntoOnC, followers [$($SjFolC -join ' || ')]" `
++        ($SjTermA -ne $SjIntoOnC) 'the stored refiledInto must decide what the terminal line says'
++
++    # --- RF5: a retry re-attempts the close; it does not change where the signal went --------
++    # FAILME in the detail makes the fake refuse the comment, so the resolution is written and the
++    # issue stays open: the state a retry exists for.
++    $SjA5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A5, a retried close. x'
++    $SjB5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B5, the new issue. x'
++    $SjO5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture O5, another open signal. x'
++    $SjNumA5 = 205
++    $SjNumB5 = 206
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjA5 -SjNum $SjNumA5 -SjLink "https://github.com/example/rec/issues/$SjNumA5"
++    Set-LinkedRecord -SjHome $SjFx3.Home -SjId $SjB5 -SjNum $SjNumB5 -SjLink "https://github.com/example/rec/issues/$SjNumB5"
++    $SjF5 = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
++    $SjRecA5 = Get-SignalRecord -SjHome $SjFx3.Home -SjId $SjA5
++    $SjLog5 = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjMis = Invoke-RefileRun -SjFx $SjFx3 -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjO5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
++    $SjNew5 = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5 -SjEvery)
++    $SjLog5b = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjMat = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
++    $SjNew5b = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5b -SjEvery)
++    $SjApi5b = @($SjNew5b | Where-Object { $_ -like 'api *' }).Count
++    $SjSetup5 = ($SjF5.Code -eq 0) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
++    Add-Pair 'RF5-retry-into-another-signal-refuses-90' `
++        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a failed close, a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
++        (($SjMat.Code -eq 0) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again; exit $($SjMat.Code), api lines $SjApi5b" `
++        ($SjNew5.Count -ne $SjNew5b.Count) 'whether -Into matches the stored one must decide'
++}
++
+ # ---------------------------------------------------------------------------
+ # Entry
+ # ---------------------------------------------------------------------------
+@@ -3000,12 +3253,13 @@ $SjHarnessOk = $false
+ $SjSandboxOk = $false
+ try {
+     # With no -...Only switch every group runs; with one or more, only those named.
+-    $SjOnly = $LinkOnly -or $PublishOnly -or $RecordOnly -or $NameOnly
++    $SjOnly = $LinkOnly -or $PublishOnly -or $RecordOnly -or $NameOnly -or $RefileOnly
+     if (-not $SjOnly) { Invoke-Cases -SjTempRoot $SjTempRoot }
+     if ((-not $SjOnly) -or $LinkOnly) { Invoke-LinkCases -SjTempRoot $SjTempRoot }
+     if ((-not $SjOnly) -or $PublishOnly) { Invoke-PublishCases -SjTempRoot $SjTempRoot }
+     if ((-not $SjOnly) -or $RecordOnly) { Invoke-RecordCases -SjTempRoot $SjTempRoot }
+     if ((-not $SjOnly) -or $NameOnly) { Invoke-NameCases -SjTempRoot $SjTempRoot }
++    if ((-not $SjOnly) -or $RefileOnly) { Invoke-RefileCases -SjTempRoot $SjTempRoot }
+ 
+     foreach ($SjResult in @($script:SjResults)) {
+         if (-not $SjResult.Ok) {

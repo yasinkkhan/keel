@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 5 findings, 1 in a measured fact (investigation Q1\u0027s grep used [^\\n], which in a bracket excludes the letter n, so it missed -Into after a -Detail; re-taken with git grep at HEAD: 0 callers, control 22). Gap: no enact section, and keel-release refuses at 2 (untracked records) and 6 (records-only HEAD has no run). Defect: RF3 puts old and new issues on one repo, so a link built from the old repo passes. Two escalations to the operator: the -Into refusal on the other verdicts as a tightening (P24, minor vs major), and the GitHub login inside the new issue\u0027s link.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T12:11:31-05:00"
+}

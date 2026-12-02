@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: INCONCLUSIVE (C1-C6 and C8 PASS, C7 post-enact). 1 finding outside the rows, in a measured fact: -Into\u0027s shape test used -notmatch, so \u0027-Into s0005\u0027 exited 0 and stored refiledInto lowercase, which signals and the closing comment would print. Repair: upper-case -Into before the checks, plus a row. 2 more noted, answered in the delivery record: a refusal with -CloseIssue when the old signal has no issue either; adopt-signal\u0027s hint still lists three verdicts (adopt-signal out of scope).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T17:28:05-05:00"
+}

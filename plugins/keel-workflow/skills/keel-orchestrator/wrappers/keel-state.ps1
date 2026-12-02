@@ -123,7 +123,8 @@ param(
     # carries no text, and NOT -Detail, which is resolve-signal's resolution.
     [string]$Clearance,
     # The plan item an accepted item lands in, for 'answer-item -As accepted': a workstream (W<n>) or
-    # a phase (W<n>.<p>) in the receiving project's state.
+    # a phase (W<n>.<p>) in the receiving project's state. For 'resolve-signal -As REFILED', the open
+    # signal (S<nnnn>) the resolved one was re-filed as.
     [string]$Into,
     [string]$Name,
     [string]$RepoPath,
@@ -5540,6 +5541,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  into this machine's store, so 'signals' and 'resolve-signal' work on it unchanged."
     Write-Output "  A record's issue is its repo and number, the repo read from its stored link."
     Write-Output "  'resolve-signal -CloseIssue' acts on that repo and refuses a -Repo naming another."
+    Write-Output "  'resolve-signal -As REFILED -Into S<nnnn>' ends a signal re-filed in new words as another OPEN"
+    Write-Output "  one, storing which; with -CloseIssue its comment names the new signal and its issue link, and"
+    Write-Output "  it refuses, writing nothing, while the new signal has no issue. -Into is refused on other verdicts."
     Write-Output "  'signals-relink -From owner/name [-Repo owner/name]' re-points records whose issues moved"
     Write-Output "  under the same numbers, checked by title: a preview, then -Apply; -Id adds a mismatch."
     Write-Output "  'signals-relink -Id <id> -Issue <n> [-Repo owner/name]' attaches a known issue to an open"
@@ -9480,6 +9484,10 @@ switch ($Command) {
             # plain line.
             $rsScope = Get-Prop $s 'addresses' ''
             $rsSuffix = if ($rsScope -ne '') { " ($rsScope)" } else { '' }
+            # A REFILED record says where it went, read through Get-Prop with a default, so a
+            # record without the key prints exactly what it printed before (charter P24).
+            $rsWent = [string](Get-Prop $s 'refiledInto' '')
+            if ($rsWent -ne '') { $rsSuffix += " into $rsWent" }
             Write-Output ("      {0}{1}: {2}" -f $s.state, $rsSuffix, (Get-Prop $s 'resolution' ''))
         }
     }
@@ -9492,6 +9500,7 @@ switch ($Command) {
     Write-Output "  DEPRIORITISED = judged real and consciously not scheduled; CONFIRMED = judged real, still queued"
     Write-Output "  UNSCHEDULED = deprioritised with no return date; 'review <date>' = when it is read again; DUE = that date has arrived"
     Write-Output "  SEEN = the defect seen again, recorded with 'signal -Id'; POSTED = sent to its issue as a comment"
+    Write-Output "  REFILED into <id> = ended because the defect was re-filed as the signal named, which carries it on"
     Say "$($open.Count) open of $($all.Count) total; $($unpushedOpen.Count) open signal(s) not yet pushed."
     Say $sigReviewLine
     exit 0
@@ -9502,9 +9511,41 @@ switch ($Command) {
     Require-Param $Id 'Id'
     if ($Id -notmatch '^S\d{4}$') { Fail 90 "-Id '$Id' is not a signal id. Expected S<nnnn>, e.g. S0007." }
     Require-Param $As 'As'
-    Assert-Enum $As.ToUpper() @('PROMOTED', 'REJECTED', 'UNREPRODUCIBLE') 'As'
+    # REFILED IS A FOURTH VERDICT, AND THE ARGUMENT ABOVE 'judge-signal' IS MET RATHER THAN
+    # CONTRADICTED. That comment declined a fourth -As value because it would sit in this enum, in
+    # this verb's refusal text and in the retry guard beside three verdicts that END a signal while
+    # not ending one. REFILED does end one: the old record becomes terminal exactly as the other three
+    # make it, and what it adds is where the defect went - the open signal it was re-filed as, in
+    # new words, which carries it on. So its name asserts nothing the code does not do.
+    Assert-Enum $As.ToUpper() @('PROMOTED', 'REJECTED', 'UNREPRODUCIBLE', 'REFILED') 'As'
     Require-Param $Detail 'Detail'
     $asUpper = $As.ToUpper()
+
+    # -Into NAMES THE SIGNAL A REFILED ONE WENT TO, and these checks need nothing but the arguments,
+    # so they run before the store is read and before anything is written.
+    #
+    # WHY 95 FOR A MISSING -Into: it is a mandatory answer not supplied, as -Addresses is on PROMOTED
+    # below; the wrapper can check that the answer names an open signal, not that it is the right one.
+    #
+    # WHY -Into IS REFUSED WITH THE OTHER THREE VERDICTS, though this verb dropped it silently before:
+    # a dropped answer reads to the caller as an accepted one, so a mistyped verdict paired with -Into
+    # would resolve the wrong way with nothing said - the reason -Addresses is refused off PROMOTED.
+    # This is a tightening of an invocation that exited 0 (charter P24), shipped as a minor release
+    # because the value refused was never read and no caller in this repository passed it.
+    $rsInto = ''
+    if ($asUpper -eq 'REFILED') {
+        if ([string]::IsNullOrWhiteSpace($Into)) {
+            Fail 95 "-Into S<nnnn> is required to resolve '$Id' as REFILED: the open signal it was re-filed as, which carries the defect on. Nothing was written."
+        }
+        # UPPER-CASED BEFORE ANY CHECK: -notmatch and the store's file names both ignore case, so a
+        # lowercase id would pass every check below and be stored and printed in lowercase.
+        $rsInto = $Into.Trim().ToUpperInvariant()
+        if ($rsInto -notmatch '^S\d{4}$') { Fail 90 "-Into '$rsInto' is not a signal id. Expected S<nnnn>, e.g. S0007. Nothing was written." }
+        if ($rsInto -eq $Id) { Fail 90 "-Into '$rsInto' is the signal being resolved. A signal is re-filed as ANOTHER open signal. Nothing was written." }
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace($Into)) {
+        Fail 90 "-Into is only meaningful with -As REFILED: it names the signal a re-filed one went to. A $asUpper signal went nowhere. Nothing was written."
+    }
 
     # A clearance covers the closing comment, so it means nothing without -CloseIssue. Both checks
     # run before anything is written; $PSBoundParameters so a value of only spaces refuses.
@@ -9563,6 +9604,38 @@ switch ($Command) {
             Fail 90 "$already Its issue #$(Get-Prop $sig 'issue' '?') was closed on $closedOn. There is nothing left to retry."
         }
         $isRetry = $true
+    }
+
+    # THE SIGNAL -Into NAMES IS READ HERE, after the retry guard and before any write, so every
+    # refusal below leaves the store as it was.
+    #   - It must exist (94, as an unknown -Id is).
+    #   - On a first resolution it must be OPEN: a defect re-filed as a signal that is already
+    #     resolved would point at a record that no longer carries it.
+    #   - On a retry it must be the one stored: a retry re-attempts only the close, exactly as the
+    #     guard above refuses a different verdict, so it cannot change where the signal went. Its
+    #     state is not re-tested then, because the retry changes nothing about the resolution.
+    #   - With -CloseIssue it must hold an issue. The closing comment names the new issue's link, and
+    #     an old issue closed pointing at nothing is the one outcome this verdict exists to avoid, so
+    #     the call refuses before gh is resolved or called at all.
+    $rsIntoSig = $null
+    if ($rsInto -ne '') {
+        $rsIntoPath = Join-Path $SignalsHome "$rsInto.json"
+        if (-not (Test-Path -LiteralPath $rsIntoPath)) { Fail 94 "-Into '$rsInto': signal '$rsInto' does not exist. Nothing was written." }
+        $rsIntoSig = Read-Json $rsIntoPath
+        if ($null -eq $rsIntoSig) { Fail 96 "-Into '$rsInto': the record at $rsIntoPath is empty or unreadable. Nothing was written." }
+        if ($isRetry) {
+            $rsStoredInto = [string](Get-Prop $sig 'refiledInto' '')
+            if ($rsStoredInto -ne $rsInto) {
+                Fail 90 "Signal '$Id' is already REFILED into $rsStoredInto, not $rsInto (-Into). A retry re-attempts the close; it does not change where the signal went. Nothing was written."
+            }
+        }
+        elseif ($rsIntoSig.state -ne 'OPEN') {
+            Fail 90 "-Into '$rsInto' is $($rsIntoSig.state), not OPEN. A signal is re-filed as an OPEN signal that carries the defect on. Nothing was written."
+        }
+        if ($CloseIssue -and $null -eq (Get-Prop $rsIntoSig 'issue' $null)) {
+            Fail 90 ("-Into '$rsInto' holds no GitHub issue yet, so the closing comment would point at nothing. Push it first: " +
+                     "keel-state.ps1 signals-push -Id $rsInto (a preview; add -Apply to send), then re-run this command. Nothing was written and nothing was sent.")
+        }
     }
 
     # A SIGNAL'S TITLE NAMES A DEFECT AND ITS EVIDENCE NAMES ONE INSTANCE OF IT, so this asks
@@ -9674,8 +9747,12 @@ switch ($Command) {
         # MEANS addresses = instance, and writing the word beside it would be one fact
         # with two homes (charter P10).
         if ($addressesLower -ne '') { Set-Prop $sig 'addresses' $addressesLower }
+        # WHERE A REFILED SIGNAL WENT, written only on REFILED, for the reason 'addresses' above is
+        # written only when non-empty: a key every other verdict would carry empty is a non-fact.
+        if ($rsInto -ne '') { Set-Prop $sig 'refiledInto' $rsInto }
         Write-GuardedJson $sp $sig
-        Say "Signal $Id -> $($asUpper): $Detail"
+        if ($rsInto -ne '') { Say "Signal $Id -> $($asUpper) into $($rsInto): $Detail" }
+        else { Say "Signal $Id -> $($asUpper): $Detail" }
     }
 
     $issueNum = Get-Prop $sig 'issue' $null
@@ -9742,6 +9819,18 @@ switch ($Command) {
                 $commentOk = $true
                 if ($null -eq (Get-Prop $sig 'issueCommentedAt' $null)) {
                     $commentBody = "Resolved as $($asUpper): $(Get-Prop $sig 'resolution' '')"
+                    # A REFILED COMMENT NAMES THE NEW SIGNAL AND ITS ISSUE, so a reader of the old
+                    # issue can follow the defect. The link is the new record's own: its stored link,
+                    # else its number on the repo Get-SignalIssueRepo reads for it - never the old
+                    # issue's repo, since the old and new issues can sit on different repos. The
+                    # check above refused before this point if the new record held no issue.
+                    if ($rsInto -ne '' -and $null -ne $rsIntoSig) {
+                        $rsIntoUrl = [string](Get-Prop $rsIntoSig 'issueUrl' '')
+                        if ([string]::IsNullOrWhiteSpace($rsIntoUrl)) {
+                            $rsIntoUrl = "https://github.com/$(Get-SignalIssueRepo $rsIntoSig $slug)/issues/$(Get-Prop $rsIntoSig 'issue' '')"
+                        }
+                        $commentBody = "Resolved as $($asUpper) into $rsInto ($($rsIntoUrl.Trim())): $(Get-Prop $sig 'resolution' '')"
+                    }
                     # THE COMMENT IS CHECKED LIKE A PUSHED BODY, with the same visibility line. On an
                     # uncleared finding neither the comment nor the close is made: the resolution is
                     # already recorded above, and a re-run with -Clearance reaches this point again

@@ -4,6 +4,40 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.98.0 - 2026-12-02
+
+- **`keel-workflow` 0.90.0: a signal re-filed in new words can be ended as re-filed, naming the
+  signal that carries it on.** A signal whose defect still stands but whose wording no longer fits
+  could only be ended as REJECTED, which reads as declined, or left open beside its new filing, so
+  one defect held two open records and its old issue was closed by hand with nothing recorded.
+  - **`keel-state.ps1`, `resolve-signal`**: a fourth verdict, `-As REFILED -Into S<nnnn>`, where
+    `-Into` names the OPEN signal the old one was re-filed as. The old record ends as the other
+    verdicts end it, with `state` and `resolvedAs` REFILED, its `resolution` and `resolvedAt`, and a
+    new field `refiledInto` holding the new signal's id, upper-cased if typed in lower case; the new
+    signal stays OPEN. Refusals, each
+    writing nothing: REFILED with no `-Into` at 95; `-Into` with PROMOTED, REJECTED or
+    UNREPRODUCIBLE at 90; `-Into` not shaped `S<nnnn>` at 90; `-Into` naming no signal at 94; `-Into`
+    naming the signal being resolved at 90; `-Into` naming a signal that is not OPEN at 90.
+  - **With `-CloseIssue`**, the closing comment reads `Resolved as REFILED into <new id> (<new
+    issue link>): <resolution>`. The link is the new record's own stored link, else its issue number
+    on the repo its record falls back to, the destination; never the old issue's repo, since the two
+    can be on different repos. While the new signal holds no issue, the call refuses at 90, writing
+    nothing and calling gh not at all, and names `signals-push -Id` to push it first. A retry of a
+    REFILED close must name the same `-Into` as the one stored, else it refuses at 90, writing
+    nothing.
+  - **`signals`**: a re-filed record's terminal line reads `REFILED into <new id>: <resolution>`, and
+    the legend gains a line explaining `REFILED into <id>`. A record without the new field prints
+    what it printed before.
+  - **A tightening, stated:** `-Into` with the other three verdicts was accepted and dropped; it is
+    now refused, because a dropped answer reads to the caller as an accepted one. Nothing in this
+    repository passed `-Into` to this verb, and no stored record changes.
+  - **`scripts/test-signal-judgement.ps1`** gains group REFILE, each refusal compared by the SHA-256
+    of the whole store before and after, the closing comment read from a fake gh's captured bodies;
+    and a new switch, `-RefileOnly`, human-invoked and off the push path, which runs only that group.
+  - **Known limits, not a complete list.** The wrapper checks that `-Into` names an open signal, not
+    that it describes the same defect. A retry does not re-test the new signal's state. The link is
+    built from the new record as stored and is not read back from GitHub.
+
 ## marketplace 0.97.0 - 2026-12-01
 
 - **`keel-workflow` 0.89.0: `init-project` no longer replaces another project's state, and a project

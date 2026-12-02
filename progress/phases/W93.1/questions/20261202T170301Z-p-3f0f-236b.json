@@ -1,0 +1,8 @@
+{
+    "question":  "Does resolve-signal need a new parameter for the re-filed target, or can it reuse -Into?",
+    "answer":  "Reuse -Into: it is a top-level parameter read only by answer-item (grep of the wrapper); resolve-signal drops it today, and no caller in plugins, scripts, .githooks or .github passes it to resolve-signal (0 lines; control with -As: 21).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T12:03:01-05:00"
+}
