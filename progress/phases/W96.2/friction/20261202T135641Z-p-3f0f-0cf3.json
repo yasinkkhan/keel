@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "investigation.md quoted a file:/// clone URL holding the user folder path; the pre-commit\u0027s private-names and user-paths checks refused it (4 problems). Rewritten as file:///\u003cthis repo\u0027s folder\u003e after verify, which moved the verify fingerprint on a file the verifier was not asked to read.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T08:56:41-05:00"
-}

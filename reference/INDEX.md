@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 101799d8bb7f8a60
+Inputs hash: 2b030f2c26a80bea
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W96_pushes-stop-waiting-on-unchanged-code.md`
-W96 - Pushes stop waiting on unchanged code  (33000 bytes, modified 2026-12-02, sha ba0a2663843a)
+W96 - Pushes stop waiting on unchanged code  (34342 bytes, modified 2026-12-02, sha 4aa694bd559c)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -107,6 +107,11 @@ W96.2 - The suites pass on GitHub, and the skip and the release read are observe
 
 ### `plan/handoffs/p-3f0f-close-w92-unowned-in-status-reads-the-frozen-fri.md`
 Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modified 2026-12-01, sha 3c1a3a6c0853)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w93-0-plan-w93-the-open-signals-re-checked-a.md`
+Handoff - run-w93-0-plan-w93-the-open-signals-re-checked-a  (1435 bytes, modified 2026-12-02, sha 336ecef1ca72)
 - Next
 - Why this is next
 

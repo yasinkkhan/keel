@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 3 findings, none in a measured fact. F1 the patch was path-limited and C6 had no unrestricted instrument; F2 no wait for the merge commit\u0027s run before the release preview; F3 (escalate) the two comment edits beyond CONTRIBUTING.md and the extra run - answered from the operator\u0027s standing preference to fold adjacent one-line fixes in, shown at the human gate.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T07:56:55-05:00"
-}

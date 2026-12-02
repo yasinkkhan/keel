@@ -1,8 +1,0 @@
-{
-    "question":  "How does a PowerShell 5.1 check read the workflow\u0027s paths-ignore with no YAML parser?",
-    "answer":  "A line reader: exactly one paths-ignore key, its items as a flow list on the line or as \u0027- item\u0027 lines indented deeper; quotes stripped; ordinal set equality with the records paths; any form it cannot read is a Problem, never a pass. Limits stated in the section comment.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T21:46:49-05:00"
-}

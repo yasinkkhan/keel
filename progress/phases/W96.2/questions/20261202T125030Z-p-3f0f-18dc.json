@@ -1,8 +1,0 @@
-{
-    "question":  "Is the missing tag the cause of all four failures, and does fetching every branch and tag answer it?",
-    "answer":  "Yes for the cause, reproduced here: a depth-1 tagless clone fails git archive v0.94.0 with exit 128 and the runner\u0027s exact message; a full clone archives v0.85.0 and v0.94.0 with exit 0. Whether it is the only cause on the runner is settled by the ci-trial run, not assumed.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T07:50:30-05:00"
-}

@@ -1,6 +1,6 @@
 # W96 - Pushes stop waiting on unchanged code
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-01 · **Last updated:** 2026-12-01
+**Status: DELIVERED 2026-12-02.** · **Created:** 2026-12-01 · **Last updated:** 2026-12-02
 
 **Parent:** project root
 **Goals:** G2, G4
@@ -389,3 +389,21 @@ phases: no phases remain. Full record: `progress/phases/W96.2/artifacts/delivery
 ## 8. Process lessons
 
 ## 9. Was it worth it
+
+*Judged 2026-12-02 at close-out, against the charter's section on what "done" means and the goals W96
+claims, G2 and G4: the charter has no "Why this is worth doing" section, so the first rung of the
+ladder was unavailable, and this broader standard is the weaker test. Neither goal names push speed,
+which was this workstream's own purpose (section 1).*
+
+**Did it achieve what it was for?** Yes. A push now runs the quick checks only (22 seconds on the
+push that carried the change, against about an hour before), and the suites still run independently
+of the author's machine (G2): re-taken at close-out with `gh run list --workflow suites.yml`, the
+code merge `515e7df` has a successful run, and the two records-only commits after it (`2bc257a`,
+`79a2636`) have none. G4 is unchanged in substance: the private-names and user-path checks still
+run at commit and before every push, and at commit they refused a user path in a W96.2 gate
+artifact before it could leave.
+
+**Is the declared order still right?** Yes: W93 then W94, with W95 waiting on both, and every push
+they make is now a fast one. One follow-up is left unplanned: `actions/checkout@v4` runs on a
+deprecated Node.js and GitHub forces it onto a newer one; it is a one-line change to fold into the
+next phase that touches `suites.yml`, not a workstream. Nothing is proposed for dropping.

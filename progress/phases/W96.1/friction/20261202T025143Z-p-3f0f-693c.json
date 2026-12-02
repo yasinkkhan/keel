@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: plan review round 1: 3 findings, 0 in a measured fact: patch taken with plain git diff after staging would drop staged files; C9 needs commits that exist only after enact; section 13 comment saying -Strict runs at push left unchanged",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T21:51:43-05:00"
-}

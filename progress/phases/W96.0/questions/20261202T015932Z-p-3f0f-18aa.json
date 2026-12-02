@@ -1,8 +1,0 @@
-{
-    "question":  "Do GitHub\u0027s Windows runners cost money for this repo?",
-    "answer":  "No: the repo is public (gh repo view) and GitHub\u0027s billing docs say standard hosted runners are free and unlimited on public repositories.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T20:59:32-05:00"
-}

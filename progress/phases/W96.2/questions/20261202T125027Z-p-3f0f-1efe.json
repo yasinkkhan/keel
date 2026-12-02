@@ -1,8 +1,0 @@
-{
-    "question":  "Should actions/checkout move from v4 (which targets the deprecated Node.js 20) to a version that targets Node.js 24?",
-    "answer":  "No, not in this phase: the annotation says v4 is forced onto Node.js 24 and still runs, so the move is not needed for a green run, and the prompt puts it in scope only if needed or approved at the plan gate. Left at v4; named as a follow-up in the delivery record.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T07:50:27-05:00"
-}

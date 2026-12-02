@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 14 findings, 2 in measured facts (release refusal order 5 before 6; section 7b refuses the 7a control\u0027s mutation too). Others: W96.2 checks unable to catch a deleted case or decided before their run exists, C2 guard count too rigid, C7 blind to untouched stale lines, commit-gate contradiction, plugin-fix route missing, charter and E3 scope lines unamended, D8 premature, D3 over-attributed, template columns, check forms missing, trial-branch pushes escalated.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-01T21:13:45-05:00"
-}
