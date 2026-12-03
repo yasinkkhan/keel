@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: d12c53ed34c7bddd
+Inputs hash: 98864c9372e73a2f
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -97,7 +97,7 @@ W97 - The open signals triaged: each judged against keel today, the live ones fi
 - 9. Was it worth it
 
 ### `plan/workstreams/W98_the-repo-scripts-fixed.md`
-W98 - The repo scripts fixed: test suites, validator and plugins gate  (45327 bytes, modified 2026-12-03, sha fd01e5d5d6e1)
+W98 - The repo scripts fixed: test suites, validator and plugins gate  (46376 bytes, modified 2026-12-03, sha 79bb9fad0cff)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -193,6 +193,17 @@ W97.1 - The open signals triaged  (16771 bytes, modified 2026-12-03, sha 017e409
 
 ### `plan/prompts/W98.1-prompt.md`
 W98.1 - the gate arms on a whole Read, and its suite is honest  (13843 bytes, modified 2026-12-03, sha 9ddcdfe605fa)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W98.2-prompt.md`
+W98.2 - the absence rows controlled, and the hooks setting left alone  (10394 bytes, modified 2026-12-03, sha e72e4e5b92b8)
 - Start here
 - What this phase changes
 - What is already true

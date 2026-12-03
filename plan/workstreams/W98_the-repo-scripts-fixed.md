@@ -518,6 +518,20 @@ back. Human gate APPROVED 2026-12-03 ("A, proceed with recommendation"), the che
 Docs impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W98.0/artifacts/delivery-record.md`.
 
+#### Delivery record - W98.1 (delivered 2026-12-03)
+
+Delivered as planned, at commit `7c8151e`, with two scope amendments the operator decided after
+verify rounds 3 and 4: the gate also reads NotebookEdit's `notebook_path` (a notebook edit into
+`plugins/` passed the old gate unread), and `CLAUDE.md` and the gate header describe the write scan
+as a pattern match that misses some writes, its five newly found older holes filed as signal S0205
+(local). Plan review: 4 findings, one of them a check that could not fail (C3 mutation (ii)),
+answered by the SUPERSEDED line above. Verify: five rounds, the cap of 3 lifted twice on the
+operator's words; rounds 1-4 each failed C7 only, on a sentence describing the gate more precisely
+than it behaves; round 5 failed nothing. Human gate APPROVED 2026-12-03 ("A, approve"). Post-enact:
+C8's commit half PASS, C9 PASS (run `47218125883` `success`, `gate suite: 168 case(s), 0
+failure(s)`). Docs impact: none. Remaining phases: unchanged. Full record:
+`progress/phases/W98.1/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **A shell route for arming** - not doing (D1).

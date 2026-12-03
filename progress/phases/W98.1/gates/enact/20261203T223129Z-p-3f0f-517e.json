@@ -1,0 +1,22 @@
+{
+    "gate":  "enact",
+    "verdict":  "DONE",
+    "artifact":  "enact-record.md",
+    "reversible":  "partial",
+    "observable":  "yes",
+    "bindingCheck":  {
+                         "at":  "2026-12-03T17:31:30-05:00",
+                         "count":  5,
+                         "moved":  [
+                                       "phase folder:verify-report.md (changed)",
+                                       "phase folder:verify-report-round1.md (changed)",
+                                       "phase folder:verify-report-round2.md (changed)",
+                                       "phase folder:verify-report-round3.md (changed)",
+                                       "phase folder:verify-report-round4.md (changed)"
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T17:31:29-05:00"
+}
