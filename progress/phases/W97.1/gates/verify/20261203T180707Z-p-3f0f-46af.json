@@ -1,0 +1,37 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-03T13:07:07-05:00",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "verify-report-round1.md":  "3f2f8ef3f0fc2df466948ba8a61e0054cba00558c8a5452ea962690a2cfb9493",
+                                   "grounding.md":  "aefc42471af568d517673a35c5021e37317f424014032414fbc704df8d1adbfb",
+                                   "act-log.md":  "b5ab965f389f7a64a008d840b3005225e758b225d7c4e3701ddc8633b8a7564f",
+                                   "verify-report-round2.md":  "9274d5274b5cf2806a60d98050cffbb4b6b5c3e5fc6a7d13b3e7c7c4cbb6a85f",
+                                   "plan.md":  "fcae3e33b8a9168542dd196bd113d9dc9af409b62be6a07eef15a404e8bb61d9",
+                                   "investigation.md":  "639d7522776db8255e0ebc2ebfb95bab2ad17d884e25a333295283a05b83651b",
+                                   "verify-report.md":  "0c15de5136f58a88ec806240a2294cf770f175d1905efda1d05d43552e42e8c5"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "7013620aea7fac6f0c0ec80b8616ce6f3cfe61a7",
+                                      "count":  1,
+                                      "digest":  "43134d2bb108d85e70e12a6c82210ad31a72db1b027a98555858bea715428f51",
+                                      "files":  {
+                                                    "progress/phases/W97.1/artifacts/verify-report.md":  "03bdc723253f8403b64af632acb51da59760db56"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T13:07:07-05:00"
+}
