@@ -1,0 +1,23 @@
+{
+    "id":  "W97.0",
+    "ws":  "W97",
+    "scope":  "Plan W97 - The open signals triaged: each judged against keel today, the live ones fixed or planned",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-03T10:53:29-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T10:53:29-05:00"
+}

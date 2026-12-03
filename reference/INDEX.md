@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: b72283afede5e81c
+Inputs hash: d40514c46040eb13
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -170,6 +170,11 @@ Handoff - run-w94-0-plan-w94-keel-developed-from-a-second  (1074 bytes, modified
 
 ### `plan/handoffs/p-3f0f-run-w96-0-plan-w96-pushes-that-stop-waiting-on-u.md`
 Handoff - run-w96-0-plan-w96-pushes-that-stop-waiting-on-u  (1336 bytes, modified 2026-12-01, sha a731e4a8e0b1)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w97-0-plan-the-triage-of-keel-s-open-signals.md`
+Handoff - run-w97-0-plan-the-triage-of-keel-s-open-signals  (1139 bytes, modified 2026-12-03, sha 58cc378db99a)
 - Next
 - Why this is next
 
