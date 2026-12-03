@@ -1,0 +1,43 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0176 ------------------------------------------------------------
+TITLE: [signal:gap] No rule tells a planner to pin a check's git reference to a fixed commit or a tag
+BODY:
+**Signal S0176** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:55:18 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+A workstream's checks and their controls are written at planning time and run phases later, by which time the repository has moved. A check or control that names HEAD or a branch then measures a tree its author never measured, and nothing points this out: a control expecting a count of 0 at HEAD can return a non-zero count once HEAD has moved past the commit that added the text, with nothing wrong in the work.
+
+The rules for checks that can fail in keel-plan-workstream say nothing about which kind of git reference a check or control may name.
+
+A possible repair: one rule in that section requiring any git reference in a check or its control to be a fixed commit or a tag rather than HEAD or a branch name.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+grep -o -i immutable and grep -o -i 'commit sha' over plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md, each piped to wc -l: 0 and 0.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: immutable 0, commit sha 0, moving reference 0. Control phrase positive control: 36 hits in 14 files.
+The lines of keel-plan-workstream/SKILL.md naming HEAD (192, 194, 267, 294, 297) sit inside other rules or their worked examples; none is a rule about which reference a check or control names.
+Instance on record, 2026-09-06: a spec control required a count of 0 at HEAD; when the phase ran, HEAD had moved past the commit that shipped the text and the count was 3.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

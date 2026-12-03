@@ -1,0 +1,41 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0177 ------------------------------------------------------------
+TITLE: [signal:gap] A check on a document's content can search a file set that includes that document
+BODY:
+**Signal S0177** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:55:30 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+When a check verifies what a document says, for instance that each sentence it quotes exists in the file it cites, and the search runs over a set of files that contains the document itself, the document supplies its own match. Such a check passes whatever the document says, and passes most cleanly on an invented quotation, since that occurs exactly once.
+
+Keel requires a check to be able to fail, an absence claim to carry a positive control, and a completeness check to vary its population as well as its pattern. None of these says that the files a content check searches must leave out the document being checked.
+
+A possible repair: a rule among the checks in keel-plan-workstream that a check over a document's content leaves that document out of the files it searches, and says so.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: contains the artifact 0, excludes the artifact 0, artifact under test 0, population it searches 0. Control phrase positive control: 36 hits in 14 files.
+Instance on record, 2026-09-06: a quotation check over a judgement document searched the working tree, which held the document; each of its seven quoted sentences matched one to two times in the document alone, so every limb would have passed on any text.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

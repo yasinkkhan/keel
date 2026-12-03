@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0186 ------------------------------------------------------------
+TITLE: [signal:gap] Gate suite row cwd-relative catches a weakened gate only when the suite starts in the repo root
+BODY:
+**Signal S0186** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:57:29 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+In scripts/test-plugins-gate.ps1, Group 9 checks that the gate does not arm for a session whose folder is not the charter's root. Its row cwd-relative passes the folder '.' and no -RunFrom, so the gate under test resolves '.' against the folder the suite itself was started in. The row can therefore catch a gate whose root test has been weakened only when the suite is started in the root of the gate under test, as the commit hooks start it. Started anywhere else, or on the half of an -AgainstGate run that tests another copy of the gate, the row passes whatever the gate does.
+
+Its neighbour, cwd-drive-relative, passes -RunFrom for exactly this reason, and its comment says so. Nothing lets a wrong arm through today; the risk is a row that stays green if the root test is later weakened.
+
+A possible repair: give cwd-relative -RunFrom with the root of the gate under test, as its neighbour has.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02, scripts/test-plugins-gate.ps1 (read, not run against a weakened gate):
+707:     @{ n = 'cwd-relative';        d = '.' },
+710-713: foreach ($item in $noArmCwd) { $Cases += New-Case -Name $item.n ... -Cwd $item.d -ExpectExit 0 -ExpectArm $false }   (no -RunFrom)
+721-722: New-Case -Name 'cwd-drive-relative' ... -Cwd ($RootPath.Substring(0, 2)) -RunFrom $RootPath ...
+The comment above it: "this row runs it from the root; from anywhere else it passes whatever the gate does".
+183: if ($Case.RunFrom) { Push-Location -LiteralPath $Case.RunFrom }   (otherwise the gate runs in the suite's own folder)
+RootPath is the root of the gate under test (New-CaseSet -RootPath, lines 263-277), so under -AgainstGate it is the other copy's root.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

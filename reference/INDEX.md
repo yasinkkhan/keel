@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 9d49915918180870
+Inputs hash: 267d38ca4c8075cd
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W93_open-signals-re-checked-and-re-filed.md`
-W93 - Open signals re-checked and the live ones re-filed  (36591 bytes, modified 2026-12-02, sha 5ec9e0c377c7)
+W93 - Open signals re-checked and the live ones re-filed  (37754 bytes, modified 2026-12-03, sha ae1074e52c40)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -118,6 +118,17 @@ W93.2 - The first 15 signals judged and moved  (12677 bytes, modified 2026-12-02
 - The delivery record
 - Do not
 
+### `plan/prompts/W93.3-prompt.md`
+W93.3 - the other 15 signals judged and moved, and the destination switched  (12770 bytes, modified 2026-12-03, sha b54b1e9dd1c9)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
 ### `plan/prompts/W96.1-prompt.md`
 W96.1 - The push gate, the workflow and the release read  (15730 bytes, modified 2026-12-01, sha 999a90cb7797)
 - Start here
@@ -156,5 +167,29 @@ Handoff - run-w93-0-plan-w93-the-open-signals-re-checked-a  (1435 bytes, modifie
 Handoff - run-w96-0-plan-w96-pushes-that-stop-waiting-on-u  (1336 bytes, modified 2026-12-01, sha a731e4a8e0b1)
 - Next
 - Why this is next
+
+## record
+
+### `record/W93/W93.2-judgement.md`
+W93.2 - the first 15 open signals judged  (44735 bytes, modified 2026-12-02, sha 906ad883be12)
+- Verdict table
+- The operator's answers
+- The texts
+- S0076
+- S0084
+- S0094
+- S0097
+- S0100
+- S0102
+- S0109
+- S0110
+- S0119
+- S0130
+- S0134
+- S0135
+- S0136
+- S0137
+- S0138
+- The enact steps
 
 <!-- END GENERATED INDEX -->

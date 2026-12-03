@@ -1,0 +1,40 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0184 ------------------------------------------------------------
+TITLE: [signal:gap] An exact shell read of the charter arms the plugins gate though the session sees only part of it
+BODY:
+**Signal S0184** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:57:01 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+scripts/keel-plugins-gate.ps1 lets a session change files under plugins/ only once it has read DESIGN-CHARTER.md in full, and it counts a few exact shell commands, run from the repository root, as such a read. The charter is now 46947 bytes (46757 characters). The harness shows a shell command's output only up to a limit well below that, so a shell read arms the gate while the session has seen only part of the charter, and the gate's reason for arming does not hold on that route.
+
+A possible repair: stop arming on shell reads, or arm only on a route whose output reaches the session whole.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+wc -c DESIGN-CHARTER.md: 46947 bytes; read as UTF-8, 46757 characters.
+scripts/keel-plugins-gate.ps1 lines 245-262: if ($CharterReadCommands -ccontains $commandText.Trim()) { ... } arms when the session's folder resolves to the repository root.
+The harness's PowerShell tool states that output above 30000 characters is truncated. On record, 2026-11-09: cat of the charter from the Bash tool came back as Output too large (41.9KB), saved to a file with a 2KB preview.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

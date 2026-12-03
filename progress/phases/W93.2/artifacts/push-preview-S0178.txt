@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0178 ------------------------------------------------------------
+TITLE: [signal:gap] Session-start hook filters status lines with a token list nothing ties to the wrapper
+BODY:
+**Signal S0178** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:55:43 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+At the start of every session in this repository, scripts/keel-session-start.ps1 calls status -Brief and passes on only the lines that match a hard-coded list of tokens. The wording those tokens match is written in keel-state.ps1, and the two are tied only by examples: the wrapper publishes no token list, and the suites that run the real hook beside the wrapper assert that particular lines get through (an unplaced-workstream warning, the signal counts), not that every line status can print is matched or left out on purpose.
+
+The drift goes both ways. A status line the hook ought to pass on is dropped without notice, and a line whose free text happens to contain a token is passed on as though it were a finding. On 2026-12-02 the hook passed on status's next: line, which carries a phase's scope, only because that scope contained the words open signals, while the STALE handoff line from the same run was not passed on.
+
+Possible repairs, cheapest last: the wrapper publishes the tokens as data that the hook reads, so the wording has one home; or check-suite-docs.ps1 compares the hook's tokens with the wrapper's status lines; or skill prose says that a change to status output means reading every hook that filters it.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+.claude/settings.json registers scripts/keel-session-start.ps1 as this repository's SessionStart hook; the hook runs keel-state.ps1 status -Brief.
+scripts/keel-session-start.ps1 line 50: if ($line -cmatch 'WARNING|STOP:|OVERDUE:|CHASE:|open signal|have NOT reached|COULD NOT REACH|is NOT on the remote') { $out += $line }
+grep -o -i brieftoken over plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 | wc -l: 0. Control, grep -o Say over the same file: 290.
+grep -c keel-session-start scripts/check-suite-docs.ps1: 0. Control, grep -c keel-plugins-gate over the same file: 5.
+keel-state.ps1 status -Brief, exit 0, 23 lines, filtered with that pattern: kept a WARNING line, the open-signal count line, and the line "next: W93.2  (The first 15 open signals ... re-checked ...)"; did not keep "handoff: ... STALE - written at state revision ...".
+scripts/test-ordered-plan.ps1 rows HOOK-clean-silent and HOOK-unplaced-control run the real hook beside the wrapper and assert that one unplaced-workstream WARNING line passes; scripts/test-signal-judgement.ps1 row P26 runs it to check the signal-count line is parsed. No test compares the hook's token list with the lines status can print.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

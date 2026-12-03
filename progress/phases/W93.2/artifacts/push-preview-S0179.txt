@@ -1,0 +1,44 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0179 ------------------------------------------------------------
+TITLE: [signal:gap] No reader re-takes the output a spec says a positive control printed
+BODY:
+**Signal S0179** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:55:55 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+A spec records, for each check that proves an absence, its positive control and what that control printed: the spec template asks the planner to run the control and write the output down, or write unmeasured. What nothing does is re-take that output. The planning phase's fixed check C3 confirms that a control and its output are written, by form, and none of the plan reviewer's eight questions asks whether the stated output is one the named command can actually print.
+
+So a control whose output was written from memory, or copied from another check, can name a value its own command never produces, and it stays unnoticed until a verifier happens to run it. A control once stated that a script exits 3 on a stale inventory, when the script's only exit statements were exit 0 and exit 1.
+
+A possible repair: the planning phase's verifier re-takes the stated output of each section 5 control, or a sample of them, and fails a check whose output differs; or the ground gate of the phase that uses a check re-runs its control once and records what it printed.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+plugins/keel-workflow/skills/keel-plan-workstream/templates/SPEC_TEMPLATE.md lines 136-137: "Run that control and write what it printed, or write `unmeasured` beside it".
+plugins/keel-workflow/skills/keel-plan-workstream/templates/FIXED_CHECKS_PLAN.md, check C3: each section 5 check "carries one of three forms: a positive control and what it printed, the output a broken instrument prints, or the word unmeasured with a reason"; a form judged too weak is noted, not failed.
+plugins/keel-workflow/skills/keel-run-phase/templates/PLAN_REVIEW_BRIEF.md lines 42-76: eight questions; question 3 asks whether each check can fail; none asks whether a control's stated output is one its command can print.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: claimed value 0, can emit 0, observed run 0. Control phrase positive control: 36 hits in 14 files.
+Instance on record, 2026-09-07: a spec and its phase prompt stated a control that a script exits 3 on a stale inventory; the script held exit 0 and exit 1 only, and a stale run exited 1.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

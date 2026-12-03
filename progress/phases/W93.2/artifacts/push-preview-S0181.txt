@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0181 ------------------------------------------------------------
+TITLE: [signal:gap] The plan review brief asks nothing about whether the checks cover every demand of the phase row
+BODY:
+**Signal S0181** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:56:21 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+keel-plan-workstream asks the planner to list what a phase's row demands, map each demand to the check that decides it, and mark a demand with no check as uncovered, so that the gap is visible on the page. The fresh plan reviewer is the one independent reader at the plan gate, and its brief asks eight questions. Question 2 compares the plan with the row, and question 3 asks if each check is able to fail. None asks whether the checks, taken together, cover every demand in that mapping, or whether the mapping leaves out a demand the row makes.
+
+The mapping is written by the same author as the checks, and no reader is asked to check it.
+
+A possible repair: one more question in PLAN_REVIEW_BRIEF.md asking whether every demand in the row's mapping is covered by a check or marked uncovered, and whether any demand of the row is missing from the mapping.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+plugins/keel-workflow/skills/keel-run-phase/templates/PLAN_REVIEW_BRIEF.md: 170 lines; line 42 "Eight questions."; question 2 "Is anything the phase's scope requires missing from the plan? Compare against the spec's row for this phase and against the phase prompt, item by item."; question 3 "Can each of the phase's numbered checks fail?"
+grep -n -i -E "demand|check set|requirement|uncovered|mapping|enumerat" over that file: one line, 74, "list** - a requirement, an acceptance criterion, a method, a date or a figure that no document," - part of question 8, which is about text a phase drafts for publication, not about the checks. Control: grep -n questions over the same file prints line 42.
+plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md, section "The check set covers what the row demands": "A demand with no check is written in as `uncovered`".
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

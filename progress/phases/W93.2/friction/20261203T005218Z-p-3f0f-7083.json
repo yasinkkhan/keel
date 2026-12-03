@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "Grounding read the S0110 grep as printing no line: its one match, PLAN_REVIEW_BRIEF.md line 74, was printed in the same output block as an earlier grep and misattributed to it. The fresh verifier re-took it. Also S0136 loop lines and S0134 bytes-as-characters.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T19:52:18-05:00"
+}

@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0183 ------------------------------------------------------------
+TITLE: [signal:gap] Signal records and other keel stamps outside shared progress files still carry no UTC offset
+BODY:
+**Signal S0183** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:56:47 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+Keel writes its timestamps through function Now in keel-state.ps1, which formats local time with no zone or offset. Stamps written into a shared project's progress files are now an exception: they gain the machine's offset on the way out, so those gate entries compare correctly across offsets. No other path adds an offset, so every other stamp is bare local time, the signal store's created and resolvedAt fields among them.
+
+A bare stamp cannot be compared reliably with a time read in UTC, such as a file's modification time, and any comparison across a change of offset, such as a daylight-saving switch, is off by that change.
+
+A possible repair, widening only: write every new stamp with its offset, as the progress-file path already does, and have readers accept both forms, treating a bare stamp as local time and flagging any comparison that relies on it. Stored stamps stay as they are.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 line 292: function Now, which returns (Get-Date) formatted as yyyy-MM-ddTHH:mm:ss with no offset.
+grep -o '(Now)' over the wrapper | wc -l: 53.
+grep -n zzz over the wrapper: one line, 766, inside Add-SpOffset; no stamp is formatted with an offset anywhere else in it.
+Wrapper lines 760-767, Add-SpOffset: turns a bare stamp into yyyy-MM-ddTHH:mm:sszzz with the local offset, for stamps written into a shared project's progress/ files. A gate entry written that way: "at": "2026-12-02T12:02:56-05:00".
+Signal store, same day: S0173 created 2026-11-29T19:50:40; S0168 resolvedAt 2026-11-24T17:48:23; neither carries an offset.
+Instance on record, 2026-10-26: a planning control compared stored gate times with file modification times across a change from UTC-4 to UTC-5 and read a patch as changed after its verification; the order was recovered only by inferring each phase's offset from file times.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

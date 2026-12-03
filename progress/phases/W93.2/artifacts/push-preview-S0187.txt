@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0187 ------------------------------------------------------------
+TITLE: [signal:friction] Two concurrent runs of the gate suite share one marker file and report false failures
+BODY:
+**Signal S0187** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `friction` |
+| Filed | 2026-12-03T05:57:41 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+scripts/test-plugins-gate.ps1 gives every run the same session id, keel-gate-suite, and builds its charter marker path from it, so every run on a machine uses the one marker file under ~/.keel/markers. Its cases delete that marker and assert on whether it exists, so two runs at once, such as check-suite-docs.ps1 running the suite while an -AgainstGate run is going, interfere with each other and report failures the gate did not cause. A push check that fails this way teaches the reader to re-run until it is green.
+
+A possible repair: give each run its own session id, for instance by adding the process id to it, so that two runs at the same time never use the same marker, keeping the control that a live session's marker is left alone.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02, scripts/test-plugins-gate.ps1:
+80: $SuiteSession = 'keel-gate-suite'
+81: $MarkerDir    = Join-Path (Join-Path $env:USERPROFILE '.keel') 'markers'
+82: $MarkerFile   = Join-Path $MarkerDir "charter-$SuiteSession.marker"
+158 and 216: session_id = $SuiteSession
+Instance on record, 2026-11-02: check-suite-docs.ps1 -Strict, which runs the suite, overlapped an -AgainstGate run and reported 6 gate-suite failures; while the suite run by itself on that tree gave 176 cases and 0 failures.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

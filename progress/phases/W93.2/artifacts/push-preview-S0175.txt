@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0175 ------------------------------------------------------------
+TITLE: [signal:gap] Gate suite prints IDENTICAL failure sets when neither gate failed anything
+BODY:
+**Signal S0175** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:55:05 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+In scripts/test-plugins-gate.ps1, the function Write-SetComparison prints its line saying the failure sets are IDENTICAL, so that location changed no verdict, whenever neither failure list holds a case the other lacks. Two empty lists satisfy that, so a comparison in which neither gate failed a single case prints the same line as one in which both gates were exercised and failed the same cases.
+
+The line reads as evidence that moving the gate changed nothing, but nothing in the function checks that either side failed anything before printing it.
+
+A possible repair: print the IDENTICAL line only when the failure sets are non-empty, and a distinct line when both are empty.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02, scripts/test-plugins-gate.ps1:
+855: function Write-SetComparison {
+858:     $onlyWorking = @($WorkingNames | Where-Object { $OtherNames    -notcontains $_ })
+859:     $onlyOther   = @($OtherNames   | Where-Object { $WorkingNames  -notcontains $_ })
+860:     if ($onlyWorking.Count -eq 0 -and $onlyOther.Count -eq 0) {
+861:         Write-Output '  Failure sets are IDENTICAL: ...'   (the IDENTICAL message, shortened here)
+No line of the function tests whether WorkingNames or OtherNames holds any name.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

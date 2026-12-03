@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Verify round 2 FAIL: 1 finding, in a measured fact: S0102 said the spec template line was added in keel 0.76.0 (commit ac343d1), but ac343d1 is this repo\u0027s root commit; the records repo history shows it added 2026-09-06, the day before the signal was filed, so S0102 is fully live, not partly fixed. 3 notes, none failing (S0094 line 192 is rule text; S0119 omits the stored promptPath; S0076 labelling).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T20:05:07-05:00"
+}

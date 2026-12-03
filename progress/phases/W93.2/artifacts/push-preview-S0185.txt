@@ -1,0 +1,41 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0185 ------------------------------------------------------------
+TITLE: [signal:gap] The plugins gate arms on a Read of the charter that is then refused
+BODY:
+**Signal S0185** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:57:16 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+The plugins gate runs as a PreToolUse hook and writes its per-session marker as soon as it sees a Read of DESIGN-CHARTER.md, before the harness decides whether that Read may run. When the Read is then refused, the session has not seen the charter, yet the gate counts it as read and lets later changes under plugins/ through. The repository's CLAUDE.md records this as a limit for sessions to work around rather than something the gate stops.
+
+A possible repair: arm from a PostToolUse hook, on a Read whose result carried the file, so the marker stands for text that arrived.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+.claude/settings.json: scripts/keel-plugins-gate.ps1 is registered under PreToolUse only.
+scripts/keel-plugins-gate.ps1 lines 350-352: if ($readsCharter) { ... Set-Content -LiteralPath $marker ... }, reached in the PreToolUse call, before the tool runs.
+CLAUDE.md: "A Read of the charter that came back refused is not a charter read, though the gate counts it as one; read it again until the text arrives."
+Instance on record, 2026-11-01: a headless session whose Read of the charter came back refused then met a permission refusal on its write and no gate refusal.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

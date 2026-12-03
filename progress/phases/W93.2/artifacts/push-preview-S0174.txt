@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0174 ------------------------------------------------------------
+TITLE: [signal:gap] A positive control that passed for its author can fail where the verifier runs it
+BODY:
+**Signal S0174** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:54:22 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+Keel obliges the session that writes a positive control into a brief to run it first or label it unmeasured, and to state the output it gives on a broken instrument. Neither obligation asks whether the control will still behave the same in the place where the verifier runs it, which can differ from the author's: another working copy, a detached worktree, another current folder, another state home.
+
+A control can therefore pass when its author tries it and print something else for a fresh verifier on that same commit, with nothing in the brief to say which of the two is the broken instrument.
+
+No skill text names the verifier's context as a condition a control has to hold in.
+
+No repair has been designed. One possible shape: a brief names the context its controls were run in, so the verifier can tell a changed context from a broken instrument.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+grep -o -i answerer | wc -l over plugins/keel-workflow/skills/keel-orchestrator/SKILL.md, keel-run-phase/SKILL.md and keel-plan-workstream/SKILL.md: 0, 0, 0. Control, grep -o -i 'positive control' over the same three files: 4, 4, 4.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: answerer 0, verifier's context 0, reader's context 0. Control phrase positive control: 36 hits in 14 files.
+keel-orchestrator/SKILL.md, rule 2 under "A control varies the one thing that could make the claim wrong", asks for a control's output, and its output on a broken instrument, to be stated; it says nothing about where the control is run. The same skill does say that a control run once, in the author's own context, can be structurally unable to fail - which is about whether it can fail at all, not about the context it is later run in.
+Instance on record, 2026-08-30: a repository check given as a control exited 0 for the session that wrote the brief and exited 1 for the fresh verifier, who ran it in a detached git worktree at the same commit.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

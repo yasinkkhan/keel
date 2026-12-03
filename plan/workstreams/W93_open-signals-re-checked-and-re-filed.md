@@ -1,6 +1,6 @@
 # W93 - Open signals re-checked and the live ones re-filed
 
-**Status: IN PROGRESS - W93.1 delivered; W93.2 next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-02
+**Status: IN PROGRESS - W93.2 delivered; W93.3 next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-03
 
 **Parent:** E3
 **Goals:** G3, G4
@@ -397,6 +397,20 @@ post-enact, one finding outside the rows (a lowercase `-Into` stored lowercase),
 the same, nothing outside the rows. Human gate APPROVED 2026-12-02 ("proceed with recommendation").
 C7 PASS after enact. Suite 298 -> 343 cases, 0 failures. Docs impact: none. Remaining phases:
 unchanged. Full record: `progress/phases/W93.1/artifacts/delivery-record.md`.
+
+#### Delivery record - W93.2 (the first 15 signals judged and moved, delivered 2026-12-03)
+
+S0076 to S0138 judged at bf42249 in `record/W93/W93.2-judgement.md`: 14 live, re-filed as S0174 to
+S0187 (issues #9 to #22 on `yasinkkhan/keel`), their old records ended REFILED and old issues closed;
+S0137 REJECTED, issue #154 closed. Operator answers: at investigate (S0084 re-filed, S0137 declined),
+after the plan gate (S0102, S0130, S0136 re-filed narrowed; S0102's part later found to rest on a
+wrong reading - its template line predates the signal - so it was re-filed whole, the operator told at
+the human gate), the naming question (the name `keel` allowed in reports) and approval at the human
+gate, 2026-12-03 ("proceed with recommendation"). Plan review: one round, 5 findings, all answered.
+Verify: round 1 FAIL (5 findings, 3 in measured facts), round 2 FAIL (1, a dating from this repo's
+root commit), round 3 INCONCLUSIVE with C1 to C6 PASS and C7 to C9 post-enact; the cap was reached
+with no round to spare. C7, C8, C9 PASS after enact. Docs impact: none. Remaining phases: unchanged.
+Full record: `progress/phases/W93.2/artifacts/delivery-record.md`.
 
 ## 6. Out of scope
 

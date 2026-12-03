@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0180 ------------------------------------------------------------
+TITLE: [signal:gap] A positive control resting on working-tree state stops discriminating once the work is committed
+BODY:
+**Signal S0180** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:56:08 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+Some positive controls work only because of the repository's state at the moment they are taken: an untracked file exists, a path has changes, a branch is ahead, a deliverable has not yet been written. Keel's own pipeline can end that state between planning and the phase that runs the check, for example by committing the spec the control was written against. From then on the control prints the same as the broken case it exists to rule out, though it was observed correctly when it was taken and still reads as rigorous on the page.
+
+Keel's rules cover a control that could never have worked; nothing covers one that worked when it was taken and later lost its power to tell the cases apart.
+
+A possible repair: a control that depends on the working tree, the index or the current branch is marked as such, with what would end that state, and the ground gate of the phase that uses it re-runs it rather than re-reading it. Or: controls are written over something the phase creates itself, such as a fixture or its own untracked deliverable.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: transient 0. Control phrase positive control: 36 hits in 14 files.
+grep -n "working tree" over plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md: line 295 only, inside a worked example about a keyword search.
+Instance on record, 2026-09-07: a spec control, git status --porcelain -- plan/, printed the spec's own untracked path at planning; once the spec was committed it printed nothing, the same as the plugins/ limb it was meant to tell apart. A probe file created under plan/ was then reported, so the command itself still worked.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "S0102 was judged partly fixed from git log -S in this repo, whose root commit ac343d1 imported the history; the line predates the signal. The wrong premise was put to the operator as question 2 (S0102 part). Verdict stays re-file under D7; the operator is told at the human gate.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-02T20:05:11-05:00"
+}

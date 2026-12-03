@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0182 ------------------------------------------------------------
+TITLE: [signal:gap] A phase prompt's instructions outside What is already true are checked by nothing but prose
+BODY:
+**Signal S0182** filed from project `keel`, phase `W93.2`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T05:56:34 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+A phase prompt is written by keel at an earlier gate and carries more than its dated snapshot of facts: what the phase changes, its checks and the warnings beside them, its out-of-scope list and its enact step. keel-run-phase gate 1 says all of that is keel-produced material to be re-measured before it is acted on, but the obligation exists only as prose. No script reads a prompt's content: the wrapper stores each phase's prompt path and prints it as the brief line of status, and names the prompts folder only to keep the next phase's prompt out of the verify fingerprint. A wrong instruction in a prompt is therefore followed as written unless the session happens to re-measure it.
+
+The orchestrator skill names a further instance from a phase that had this rule in context as what would move the rule up a rung, and adds that the next rung would not be an exit code. Such an instance is on record, and the obligation is still prose. No repair has been designed.
+
+### Evidence
+
+```
+Measured at keel commit bf42249 on 2026-12-02.
+grep -l -E "plan[/\\]prompts|-prompt\.md" over scripts/*.ps1 and plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1: scripts/test-ordered-plan.ps1 and scripts/test-shared-progress.ps1 (fixtures) and the wrapper. Control, grep -l verify-report over the same files: 6.
+The wrapper prints a stored prompt path as status's brief line (line 6392: Say "        brief: $briefPath"). Its one hit for the pattern, line 2448: if ($bdR -like "plan/prompts/$BdWs.*-prompt.md") { return $true }  # gate 8: the next phase's prompt
+plugins/keel-workflow/skills/keel-run-phase/SKILL.md, gate 1: "Everything else the prompt says is keel-produced material too".
+plugins/keel-workflow/skills/keel-orchestrator/SKILL.md, in its section on re-measuring what keel produced: "What would move it up is a further failure from a phase whose session had this section in context - and the rung it would move to is still not an exit code".
+Instance on record, 2026-09-09: a prompt warned that the wrapper's verb blocks were not all at column 0 and said to count them allowing leading whitespace; both halves were false (33 verb arms at column 0, 40 allowing whitespace, the 7 extra not verbs), and the wrong count reached a published record and took two verify rounds to remove.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.
