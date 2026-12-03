@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: 1 failing check (C7), in a measured fact: three new lines (CLAUDE.md, the refusal message, the gate header) say a Read with a limit or offset does not count, but a live Read with limit 2000 and one with offset 1 each returned the whole 714 lines and armed the gate, which tests only the result. Plus 1 noted ambiguity (header, \u0027both halves\u0027 on the write side). C1-C6 and C8\u0027s staging half passed.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T15:17:59-05:00"
+}

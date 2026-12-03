@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The plugins gate never scans NotebookEdit: the tool sends tool_input.notebook_path and the gate reads only file_path and command, so a NotebookEdit into plugins/ passes with no charter read (verifier round 3, live; same at 12c2368). The suite\u0027s notebookedit-in-plugins row sends file_path, a shape the real tool never sends, which is why no run caught it.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T16:05:04-05:00"
+}

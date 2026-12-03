@@ -1185,26 +1185,67 @@ if ((Test-Path -LiteralPath $MarketPath) -and (Test-Path -LiteralPath $Changelog
     }
 }
 
-# --- 8. the charter gate's matcher covers the tools its script handles ------
+# --- 8. the charter gate's matchers cover the tools its script handles -----
 #
 # Why this rung exists (charter P13): a fix to keel-plugins-gate.ps1 that makes
-# a shell command writing under plugins/ BLOCKED, and a `cat` of the charter ARM
-# the marker, does nothing if the .claude/settings.json matcher is not updated
-# with it - the hook is never INVOKED for Bash or PowerShell and both halves sit
-# there as unreachable code, while the changelog asserts the fix has landed. A
-# gate whose configuration does not cover its code is worse than a missing gate,
-# because it gets designed around.
+# a shell command writing under plugins/ BLOCKED does nothing if the
+# .claude/settings.json matcher is not updated with it - the hook is never
+# INVOKED for Bash or PowerShell and the code sits there unreachable, while the
+# changelog asserts the fix has landed. A gate whose configuration does not cover
+# its code is worse than a missing gate, because it gets designed around.
 #
-# This does NOT enforce the charter-read rule. That rule is enforced once, at
-# the PreToolUse rung, and is untouched here. This enforces a DIFFERENT rule
-# that was enforced nowhere: the gate's CONFIGURATION must cover the tools its
-# CODE handles.
+# THE GATE HAS TWO HALVES IN TWO EVENTS, and each is unreachable unless its own
+# event is wired. It arms under PostToolUse, on a Read whose result carried the
+# whole charter; it refuses under PreToolUse, on every tool that can write. A
+# settings file that wires only PreToolUse leaves a gate nothing can ever arm, and
+# one that wires only PostToolUse leaves a gate that refuses nothing. So both are
+# required here, each with its own tool list.
 #
-# The required list is written out rather than parsed back out of the gate
+# This does NOT enforce the charter-read rule. That rule is enforced once, by the
+# gate itself, and is untouched here. This enforces a DIFFERENT rule that was
+# enforced nowhere: the gate's CONFIGURATION must cover the tools its CODE handles.
+#
+# The required lists are written out rather than parsed back out of the gate
 # script. A checker carrying its own parser is a second thing that can be wrong,
 # in the file that gates every commit.
-$SettingsPath      = Join-Path $RepoRoot '.claude\settings.json'
-$GateRequiredTools = @('Read', 'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'PowerShell')
+#
+# The array's closing parenthesis stays off column 0: section 6 finds a script's
+# param block as the text from a line-leading `param(` to the next line that starts
+# with `)`, so a `)` at column 0 here would make every assignment above it read as
+# a parameter of this script.
+$SettingsPath = Join-Path $RepoRoot '.claude\settings.json'
+$GateWiring   = @(
+    @{ Event = 'PreToolUse';  Tools = @('Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash', 'PowerShell') },
+    @{ Event = 'PostToolUse'; Tools = @('Read') } )
+
+# The matchers of every entry under one event whose hooks run the gate. An ABSENT
+# matcher key means match-all, exactly like '*'. The SessionStart hook in this very
+# repo uses that shape. Reporting it as "nothing invokes the gate" would be a checker
+# lying while failing - the thing this section exists to catch.
+#
+# Returns the array plainly and prints nothing; the caller re-wraps with @().
+function Get-GateMatchers {
+    param([object]$SettingsObject, [string]$EventName)
+    $found = @()
+    # Index the property collection rather than reading .Name off it: under
+    # Set-StrictMode an object with no properties throws.
+    if (-not ($SettingsObject.PSObject.Properties['hooks'] -and
+              $SettingsObject.hooks.PSObject.Properties[$EventName])) { return $found }
+    foreach ($entry in @($SettingsObject.hooks.$EventName)) {
+        $wired = $false
+        if ($entry.PSObject.Properties['hooks']) {
+            foreach ($hook in @($entry.hooks)) {
+                if ($hook.PSObject.Properties['command'] -and
+                    ([string]$hook.command) -match 'keel-plugins-gate\.ps1') { $wired = $true }
+            }
+        }
+        if ($wired) {
+            if ($entry.PSObject.Properties['matcher']) { $found += [string]$entry.matcher }
+            else { $found += '*' }
+        }
+    }
+    return $found
+}
 
 if (-not (Test-Path -LiteralPath $SettingsPath)) {
     Problem '.claude/settings.json is missing, so the repo-local charter gate is wired to nothing.'
@@ -1212,33 +1253,20 @@ if (-not (Test-Path -LiteralPath $SettingsPath)) {
 else {
     $settings = Read-JsonOrProblem -FilePath $SettingsPath -Label '.claude/settings.json'
     if ($null -ne $settings) {
-        # Index the property collection rather than reading .Name off it: under
-        # Set-StrictMode an object with no properties throws.
-        $gateMatchers = @()
-        if ($settings.PSObject.Properties['hooks'] -and $settings.hooks.PSObject.Properties['PreToolUse']) {
-            foreach ($entry in @($settings.hooks.PreToolUse)) {
-                $wired = $false
-                if ($entry.PSObject.Properties['hooks']) {
-                    foreach ($hook in @($entry.hooks)) {
-                        if ($hook.PSObject.Properties['command'] -and
-                            ([string]$hook.command) -match 'keel-plugins-gate\.ps1') { $wired = $true }
-                    }
-                }
-                if ($wired) {
-                    # An ABSENT matcher key means match-all, exactly like '*'. The
-                    # SessionStart hook in this very repo uses that shape. Reporting
-                    # it as "nothing invokes the gate" would be a checker lying while
-                    # failing - the thing this section exists to catch.
-                    if ($entry.PSObject.Properties['matcher']) { $gateMatchers += [string]$entry.matcher }
-                    else { $gateMatchers += '*' }
-                }
-            }
-        }
+        $wiringRan   = @()
+        $wiringFault = $false
+        foreach ($wiring in $GateWiring) {
+            $eventName    = $wiring.Event
+            $requiredList = $wiring.Tools
+            $gateMatchers = @(Get-GateMatchers -SettingsObject $settings -EventName $eventName)
 
-        if ($gateMatchers.Count -eq 0) {
-            Problem 'No PreToolUse hook in .claude/settings.json is wired to scripts/keel-plugins-gate.ps1. The gate exists but nothing invokes it.'
-        }
-        else {
+            if ($gateMatchers.Count -eq 0) {
+                Problem ("No $eventName hook in .claude/settings.json is wired to scripts/keel-plugins-gate.ps1. " +
+                         "The gate's $eventName half (" + ($requiredList -join ', ') + ") is never invoked.")
+                $wiringFault = $true
+                continue
+            }
+
             $covered = ($gateMatchers -join ' , ')
 
             # '*' and an empty matcher both mean match-ALL in Claude Code, so they
@@ -1274,7 +1302,7 @@ else {
                 # would be reported clean while the gate is never invoked at all -
                 # the very defect this section exists to catch.
                 $badMatchers = @()
-                foreach ($tool in $GateRequiredTools) {
+                foreach ($tool in $requiredList) {
                     $isCovered = $false
                     foreach ($oneMatcher in $gateMatchers) {
                         try {
@@ -1284,7 +1312,8 @@ else {
                             # Report an unusable pattern ONCE, not once per tool.
                             if ($badMatchers -notcontains $oneMatcher) {
                                 $badMatchers += $oneMatcher
-                                Problem "The PreToolUse matcher '$oneMatcher' for keel-plugins-gate.ps1 is not a usable pattern: $($_.Exception.Message.Split([char]10)[0])"
+                                Problem "The $eventName matcher '$oneMatcher' for keel-plugins-gate.ps1 is not a usable pattern: $($_.Exception.Message.Split([char]10)[0])"
+                                $wiringFault = $true
                             }
                             $isCovered = $true   # already reported; do not also report it as missing
                         }
@@ -1293,13 +1322,17 @@ else {
                 }
             }
             if ($missingTools.Count -gt 0) {
-                Problem ("The PreToolUse matcher for keel-plugins-gate.ps1 does not name: " +
+                Problem ("The $eventName matcher for keel-plugins-gate.ps1 does not name: " +
                          ($missingTools -join ', ') +
-                         ". The gate handles those tools but will never be invoked for them, so its code for them is unreachable. Matcher is '" + $covered + "'.")
+                         ". The gate handles those tools in that event but will never be invoked for them, so its code for them is unreachable. Matcher is '" + $covered + "'.")
+                $wiringFault = $true
             }
             else {
-                Ran ("gate wiring: matcher '{0}' covers all {1} required tool(s)" -f $covered, $GateRequiredTools.Count)
+                $wiringRan += ("{0} matcher '{1}' covers {2} tool(s)" -f $eventName, $covered, $requiredList.Count)
             }
+        }
+        if (-not $wiringFault) {
+            Ran ("gate wiring: " + ($wiringRan -join '; '))
         }
     }
 }

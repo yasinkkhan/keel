@@ -267,6 +267,13 @@ W98.1-C8 covers no requirement: it bounds the phase.
   from the `PreToolUse` matcher makes it exit non-zero with a problem naming the gate's wiring.
   Broken instrument: a section reading only `PreToolUse` exits 0 on (i) and (ii). Unmeasured today:
   the section does not read `PostToolUse`. (from D2)
+  **SUPERSEDED 2026-12-03 (W98.1, measured; no decision behind it), mutation (ii) only:** removing
+  `Read` from the matcher `Read` leaves `""`, which Claude Code reads as match-all, so the gate is
+  still invoked for Read and a correct section 8 reports it covered: in a scratch clone with the
+  patch, (ii) as written exits 0 with `PostToolUse matcher '' covers 1 tool(s)`. The working
+  replacement for (ii) is `Read` replaced in the `PostToolUse` matcher by `Edit`, which exits 1 with
+  `The PostToolUse matcher for keel-plugins-gate.ps1 does not name: Read.`; (i) and (iii) stand as
+  written (exit 1 each). Evidence: `progress/phases/W98.1/artifacts/c3-measurement.md`.
 - **W98.1-C4** - The AST probe (lift `Write-SetComparison` out of the shipped suite and call it):
   both lists empty prints a line that is not `  Failure sets are IDENTICAL: location changed no
   verdict.` and says neither gate failed a case; both `{a}` prints that IDENTICAL line; `{a}`

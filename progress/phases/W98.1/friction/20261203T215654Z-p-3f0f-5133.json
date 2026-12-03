@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 5 triggered by verify: Verify round 4: 1 failing check (C7), 1 finding, in a measured fact: the narrowed CLAUDE.md write-scan bullet still overclaims, since sed -ibak, sed -Ei, sed --in-place, sudo/env patch and git -C . checkout into plugins/ all pass (live: sed -ibak changed a plugins/ file with no charter read); the committed gate lets the same five through, so these are older write-scan holes. The NotebookEdit fix held live. C1-C6 and C8\u0027s staging half passed a fourth time.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T16:56:54-05:00"
+}

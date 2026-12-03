@@ -17,18 +17,18 @@ belongs at the top of this repository, though none is there yet: its `keel.json`
 ## Before you change a plugin
 
 - **Read `DESIGN-CHARTER.md` in full before changing anything under `plugins/`**, this session,
-  with the Read tool. A repo-local `PreToolUse` gate (`.claude/settings.json` runs
-  `scripts/keel-plugins-gate.ps1`) refuses the change until you have.
-- Read the charter whole with the Read tool; a read with a limit or an offset does not count, because
-  only the whole file arms the gate.
-- A Read of the charter that came back refused is not a charter read, though the gate counts it as
-  one; read it again until the text arrives.
-- A shell read of the charter counts only as one of a few exact commands run from the repository root
-  (the gate's refusal message lists them); a `head`, a grep, a quoted name or an added redirect does
-  not, since the gate cannot tell what such a command read.
-- The gate refuses any command line holding a write verb and a path under `plugins/`, even a read-only
-  one; put the two in separate commands. Example: a capture of a read-only listing, cleared of its
-  stale target first, was refused for the clearing step alone.
+  with the Read tool. A repo-local gate (`.claude/settings.json` runs
+  `scripts/keel-plugins-gate.ps1`) refuses the plugin changes it recognises until you have; it does
+  not recognise every write, so the rule holds whether or not the gate refuses.
+- The gate counts a Read of the charter once the whole file came back, judged from the result: a
+  Read that returned only part of the file does not count, nor does a Read the harness refused, and
+  no shell command counts, since a shell tool can hand the session less of its output than the
+  command printed. Read it with no limit or offset, so that the whole file comes back.
+- The gate's write scan is a pattern match over the command text, not a parser: it refuses many shell
+  writes into `plugins/`, lets some through, and also refuses some commands that write nothing there
+  but name a write verb and a `plugins/` path together. When it refuses a command that writes nothing
+  there, put the verb and the path in separate commands. Example: a capture of a read-only listing,
+  cleared of its stale target first, was refused for the clearing step alone.
 - When the gate refuses a command only because it quotes a write (a note or a message whose text names
   one), write the text to a file with the Write tool and pass it as `-Detail "$(cat <file>)"`; do not
   reword the quote, and a shell redirect cannot create that file.

@@ -1,39 +1,79 @@
 <#
-    keel-plugins-gate.ps1 - repo-local PreToolUse gate.
+    keel-plugins-gate.ps1 - repo-local gate on plugins/**, in two hook events.
 
     Charter P14: this is a REPO-LOCAL hook, wired from .claude/settings.json, because
     it enforces a rule about THIS repo. It is not a plugin hook and must never become
     one - plugin hooks spawn a process in every session everywhere.
 
     What it does:
-      * Reading DESIGN-CHARTER.md IN FULL drops a per-session marker.
-      * A change to anything under plugins/** is BLOCKED unless that marker exists.
+      * PostToolUse, Read tool: a Read whose RESULT carried the whole of this repo's
+        DESIGN-CHARTER.md drops a per-session marker. Nothing else arms the gate.
+      * Every other payload (PreToolUse, or no hook_event_name, or any other value):
+        a change under plugins/** that the write scan recognises is BLOCKED unless
+        that marker exists. The scan is a pattern match over the command text, not a
+        parser, so it misses some writes; the gaps known so far are listed beside
+        $WriteIntoPlugins, and that list is not complete.
 
-    Both halves accept EITHER a file-path tool OR a shell command (Bash / PowerShell),
-    because a session reads and writes files both ways. The .claude/settings.json
-    matcher must name every tool handled here or this code is never invoked for it;
-    check-suite-docs.ps1 section 8 asserts that, because the two can drift apart
-    silently.
+    ONE SCRIPT, TWO EVENTS. .claude/settings.json runs this file under PostToolUse on
+    matcher Read, and under PreToolUse on the tools whose writes it scans (Edit, Write,
+    MultiEdit, NotebookEdit, Bash, PowerShell). One file is the one
+    authority for what "read the charter" means. check-suite-docs.ps1 section 8 asserts
+    both wirings, because a half whose event is not wired is unreachable code and the
+    two can drift apart silently.
 
-    Both directions matter:
-      * A charter read in full with `cat` must arm the gate. A gate that only
-        recognises one way of reading is measuring which tool you used, not whether
-        you read it.
-      * `sed -i` on a file under plugins/ must be blocked. A block that tests the tool
-        NAME against Edit/Write/MultiEdit lets every shell write through, because Bash
-        is not on that list.
+    WHY THE ARMING IS IN PostToolUse. Measured with logging hooks in a live session: a
+    whole Read of the charter reaches PostToolUse with tool_response.file carrying
+    filePath, startLine, numLines and totalLines; a Read with a limit of 5 reports
+    numLines 5 below totalLines; and a Read the harness refuses - over its size limit
+    (a 563364-byte file), or refused for want of permission - reaches PreToolUse and
+    never PostToolUse. Arming in
+    PreToolUse counted a Read before anyone knew it would happen, so a refused Read
+    armed the gate. Arming on the result counts only a read whose whole content came
+    back.
 
-    This is NOT a new rung on charter P13's ladder. The rule already lives at the
-    PreToolUse rung; the shell paths were a hole IN that rung, and closing a hole is
-    not the same as escalating.
+    THE RESULT DECIDES, NOT THE ARGUMENTS. tool_input's limit and offset are not read. A
+    Read whose limit or offset still returned every line (measured live: limit 2000,
+    and offset 1, on the 714-line charter, each returned startLine 1 and numLines 714
+    of 714) carried the whole file and arms the gate; one that returned fewer lines
+    does not, whatever it asked for.
 
-    ARMING IS EXACT, NOT INFERRED. See $CharterReadCommands below for why - it is the
-    whole design of this file and the thing most likely to get "helpfully" relaxed.
+    WHY NO SHELL COMMAND ARMS IT. A shell tool hands the session its output only up to a
+    limit (measured: a cat of the charter reached the session cut at 30000 characters,
+    the rest saved to a file), and nothing in the payload tells this gate how much of
+    it the session saw. A gate that counted `cat DESIGN-CHARTER.md` would count a read
+    the session never had in full. Reading the charter is the Read tool's job here.
+
+    WHAT IS COMPARED, AND HOW STRICTLY:
+      * the event: the string 'PostToolUse', case-sensitive. An array, another case, a
+        missing field or any other value is the refusing path, so an unlabelled write
+        is scanned and refused rather than waved through;
+      * the tool: 'Read', case-sensitive;
+      * the path: tool_response.file.filePath must be ROOTED (a drive letter AND a
+        separator, or a UNC start - IsPathRooted calls a bare 'C:' rooted, which then
+        resolves against this process) and resolve to this gate's own charter. A
+        relative path, another folder's charter or OLD-DESIGN-CHARTER.md does not arm;
+      * the extent: startLine 1, and numLines equal to totalLines, each an integer
+        (Int32 or Int64 as ConvertFrom-Json reads a JSON number). A string, a decimal,
+        a missing key or a missing tool_response arms nothing.
+    A payload that misses any of these arms nothing, the safe direction: until one
+    whole Read arms the gate, the writes it recognises stay refused.
+
+    The refusing half accepts a file-path tool OR a shell command (Bash / PowerShell),
+    because a session writes files both ways. A file-path tool's target is read from
+    tool_input.file_path, or, when that is absent, from tool_input.notebook_path, which
+    is where NotebookEdit names its file. `sed -i` on a file under plugins/ must be
+    blocked; a block that tests the tool NAME against Edit/Write/MultiEdit lets every
+    shell write through, because Bash is not on that list.
+
+    A PostToolUse payload never refuses: the tool has already run, so exit 2 there would
+    stop nothing. One call can no longer arm the gate and write through it, because the
+    arming and the refusal happen in different events.
 
     Fails OPEN on any parse problem: a broken gate must not brick the session.
 
     Windows PowerShell 5.1 compatible. ASCII only.
     PreToolUse contract: exit 2 blocks the call and feeds stderr back to Claude.
+    PostToolUse: always exit 0.
 #>
 
 $ErrorActionPreference = 'SilentlyContinue'
@@ -48,65 +88,6 @@ try {
 # is not enough and the crash would land later, on the first property access.
 if ($null -eq $hook) { exit 0 }
 
-# THE CANONICAL SET. A shell command arms the gate if, and only if, the whole command
-# after trimming is EXACTLY one of these strings. This is a set-membership test and
-# NOT a pattern. Do not "improve" it into one.
-#
-# WHY EXACT: a mechanism that asks "does this command text look like a read of the
-# charter?" can be made to answer yes in many distinct ways without reading anything.
-# Pattern variants - same-run, segment-anchored, command-anchored plus a quote guard -
-# each close one class and leave another: the last still leaves unquoted `sed`/`awk`
-# search addresses and `OLD-DESIGN-CHARTER.md`.
-#
-# The deeper problem is not whether this can be done deliberately. It is that arming
-# can happen while the charter never enters the session's context:
-#     cat DESIGN-CHARTER.md > /dev/null
-#     git commit -m "docs: notes; cat DESIGN-CHARTER.md later"
-#     awk /DESIGN-CHARTER.md/ README.md
-# A regex over an untokenised shell string CANNOT decide whether a file was read.
-#
-# Exact equality can, because it leaves no room in the string for anything else. A
-# trailing `> /dev/null`, an `&& rm -rf plugins/x`, a separator inside a quoted commit
-# message and a `.bak` suffix all make the string UNEQUAL. That is why this closes
-# every such class at once instead of one at a time, and it is simpler than a pattern
-# with two guards - membership instead.
-#
-# WHAT BREAKS IF YOU MAKE THIS A PATTERN AGAIN: those classes re-open together, and the
-# next session cannot tell, because the gate fails open and a false arm is silent.
-#
-# THE SET SAYS WHAT WAS RUN, AND THE PAYLOAD'S cwd SAYS WHERE. All five strings are
-# relative, so each reads THIS charter only when run from this repo's root. A session in
-# a sibling folder that runs `cat DESIGN-CHARTER.md` reads nothing, and without the cwd
-# test it would arm the gate and its Write under plugins/ would land. So a member of the
-# set arms only where cwd joined to the file name resolves to this gate's own charter. A
-# cwd that is missing, blank, relative, drive-relative, unresolvable or not a string does
-# not arm. It compares strings and never opens the file, as the Read branch does.
-#
-# cwd IS WHERE THE COMMAND RUNS, NOT WHERE THE SESSION STARTED. Measured through live
-# sessions, Bash tool and PowerShell tool each: after a `cd sub` or `Set-Location sub`,
-# the next payload's cwd reads ...\sub, and pwd agrees. CLAUDE_PROJECT_DIR stays at the
-# start folder, so that variable is the wrong instrument. If a version ever omits cwd,
-# shell commands stop arming and the Read tool still does: the safe direction, and the
-# refusal says so.
-#
-# Comparison is -ccontains (case-SENSITIVE). The case-insensitive -contains arms on
-# `CAT design-charter.md`. .Trim() is applied first, which covers a leading space, tab,
-# newline or CR - none of which changes what the command does.
-#
-# DELIBERATE COST: reading the charter must be its own command, in one of these exact
-# spellings. `gc`, `head -500`, `tail -n 5`, `sed -n 1,500p`, `cat ... | tail`,
-# `more <`, `cat --`, `cat $(echo ...)` and `cat ... > /dev/null` do not arm. Every one
-# fails SAFE - the gate blocks, and one of the commands below arms it. A miss costs one
-# command; a false arm costs the whole gate. The block message names all five so a
-# working gate is not read as a broken one.
-$CharterReadCommands = @(
-    'cat DESIGN-CHARTER.md',
-    'cat ./DESIGN-CHARTER.md',
-    'Get-Content DESIGN-CHARTER.md',
-    'Get-Content -Raw DESIGN-CHARTER.md',
-    'type DESIGN-CHARTER.md'
-)
-
 # A write whose TARGET is under plugins/. Each pattern stops at a shell separator so
 # one segment's verb cannot pair with another segment's path.
 #
@@ -115,12 +96,14 @@ $CharterReadCommands = @(
 # be a write into plugins/ that this gate waved through. The cost is that
 # `rm -f /tmp/x` on one line and a mention of plugins/ on the next is blocked when it
 # need not be. Over-blocking is recoverable in one read of the charter; under-blocking
-# is the thing the gate exists to prevent. Aligning this class with the arming logic
-# would be a regression in the direction with teeth.
+# is the thing the gate exists to prevent.
 #
-# Known gaps, all failing in the BLOCKING direction: a relative `plugins/x` file_path
-# is not caught while `./plugins/x` is, the `ni` and `sc` aliases are absent, and
-# `mkdir -p plugins/new` is unblocked.
+# Known gaps, each a write this scan lets through, and not a complete list: a
+# relative `plugins/x` file_path is not caught while `./plugins/x` is, the `ni` and
+# `sc` aliases are absent, `mkdir -p plugins/new` is unblocked, and so are
+# `dd of=plugins/x`, `sed -ibak`, `sed -Ei` and `sed --in-place` on a plugins/ file,
+# `git -C <dir> checkout plugins/x`, and a flagless `sudo patch plugins/x` (Group 6
+# of the suite pins that last one as a deliberate release).
 #
 # WHY `patch` CARRIES A LOOKBEHIND AND THE OTHER VERBS DO NOT. As a bare alternative,
 # `\b(...|patch)\b`, the \b-delimited word `patch` inside the FILENAME
@@ -179,35 +162,27 @@ try {
     $toolName = ''
     if ($hook.PSObject.Properties['tool_name']) { $toolName = [string]$hook.tool_name }
 
+    # The event, as a string and case-sensitively. Anything that is not exactly the
+    # string 'PostToolUse' takes the refusing path below.
+    $isPostToolUse = $false
+    if ($hook.PSObject.Properties['hook_event_name'] -and
+        $hook.hook_event_name -is [string] -and
+        $hook.hook_event_name -ceq 'PostToolUse') { $isPostToolUse = $true }
+
     $sessionId = 'nosession'
     if ($hook.PSObject.Properties['session_id']) { $sessionId = [string]$hook.session_id }
     $sessionId = ($sessionId -replace '[^A-Za-z0-9_-]', '')
     if ([string]::IsNullOrWhiteSpace($sessionId)) { $sessionId = 'nosession' }
 
-    $filePath      = ''
-    $commandText   = ''
-    $isPartialRead = $false
-    if ($hook.PSObject.Properties['tool_input']) {
-        # Index the property collection rather than reading .Name off it: under
-        # Set-StrictMode an object with no properties throws.
-        if ($hook.tool_input.PSObject.Properties['file_path']) { $filePath    = [string]$hook.tool_input.file_path }
-        if ($hook.tool_input.PSObject.Properties['command'])   { $commandText = [string]$hook.tool_input.command }
-
-        # A partial read is not a read. The Read tool takes `limit` and `offset`, and a
-        # call using either sees part of the file - exactly like `head -20`, which is not
-        # a member of the set above. Both branches must mean the same thing by "read",
-        # because the charter's own opening paragraph requires it be read in full.
-        if ($hook.tool_input.PSObject.Properties['limit']  -and $null -ne $hook.tool_input.limit)  { $isPartialRead = $true }
-        if ($hook.tool_input.PSObject.Properties['offset'] -and $null -ne $hook.tool_input.offset) { $isPartialRead = $true }
-    }
-    if ([string]::IsNullOrWhiteSpace($filePath) -and [string]::IsNullOrWhiteSpace($commandText)) { exit 0 }
-
     $markerDir = Join-Path (Join-Path $env:USERPROFILE '.keel') 'markers'
     $marker    = Join-Path $markerDir "charter-$sessionId.marker"
 
-    # This gate's own charter, for the shell arming branch and for the refusal, which must
-    # name it in full because a bare file name means nothing from another folder.
-    # If this fails, the shell branch cannot arm and the refusal falls back to the bare name.
+    # This gate's own charter, for the arming test and for the refusal, which must name
+    # it in full because a bare file name means nothing from another folder. The gate
+    # lives at <repo>\scripts\keel-plugins-gate.ps1, so the parent of $PSScriptRoot is
+    # the repo root: no env var and no hardcoded path, so a second clone resolves its
+    # own charter. If this fails, nothing can arm and the refusal falls back to the
+    # bare name.
     $ownCharter   = ''
     $charterShown = 'DESIGN-CHARTER.md'
     try {
@@ -215,54 +190,65 @@ try {
         $charterShown = $ownCharter
     } catch { $ownCharter = '' }
 
-    # --- does this call READ this repo's charter, in full?
-    $readsCharter = $false
-
-    # The Read tool, on THIS repo's charter, resolved rather than pattern-matched. A
-    # suffix match such as `$filePath -match 'DESIGN-CHARTER\.md$'` would arm on
-    # OLD-DESIGN-CHARTER.md and on any OTHER repo's charter.
-    #
-    # The path comes from this script's own location: the gate lives at
-    # <repo>\scripts\keel-plugins-gate.ps1, so the parent of $PSScriptRoot is the repo
-    # root. No env var and no hardcoded path, so a second clone resolves its own
-    # charter and the scripts stay path-neutral.
-    #
-    # Only the Read tool arms. An Edit or Write whose target happens to be the charter
-    # is not a read of it.
-    if ($toolName -eq 'Read' -and -not $isPartialRead -and -not [string]::IsNullOrWhiteSpace($filePath)) {
-        # This resolution gets its OWN try/catch. If a malformed path threw past here
-        # into the outer catch, the gate would exit 0 having skipped the write scan
-        # below - turning a bad path into a bypass.
+    # --- PostToolUse: arm on a whole Read of this charter, and never refuse.
+    if ($isPostToolUse) {
+        # Its own try/catch: whatever a malformed payload throws here, the answer is
+        # "did not arm", and a PostToolUse payload exits 0 either way.
         try {
-            $charterPath   = [System.IO.Path]::GetFullPath((Join-Path (Split-Path -Parent $PSScriptRoot) 'DESIGN-CHARTER.md'))
-            $candidatePath = [System.IO.Path]::GetFullPath($filePath)
-            if ([string]::Equals($candidatePath, $charterPath, [System.StringComparison]::OrdinalIgnoreCase)) {
-                $readsCharter = $true
-            }
-        } catch { $readsCharter = $false }
-    }
+            $readsCharter = $false
+            if ($toolName -ceq 'Read' -and
+                -not [string]::IsNullOrWhiteSpace($ownCharter) -and
+                $hook.PSObject.Properties['tool_response'] -and
+                $null -ne $hook.tool_response -and
+                $hook.tool_response.PSObject.Properties['file'] -and
+                $null -ne $hook.tool_response.file) {
 
-    if (-not $readsCharter -and -not [string]::IsNullOrWhiteSpace($commandText)) {
-        if ($CharterReadCommands -ccontains $commandText.Trim()) {
-            # Its own try/catch, for the reason the Read branch gives: a malformed cwd that
-            # threw into the outer catch would exit 0 having skipped the write scan below.
-            try {
-                $sessionDir = ''
-                if ($hook.PSObject.Properties['cwd'] -and $hook.cwd -is [string]) { $sessionDir = $hook.cwd }
-                # A drive letter AND a separator, or a UNC start. IsPathRooted is not enough:
-                # it calls a bare 'C:' rooted, which then resolves against this process.
-                if (-not [string]::IsNullOrWhiteSpace($ownCharter) -and
-                    $sessionDir -match '^([A-Za-z]:[\\/]|[\\/][\\/])') {
-                    $reachedPath = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($sessionDir, 'DESIGN-CHARTER.md'))
-                    if ([string]::Equals($reachedPath, $ownCharter, [System.StringComparison]::OrdinalIgnoreCase)) {
+                $file = $hook.tool_response.file
+                $readPath = $null; $startLine = $null; $numLines = $null; $totalLines = $null
+                if ($file.PSObject.Properties['filePath'])   { $readPath   = $file.filePath }
+                if ($file.PSObject.Properties['startLine'])  { $startLine  = $file.startLine }
+                if ($file.PSObject.Properties['numLines'])   { $numLines   = $file.numLines }
+                if ($file.PSObject.Properties['totalLines']) { $totalLines = $file.totalLines }
+
+                $wholeNumbers = $true
+                foreach ($n in @($startLine, $numLines, $totalLines)) {
+                    if (-not ($n -is [int] -or $n -is [long])) { $wholeNumbers = $false }
+                }
+
+                if ($wholeNumbers -and
+                    $startLine -eq 1 -and
+                    $numLines -eq $totalLines -and
+                    $readPath -is [string] -and
+                    $readPath -match '^([A-Za-z]:[\\/]|[\\/][\\/])') {
+                    $candidatePath = [System.IO.Path]::GetFullPath($readPath)
+                    if ([string]::Equals($candidatePath, $ownCharter, [System.StringComparison]::OrdinalIgnoreCase)) {
                         $readsCharter = $true
                     }
                 }
-            } catch { $readsCharter = $false }
-        }
+            }
+            if ($readsCharter) {
+                if (-not (Test-Path -LiteralPath $markerDir)) { New-Item -ItemType Directory -Path $markerDir -Force | Out-Null }
+                Set-Content -LiteralPath $marker -Value ((Get-Date).ToString('s')) -Encoding ASCII
+            }
+        } catch { }
+        exit 0
     }
 
-    # --- does this call change something under plugins/ ?
+    # --- Every other payload: does this call change something under plugins/ ?
+    $filePath    = ''
+    $commandText = ''
+    if ($hook.PSObject.Properties['tool_input']) {
+        # Index the property collection rather than reading .Name off it: under
+        # Set-StrictMode an object with no properties throws.
+        if ($hook.tool_input.PSObject.Properties['file_path']) { $filePath    = [string]$hook.tool_input.file_path }
+        if ($hook.tool_input.PSObject.Properties['command'])   { $commandText = [string]$hook.tool_input.command }
+        # NotebookEdit names its target in notebook_path, never file_path (measured with a
+        # live NotebookEdit into plugins/, which passed a gate reading file_path alone).
+        if ([string]::IsNullOrWhiteSpace($filePath) -and
+            $hook.tool_input.PSObject.Properties['notebook_path']) { $filePath = [string]$hook.tool_input.notebook_path }
+    }
+    if ([string]::IsNullOrWhiteSpace($filePath) -and [string]::IsNullOrWhiteSpace($commandText)) { exit 0 }
+
     $touchesPlugins = $false
     $howDetected    = ''
 
@@ -283,17 +269,6 @@ try {
         }
     }
 
-    # --- ORDER MATTERS: the write scan is honoured BEFORE arming.
-    #
-    # If a pattern-based arming test were checked first:
-    #     awk /DESIGN-CHARTER.md/ README.md && rm -rf plugins/keel-workflow   -> exit 0, ARMED
-    #     rm -rf plugins/keel-workflow                                        -> exit 2
-    # The arm branch would write the marker and return before the write patterns were
-    # consulted, so ONE command could arm the gate and write through it in the same
-    # call. The canonical set above already makes that unreachable from the command
-    # branch, because such a string is not equal to any member. This ordering is the
-    # correctness argument, and it must not rest on a string comparison happening to be
-    # strict. Belt and braces, deliberately.
     if ($touchesPlugins) {
         if (Test-Path -LiteralPath $marker) { exit 0 }
 
@@ -322,35 +297,18 @@ Through this hook the route delivers the file verbatim, backticks and both quote
 characters included, at exit 0. The one byte it loses is the trailing newline,
 which command substitution strips.
 
-The Read tool arms the gate from any folder - that path, the whole file, with no
-limit or offset, since a partial read is not a read.
+Only a whole Read of that path arms the gate: the Read tool, from any folder,
+counted when its result comes back holding every line of the file. A Read that
+returned only part of it, or a Read the harness refused, does not count.
 
-A shell command arms it only if it runs in the folder holding that charter, and the
-WHOLE command is exactly one of these five:
-
-  cat DESIGN-CHARTER.md
-  cat ./DESIGN-CHARTER.md
-  Get-Content DESIGN-CHARTER.md
-  Get-Content -Raw DESIGN-CHARTER.md
-  type DESIGN-CHARTER.md
-
-Nothing else arms it - not 'cd x && cat DESIGN-CHARTER.md', not a quoted filename,
-not head, tail, sed, more, gc or a grep, and not a redirect appended to
-one of the five above. That is deliberate rather than an oversight: a gate
-that infers "was this file read?" from the shape of the command text can be
-made to answer yes in more than one way, each of them without the charter
-ever entering the session. Exact equality leaves no room in the string for
-anything else: the command either is one of the five or it is not.
+No shell command arms it, however it reads the file:
+not head, tail, sed, more, gc or a grep, and not a command that prints the whole
+file either, since a shell tool can hand the session less output than the
+command printed and this gate cannot see how much arrived.
 
 Then answer the questions at the end of it in writing, and make the change.
 "@)
         exit 2
-    }
-
-    if ($readsCharter) {
-        if (-not (Test-Path -LiteralPath $markerDir)) { New-Item -ItemType Directory -Path $markerDir -Force | Out-Null }
-        Set-Content -LiteralPath $marker -Value ((Get-Date).ToString('s')) -Encoding ASCII
-        exit 0
     }
 
     exit 0

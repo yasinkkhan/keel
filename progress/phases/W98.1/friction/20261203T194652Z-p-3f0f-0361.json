@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 4 findings, 1 in a measured fact: C3 mutation (ii) (Read removed from the PostToolUse matcher) leaves an empty matcher, which the host and section 8 both read as match-all, so it cannot fail; also enact did not wait for the GitHub run or read its log, three inline comments describing removed code were unlisted, and hook_event_name\u0027s presence and spelling were measured at W98.0 but cited nowhere.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T14:46:52-05:00"
+}

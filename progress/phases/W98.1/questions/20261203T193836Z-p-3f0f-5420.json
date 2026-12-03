@@ -1,0 +1,8 @@
+{
+    "question":  "Should check-suite-docs section 8 refuse a PreToolUse wiring of the gate that still names Read?",
+    "answer":  "No. Such a wiring costs one process per Read and changes no verdict: the patched gate neither arms nor refuses for a Read in PreToolUse. D2 asks section 8 to hold both halves reachable; C3 checks the shipped matcher by parsing it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T14:38:36-05:00"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Which group 9 rows go with the shell route?",
+    "answer":  "Every row that tests the shell cwd rule (the ten root/sibling pairs and the twelve folder-shape rows) goes, per D3. The two rows proving the write scan survives a bad or missing cwd stay, because cwd still arrives on every payload; read-from-sibling-ARMS becomes a PostToolUse row.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T14:38:44-05:00"
+}
