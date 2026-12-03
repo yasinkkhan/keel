@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The round-4 verifier brief stated a control\u0027s output (an id scan over the verdict table finding W67 and W91) before running it; run afterwards it printed W93, W93.0, W93.1, W93.2, W95, since \\b does not match before an underscore. A correction was sent to the verifier while it ran.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T08:25:46-05:00"
+}

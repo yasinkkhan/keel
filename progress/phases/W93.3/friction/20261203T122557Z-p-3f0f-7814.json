@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Verify round 2 FAIL: 2 failing rows, 1 in a measured fact (S0164\u0027s control over keel-release.ps1 prints 20 lines, not 2, 26, 32 - a truncated reading); C6 judgement: four unsourced lines unlisted (S0169 future-decision clause, S0164 intent clause, S0165 under-way clause, S0173 read-in-full claim). Outside the rows: S0166 attributes the epic ledger write to a skill text that asks it of a planning workstream only.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T07:25:57-05:00"
+}

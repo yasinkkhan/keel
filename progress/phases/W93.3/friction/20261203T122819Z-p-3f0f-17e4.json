@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "A control output quoted in a published evidence block was read through head -3, so the stated output was the first three of 20 lines; verify round 2 failed on it. The prompt\u0027s hazard list did not name a truncated reading.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T07:28:19-05:00"
+}

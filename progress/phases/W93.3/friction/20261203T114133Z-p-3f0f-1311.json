@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 8 findings, 1 in a measured fact (the scratch guard: -Repo overrides the missing target file, and the scratch home is not under TEMP); others: scratch previews written to the tracked phase folder, held closing comment not detected, REJECTED recovery makes C10 unmeetable, substring match in C8/C10, approved-text anchor uncommitted, target guard\u0027s issue clause untested, delivery-record answers unnamed. All accepted.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T06:41:33-05:00"
+}
