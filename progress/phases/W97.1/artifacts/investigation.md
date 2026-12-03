@@ -86,6 +86,8 @@ offered.
 
 ### The question as it was put (copied word for word from the conversation)
 
+> I've re-checked all 29 open defect reports. Before I write the triage document I need one decision from you.
+>
 > ## Which fix work to queue, and in what order
 >
 > **This decides which of keel's 30 known defects get a queued piece of fix work now, and where that work sits relative to the second-machine trial.**
@@ -150,14 +152,14 @@ offered.
 >
 > Reply however suits you: pick one, change one, or ask about any line.
 
-The heading carried the marker glyph the orchestrator's layout rule gives a question, and option A
+A first copy left out the opening sentence above, unsaid; a verifier found it and it is restored. The heading carried the marker glyph the orchestrator's layout rule gives a question, and option A
 carried the recommended-option mark; both are left out of this copy because this file is
 committed to a public repository and the glyphs carry no content. The question did not mention
 S0197's moved evidence path: the summary above that says it was "noted" was wrong, and the
 premise-refuted line ("every one still holds") is what the operator saw. The S0197 row records the
 moved path as a fact about the evidence, not as a departure from its premise.
 
-**Answer, given 2026-12-03T12:17:43-05:00 (read from the clock as the reply arrived):** "A, proceed
+**Answer, given 2026-12-03T12:17:37-05:00** (the session log's stamp of the reply, `17:17:37Z`; the clock read when it was handled printed 12:17:43)**:** "A, proceed
 with recommendation".
 
 What it settles:

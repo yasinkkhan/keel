@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: ea3b1e926099ab0f
+Inputs hash: 290d90614a059ae9
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -250,7 +250,7 @@ W93.3 - the other 15 open signals judged  (55196 bytes, modified 2026-12-03, sha
 - The enact steps
 
 ### `record/W97/W97.1-triage.md`
-W97.1 - the open signals triaged  (21089 bytes, modified 2026-12-03, sha ff2df9740ac3)
+W97.1 - the open signals triaged  (21363 bytes, modified 2026-12-03, sha 81edfa415bf4)
 - How the measurements were taken
 - Verdict table
 - Workstreams to register

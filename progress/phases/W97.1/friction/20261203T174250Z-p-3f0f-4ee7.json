@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: FAIL on C2, 1 finding in a measured fact: S0194\u0027s live count read 10 of 11 state files active, but 10 folders hold state.json (all active) and the 11th holds state.json.shared-2026-12-01 (also active). 4 notes, none failing: S0178\u0027s live lines moved with later work; the answer time 12:17:43 is the clock read, the log stamps 12:17:37; the question copy omits its opening sentence unsaid; S0203\u0027s evidence range 9510-9892 runs 3 blank lines past the arm.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:42:50-05:00"
+}

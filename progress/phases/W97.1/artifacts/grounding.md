@@ -42,7 +42,9 @@ Measured, re-run because they rest on live state rather than a file:
   gate entry's `at` is `2026-12-03T11:51:15-05:00`, with one.
 - S0194: `grep -n -i -E "concluded|conclude-project|close-project|archive-project|retire"` over the
   wrapper prints nothing (exit 1); `status` over the 11 state files under `~/.keel/projects/*/` reads
-  `active` 10 times (one folder has no such field).
+  `active` 10 times (one folder has no such field). Corrected after verify round 1: the 11 folders
+  hold 10 `state.json` files, each `active`, and this project's folder holds
+  `state.json.shared-2026-12-01` instead, also `active`; the figure above was wrong.
 - S0196: `git log -1 --format=%B 73a6740` holds "status warned that W95 needs W93, revised after the
   need was declared; the need is unchanged ... so it is re-declared".
 - S0197: the record gate entry the evidence cites was moved by W93's close (`a387d0d`) into

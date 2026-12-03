@@ -5,7 +5,7 @@ Phase W97.1 of W97 (spec `plan/workstreams/W97_open-signals-triaged.md` section 
 one public issue and one records document. Measured at keel commit `2088336`; the triage document
 names the commit it measured at (D3).
 
-The operator's answer at the investigate gate (`investigation.md`, 2026-12-03T12:17:43-05:00, "A,
+The operator's answer at the investigate gate (`investigation.md`, 2026-12-03T12:17:37-05:00, "A,
 proceed with recommendation") settles: three fix workstreams, not five areas; the order scripts,
 state tool, W94, W95, skill text; all 30 signals CONFIRMED, so the 18 earlier deferral dates are
 replaced (shown beside each, D5); no signal resolved, so no issue is closed.
@@ -95,7 +95,7 @@ column names the three areas.
   against the store's OPEN set at grounding plus the new id.
 - C2: each measurement cell names a re-takeable command or file and its output at the named commit;
   most rest on the D3 diff (exit 0) plus a quoted line, five on live readings re-run at grounding.
-- C3: the one operator answer, quoted with `2026-12-03T12:17:43-05:00`, earlier than the implement
+- C3: the one operator answer, quoted with `2026-12-03T12:17:37-05:00`, earlier than the implement
   gate's `at`; it covers the areas, the order, the 18 deferrals and the regrouping. The question as
   put is copied word for word in `investigation.md`, so what the answer approved can be read there.
   No row departs from its filed premise; S0197's moved evidence path is a fact about its evidence,

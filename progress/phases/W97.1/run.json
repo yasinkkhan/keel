@@ -2,9 +2,9 @@
     "stage":  "verifying",
     "waitingOn":  null,
     "reviewOn":  null,
-    "iterations":  1,
+    "iterations":  2,
     "abandonedReason":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T12:31:42-05:00"
+    "at":  "2026-12-03T12:42:50-05:00"
 }
