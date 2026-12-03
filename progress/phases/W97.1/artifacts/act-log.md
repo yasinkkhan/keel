@@ -13,7 +13,7 @@ Produced:
 
 - Repair after verify round 2 (2026-12-03): signal `S0204` filed the same way (exit 0, "Filed signal
   S0204 (gap) from keel W97.1. Evidence mode: literal."), with the same title and detail and an
-  evidence whose first two measurement lines correct the control's range (the `judge-signal` arm,
+  evidence whose second line (of six, the only one changed) corrects the control's range (the `judge-signal` arm,
   lines 9118-9314: 33; the `resolve-signal` arm ends at 9889). Read back: title 91, detail 837,
   evidence 865 characters, each EQUAL to its draft; S0203's stored evidence compared with the same
   draft prints DIFFER, as it should. S0203 is left OPEN, unpushed, no issue; the triage document's
