@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "Re-filing a signal (resolve-signal -As REFILED) carries none of the old record\u0027s judgements to the new one: 18 of the 29 open signals had been DEPRIORITISED with review dates (7 due 2026-12-07), and signals -Cluster now reports 0 due and 0 unscheduled, so the deferral dates vanished from status. Measured at W97.0 grounding from the REFILED records\u0027 judgements against the new records\u0027 empty judgements.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T11:06:23-05:00"
-}

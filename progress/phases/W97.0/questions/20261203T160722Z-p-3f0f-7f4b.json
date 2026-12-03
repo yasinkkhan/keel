@@ -1,8 +1,0 @@
-{
-    "question":  "How many signals are open, and which?",
-    "answer":  "29, S0174 to S0202: the store loop on field state prints OPEN 29; gh issue list -R yasinkkhan/keel --state open prints issues 9 to 37, the same 29 numbers; status and signals -Cluster agree (1+26+2).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T11:07:22-05:00"
-}

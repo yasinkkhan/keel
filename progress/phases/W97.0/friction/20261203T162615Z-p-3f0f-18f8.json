@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 7 findings, 2 in a measured fact (re-filing date is 2026-12-03 only; resolve-signal never reads -Phase). Others: workstream ids previewed before they exist; area and deferral choices left until after verify; C6 case rule contradicts the word: form; an exclusion written before it was put to the operator; C1 control cannot see a duplicate row.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T11:26:15-05:00"
-}

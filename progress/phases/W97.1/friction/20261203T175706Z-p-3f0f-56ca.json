@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "A public evidence line described a control range from the arm boundary I assumed (9118 to the next arm I had grepped, 9509) instead of measuring where the judge-signal arm ends (9314); 8 of its 41 matches were in the signals listing. Filed signals cannot be edited, so the corrected text became S0204 and S0203 waits to be ended locally. A range quoted in public evidence is measured from the arm\u0027s own closing brace.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T12:57:06-05:00"
-}

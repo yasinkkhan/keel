@@ -92,6 +92,11 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
   match.
 - Anchor a block-scoped count on an indentation you measured, and ask what a nested block adds before
   loosening the pattern.
+- A line range quoted as the extent of a block (a function, a switch arm, a section) is measured from
+  that block's own first and last lines, never run up to the next match a search found; the lines
+  between can belong to other code. Example: a published evidence line ended a range at the next arm
+  a grep had found, and 8 of the 41 matches it counted lay past the arm's closing brace, in a listing
+  that only reads the field.
 - A block count ending at the next block or the end of the file absorbs whatever follows the last
   block; never use the last block as the control.
 - A document that states a count of itself changes the count by being written; re-run a

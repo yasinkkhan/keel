@@ -1,6 +1,6 @@
 # W97 - The open signals triaged: each judged against keel today, the live ones fixed or planned
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-03
+**Status: DELIVERED 2026-12-03 - closed out; every phase delivered.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-03
 
 **Parent:** project root
 **Goals:** G3
@@ -269,4 +269,29 @@ remain.
 
 ## 8. Process lessons
 
+- **A claim about what was put to the operator is checked against the question's own text, so that
+  text goes on disk when the question is asked.** W97.1's investigation and one of its auto-resolved
+  questions said a moved evidence path had been shown to the operator; the question as put did not
+  mention it, and only the plan reviewer, finding the question's wording nowhere on disk, caught the
+  claim. The question was then copied word for word into the investigation. (W97.1 friction 2.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-03 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goal W97 claims, G3 (the system improves from friction that actually happened); rung 1 is
+unavailable because the charter has no *Why this is worth doing* section.
+
+**Did it achieve what it was for? Yes, as a precondition.** Every open signal was re-checked against
+keel as it stood and found live, the defect in re-filing that lost 18 earlier review dates was filed
+publicly as a signal of its own, and all 30 now name the workstream that will fix them: W98 (repo
+scripts), W99 (the state tool) and W100 (skill text), placed in the order the operator chose. G3 is
+still met only once those fixes ship; W97 fixed nothing, by design (D1). The triage deferred nothing,
+so the ranking lives entirely in the order of the three workstreams. Every verify failure was in a
+figure in the records or in published evidence, none in a verdict.
+
+**Is the order still right?** What changed: the whole defect backlog is now sorted into three
+workstreams, so nothing about keel's open defects is unplanned. The highest-value next thing is still
+W98, as ordered: the smallest area, and its scripts are the checks the other two fixes will run
+through. Nothing is proposed for dropping. G1 (plans survive sessions and gaps) and G6 (the ask
+examined and the result judged) are still claimed by no workstream, as at W93's close; whether a
+workstream should take them is a re-planning question for a fresh session.

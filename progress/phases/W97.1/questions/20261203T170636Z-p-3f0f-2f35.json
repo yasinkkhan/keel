@@ -1,8 +1,0 @@
-{
-    "question":  "Has any product file the 29 signals cite changed since W93 measured it?",
-    "answer":  "No. git diff --quiet from bf42249 and from bfa5504 to HEAD 2088336 over plugins, scripts, .claude/settings.json, CLAUDE.md, DESIGN-CHARTER.md, CONTRIBUTING.md, CHANGELOG.md, .gitattributes, .githooks and .github exits 0; the control on .claude/rules/shell-and-measurement.md, changed by a387d0d, exits 1. Spot reads of nine cited lines at HEAD print what the evidence quotes.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T12:06:36-05:00"
-}

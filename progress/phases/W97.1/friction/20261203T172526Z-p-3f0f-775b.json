@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 4 findings, 1 in a measured fact (add-workstream never assigns an id, so the planned stop on a differing id cannot fire; it refuses at 90 instead). Others: no readback of the filed signal and no route if its text changes after filing; C7\u0027s sourcing and no-person halves unplanned; the investigate question\u0027s wording not on disk, so C3 rests on a summary.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T12:25:26-05:00"
-}
