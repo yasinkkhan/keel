@@ -1,0 +1,23 @@
+{
+    "id":  "W100.0",
+    "ws":  "W100",
+    "scope":  "Plan W100 - The skills sized to their readers, with the rules for checks and controls weighed in",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-03T13:11:30-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T13:11:30-05:00"
+}

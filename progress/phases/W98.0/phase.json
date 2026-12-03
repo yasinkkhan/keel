@@ -1,0 +1,23 @@
+{
+    "id":  "W98.0",
+    "ws":  "W98",
+    "scope":  "Plan W98 - The repo scripts fixed: test suites, validator and plugins gate",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-03T13:11:23-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T13:11:23-05:00"
+}

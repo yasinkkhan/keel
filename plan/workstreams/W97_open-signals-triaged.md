@@ -240,6 +240,20 @@ answered in the delivery record, `progress/phases/W97.0/artifacts/delivery-recor
 keel-workflow plugin version whose marketplace release was 0.98.0; R2's reason goes in the verdict
 cell that W97.1-C1 reads. Docs impact: none. Remaining phases: unchanged.
 
+#### Delivery record - W97.1 (delivered 2026-12-03)
+
+All 29 open signals were found live at `2088336` and judged CONFIRMED, with S0204 filed and published
+as issue #38 for the review dates lost in re-filing. The triage is in `record/W97/W97.1-triage.md`.
+The operator chose option A at the investigate gate (2026-12-03T12:17:37-05:00): three fix
+workstreams instead of section 1's five areas, registered and placed at enact. W98 is the repo
+scripts (9 signals), W99 the state tool (12), W100 skill text (9); the order is W97, W98, W99, W94,
+W95, W100. The 18 earlier deferrals were shown and replaced, and no issue was closed. One plan review
+round (4 findings). Three verify rounds, the phase's whole budget: round 1 FAIL on one live count,
+round 2 FAIL on one public evidence line, which left S0203 superseded by S0204 and ended locally,
+round 3 with no check failed. C8 and C9 PASS after enact. The full record is
+`progress/phases/W97.1/artifacts/delivery-record.md`. Docs impact: none. Remaining phases: no phases
+remain.
+
 ## 6. Out of scope
 
 - **Fixing any defect**: the area workstreams W97.1 registers. **Decided by the operator** (D1).

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 0ffee4663f027222
+Inputs hash: f2773888391a064c
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -84,7 +84,7 @@ W96 - Pushes stop waiting on unchanged code  (34342 bytes, modified 2026-12-02, 
 - 9. Was it worth it
 
 ### `plan/workstreams/W97_open-signals-triaged.md`
-W97 - The open signals triaged: each judged against keel today, the live ones fixed or planned  (23541 bytes, modified 2026-12-03, sha 10a18840dea4)
+W97 - The open signals triaged: each judged against keel today, the live ones fixed or planned  (24568 bytes, modified 2026-12-03, sha ec8eb926d179)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
