@@ -1,0 +1,8 @@
+{
+    "question":  "Should S0189\u0027s repair go in keel-session-start.ps1 or in the signal suite?",
+    "answer":  "In the suite (save and restore core.hooksPath around Invoke-Hook): the hook\u0027s repair is right in a real clone, and W99 edits the same script for S0178.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T13:37:30-05:00"
+}

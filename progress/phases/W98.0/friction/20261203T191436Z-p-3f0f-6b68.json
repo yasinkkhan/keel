@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL on C1: 2 findings, both in a measured fact: the suite-count lines are 16, not 15 (the extension filter skipped .githooks/pre-push line 2), and the (16|18) control quoted 3 of its 15 lines. C2-C7 PASS, C8 INCONCLUSIVE by declaration. Four noted items: section 8 ends at 1305, the Resolve-Gh grep quoted as a subset, test-signal-judgement also passes -PrivateNamesOnly, D1\u0027s question wording not verbatim in a record.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T14:14:36-05:00"
+}
