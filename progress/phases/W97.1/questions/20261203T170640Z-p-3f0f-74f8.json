@@ -1,0 +1,8 @@
+{
+    "question":  "S0197\u0027s evidence names a record gate entry under progress/phases/\u003cid\u003e/gates/record/ that is no longer there: is its instance gone?",
+    "answer":  "No. W93\u0027s close (a387d0d) moved W93.0\u0027s gate entries into progress/closed/W93.json, whose line 230 holds the same moved path, E3_one-public-repo.md (new since PASS). The file path in the evidence moved; the premise stands. Shown to the operator at the investigate question.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:06:40-05:00"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "investigation.md and the S0197 auto-resolved question said S0197\u0027s moved evidence path was shown in the investigate question; the question as put does not mention it. Caught by the plan reviewer, which found the question\u0027s wording on disk nowhere. The question is now copied word for word into investigation.md and the claim corrected there; the questions-ledger entry cannot be edited and is corrected by this note.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:26:02-05:00"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Does resolve-signal -As REFILED copy any judgement from the old record to the new one, and do the due counts read REFILED records?",
+    "answer":  "No to both. The resolve-signal arm (wrapper lines 9510-9892) holds 0 occurrences of judgement or reviewOn (grep -o -i -E), against 41 in lines 9118-9509 where judge-signal writes them; the due and unscheduled counts (lines 9355-9356) read only open signals. signals -Cluster prints 0 due and 0 unscheduled today.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:06:43-05:00"
+}

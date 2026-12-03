@@ -1,0 +1,8 @@
+{
+    "question":  "Which workstream ids are free for the fix workstreams?",
+    "answer":  "W98 onward: tree\u0027s highest workstream id is W97 (W92 to W97 present). Re-measured with tree at the human gate, as D10 requires.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:06:47-05:00"
+}
