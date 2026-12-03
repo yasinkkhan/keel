@@ -1,8 +1,0 @@
-{
-    "question":  "Which exit code for -CloseIssue while the new signal holds no issue, which the spec leaves open?",
-    "answer":  "90, the code for an input that cannot be acted on as given (the same as -Addresses instance with -CloseIssue); 95 means a mandatory answer missing, which this is not: the fix is to push the new signal first.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T12:03:04-05:00"
-}

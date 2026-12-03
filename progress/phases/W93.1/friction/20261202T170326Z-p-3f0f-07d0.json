@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "The session wrote the REFILE suite group into scripts/test-signal-judgement.ps1 while the baseline suite ran, before the plan gate\u0027s review had returned; the plan reviewer reads the plan, not that draft, and the group is revised to whatever the reviewed plan says.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T12:03:26-05:00"
-}

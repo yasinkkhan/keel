@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "Section 1 and grounding stated a grep printed only line 2022 when its output, on screen in the same session, showed lines 2022, 4110 and 7510; the summary was written from the hit that mattered rather than from the output. Caught by the fresh verifier at C1.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T11:25:08-05:00"
-}

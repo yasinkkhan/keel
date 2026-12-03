@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL: 2 failing rows, 1 in a measured fact (S0169\u0027s CHANGELOG entry range 293-315 is the bullet, the entry is 287-328); C6: two unsourced lines missing from their lists (S0140 detail\u0027s GitHub fresh-checkout sentence; S0164 resolution\u0027s no-tag-read clause). Lesser, all repaired: S0141 many gates vs three; S0166 five warnings vs one naming five paths, and every phase vs not W80.0; S0163 owner wording; S0139 empty folder vs nonexistent path; S0173 grep holds at bfa5504 only; push step does not check -NewId.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T07:06:57-05:00"
-}

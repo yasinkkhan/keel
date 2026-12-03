@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "investigation Q1\u0027s caller count used grep -E \u0027resolve-signal[^\\n]*-Into\u0027; in a POSIX bracket [^\\n] excludes backslash and n, so a line with an n between the verb and -Into was invisible. The plan reviewer showed it and re-took the count with git grep (0, control 22).",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T12:11:34-05:00"
-}

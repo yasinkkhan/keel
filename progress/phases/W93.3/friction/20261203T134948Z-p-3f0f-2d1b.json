@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "The private-names script reused from W93.2 (c4_private.py) searches for each list entry literally, so the list\u0027s whole-word entries (written with a word: prefix) can never match; the round-4 verifier\u0027s own script covered them. Its positive control passed only because the control file held the prefix itself.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T08:49:48-05:00"
-}

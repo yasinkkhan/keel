@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 5 findings, 1 in a measured fact (grounding cited S0136 cwd-relative at line 706; it is 707). Others: no rule for a stop at the push preview or a draft turned down, and C8 clause dropped; FINDINGS check worded so every preview matches; the no-quote character rule contradicts quoting printed source in evidence; naming question not placed at the human gate nor recorded in the enact record.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T19:13:33-05:00"
-}

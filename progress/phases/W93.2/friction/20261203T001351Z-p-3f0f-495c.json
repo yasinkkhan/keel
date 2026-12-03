@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "grounding.md cited S0136\u0027s cwd-relative row at test-plugins-gate.ps1 line 706; the plan reviewer re-took it at bf42249 as line 707 (706 is cwd-blank). Corrected in grounding and investigation before any draft was written.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T19:13:51-05:00"
-}

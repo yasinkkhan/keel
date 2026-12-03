@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 4 triggered by verify: Verify round 3 FAIL: 1 failing row, 2 findings, both in measured facts of the same kind as round 2: S0171 evidence lists 2 of the 3 lines git ls-files printed; S0173 evidence lists 5 of 10 SKILL.md files beside the total 4028. C1, C3-C6 PASS. Lesser notes: S0165/S0166 evidence quote ids the plan said drafts omit; S0169 limits list reads complete; S0172 says each body takes the lock (cached per project); S0141 refusal reason paraphrased.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T08:22:01-05:00"
-}

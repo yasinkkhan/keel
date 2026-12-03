@@ -1,6 +1,6 @@
 # W93 - Open signals re-checked and the live ones re-filed
 
-**Status: IN PROGRESS - W93.3 delivered; every phase delivered, close-out next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-03
+**Status: DELIVERED 2026-12-03 - closed out; every phase delivered.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-03
 
 **Parent:** E3
 **Goals:** G3, G4
@@ -441,4 +441,31 @@ phases remain. Full record: `progress/phases/W93.3/artifacts/delivery-record.md`
 
 ## 8. Process lessons
 
+- **A checker reused from an earlier phase brings its blind spot with it, and its control can share
+  the blind spot.** W93.3 reused W93.2's private-names script, which searched for each list entry
+  literally, so an entry in the list's whole-word form (a `word:` prefix) could never match; its
+  positive control passed only because the control file held the prefix itself. The round-4
+  verifier's own script covered those entries. A reused checker's control is written again for every
+  form the input can take. (W93.3 friction 7.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-03 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goals W93 claims, G3 (the system improves from friction that actually happened) and G4 (nothing
+sensitive leaves this machine by accident); rung 1 is unavailable because the charter has no *Why this
+is worth doing* section.
+
+**Did it achieve what it was for? Yes.** All 30 open signals were re-checked against the keel of the
+day: 29 resolved as re-filed into new public issues written in new words (the store's resolution
+lines, `^      REFILED`, count 29), one declined, and this machine's report destination now reads
+`yasinkkhan/keel`. G4 is served directly: nothing from the old private repo was copied out, and every
+public text passed a findings check and a fresh verifier first. G3 is served only as a precondition:
+the 29 defects are filed where they can now be triaged, and none of them is fixed yet. The cost was
+high for moving tickets: W93.3 took four verify rounds and a lifted iteration cap, every failure a
+partly quoted measurement in published evidence.
+
+**Is the order still right?** What changed: the old repo's issues are all closed, so W95 (archive it)
+waits only on W94, and 29 public signals now wait for triage with no workstream that triages them.
+The highest-value next thing may be that triage rather than W94, since G3 is only met once friction
+turns into fixes; G1 and G6 are also still unaddressed. Nothing is dropped here; whether triage goes
+ahead of W94 is a re-planning question for a fresh session.

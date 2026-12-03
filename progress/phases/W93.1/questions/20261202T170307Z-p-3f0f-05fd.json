@@ -1,8 +1,0 @@
-{
-    "question":  "On a retry of a REFILED close, what does -Into have to be?",
-    "answer":  "The stored refiledInto, else 90 writing nothing: the retry guard already refuses a different -As because a retry re-attempts only the close; -Into is the same kind of fact about the verdict. The OPEN check on the new signal applies to a first resolution only, since the retry changes nothing about where the signal went.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T12:03:07-05:00"
-}

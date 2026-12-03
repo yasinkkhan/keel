@@ -1,8 +1,0 @@
-{
-    "question":  "Does S0161 depart from its filed premise, now that planning says a held phase\u0027s prompt is written after the needed work delivers and the handoff table owes a handoff there?",
-    "answer":  "No. Neither writes the prompt; no step names who does (keel-plan-workstream lines 79-80, Step 6; keel-run-phase gate 8; keel-close-workstream holds no prompt step). Re-filed whole, stating both changes.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T06:23:08-05:00"
-}

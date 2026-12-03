@@ -51,10 +51,24 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
 - An unescaped `$` in an extended regex is an end-of-line anchor, so `'$Name'` never matches; escape it
   as `'\$Name'`. Example: a sweep for a variable name returned a clean zero, while the escaped pattern
   found both uses.
+- Inside a bracket a backslash is literal, so `[^\n]` excludes the backslash and the letter `n`, not a
+  newline; `grep` already reads one line at a time, so write `.*`. Example: a count of callers passing a
+  flag after a verb missed every line with an `n` between the two, and read zero.
+- An underscore is a word character, so `\b` does not match between a letter and an underscore, and
+  `\bW[0-9]+\b` finds no id written into a file name such as `W4_name.md`. Example: a control's output
+  was stated before it ran, on the opposite assumption, and the run printed a different set of ids.
+- This repository's history starts at its import commit, `ac343d1`, so `git log -S`, `git blame` and
+  any first appearance date everything older to that commit; the earlier history is in the private
+  records repository, not here. Example: a line written two months before the import read as added by
+  it, and a defect report was judged partly fixed on that date.
 
 ## Counting and quoting
 
 - Beside a stated count, give the list it counts, so a wrong count is visible to a reader.
+- Quote a command's output from the output and whole: never through `head` or `tail`, and never from
+  the one line that mattered, because a quotation of some of the lines a command printed reads as all
+  of them. Example: three failed verify rounds in one piece of work were published evidence quoting one
+  of three lines, three of twenty, two of three, and five of ten.
 - Treat a zero from a hand-written parser as unproven until a second instrument of another kind agrees;
   one instrument's blind spot reads as a clean zero.
   Example: a count of a state file's notes came back zero twice; a plain search for the key found them.

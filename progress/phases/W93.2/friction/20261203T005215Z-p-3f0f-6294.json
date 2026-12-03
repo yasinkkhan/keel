@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL: 5 findings, 3 in measured facts (S0110 grep does match line 74, a requirement in question 8, so no line printed was false; S0136 loop at 710-713 not 709-711; S0134 46947 is bytes, 46757 characters) and 2 unsourced lines (S0100 says no check compares hook and wrapper, but test rows run the real hook; S0084 resolution claims the old fix holds with no measurement).",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T19:52:15-05:00"
-}

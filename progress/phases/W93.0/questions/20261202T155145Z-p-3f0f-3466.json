@@ -1,8 +1,0 @@
-{
-    "question":  "Where are re-filings pushed while S0173 and one S0166 sighting, both in old words, are still unpushed?",
-    "answer":  "With signals-push -Id \u003cnew id\u003e -Repo yasinkkhan/keel (the help text: -Repo overrides for one call); the machine\u0027s destination moves to the public repo (E3 D5) only at W93.3\u0027s enact, after S0173 and S0166 are resolved, so no unscoped push can send old text to the public repo.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T10:51:45-05:00"
-}

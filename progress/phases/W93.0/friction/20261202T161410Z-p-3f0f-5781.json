@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by plan: Plan review round 2: 11 findings, 4 in a measured fact (apostrophes in two scope cells break single quotes; signals-push previews only a filed record; signals prints no per-verdict counts; gh without -R reads the public repo). Others: REFILED comment URL unknown at the human gate, signals-name answer ordered after pushes, C3 reads a commit that does not exist at verify, C1 extraction fails rows citing related ids, resolvedAt not asked of W93.1, Proposed lines content unstated, new words and titles unchecked.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-02T11:14:10-05:00"
-}
