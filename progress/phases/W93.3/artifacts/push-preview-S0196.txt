@@ -1,0 +1,46 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0196 ------------------------------------------------------------
+TITLE: [signal:friction] Planning a workstream that others need warns that their unchanged need was revised
+BODY:
+**Signal S0196** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `friction` |
+| Filed | 2026-12-03T08:45:45 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+A phase or workstream can declare that it needs another workstream delivered first. status warns that the need was revised after it was declared whenever the needed workstream changes, and a phase added to it counts as a change. That is right once the needed workstream is under way. It is wrong while the workstream is still being planned: registering its planning phase, and then the phases that planning produces, each raise the warning, though those phases are the plan itself and the need cannot have relied on anything they change.
+
+Each time, the need is re-declared unchanged to clear the warning. A warning answered by rote teaches the reader to clear it without reading it.
+
+Possible repairs: a phase registered while its workstream's planning phase is still open, that planning phase among them, is not counted as a revision; or the warning explains that the need predates the workstream's plan and that declaring it again is expected.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 lines 3257-3259:
+# A phase added since the need counts as a revision; a hand-over's successor does not,
+# since it continues work the workstream already had.
+if ($nsAt -gt 0 -and -not (Get-Prop $nsP 'continues' $null) -and (Get-SpTicks (Get-Prop $nsP 'created' $null)) -gt $nsAt) { $nsOut.Revised = $true }
+No other exception in that function.
+In this repository, commit 73a6740 (2026-12-02): its message records that status warned a declared need on a workstream had been revised once that workstream gained its phases; the need was unchanged and was re-declared to clear the warning.
+Earlier instances on record, 2026-11-23 and 2026-11-24: two planning phases each needed two unchanged re-declarations, one after registering the planning phase and one after registering its rows.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

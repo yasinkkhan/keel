@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0192 ------------------------------------------------------------
+TITLE: [signal:gap] No step writes the prompt for a phase that waited on another workstream
+BODY:
+**Signal S0192** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:11 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+When a workstream is planned and its first phase is held until a different workstream is delivered, keel-plan-workstream writes a prompt only for the next runnable phase, and says the held phase's prompt is written after the needed work delivers. No step is told to write it then. At keel-run-phase's record gate the prompt written is for the next phase of that same workstream only, and none after a workstream's last phase; keel-close-workstream writes no prompt at all.
+
+So when the need is met, the held phase becomes the next item with no prompt, and status prints no brief line for it. The orchestrator's handoff rule does owe a handoff at that boundary, so the next session is not left with nothing, but the phase still runs without the brief every other phase gets.
+
+A possible repair: the session that delivers or closes the needed work writes the prompt of each phase whose need it meets, or status reports the absent prompt as the next thing to write.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md lines 79-80: "its first phase carries the need, and that phase's prompt is written after the needed work delivers, against what it actually produced." Step 6 (line 427): exactly one prompt, the next runnable phase's.
+plugins/keel-workflow/skills/keel-run-phase/SKILL.md line 545: the record gate takes "the next runnable phase in this workstream"; line 560: at the last phase "nothing is written".
+grep -n -i prompt over plugins/keel-workflow/skills/keel-close-workstream/SKILL.md: one line (190), about -Apply.
+plugins/keel-workflow/skills/keel-orchestrator/SKILL.md line 1185: a handoff is owed where the next item is a phase with no prompt.
+Whitespace-flattened search of the 23 plugin markdown files: needs are met 0, now runnable 0, missing prompt 0. Control phrase positive control: 36 hits in 14 files.
+Instance on record, 2026-11-20: a phase registered with a need on another workstream ran from its spec section alone, its delivery record noting that no prompt had been written for it.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

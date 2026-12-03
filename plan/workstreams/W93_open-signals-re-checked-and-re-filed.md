@@ -1,6 +1,6 @@
 # W93 - Open signals re-checked and the live ones re-filed
 
-**Status: IN PROGRESS - W93.2 delivered; W93.3 next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-03
+**Status: IN PROGRESS - W93.3 delivered; every phase delivered, close-out next.** · **Created:** 2026-12-02 · **Last updated:** 2026-12-03
 
 **Parent:** E3
 **Goals:** G3, G4
@@ -411,6 +411,19 @@ Verify: round 1 FAIL (5 findings, 3 in measured facts), round 2 FAIL (1, a datin
 root commit), round 3 INCONCLUSIVE with C1 to C6 PASS and C7 to C9 post-enact; the cap was reached
 with no round to spare. C7, C8, C9 PASS after enact. Docs impact: none. Remaining phases: unchanged.
 Full record: `progress/phases/W93.2/artifacts/delivery-record.md`.
+
+#### Delivery record - W93.3 (the other 15 signals judged and moved, the destination switched, delivered 2026-12-03)
+
+S0139 to S0173 judged at bfa5504 in `record/W93/W93.3-judgement.md`: all 15 live, re-filed as S0188
+to S0202 (issues #23 to #37 on `yasinkkhan/keel`), their old records ended REFILED and the 14 old
+issues closed; S0173, never pushed, resolved with no issue. Then this machine's signal destination
+set to `yasinkkhan/keel`. Operator answers: at investigate (S0140 re-filed narrowed: the release no
+longer runs the suites), the cap lifted by two rounds after verify round 3 ("B"), approval of the
+texts and of the switch at the human gate, 2026-12-03 ("proceed with recommendation", each). Plan
+review: one round, 8 findings, all answered. Verify: rounds 1 to 3 FAIL (each on a measured figure
+or an unlisted unsourced line, a different one each round), round 4 INCONCLUSIVE with C1 to C6 PASS
+and C7 to C10 post-enact. C7, C8, C9, C10 PASS after enact. Docs impact: none. Remaining phases: no
+phases remain. Full record: `progress/phases/W93.3/artifacts/delivery-record.md`.
 
 ## 6. Out of scope
 

@@ -1,0 +1,49 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0189 ------------------------------------------------------------
+TITLE: [signal:gap] Running the signal suite rewrites core.hooksPath in the clone the suite sits in
+BODY:
+**Signal S0189** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:44:47 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+scripts/test-signal-judgement.ps1 runs scripts/keel-session-start.ps1 as one of its subjects. That script finds the repository above its own folder and, whenever that repository's core.hooksPath is anything other than .githooks, sets it to .githooks. In keel's own working copy this is the intended repair. In a scratch clone where a test has pointed core.hooksPath at other hooks on purpose, running the suite there, by itself or through check-suite-docs.ps1 -Strict, puts the setting back to .githooks without saying so in the suite's result, and the test's hooks stop running.
+
+Nothing in the suite or the validator saves the setting before the run or restores it afterwards. On GitHub the suites run in a fresh checkout, where the change does no harm; the exposure is a local run in a clone whose hooks setting matters.
+
+A possible repair: the suite reads core.hooksPath before it runs the session-start script and writes it back afterwards, or the script repairs the setting only in a clone that is meant to use .githooks.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+scripts/keel-session-start.ps1:
+16: $RepoRoot = Split-Path -Parent $PSScriptRoot
+23-26: reads git -C $RepoRoot config core.hooksPath; if it is not .githooks, sets it to .githooks and prints 'keel: re-pointed core.hooksPath at .githooks'
+scripts/test-signal-judgement.ps1:
+111: $SjHook = Join-Path $SjRepoRoot 'scripts\keel-session-start.ps1'
+317: runs it (& $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjHook)
+scripts/check-suite-docs.ps1 section 15 (line 1759 on) runs that suite at -Strict.
+grep -n -i hookspath over scripts/test-*.ps1 and scripts/check-suite-docs.ps1: one comment (test-signal-judgement.ps1 line 303) and one output filter (test-ordered-plan.ps1 line 1277); nothing saves or restores the setting.
+.github/workflows/suites.yml line 35: - uses: actions/checkout@v4 - the suites on GitHub run in a fresh checkout of the pushed commit.
+Instance on record, 2026-11-03: a probe pointed a scratch clone's core.hooksPath at a refusing pre-push hook, ran a full -Strict validation there, and the hook then never ran.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

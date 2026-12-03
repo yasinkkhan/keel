@@ -1,0 +1,44 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0197 ------------------------------------------------------------
+TITLE: [signal:gap] The verify binding warns about the epic ledger line a planning phase writes at its record gate
+BODY:
+**Signal S0197** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:54 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+After a verify PASS, keel fingerprints what was verified and warns at the human, enact and record gates if any of it has moved since. Writes those gates themselves require are exempt by name: the index rebuild, the handoff, the delivery record appended to the workstream's spec, the next phase's prompt and the shared progress files. The epic document is not on that list, yet keel asks for two writes to it at the record gate: a phase of a planning workstream, which has no spec, appends a pointer to its delivery record under its epic document's ledger amendments; and a planning phase whose plan changes how one of the epic's areas reads appends a dated amendment to the epic's ledger, since the ledger is not to be left stale. Either write, made after verify, is reported at the record gate as the epic document having moved, though the change is one keel asked for.
+
+A warning that fires on correct runs trains the operator to skip over the one line meant to catch an edit made after verification. The list also misses the same required writes when the workstream's records are kept in a declared repo rather than the project folder.
+
+Possible repairs: exempt the parent epic's document at the record gate, the way the spec append already is; or have the planning skills write the ledger line before verify, so the verifier reads it.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1, Test-BindExempt (lines 2439-2451) exempts: reference/INDEX.md; plan/handoffs/*.md; plan/workstreams/<ws>_*.md; plan/prompts/<ws>.*-prompt.md; progress/*. No plan/epics/ row.
+plugins/keel-workflow/skills/keel-run-phase/SKILL.md lines 572-574: "A planning workstream has no spec: append a one-line pointer to the delivery record under its epic document's ledger amendments instead."
+plugins/keel-workflow/skills/keel-plan-epic/SKILL.md lines 179-181, under what not to do: "Leave the ledger stale." and "Append the amendment, same as a spec Decision."
+In this repository, the record gate entry of one planning phase (progress/phases/<id>/gates/record/*.json): "bindingCheck": count 1, moved ["(project):plan/epics/E3_one-public-repo.md (new since PASS)"], at 2026-12-02T11:47:13-05:00 - commit f1ab938 shows that record gate appending a dated amendment to the epic's ledger, an area read anew by that phase's plan.
+Earlier instances on record, up to 2026-11-27: the same warning at the record gates of five planning phases under two epics, and not at a sixth; and, on 2026-12-01, one warning naming five moved paths at a record gate whose spec, prompt and index were kept in a declared repo.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0195 ------------------------------------------------------------
+TITLE: [signal:gap] A fix to a plugin version committed but not yet released needs a second version bump
+BODY:
+**Signal S0195** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:37 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+The commit gate requires a plugin's plugin.json and the marketplace manifest to be staged with any change to that plugin, and CONTRIBUTING.md sets the working-tree version one increment above the last committed version. Once a plugin's bumped version has been committed but not released, a fix to that same plugin must therefore bump it again, so the fix cannot ship inside the version already prepared for release. The only way to keep one version is to fold the unpushed commits into one.
+
+Releases have their own tag (v<version>) and branch, so the comparison that matches the intent is against the last released version, not the last commit.
+
+Possible repairs: when HEAD already carries a bump that has not been released, measure the new bump from the last release tag instead; or document folding the unpushed commits as the accepted route.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+scripts/check-suite-docs.ps1 section 7 (lines 1059-1080), commit gate:
+1073: Problem "plugins/$tp changed but $manifestRel is not staged. Every plugin change carries a version bump."
+1076: Problem "plugins/$tp changed but .claude-plugin/marketplace.json is not staged. The version lives in both."
+CONTRIBUTING.md lines 38-39: read the last committed version with git show HEAD:...; "the working tree is exactly one increment above it". Line 56: "Fold, don't stack. Compute the bump against the last committed version, never the working tree."
+grep -n -w -i -E "tag|tags|describe" over scripts/check-suite-docs.ps1, .githooks/pre-commit and .githooks/pre-push: no line (exit 1). Control, the same pattern over scripts/keel-release.ps1: 20 lines, the first three 2, 26 and 32.
+Instance on record, 2026-11-23: a defect found after a minor version had been committed locally and before its release could ship in that release only by folding three local commits into one.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

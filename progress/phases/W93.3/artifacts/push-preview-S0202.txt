@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0202 ------------------------------------------------------------
+TITLE: [signal:gap] Check what the product's history clean-up removed that taught, and size the skills to their readers
+BODY:
+**Signal S0202** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:46:33 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+keel's plugins and scripts were cleaned of the stories of how each rule came about: every rule now states itself and its reason in a sentence or two, and the stories moved to keel's records. Some of those stories did more than record history. They showed a reader how the mistake presents, the cause behind it, and why the first fix that comes to mind does not work either, often with a single example that names nobody. Passages like that are how a session spots an unfamiliar variant of a mistake it was warned about, and the records holding them are no longer consulted. Whether the clean-up threw out passages of that kind that ought to have stayed, stripped of names, has not been checked.
+
+A second, related point is size. Every skill is read in full each time it runs. At this commit keel-orchestrator's SKILL.md has 1264 lines, and the SKILL.md files under plugins/ add up to 4028.
+
+Proposed work: diff every plugin and script file across the clean-up, collect the removed passages that taught a reader to recognise a mistake, and put back the useful ones with names removed; then weigh each skill against what its readers actually need, trimming provenance and repetition first and teaching examples last.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+wc -l plugins/*/skills/*/SKILL.md, all 10 files: keel-orchestrator 1264; keel-run-phase 649; keel-plan-workstream 580; keel-close-workstream 417; keel-plan-project 322; keel-project-context 269; keel-plan-epic 181; keel-tracker 119; using-keel 117; keel-documents 110; total 4028.
+git grep -l -i teaching bfa5504 -- plan record: no file - no record up to that commit takes the check up.
+The clean-up's decisions are in keel's earlier, private records: history is removed from the product rather than moved, and each rule keeps its reason in a sentence or two, with no ids, dates or record paths.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

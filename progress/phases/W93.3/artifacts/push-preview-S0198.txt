@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0198 ------------------------------------------------------------
+TITLE: [signal:gap] dispatch-close cannot see a file a helper creates and deletes while it is out
+BODY:
+**Signal S0198** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:46:01 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+dispatch-open records the state of the project folder, each registered repo and the phase folder's top level, and dispatch-close compares them with how they stand when the helper returns. A file the helper creates and then deletes before it returns is in neither reading, so the close reports nothing and writes no dispatch-write friction entry, exactly as for a helper that wrote nothing.
+
+No stray file is left behind in that case, which is the harm the check was built for. What is lost is the record that a helper told to write nothing wrote anyway, the evidence a future decision to forbid helper writes would need. The CHANGELOG entry that introduced the two commands lists its known limits as not complete, and this case is not among them.
+
+Possible repairs: add this case to the CHANGELOG's known limits and to the sentence in the briefs about the comparison; or record, with a hook that never refuses, every write made by a subagent's tool call (unmeasured whether the hook input identifies the subagent here); or accept it, on the reasoning that a write leaving no file behind does no harm.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+CHANGELOG.md, marketplace 0.92.0 entry (lines 287-328), its bullet at lines 293-315: dispatch-close compares the trees as read at open with the trees at close; its "Known limits, not a complete list" (line 304 on) name, among others, git-ignored files, line-ending-only and case-only changes, files below the top level of the phase folder or hidden there, commits of changes already present, a project with no git tree, the 2000-path cap, progress/ and the verifier's own report.
+Whitespace-flattened, lower-cased search of CHANGELOG.md: created and removed 0, removes it 0, leaves no trace 0, within the window 0. Control phrase known limits: 6.
+Instance on record, 2026-11-25: a verifier between dispatch-open and dispatch-close disclosed that its own probe wrote two small files into the working tree and deleted them about a minute later; the close printed nothing and recorded no entry.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

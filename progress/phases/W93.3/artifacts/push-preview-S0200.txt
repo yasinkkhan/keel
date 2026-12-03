@@ -1,0 +1,46 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0200 ------------------------------------------------------------
+TITLE: [signal:gap] The validator's line-ending check skips tracked files whose names are not ASCII
+BODY:
+**Signal S0200** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:46:17 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+In scripts/check-suite-docs.ps1, section 13 checks each file's line terminators against the eol setting git resolves for it. It lists the files with a plain git ls-files, and at the commit gate with a plain git diff --cached --name-only. Both print a name holding a non-ASCII character in quotes with octal escapes, and git check-attr, given that quoted string, finds no eol setting, so the section counts the file as skipped without reading it. Such a file with CRLF terminators and an LF pin therefore passes, although the comment above the section claims it checks every tracked file.
+
+Other sections of the validator that read paths already list them with core.quotePath=false; section 13 does not.
+
+A possible repair: list with git -c core.quotePath=false, read as UTF-8, in both limbs of section 13, with a suite row for a file whose name holds an accented letter.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03, scripts/check-suite-docs.ps1:
+68: try { return @(& git -C $RepoRoot diff --cached --name-only 2>$null) }     (Get-StagedFiles, used by section 13 at the commit gate)
+171: $gtOut = @(& git -C $RepoRoot -c core.quotePath=false @GtArgs 2>$null)    (the helper other sections use)
+1629: try { $eolPaths = @(& git -C $RepoRoot ls-files 2>$null) }               (section 13, every other gate)
+Scratch repository holding three staged files: .gitattributes (*.md text eol=lf), cafe.md, and a second file named caf followed by an e with an acute accent.
+git ls-files printed three lines: .gitattributes, cafe.md and "caf\303\251.md"
+Asked for the quoted line's eol, git check-attr printed: "\"caf\\303\\251.md\"": eol: unspecified
+git -c core.quotePath=false ls-files printed the real name.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

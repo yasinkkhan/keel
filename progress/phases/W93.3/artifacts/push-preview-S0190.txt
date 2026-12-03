@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0190 ------------------------------------------------------------
+TITLE: [signal:gap] No skill says what reply a harness accepts as approval of an outward act
+BODY:
+**Signal S0190** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:44:55 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+At the human gate a session asks the operator to approve a change set, often including outward acts such as a push, a release or a published issue, and keel asks for that reply in prose. Claude Code's automatic permission mode can then refuse the call that records the approval, when it reads the reply as consent the session has given on the operator's behalf, so the gate takes one more exchange although the reply already meant yes.
+
+keel-orchestrator's section on asking the human and keel-run-phase's human gate both describe the question in detail, but neither says which kinds of reply a harness treats as approval of an outward act. The refusal is intermittent: the same short reply has gone through at other gates, three of them on 2026-12-02 and 2026-12-03.
+
+A possible repair: when a question at the human gate seeks approval of outward acts, it asks the operator to name those acts in the reply, or offers a reply form that names them.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+Whitespace-flattened, lower-cased search of all 23 markdown files under plugins/: auto mode 0, auto-mode 0, name the acts 0, naming the acts 0, permission 0, form of reply 0, reply form 0. Control phrase positive control: 36 hits in 14 files.
+Instance on record, 2026-11-04: at a human gate recommending approval of a release branch and two tags, the reply 'proceed with recommendation' was refused by the harness's automatic permission check before the approval was recorded; a second reply naming the acts went through.
+The same reply was accepted at three human gates on 2026-12-02 and 2026-12-03.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

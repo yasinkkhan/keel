@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 6b67dcdf0fffa5b7
+Inputs hash: da58d26817191df2
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -55,7 +55,7 @@ W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12
 - 9. Was it worth it
 
 ### `plan/workstreams/W93_open-signals-re-checked-and-re-filed.md`
-W93 - Open signals re-checked and the live ones re-filed  (37754 bytes, modified 2026-12-03, sha ae1074e52c40)
+W93 - Open signals re-checked and the live ones re-filed  (38874 bytes, modified 2026-12-03, sha 54b51a851b73)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions

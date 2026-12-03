@@ -1,0 +1,46 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0193 ------------------------------------------------------------
+TITLE: [signal:gap] A git worktree of a project folder is resolved as a different project
+BODY:
+**Signal S0193** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:20 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+keel-state.ps1 finds the project by walking up to the nearest keel.json and takes the project's name from that folder's name. A second working copy of a project, made by git worktree add (Claude Code's background sessions make one under .claude/worktrees/<name>/ to edit in), holds its own keel.json, so it is resolved as a project named after the worktree folder. status there exits 91, finding no state for that name, and with -Path pointed at the main checkout every write lands in the main checkout rather than in the worktree where the edit is happening.
+
+The document index has the same assumption: keel-index.ps1 takes its slug from the folder name, so a rebuild from a worktree retitles the index, and it dates each entry by the file's modification time, which a fresh worktree resets. A relative repo path in keel.json is also resolved from the copy.
+
+No skill mentions worktrees, so a session in one has no warning that the folder it is in is not the project it looks like.
+
+Possible repairs, none adding a required parameter: resolve recognises a linked worktree (for instance from git's common directory) and resolves to the project of the main checkout, saying so; or resolve and status at least say the folder is a linked worktree and name the -Path that reaches the project; and keel-index.ps1 reads its slug from the name field in keel.json.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1, Resolve-Project (line 620), line 637: Slug = (Split-Path -Leaf $dir)
+grep -n -i -E "worktree|git-common-dir|common-dir" over the wrapper: no line (exit 1).
+plugins/keel-project/skills/keel-project-context/wrappers/keel-index.ps1 line 112: Slug = (Split-Path -Leaf $dir); line 310: modified = $File.LastWriteTime.ToString('yyyy-MM-dd')
+grep -rn -i worktree plugins --include=*.md: no line.
+Instance on record, 2026-11-21: run from a worktree under .claude/worktrees/<name>/ of a project folder, resolve printed the worktree's folder name as the project and status exited 91 with no state for it; from the main checkout both worked.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

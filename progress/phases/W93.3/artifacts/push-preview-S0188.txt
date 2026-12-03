@@ -1,0 +1,43 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0188 ------------------------------------------------------------
+TITLE: [signal:gap] Four outward-guard rows that assert gh is not reported missing can never fail
+BODY:
+**Signal S0188** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:44:38 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+scripts/test-outward-guard.ps1 has four rows, in groups G1, G2, G7 and G9, that assert a refusal by the outward guard does not claim the GitHub CLI is missing. Each is marked UNCONTROLLED by design. The suite's header gives the reason: the ProgramFiles value the suite sets never reaches the child process it starts the wrapper in, so the CLI is still found under Program Files and the missing-CLI message cannot be produced. An absence row whose forbidden text can never be printed passes whatever the guard says.
+
+That reason holds only for a child process. When the wrapper is run in-process, by a runner that has itself pointed ProgramFiles at a folder that does not exist and taken the CLI folder off PATH, it does print the missing-CLI refusal and exits 90. So these rows can be given a control.
+
+A possible repair: a runner of that kind produces the missing-CLI message once, as the positive control the four rows share, and the UNCONTROLLED marks go.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+grep -n UNCONTROLLED scripts/test-outward-guard.ps1: rows at 451 (G1), 493 (G2), 679 (G7), 748 (G9), each named ...-does-NOT-claim-gh-missing-UNCONTROLLED; comments at 448, 492, 678.
+Lines 65-72, the header: setting ProgramFiles "DOES NOT WORK" for a child process; it concludes that the missing-CLI message is unreachable from any child-process test.
+Line 211: $OgLines = & $OgPwsh -NoProfile -ExecutionPolicy Bypass -File $OgStateWrapper @OgArgs 2>&1 |   (a child process)
+In-process probe, scratch state home holding one unpushed signal, KEEL_OUTWARD=block: with ProgramFiles, ProgramFiles(x86) and LOCALAPPDATA pointed at a folder that does not exist and every PATH entry naming GitHub CLI removed, keel-state.ps1 signals-push -Id <id> printed "KEEL-STATE: GitHub CLI not found. Looked on PATH and in the standard install locations." and exited 90. The same probe without the blinding printed "KEEL: PREVIEW ONLY. 1 signal(s) would become issues ..." and exited 0.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

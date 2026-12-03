@@ -1,0 +1,45 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0201 ------------------------------------------------------------
+TITLE: [signal:wrong-doc] The 0.96.0 changelog says a project-code lock timeout writes nothing, but a push may have written
+BODY:
+**Signal S0201** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `wrong-doc` |
+| Filed | 2026-12-03T08:46:25 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+The marketplace 0.96.0 entry in CHANGELOG.md ends its known limits by saying that a command kept waiting more than 10 seconds for the project-code store's lock refuses at 89, writing nothing. That is true of a single wait. A signals push or its preview, though, builds one body per signal, and the first body for each project in the run takes that lock, looks the project up, saves a fresh code when there is none, and releases the lock; later bodies for the same project reuse the result. A run over signals from several projects can therefore save a code for one project and afterwards give up at 89 while waiting on the lock for another.
+
+The refusal message itself is accurate, since it lists what the run had already written; only the changelog sentence claims too much. The 0.97.0 and 0.98.0 entries do not correct it.
+
+A possible repair: a corrected sentence in the next CHANGELOG entry, saying a refusal at 89 can follow a code already written in the same run, and that its message names it.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+CHANGELOG.md line 121, in the marketplace 0.96.0 entry (lines 86-122), on a command left waiting more than 10 seconds for the lock: "... refuses at 89, writing nothing."
+The 0.97.0 and 0.98.0 entries (lines 7-85): no line naming exit 89 or the code lock (line 43 names the version 0.89.0).
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1:
+5104-5121: Get-ProjectPublicName returns a cached result for a project already seen in the run (line 5108); otherwise it runs Enter-ProjectCodeLock, Read-ProjectCodeStore, Save-ProjectCodeStore when the project has no entry, then Exit-ProjectCodeLock.
+5286: the issue body calls it for each signal; 5322: the sighting body does too.
+518: Fail 89 "Another keel command is writing $What and did not finish within $LockWaitSeconds seconds. $(Get-WrittenNote) Re-run the command."
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

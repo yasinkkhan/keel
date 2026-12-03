@@ -1,0 +1,42 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0194 ------------------------------------------------------------
+TITLE: [signal:gap] A finished project has no state that says so, so status keeps naming its open work
+BODY:
+**Signal S0194** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:29 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+Keel has no way to record that a project is over. The project-level status field is written once, as active, by init-project, and no verb changes it; there is no verb to conclude, close or archive a project. A project that is no longer worked on therefore keeps reporting as live: status goes on listing its open workstreams, printing OVERDUE and CHASE lines for its dates, and, once the project places its workstreams in an order, naming the next one. The only way to say it is over is a hand-written handoff telling the next session not to resume, which status does not read as a state.
+
+A possible repair: a verb that marks a project concluded, with a reason, after which status reports it as concluded and names no next item, and list shows it as such.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03, plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1:
+The verb list printed by a run with no arguments holds no verb that concludes a project.
+grep -n -i -E "concluded|conclude-project|close-project|archive-project|retire": no line (exit 1).
+init-project (line 5602) writes status = 'active' (line 5670).
+Lines 6058-6063, the comment in list: the field "is written once - the literal 'active' in init-project - and by no other verb".
+Instance on record, 2026-11-22: five projects no longer being worked on all still read status active; one still held 10 open workstreams and another printed OVERDUE and CHASE lines; each was marked over only by a hand-written handoff.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

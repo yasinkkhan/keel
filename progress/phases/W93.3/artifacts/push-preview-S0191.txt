@@ -1,0 +1,47 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0191 ------------------------------------------------------------
+TITLE: [signal:gap] resolve-signal -CloseIssue exits 0 when the closing comment or the close fails
+BODY:
+**Signal S0191** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:45:02 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+The wrapper's exit-code table gives 99 for an outward act that did not complete, and signals-push and signals-relink exit 99 when their GitHub calls fail. resolve-signal with -CloseIssue does not. When posting the closing comment fails, or when closing the issue fails, it prints an "Issue #<n> NOT closed" line with gh's text and a hint to re-run, and then reaches the single exit 0 at the end of its arm. The local resolution is recorded either way, which is intended; the exit code is what is wrong.
+
+Anything that reads only the exit code, a script or a session's own check, is told the issue was closed when it is still open.
+
+A possible repair: exit 99 whenever -CloseIssue was given and either GitHub call failed, while still recording the resolution locally and leaving the retry route unchanged.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03, plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1:
+39:   99  an outward act did not complete
+8742: if ($failed -gt 0) { exit 99 }      (signals-push)
+9113: if ($rlUnread -gt 0) { exit 99 }    (signals-relink)
+resolve-signal arm, opening at 9510:
+9865: Say "  Issue #$issueNum NOT closed: the closing comment could not be posted - $($res.Text)"
+9878: Say "  Issue #$issueNum NOT closed: $($res.Text)"
+9888: exit 0     (the arm's only exit after a resolution is recorded)
+Instance on record, 2026-11-05: two resolve-signal -CloseIssue calls returned exit 0 although both of their gh issue close calls had failed with a GraphQL error; one issue closed on the first retry, the other only on the fifth.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.

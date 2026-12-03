@@ -1,0 +1,43 @@
+KEEL: PREVIEW ONLY. 1 signal(s) would become issues on yasinkkhan/keel. Re-run with -Apply to create them.
+KEEL: Destination visibility: public (yasinkkhan/keel). It informs and never decides: a finding holds on a private repo too.
+
+--- S0199 ------------------------------------------------------------
+TITLE: [signal:gap] A shared project's committed patches can lose their carriage returns, and keel never says so
+BODY:
+**Signal S0199** filed from project `keel`, phase `W93.3`.
+
+| | |
+|---|---|
+| Kind | `gap` |
+| Filed | 2026-12-03T08:46:09 |
+| Machine | m-a1dfa0e0 |
+| keel release | 0.98.0 |
+| keel-workflow plugin | 0.90.0 |
+| Evidence mode | literal |
+
+### What happened
+
+When a project keeps its progress in its own repository, keel commits each phase's gate artifacts under progress/phases/<id>/artifacts/, the gate-4 patch, changes-<repo>.patch, among them. When the patched file has CRLF terminators, the patch carries carriage returns inside its lines. If the project's .gitattributes normalises text files (for example * text=auto) and has no rule for patches, git removes those carriage returns from the stored copy at commit. The committed patch then no longer matches the change it records; the working tree on the machine that wrote it still holds the right bytes, so nothing there looks wrong, while every clone gets the altered copy.
+
+keel's own repository protects itself with *.patch -text, but keel gives a shared project's repository no such rule and does not warn when one is missing: the wrapper never reads or writes .gitattributes.
+
+Possible repairs: share-progress writes a rule like progress/** -text into the project's .gitattributes; or status warns if git check-attr treats a committed progress patch as text.
+
+### Evidence
+
+```
+Measured at keel commit bfa5504 on 2026-12-03.
+grep -n -i gitattributes over plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1: one line, 9647, a comment; share-progress (line 5905) and init-project write no .gitattributes.
+The wrapper's comment at line 659: a shared project keeps its artifacts in progress/phases/<id>/artifacts/, committed with it.
+This repository's .gitattributes line 28: *.patch -text (lines 25-27 give the reason: under text=auto git strips the carriage returns from a patch's blob).
+Instance on record, 2026-11-28: in a scratch repository with * text=auto, a committed patch holding two CRLF lines had 2 CR LF pairs in the working tree and 0 in the stored blob; with *.patch -text added, 2 in both.
+```
+
+---
+
+Filed by `keel-state.ps1`. A signal is a REPORT, not a change (charter P25): promotion is
+decided in keel with the other projects in view. `unsafe` and `refusal` act at n=1;
+`gap` and `friction` wait for a second project or an argued exception.
+FINDINGS: 0
+
+KEEL: Read the bodies above. Anything from a quarantined project must be a reference, not content.
