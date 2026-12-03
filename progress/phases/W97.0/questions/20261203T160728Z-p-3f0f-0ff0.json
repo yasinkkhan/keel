@@ -1,0 +1,8 @@
+{
+    "question":  "Which part of keel does each signal concern?",
+    "answer":  "Five areas by each signal\u0027s filed text: test suites and validator 6, plugins gate 2, wrapper hooks and hand-offs 10, rules for checks and controls 7, process release and docs 4; named surfaces spot-checked at HEAD (investigation.md section 1).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T11:07:28-05:00"
+}

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: d40514c46040eb13
+Inputs hash: de2684a5c4ec8e4d
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -83,6 +83,19 @@ W96 - Pushes stop waiting on unchanged code  (34342 bytes, modified 2026-12-02, 
 - 8. Process lessons
 - 9. Was it worth it
 
+### `plan/workstreams/W97_open-signals-triaged.md`
+W97 - The open signals triaged: each judged against keel today, the live ones fixed or planned  (23541 bytes, modified 2026-12-03, sha 10a18840dea4)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W97.1 - the open signals triaged
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
 ## prompt
 
 ### `plan/prompts/W92.3-prompt.md`
@@ -149,6 +162,18 @@ W96.2 - The suites pass on GitHub, and the skip and the release read are observe
 - Out of scope for this phase
 - The enact step
 - The delivery record
+- Do not
+
+### `plan/prompts/W97.1-prompt.md`
+W97.1 - The open signals triaged  (16771 bytes, modified 2026-12-03, sha 017e409b5b4e)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- If this phase waits
 - Do not
 
 ## plan

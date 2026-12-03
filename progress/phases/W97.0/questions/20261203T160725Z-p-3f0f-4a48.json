@@ -1,0 +1,8 @@
+{
+    "question":  "Has keel changed since W93 judged these signals live?",
+    "answer":  "No product file: git diff bf42249..HEAD and bfa5504..HEAD, records paths filtered out, list only .claude/rules/shell-and-measurement.md; both judgement commits descend from 79f8f24, the last plugin release.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T11:07:25-05:00"
+}
