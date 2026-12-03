@@ -44,7 +44,7 @@ holding no epic row (S0197, `grep -i epic` exit 1); `scripts/test-plugins-gate.p
 | S0191 | wrapper and hooks | D3 diff; lines 9865, 9878, 9888 read | stands |
 | S0192 | wrapper and hooks | D3 diff over `plugins` exit 0 | stands |
 | S0193 | wrapper and hooks | D3 diff; line 637 read | stands |
-| S0194 | wrapper and hooks | live grep exit 1; 10 of 11 state files read `active` | stands |
+| S0194 | wrapper and hooks | live grep exit 1; 10 `state.json` files read `active`, and this project's `state.json.shared-2026-12-01` too (corrected after verify round 1, which found "10 of 11" wrong) | stands |
 | S0195 | process and docs | D3 diff over `scripts CONTRIBUTING.md .githooks` exit 0 | stands |
 | S0196 | wrapper and hooks | D3 diff; lines 3257-3259 read; `73a6740` message re-read | stands |
 | S0197 | wrapper and hooks | D3 diff; lines 2439-2451 hold no epic row; instance now in `progress/closed/W93.json` line 230 | stands; its evidence path moved |

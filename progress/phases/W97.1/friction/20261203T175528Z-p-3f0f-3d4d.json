@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Verify round 2: FAIL on C7, 1 finding in a measured fact\u0027s description: S0203\u0027s evidence calls lines 9118-9509 where judge-signal writes judgements, but judge-signal ends at 9314 and 8 of the 41 matches are in the signals listing, which only reads them. Notes, none failing: the resolve-signal range runs 3 blank lines past its brace; investigation.md still carries the old S0194 count; one triage line says quoted from option A where the quote comes from the recommendation paragraph.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T12:55:28-05:00"
+}

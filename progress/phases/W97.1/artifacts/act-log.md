@@ -11,6 +11,14 @@ Produced:
   the store straight after: title 91, detail 837 and evidence 856 characters, each EQUAL to its draft
   (line endings normalised to LF, trailing newline trimmed).
 
+- Repair after verify round 2 (2026-12-03): signal `S0204` filed the same way (exit 0, "Filed signal
+  S0204 (gap) from keel W97.1. Evidence mode: literal."), with the same title and detail and an
+  evidence whose first two measurement lines correct the control's range (the `judge-signal` arm,
+  lines 9118-9314: 33; the `resolve-signal` arm ends at 9889). Read back: title 91, detail 837,
+  evidence 865 characters, each EQUAL to its draft; S0203's stored evidence compared with the same
+  draft prints DIFFER, as it should. S0203 is left OPEN, unpushed, no issue; the triage document's
+  verdict table now names S0204, and S0203 is to be ended locally at enact on approval.
+
 No repo is declared for this phase, so no patch is taken. Nothing is pushed, registered or judged
 yet: those are the enact acts, after the human gate.
 
