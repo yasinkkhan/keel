@@ -4,6 +4,43 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.99.0 - 2026-12-04
+
+- **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
+  and a re-filed signal's last judgement goes with it.** `resolve-signal -CloseIssue` ended at 0
+  after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
+  success. And a signal re-filed in new words left its judgement on the old record, which is no
+  longer open, so a deferral's return date stopped being counted.
+  - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
+    `gh issue close` call fails, the verb records the local resolution and prints the line it
+    printed before, then exits 99, the code its exit table gives to an outward act that did not
+    complete, as `signals-push` and `signals-relink` already do. The paths that make no GitHub call
+    (no destination chosen, gh not resolved, the outward guard, a closing comment held for
+    findings) still exit 0 with their lines. A re-run with `-CloseIssue` retries as before.
+  - **`resolve-signal -As REFILED -Into S<nnnn>`**: when the new signal holds no judgement, the old
+    signal's last judgement is copied onto it unchanged (verdict, return date, text, time and phase)
+    with a new field, `carriedFrom`, naming the old signal, so the due and unscheduled counts read it.
+    Nothing is copied onto a new signal that holds a judgement of its own, and the verb prints which
+    happened, or that the old signal held none. Only on the first resolution: a retry copies nothing.
+    Records written before carry nothing and are not changed.
+  - **`signals`**: a carried judgement's `JUDGED` line ends its markers with `carried from <id>`, and
+    the legend gains a line explaining it; a judgement without the field prints what it printed
+    before.
+  - **`scripts/test-signal-judgement.ps1`**, group REFILE: a refused comment and a refused close each
+    end at 99 with the resolution recorded, and a re-run after a refused close closes at 0; a
+    re-file carries the last judgement onto an unjudged signal, which is then counted DUE, carries
+    nothing onto a judged one, and says when there was nothing to carry. Group RECORD's fake gh
+    refuses `issue close` while a flag file sits in its folder. The existing row whose first call
+    and retry meet a refused comment now expects 99 for both.
+  - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
+    the old signal re-filed and the new one without the judgement, and a retry does not copy it.
+- **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
+  more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
+  can follow a project code already saved for another project in the same run, and its message then
+  names what the command had written. The 0.92.0 entry's known limits of the dispatch comparison
+  leave out one case: a file a helper creates and deletes before it returns is in neither reading,
+  so the comparison does not see it.
+
 ## marketplace 0.98.0 - 2026-12-02
 
 - **`keel-workflow` 0.90.0: a signal re-filed in new words can be ended as re-filed, naming the

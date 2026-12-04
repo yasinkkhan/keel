@@ -51,7 +51,10 @@
 #                  storing the signal it was re-filed as; every refusal of -Into writes nothing;
 #                  -CloseIssue comments with the new signal's id and issue link, and refuses before
 #                  calling gh while the new signal has no issue; a retry keeps the stored -Into;
-#                  'signals' shows where it went. RECORD's fake gh, with its own log.
+#                  'signals' shows where it went. The old signal's last judgement is carried onto a
+#                  new signal holding none, and not onto one holding its own. And any -CloseIssue
+#                  whose comment or close GitHub refuses ends at 99, the resolution recorded, while
+#                  a re-run closes at 0. RECORD's fake gh, with its own log.
 #
 # -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, and -LinkOnly,
 # -PublishOnly, -RecordOnly, -NameOnly and -RefileOnly run only the groups they name. They exist to show a row
@@ -2451,7 +2454,10 @@ function Get-Prop2 {
 # FIRST on PATH, logs every call, answers 'repo view' with PRIVATE, answers 'issue view <n> --repo
 # <owner/name>' from a fixture file as group LINK's does, appends every body it reads on standard
 # input to a bodies file, refuses a body holding the word FAILME, and answers an issue POST with a
-# number and a URL. Every child runs with KEEL_OUTWARD=allow; every repo is under example/.
+# number and a URL. It refuses 'issue close' while a file named closefail sits in its own folder,
+# a test of the close verb alone, since 'api' is dispatched after that line and a comment must still
+# be answered; no row but group REFILE's close-failure row creates it. Every child runs with
+# KEEL_OUTWARD=allow; every repo is under example/.
 # ---------------------------------------------------------------------------
 function New-RecordGh {
     param([string]$SjDir, [string]$SjLog, [string]$SjFix, [string]$SjBodies)
@@ -2463,6 +2469,7 @@ function New-RecordGh {
         ('echo %*>>"' + $SjLog + '"'),
         'if "%1"=="repo" ( echo PRIVATE& exit /b 0 )',
         'if "%1"=="issue" if "%2"=="view" goto view',
+        ('if "%1"=="issue" if "%2"=="close" if exist "' + $SjDir + '\closefail" ( echo fake gh: close refused 1>&2 & exit /b 1 )'),
         'if "%1"=="issue" if "%2"=="close" exit /b 0',
         'if "%1"=="api" goto api',
         'exit /b 7',
@@ -3047,8 +3054,18 @@ function Invoke-RecordCases {
 # copy of the wrapper that refuses the verdict itself at 90 cannot pass a row meant for -Into. Every
 # id is parsed from the wrapper's output, every issue number is held in a variable, and the missing
 # signal is the allowlisted fixture id S9999, because validator section 18 refuses record ids and
-# issue-number phrases in product files.
+# issue-number phrases in product files. RF6 and RF7 test the exit code of a refused comment and a
+# refused close, on any verdict; RF8 to RF10 the judgement a re-file carries.
 # ---------------------------------------------------------------------------
+
+# A signal's judgements as an array, empty when the record has none. Not @(Get-Prop2 ...): that
+# wraps the $null a record without the key gives into a one-element array, which counts 1.
+function Get-JudgementTrail {
+    param([string]$SjHome, [string]$SjId)
+    $SjJt = Get-Prop2 (Get-SignalRecord -SjHome $SjHome -SjId $SjId) 'judgements'
+    if ($null -eq $SjJt) { return @() }
+    return @($SjJt)
+}
 
 # A child run with the whole store's SHA-256 taken before and after it.
 function Invoke-RefileRun {
@@ -3259,7 +3276,9 @@ function Invoke-RefileCases {
 
     # --- RF5: a retry re-attempts the close; it does not change where the signal went --------
     # FAILME in the detail makes the fake refuse the comment, so the resolution is written and the
-    # issue stays open: the state a retry exists for.
+    # issue stays open: the state a retry exists for. A refused comment is a GitHub call that failed,
+    # so the first call and the matching retry both end at 99 (RF6 tests that exit on its own); the
+    # retry naming another signal refuses at 90 before any call.
     $SjA5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A5, a retried close. x'
     $SjB5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B5, the new issue. x'
     $SjO5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture O5, another open signal. x'
@@ -3276,11 +3295,115 @@ function Invoke-RefileCases {
     $SjMat = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
     $SjNew5b = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5b -SjEvery)
     $SjApi5b = @($SjNew5b | Where-Object { $_ -like 'api *' }).Count
-    $SjSetup5 = ($SjF5.Code -eq 0) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
+    $SjSetup5 = ($SjF5.Code -eq 99) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
     Add-Pair 'RF5-retry-into-another-signal-refuses-90' `
-        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a failed close, a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
-        (($SjMat.Code -eq 0) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again; exit $($SjMat.Code), api lines $SjApi5b" `
+        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a refused comment (exit 99), a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
+        (($SjMat.Code -eq 99) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again, its comment refused again, exit 99; exit $($SjMat.Code), api lines $SjApi5b" `
         ($SjNew5.Count -ne $SjNew5b.Count) 'whether -Into matches the stored one must decide'
+
+    # --- RF6: a closing comment GitHub refuses ends the verb at 99, the resolution recorded -----
+    # The fake refuses a comment body holding FAILME. The control is the same verdict and call on a
+    # signal whose detail is clean, which must close and end at 0.
+    $SjFx6 = New-RecHome -SjRoot $SjRoot -SjName 'failing'
+    $SjF6 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture F6, a refused comment. x'
+    $SjK6 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture K6, a clean close. x'
+    $SjNumF6 = 211
+    $SjNumK6 = 212
+    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjF6 -SjNum $SjNumF6 -SjLink "https://github.com/example/rec/issues/$SjNumF6"
+    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjK6 -SjNum $SjNumK6 -SjLink "https://github.com/example/rec/issues/$SjNumK6"
+    $SjR6f = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjF6, '-As', 'REJECTED', '-Detail', 'FAILME refused comment fixture', '-CloseIssue')
+    $SjRec6f = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjF6
+    $SjR6k = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjK6, '-As', 'REJECTED', '-Detail', 'clean close fixture', '-CloseIssue')
+    $SjRec6k = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjK6
+    $SjCase6 = ($SjR6f.Code -eq 99) -and ([string]$SjRec6f.state -ceq 'REJECTED') -and
+               ($null -eq (Get-Prop2 $SjRec6f 'issueCommentedAt')) -and ($null -eq (Get-Prop2 $SjRec6f 'issueClosedAt')) -and
+               ($SjR6f.Text -like '*NOT closed: the closing comment could not be posted*')
+    Add-Pair 'RF6-refused-comment-exits-99-resolution-recorded' `
+        $SjCase6 "a refused closing comment must exit 99 with state REJECTED, no issueCommentedAt, no issueClosedAt, and the NOT closed line; exit $($SjR6f.Code), state $($SjRec6f.state), issueCommentedAt [$(Get-Prop2 $SjRec6f 'issueCommentedAt')], issueClosedAt [$(Get-Prop2 $SjRec6f 'issueClosedAt')]: $($SjR6f.Text)" `
+        (($SjR6k.Code -eq 0) -and ($null -ne (Get-Prop2 $SjRec6k 'issueClosedAt'))) "the same call with a clean detail must close and exit 0; exit $($SjR6k.Code), issueClosedAt [$(Get-Prop2 $SjRec6k 'issueClosedAt')]: $($SjR6k.Text)" `
+        ($SjR6f.Code -ne $SjR6k.Code) 'whether the comment was refused must decide the exit code'
+
+    # --- RF7: a close GitHub refuses after the comment ends at 99; a re-run closes at 0 -------
+    # The flag file makes the fake refuse 'issue close' alone, so the comment posts and is recorded.
+    $SjG7 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture G7, a refused close. x'
+    $SjNumG7 = 213
+    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjG7 -SjNum $SjNumG7 -SjLink "https://github.com/example/rec/issues/$SjNumG7"
+    $SjFlag7 = Join-Path $SjGhDir 'closefail'
+    Set-Content -LiteralPath $SjFlag7 -Encoding ASCII -Value 'x'
+    try {
+        $SjR7f = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjG7, '-As', 'REJECTED', '-Detail', 'refused close fixture', '-CloseIssue')
+    }
+    finally { Remove-Item -LiteralPath $SjFlag7 -Force -ErrorAction SilentlyContinue }
+    $SjRec7f = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjG7
+    $SjR7r = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjG7, '-As', 'REJECTED', '-Detail', 'refused close fixture', '-CloseIssue')
+    $SjRec7r = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjG7
+    $SjCase7 = ($SjR7f.Code -eq 99) -and ($null -ne (Get-Prop2 $SjRec7f 'issueCommentedAt')) -and ($null -eq (Get-Prop2 $SjRec7f 'issueClosedAt')) -and
+               ($SjR7f.Text -like '*NOT closed:*') -and ($SjR7f.Text -like '*The closing comment is posted*')
+    Add-Pair 'RF7-refused-close-exits-99-and-a-rerun-closes' `
+        $SjCase7 "a refused close after the comment must exit 99 with issueCommentedAt set, no issueClosedAt, and the NOT closed and comment-posted lines; exit $($SjR7f.Code), issueCommentedAt [$(Get-Prop2 $SjRec7f 'issueCommentedAt')], issueClosedAt [$(Get-Prop2 $SjRec7f 'issueClosedAt')]: $($SjR7f.Text)" `
+        (($SjR7r.Code -eq 0) -and ($null -ne (Get-Prop2 $SjRec7r 'issueClosedAt'))) "the same command re-run with a fake that answers the close must exit 0 and set issueClosedAt; exit $($SjR7r.Code), issueClosedAt [$(Get-Prop2 $SjRec7r 'issueClosedAt')]: $($SjR7r.Text)" `
+        ($SjR7f.Code -ne $SjR7r.Code) 'whether the close was refused must decide the exit code'
+
+    # --- RF8: a re-filed signal's last judgement is carried onto a new signal that holds none --
+    # A home of its own, so the due count reads only these signals. The return date is the day
+    # before the run, computed here, so the carried judgement is DUE on whatever day this runs.
+    $SjFx8 = New-RecHome -SjRoot $SjRoot -SjName 'carrying'
+    $SjS1 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S1, deprioritised then re-filed. x'
+    $SjS2 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S2, the new wording, unjudged. x'
+    $SjYesterday = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd')
+    $SjJ8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS1, '-Phase', 'W1.1', '-As', 'DEPRIORITISED', '-ReviewOn', $SjYesterday, '-Detail', 'carry fixture judgement', '-Path', $SjFx8.Proj)
+    if ($SjJ8.Code -ne 0) { throw "fixture judge-signal failed (exit $($SjJ8.Code)): $($SjJ8.Text)" }
+    $SjBefore8 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS2).Count
+    $SjJgS1 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS1)
+    $SjLastS1 = $SjJgS1[$SjJgS1.Count - 1]
+    $SjR8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS1, '-As', 'REFILED', '-Into', $SjS2, '-Detail', 'x')
+    $SjJgS2 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS2)
+    $SjB8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('signals', '-Brief')
+    $SjL8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('signals')
+    $SjFol8 = @(Get-RowFollowers -SjLines (Get-RunLines -SjText $SjL8.Text) -SjId $SjS2)
+    $SjCarriedLine8 = @($SjFol8 | Where-Object { ($_ -like '      JUDGED DEPRIORITISED *') -and ($_ -like "* DUE carried from $($SjS1):*") }).Count
+    $SjCount8 = Get-ReviewCounts -SjText $SjB8.Text
+    $SjOne8 = $null
+    if ($SjJgS2.Count -eq 1) { $SjOne8 = $SjJgS2[0] }
+    $SjCase8 = ($SjR8.Code -eq 0) -and ($SjJgS2.Count -eq 1) -and ($null -ne $SjOne8) -and
+               ([string](Get-Prop2 $SjOne8 'as') -ceq [string](Get-Prop2 $SjLastS1 'as')) -and
+               ([string](Get-Prop2 $SjOne8 'reviewOn') -ceq [string](Get-Prop2 $SjLastS1 'reviewOn')) -and
+               ([string](Get-Prop2 $SjOne8 'detail') -ceq [string](Get-Prop2 $SjLastS1 'detail')) -and
+               ([string](Get-Prop2 $SjOne8 'carriedFrom') -ceq $SjS1) -and
+               ($SjR8.Text -like "*is carried onto $SjS2*") -and ($SjCount8.Due -eq 1) -and
+               ($SjB8.Text -like '*1 deprioritised signal(s) DUE for review*') -and ($SjCarriedLine8 -eq 1)
+    Add-Pair 'RF8-refile-carries-the-last-judgement-onto-an-unjudged-signal' `
+        $SjCase8 "re-filing a DEPRIORITISED signal into one with no judgement must leave exactly one judgement on the new signal, verdict, return date and detail equal to the old one's, carriedFrom the old id, the verb saying carried, signals -Brief counting 1 DUE and the listing marking it carried; exit $($SjR8.Code), judgements $($SjJgS2.Count), carriedFrom [$(Get-Prop2 $SjOne8 'carriedFrom')], due $($SjCount8.Due), carried lines $SjCarriedLine8, followers [$($SjFol8 -join ' || ')]: $($SjR8.Text)" `
+        ($SjBefore8 -eq 0) "the new signal must hold no judgement before the re-file, or the row tests nothing; judgements $SjBefore8" `
+        ($SjBefore8 -ne $SjJgS2.Count) 'the re-file must decide whether the new signal holds a judgement'
+
+    # --- RF9: nothing is carried onto a new signal that holds a judgement of its own ----------
+    $SjS3 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S3, deprioritised then re-filed. x'
+    $SjS4 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S4, the new wording, already judged. x'
+    $SjJ9a = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS3, '-Phase', 'W1.1', '-As', 'DEPRIORITISED', '-ReviewOn', $SjReviewPast, '-Detail', 'old judgement not carried', '-Path', $SjFx8.Proj)
+    $SjJ9b = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS4, '-Phase', 'W1.1', '-As', 'CONFIRMED', '-Detail', 'own judgement kept', '-Path', $SjFx8.Proj)
+    if (($SjJ9a.Code -ne 0) -or ($SjJ9b.Code -ne 0)) { throw "fixture judge-signal failed (exits $($SjJ9a.Code), $($SjJ9b.Code)): $($SjJ9a.Text) $($SjJ9b.Text)" }
+    $SjR9 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS3, '-As', 'REFILED', '-Into', $SjS4, '-Detail', 'x')
+    $SjJgS4 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS4)
+    $SjOne9 = $null
+    if ($SjJgS4.Count -eq 1) { $SjOne9 = $SjJgS4[0] }
+    $SjCase9 = ($SjR9.Code -eq 0) -and ($SjJgS4.Count -eq 1) -and ($null -ne $SjOne9) -and
+               ([string](Get-Prop2 $SjOne9 'as') -ceq 'CONFIRMED') -and ($null -eq (Get-Prop2 $SjOne9 'carriedFrom')) -and
+               ($SjR9.Text -like "*NOT carried onto $($SjS4): $SjS4 holds 1 judgement(s) of its own*")
+    Add-Pair 'RF9-refile-carries-nothing-onto-a-judged-signal' `
+        $SjCase9 "re-filing into a signal that holds a judgement must leave it holding only its own, CONFIRMED and with no carriedFrom, the verb saying NOT carried because it holds its own; exit $($SjR9.Code), judgements $($SjJgS4.Count): $($SjR9.Text)" `
+        ($SjR8.Text -like '*is carried onto*') "RF8's re-file into an unjudged signal must say carried; $($SjR8.Text)" `
+        (($SjR9.Text -like '*is carried onto*') -ne ($SjR8.Text -like '*is carried onto*')) 'whether the new signal holds a judgement must decide what is carried'
+
+    # --- RF10: an old signal with no judgement carries nothing, and says so -------------------
+    $SjS5 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S5, never judged, re-filed. x'
+    $SjS6 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S6, the new wording, unjudged. x'
+    $SjR10 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS5, '-As', 'REFILED', '-Into', $SjS6, '-Detail', 'x')
+    $SjJgS6 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS6)
+    Add-Pair 'RF10-refile-of-an-unjudged-signal-carries-nothing' `
+        (($SjR10.Code -eq 0) -and ($SjJgS6.Count -eq 0) -and ($SjR10.Text -like "*No judgement to carry: $SjS5 holds none*")) "re-filing a signal with no judgement must leave the new signal with none and say there was nothing to carry; exit $($SjR10.Code), judgements $($SjJgS6.Count): $($SjR10.Text)" `
+        ($SjJgS2.Count -eq 1) "RF8's new signal must hold the one carried judgement; judgements $($SjJgS2.Count)" `
+        ($SjJgS6.Count -ne $SjJgS2.Count) 'whether the old signal holds a judgement must decide what is carried'
 }
 
 # ---------------------------------------------------------------------------

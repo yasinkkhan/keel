@@ -5544,6 +5544,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  'resolve-signal -As REFILED -Into S<nnnn>' ends a signal re-filed in new words as another OPEN"
     Write-Output "  one, storing which; with -CloseIssue its comment names the new signal and its issue link, and"
     Write-Output "  it refuses, writing nothing, while the new signal has no issue. -Into is refused on other verdicts."
+    Write-Output "  The old signal's last judgement is copied onto a new signal that holds none, marked carriedFrom,"
+    Write-Output "  so its return date is still counted; nothing is copied onto one that holds its own."
+    Write-Output "  A -CloseIssue whose closing comment or close fails exits 99, the resolution already recorded."
     Write-Output "  'signals-relink -From owner/name [-Repo owner/name]' re-points records whose issues moved"
     Write-Output "  under the same numbers, checked by title: a preview, then -Apply; -Id adds a mismatch."
     Write-Output "  'signals-relink -Id <id> -Issue <n> [-Repo owner/name]' attaches a known issue to an open"
@@ -9469,6 +9472,11 @@ switch ($Command) {
                 'unscheduled' { ' UNSCHEDULED' }
                 default       { '' }
             }
+            # A JUDGEMENT CARRIED FROM A RE-FILED SIGNAL SAYS SO, appended after the review suffix
+            # for the same reason that suffix is appended; one without 'carriedFrom' renders as
+            # before. Without it a judgement made on the old signal reads as one made on this one.
+            $jgFrom = [string](Get-Prop $jg 'carriedFrom' '')
+            if ($jgFrom -ne '') { $jgReview += " carried from $jgFrom" }
             Write-Output ("      JUDGED {0} {1} {2}{3}{4}: {5}" -f (Get-Prop $jg 'as' '?'), (Get-Prop $jg 'at' '?'), (Get-Prop $jg 'phase' '?'), $jgSuffix, $jgReview, (Get-Prop $jg 'detail' ''))
         }
         # SIGHTINGS AFTER THE JUDGEMENTS AND BEFORE THE TERMINAL LINE, appended so every row a stored
@@ -9501,6 +9509,7 @@ switch ($Command) {
     Write-Output "  UNSCHEDULED = deprioritised with no return date; 'review <date>' = when it is read again; DUE = that date has arrived"
     Write-Output "  SEEN = the defect seen again, recorded with 'signal -Id'; POSTED = sent to its issue as a comment"
     Write-Output "  REFILED into <id> = ended because the defect was re-filed as the signal named, which carries it on"
+    Write-Output "  carried from <id> = a judgement copied from the signal named when it was re-filed as this one"
     Say "$($open.Count) open of $($all.Count) total; $($unpushedOpen.Count) open signal(s) not yet pushed."
     Say $sigReviewLine
     exit 0
@@ -9621,6 +9630,9 @@ switch ($Command) {
     if ($rsInto -ne '') {
         $rsIntoPath = Join-Path $SignalsHome "$rsInto.json"
         if (-not (Test-Path -LiteralPath $rsIntoPath)) { Fail 94 "-Into '$rsInto': signal '$rsInto' does not exist. Nothing was written." }
+        # Recorded, so the carried judgement written below refuses at 89 if this record changed
+        # after it was read.
+        Save-ReadSha $rsIntoPath
         $rsIntoSig = Read-Json $rsIntoPath
         if ($null -eq $rsIntoSig) { Fail 96 "-Into '$rsInto': the record at $rsIntoPath is empty or unreadable. Nothing was written." }
         if ($isRetry) {
@@ -9753,8 +9765,50 @@ switch ($Command) {
         Write-GuardedJson $sp $sig
         if ($rsInto -ne '') { Say "Signal $Id -> $($asUpper) into $($rsInto): $Detail" }
         else { Say "Signal $Id -> $($asUpper): $Detail" }
+
+        # A RE-FILED SIGNAL'S LAST JUDGEMENT GOES WITH IT, onto a new record that holds none. The
+        # due and unscheduled counts read each OPEN signal's own last judgement, and the old record
+        # is no longer OPEN, so without this a deferral with a return date stops being counted the
+        # moment its signal is re-filed. Copied unchanged - verdict, return date, text, its time and
+        # phase - and marked carriedFrom, so 'signals' can say where it came from. Not a read-through
+        # from the counts to the old record, which would keep one signal's review state in two
+        # records (charter P10).
+        #
+        # NOTHING IS COPIED ONTO A RECORD THAT HOLDS A JUDGEMENT: its own is the newer reading of the
+        # defect. Here, on a first resolution only: a retry and an instance fix never reach this
+        # branch, so a re-run does not copy twice. The line printed says which of the three outcomes
+        # happened, so a missing copy is visible.
+        if ($rsInto -ne '' -and $null -ne $rsIntoSig) {
+            $rsOldJgs = @(Get-Prop $sig 'judgements' @())
+            $rsNewJgs = @(Get-Prop $rsIntoSig 'judgements' @())
+            if ($rsOldJgs.Count -eq 0) {
+                Say "  No judgement to carry: $Id holds none."
+            }
+            elseif ($rsNewJgs.Count -gt 0) {
+                Say "  $Id's last judgement is NOT carried onto $($rsInto): $rsInto holds $($rsNewJgs.Count) judgement(s) of its own."
+            }
+            else {
+                $rsLastJg = $rsOldJgs[$rsOldJgs.Count - 1]
+                $rsCarried = [ordered]@{}
+                foreach ($rsJgProp in $rsLastJg.PSObject.Properties) { $rsCarried[$rsJgProp.Name] = $rsJgProp.Value }
+                $rsCarried['carriedFrom'] = $Id
+                Set-Prop $rsIntoSig 'judgements' @([pscustomobject]$rsCarried)
+                Write-GuardedJson $rsIntoPath $rsIntoSig
+                $rsCarriedOn = [string](Get-Prop $rsLastJg 'reviewOn' '')
+                $rsCarriedWhat = [string](Get-Prop $rsLastJg 'as' '?')
+                if ($rsCarriedOn -ne '') { $rsCarriedWhat += ", review $rsCarriedOn" }
+                Say "  $Id's last judgement ($rsCarriedWhat) is carried onto $rsInto, marked carriedFrom $Id, so $rsInto's review state reads it."
+            }
+        }
     }
 
+    # A GITHUB CALL THAT WAS MADE AND FAILED ENDS THE VERB AT 99, the code the exit table gives to
+    # an outward act that did not complete, as signals-push and signals-relink end. Set only where
+    # the comment POST or the issue close returned non-zero, after its line is printed; the local
+    # resolution above is already written either way. The four paths that make no GitHub call (no
+    # destination chosen, gh not resolved, the outward guard, a comment held for findings) never set
+    # it and still end at 0: nothing was attempted there, and the guard's branch below says why.
+    $rsCallFailed = $false
     $issueNum = Get-Prop $sig 'issue' $null
     if ($null -ne $issueNum) {
         if ($CloseIssue) {
@@ -9864,6 +9918,7 @@ switch ($Command) {
                             $commentOk = $false
                             Say "  Issue #$issueNum NOT closed: the closing comment could not be posted - $($res.Text)"
                             Say '  Nothing was closed. Re-run the same command with -CloseIssue to retry.'
+                            $rsCallFailed = $true
                         }
                     }
                 }
@@ -9877,6 +9932,7 @@ switch ($Command) {
                     else {
                         Say "  Issue #$issueNum NOT closed: $($res.Text)"
                         Say '  The closing comment is posted. Re-run the same command with -CloseIssue to retry the close.'
+                        $rsCallFailed = $true
                     }
                 }
             }
@@ -9885,6 +9941,7 @@ switch ($Command) {
             Say "  Issue #$issueNum is still OPEN on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
         }
     }
+    if ($rsCallFailed) { exit 99 }
     exit 0
 }
 

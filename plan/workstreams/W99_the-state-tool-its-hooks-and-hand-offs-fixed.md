@@ -244,6 +244,15 @@ W99.1-C8 also bounds the phase.
   one exit after a resolution is `exit 0` (line 9888), so the same row reads exit 0. Unmeasured as a
   run today: no row reaches either failure (`grep -n "NOT closed"` over the signal and outward-guard
   suites: no line). (S0191, from D3)
+  - **SUPERSEDED 2026-12-04, at W99.1's investigation:** "no row reaches either failure" is wrong.
+    REFILE row RF5 passes `-Detail 'FAILME retry fixture' -CloseIssue`, which group RECORD's fake
+    `gh` refuses on the comment `POST`, and asserts exit 0 on that call and on its retry; the
+    baseline run at W99.1's grounding passed it. The grep searched the suites for the wrapper's
+    output text, which a row need not quote. **Replacement:** the verifier runs the C1 row (RF6) and
+    the C2 row (RF7) against the wrapper as it was at `b59fc7a` (`git show b59fc7a:<wrapper path>`
+    into a scratch folder, then `test-signal-judgement.ps1 -RefileOnly -AgainstWrapper <that copy>`),
+    and each fails there on its exit-code assertion while passing against the shipped wrapper.
+    Measurement: `progress/phases/W99.1/artifacts/investigation.md`, section 1.
 - **W99.1-C2** - A second row, with a fake `gh` that answers the comment and fails `issue close`:
   exit 99, `issueCommentedAt` set, no `issueClosedAt`, output holds `NOT closed:` and `The closing
   comment is posted`; the same command re-run with a `gh` that answers both exits 0 and sets
@@ -255,6 +264,12 @@ W99.1-C8 also bounds the phase.
   exit 0 with their line (`NOT closed`, or `NOT commented on or closed` for the held comment), each shown by a row or read in the code. Broken instrument: a
   suite run that skips those rows reports 0 failures too, so the rows are named; a repair that sets 99
   on every `NOT closed` line fails the four. (S0191, from D3)
+  - **SUPERSEDED 2026-12-04, at W99.1's investigation:** "still reads exit 0 where it read it at
+    `b59fc7a`" does not hold for REFILE row RF5, whose first call and matching retry meet a refused
+    comment and read 99 under D3. **Replacement:** RF5 requires 99 on those two calls and still
+    requires its middle call (a retry naming another signal) to refuse at 90, writing nothing and
+    calling `gh` not at all; every other `-CloseIssue` row in the two suites is held to exit 0 as
+    written. Measurement: `progress/phases/W99.1/artifacts/investigation.md`, section 1.
 - **W99.1-C4** - In a scratch store: S1 OPEN with one judgement DEPRIORITISED, return date the day
   before the run; S2 OPEN with none. `resolve-signal S1 -As REFILED -Into S2 -Detail <text>` leaves
   S2 with exactly one judgement whose verdict, return date and detail equal S1's last and whose

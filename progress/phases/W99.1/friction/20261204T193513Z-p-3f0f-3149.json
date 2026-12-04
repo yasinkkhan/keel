@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL: 1 finding, 0 in a measured fact - C7, a new wrapper comment says the failure flag is set after its line is printed, while the code sets it before; behaviour unaffected. Two notes with no row: a changelog limit names a case judge-signal already refuses (a judgement on a terminal record), and the signals legend has no line for the carried marker.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T14:35:13-05:00"
+}

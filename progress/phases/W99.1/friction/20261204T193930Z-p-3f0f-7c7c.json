@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The round-1 verify report, written by the fresh verifier into the committed phase folder, quoted the scratch folder by its full user path; the commit gate refused it (private names and user paths sections). Redacted to %USERPROFILE% by the working session; the verifier brief named the scratch folder by its full path and never said a committed report must not carry one.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T14:39:30-05:00"
+}

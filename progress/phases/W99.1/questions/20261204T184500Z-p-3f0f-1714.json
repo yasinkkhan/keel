@@ -1,0 +1,8 @@
+{
+    "question":  "Does any existing suite row reach a failed comment or close, which D3 changes from exit 0 to 99?",
+    "answer":  "Yes, one: REFILE row RF5 passes a detail holding FAILME, which group RECORD\u0027s fake gh refuses on the comment POST, and asserts exit 0 on the first call and on the retry. The planning grep searched the suites for the wrapper\u0027s output text, which RF5 does not quote. RF5 is updated to 99 (D3 applied); C1 and C3 get dated SUPERSEDED lines. Every other -CloseIssue call meets a fake that answers, or the guard. Evidence: investigation.md section 1.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:45:00-05:00"
+}

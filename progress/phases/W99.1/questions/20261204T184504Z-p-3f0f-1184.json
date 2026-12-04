@@ -1,0 +1,8 @@
+{
+    "question":  "How does a test fail the close while answering the comment (C2), without changing the existing rows?",
+    "answer":  "A flag file in the record fake\u0027s own folder: issue close exits 1 while it exists, else 0 as today. No existing row creates it. investigation.md section 2.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:45:04-05:00"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 3 findings, 1 in a measured fact (the flag line placed before the fake\u0027s api dispatch would fail the comment POST too, read from New-RecordGh\u0027s line order); the others: no index rebuild between the spec edit and the commit-gate run C8 reads, and the C1 SUPERSEDED line names no replacement.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:51:12-05:00"
+}

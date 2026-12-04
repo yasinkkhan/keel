@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: aa8b361491c4b32d
+Inputs hash: cd7d5f5fa4f09e8f
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -112,7 +112,7 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
 - 9. Was it worth it
 
 ### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
-W99 - The state tool, its hooks and its hand-offs fixed  (61474 bytes, modified 2026-12-04, sha 9df128db5093)
+W99 - The state tool, its hooks and its hand-offs fixed  (62916 bytes, modified 2026-12-04, sha b8dbc62ed8d2)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions

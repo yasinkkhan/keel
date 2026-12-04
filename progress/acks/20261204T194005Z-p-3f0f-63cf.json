@@ -1,0 +1,8 @@
+{
+    "from":  "0.90.0",
+    "to":  "0.91.0",
+    "detail":  "0.91.0 is W99.1\u0027s own bump, in this clone, which is the project\u0027s load path. Read CHANGELOG.md\u0027s 0.99.0 entry: resolve-signal -CloseIssue exits 99 when its comment or close fails (was 0), and resolve-signal -As REFILED copies the old signal\u0027s last judgement onto a new signal holding none, with signals marking it. No gate, artifact contract or state field this project\u0027s in-flight phases (W99.1-W99.4, W94.0, W95.0, W100.0) rely on changes; no script here reads that exit code.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T14:40:05-05:00"
+}

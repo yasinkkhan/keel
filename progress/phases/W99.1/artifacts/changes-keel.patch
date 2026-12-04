@@ -1,0 +1,469 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index ed11f51..e49084d 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+   "name": "keel",
+-  "version": "0.98.0",
++  "version": "0.99.0",
+   "description": "Multi-project planning and delivery marketplace. Ships the keel-workflow pipeline (funnel, orchestrator, plan project/epic/workstream, run-phase, close) plus its keel-project grounding router and keel-surfaces tracker/document companions. One project per folder, siblings under a projects root of your choosing. Windows only (Windows PowerShell 5.1).",
+   "owner": {
+     "name": "Yasin Khan"
+@@ -11,7 +11,7 @@
+       "name": "keel-workflow",
+       "description": "End-to-end pipeline for any keel project, software or otherwise: one gate-enforced sequence (ground -> investigate -> plan -> implement -> verify -> human -> enact -> record) driven from a plan tree in the project folder. Owns the durable per-project state under %USERPROFILE%\\.keel. A phase's actor (agent / self / external) selects which evidence a check accepts, never which gates run. Windows only.",
+       "source": "./plugins/keel-workflow",
+-      "version": "0.90.0",
++      "version": "0.91.0",
+       "author": { "name": "Yasin Khan" },
+       "category": "productivity"
+     },
+diff --git a/ARCHITECTURE.html b/ARCHITECTURE.html
+index d777a59..3e48635 100644
+--- a/ARCHITECTURE.html
++++ b/ARCHITECTURE.html
+@@ -335,7 +335,7 @@ github.com/&lt;your chosen repo&gt;     signals arrive as issues; fixes return t
+     <tbody>
+       <tr><td><code>keel-project</code></td><td>0.4.9</td><td><code>keel-project-context</code></td></tr>
+       <tr><td><code>keel-surfaces</code></td><td>0.4.0</td><td><code>keel-documents</code>, <code>keel-tracker</code></td></tr>
+-      <tr><td><code>keel-workflow</code></td><td>0.90.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
++      <tr><td><code>keel-workflow</code></td><td>0.91.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
+     </tbody>
+   </table>
+   </div>
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4d003e5..59f09e7 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,43 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+ at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
+ changed and why.
+ 
++## marketplace 0.99.0 - 2026-12-04
++
++- **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
++  and a re-filed signal's last judgement goes with it.** `resolve-signal -CloseIssue` ended at 0
++  after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
++  success. And a signal re-filed in new words left its judgement on the old record, which is no
++  longer open, so a deferral's return date stopped being counted.
++  - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
++    `gh issue close` call fails, the verb records the local resolution and prints the line it
++    printed before, then exits 99, the code its exit table gives to an outward act that did not
++    complete, as `signals-push` and `signals-relink` already do. The paths that make no GitHub call
++    (no destination chosen, gh not resolved, the outward guard, a closing comment held for
++    findings) still exit 0 with their lines. A re-run with `-CloseIssue` retries as before.
++  - **`resolve-signal -As REFILED -Into S<nnnn>`**: when the new signal holds no judgement, the old
++    signal's last judgement is copied onto it unchanged (verdict, return date, text, time and phase)
++    with a new field, `carriedFrom`, naming the old signal, so the due and unscheduled counts read it.
++    Nothing is copied onto a new signal that holds a judgement of its own, and the verb prints which
++    happened, or that the old signal held none. Only on the first resolution: a retry copies nothing.
++    Records written before carry nothing and are not changed.
++  - **`signals`**: a carried judgement's `JUDGED` line ends its markers with `carried from <id>`, and
++    the legend gains a line explaining it; a judgement without the field prints what it printed
++    before.
++  - **`scripts/test-signal-judgement.ps1`**, group REFILE: a refused comment and a refused close each
++    end at 99 with the resolution recorded, and a re-run after a refused close closes at 0; a
++    re-file carries the last judgement onto an unjudged signal, which is then counted DUE, carries
++    nothing onto a judged one, and says when there was nothing to carry. Group RECORD's fake gh
++    refuses `issue close` while a flag file sits in its folder. The existing row whose first call
++    and retry meet a refused comment now expects 99 for both.
++  - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
++    the old signal re-filed and the new one without the judgement, and a retry does not copy it.
++- **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
++  more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
++  can follow a project code already saved for another project in the same run, and its message then
++  names what the command had written. The 0.92.0 entry's known limits of the dispatch comparison
++  leave out one case: a file a helper creates and deletes before it returns is in neither reading,
++  so the comparison does not see it.
++
+ ## marketplace 0.98.0 - 2026-12-02
+ 
+ - **`keel-workflow` 0.90.0: a signal re-filed in new words can be ended as re-filed, naming the
+diff --git a/README.md b/README.md
+index c235cc6..f705a9d 100644
+--- a/README.md
++++ b/README.md
+@@ -186,7 +186,7 @@ updates the plugin, with no install step. Two consequences worth knowing:
+ |---|---|---|
+ | `keel-project` | 0.4.9 | `keel-project-context` |
+ | `keel-surfaces` | 0.4.0 | `keel-documents`, `keel-tracker` |
+-| `keel-workflow` | 0.90.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
++| `keel-workflow` | 0.91.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
+ <!-- END GENERATED INVENTORY -->
+ 
+ Generated by `scripts/gen-suite-docs.ps1 -Write` and checked by `scripts/check-suite-docs.ps1`.
+diff --git a/plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md b/plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md
+index ba0d42b..43bb7fe 100644
+--- a/plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md
++++ b/plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md
+@@ -244,6 +244,15 @@ W99.1-C8 also bounds the phase.
+   one exit after a resolution is `exit 0` (line 9888), so the same row reads exit 0. Unmeasured as a
+   run today: no row reaches either failure (`grep -n "NOT closed"` over the signal and outward-guard
+   suites: no line). (S0191, from D3)
++  - **SUPERSEDED 2026-12-04, at W99.1's investigation:** "no row reaches either failure" is wrong.
++    REFILE row RF5 passes `-Detail 'FAILME retry fixture' -CloseIssue`, which group RECORD's fake
++    `gh` refuses on the comment `POST`, and asserts exit 0 on that call and on its retry; the
++    baseline run at W99.1's grounding passed it. The grep searched the suites for the wrapper's
++    output text, which a row need not quote. **Replacement:** the verifier runs the C1 row (RF6) and
++    the C2 row (RF7) against the wrapper as it was at `b59fc7a` (`git show b59fc7a:<wrapper path>`
++    into a scratch folder, then `test-signal-judgement.ps1 -RefileOnly -AgainstWrapper <that copy>`),
++    and each fails there on its exit-code assertion while passing against the shipped wrapper.
++    Measurement: `progress/phases/W99.1/artifacts/investigation.md`, section 1.
+ - **W99.1-C2** - A second row, with a fake `gh` that answers the comment and fails `issue close`:
+   exit 99, `issueCommentedAt` set, no `issueClosedAt`, output holds `NOT closed:` and `The closing
+   comment is posted`; the same command re-run with a `gh` that answers both exits 0 and sets
+@@ -255,6 +264,12 @@ W99.1-C8 also bounds the phase.
+   exit 0 with their line (`NOT closed`, or `NOT commented on or closed` for the held comment), each shown by a row or read in the code. Broken instrument: a
+   suite run that skips those rows reports 0 failures too, so the rows are named; a repair that sets 99
+   on every `NOT closed` line fails the four. (S0191, from D3)
++  - **SUPERSEDED 2026-12-04, at W99.1's investigation:** "still reads exit 0 where it read it at
++    `b59fc7a`" does not hold for REFILE row RF5, whose first call and matching retry meet a refused
++    comment and read 99 under D3. **Replacement:** RF5 requires 99 on those two calls and still
++    requires its middle call (a retry naming another signal) to refuse at 90, writing nothing and
++    calling `gh` not at all; every other `-CloseIssue` row in the two suites is held to exit 0 as
++    written. Measurement: `progress/phases/W99.1/artifacts/investigation.md`, section 1.
+ - **W99.1-C4** - In a scratch store: S1 OPEN with one judgement DEPRIORITISED, return date the day
+   before the run; S2 OPEN with none. `resolve-signal S1 -As REFILED -Into S2 -Detail <text>` leaves
+   S2 with exactly one judgement whose verdict, return date and detail equal S1's last and whose
+diff --git a/plugins/keel-workflow/.claude-plugin/plugin.json b/plugins/keel-workflow/.claude-plugin/plugin.json
+index 278fab3..2d9e37e 100644
+--- a/plugins/keel-workflow/.claude-plugin/plugin.json
++++ b/plugins/keel-workflow/.claude-plugin/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "keel-workflow",
+-  "version": "0.90.0",
++  "version": "0.91.0",
+   "description": "The keel pipeline: one funnel, one dispatcher, seven skills covering project, epic, workstream and phase, eight gates per phase, and the state wrapper that is the only writer of project state. Windows only.",
+   "author": { "name": "Yasin Khan" }
+ }
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index 7ae5cf2..2e463b4 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -5544,6 +5544,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "  'resolve-signal -As REFILED -Into S<nnnn>' ends a signal re-filed in new words as another OPEN"
+     Write-Output "  one, storing which; with -CloseIssue its comment names the new signal and its issue link, and"
+     Write-Output "  it refuses, writing nothing, while the new signal has no issue. -Into is refused on other verdicts."
++    Write-Output "  The old signal's last judgement is copied onto a new signal that holds none, marked carriedFrom,"
++    Write-Output "  so its return date is still counted; nothing is copied onto one that holds its own."
++    Write-Output "  A -CloseIssue whose closing comment or close fails exits 99, the resolution already recorded."
+     Write-Output "  'signals-relink -From owner/name [-Repo owner/name]' re-points records whose issues moved"
+     Write-Output "  under the same numbers, checked by title: a preview, then -Apply; -Id adds a mismatch."
+     Write-Output "  'signals-relink -Id <id> -Issue <n> [-Repo owner/name]' attaches a known issue to an open"
+@@ -9469,6 +9472,11 @@ switch ($Command) {
+                 'unscheduled' { ' UNSCHEDULED' }
+                 default       { '' }
+             }
++            # A JUDGEMENT CARRIED FROM A RE-FILED SIGNAL SAYS SO, appended after the review suffix
++            # for the same reason that suffix is appended; one without 'carriedFrom' renders as
++            # before. Without it a judgement made on the old signal reads as one made on this one.
++            $jgFrom = [string](Get-Prop $jg 'carriedFrom' '')
++            if ($jgFrom -ne '') { $jgReview += " carried from $jgFrom" }
+             Write-Output ("      JUDGED {0} {1} {2}{3}{4}: {5}" -f (Get-Prop $jg 'as' '?'), (Get-Prop $jg 'at' '?'), (Get-Prop $jg 'phase' '?'), $jgSuffix, $jgReview, (Get-Prop $jg 'detail' ''))
+         }
+         # SIGHTINGS AFTER THE JUDGEMENTS AND BEFORE THE TERMINAL LINE, appended so every row a stored
+@@ -9501,6 +9509,7 @@ switch ($Command) {
+     Write-Output "  UNSCHEDULED = deprioritised with no return date; 'review <date>' = when it is read again; DUE = that date has arrived"
+     Write-Output "  SEEN = the defect seen again, recorded with 'signal -Id'; POSTED = sent to its issue as a comment"
+     Write-Output "  REFILED into <id> = ended because the defect was re-filed as the signal named, which carries it on"
++    Write-Output "  carried from <id> = a judgement copied from the signal named when it was re-filed as this one"
+     Say "$($open.Count) open of $($all.Count) total; $($unpushedOpen.Count) open signal(s) not yet pushed."
+     Say $sigReviewLine
+     exit 0
+@@ -9621,6 +9630,9 @@ switch ($Command) {
+     if ($rsInto -ne '') {
+         $rsIntoPath = Join-Path $SignalsHome "$rsInto.json"
+         if (-not (Test-Path -LiteralPath $rsIntoPath)) { Fail 94 "-Into '$rsInto': signal '$rsInto' does not exist. Nothing was written." }
++        # Recorded, so the carried judgement written below refuses at 89 if this record changed
++        # after it was read.
++        Save-ReadSha $rsIntoPath
+         $rsIntoSig = Read-Json $rsIntoPath
+         if ($null -eq $rsIntoSig) { Fail 96 "-Into '$rsInto': the record at $rsIntoPath is empty or unreadable. Nothing was written." }
+         if ($isRetry) {
+@@ -9753,8 +9765,50 @@ switch ($Command) {
+         Write-GuardedJson $sp $sig
+         if ($rsInto -ne '') { Say "Signal $Id -> $($asUpper) into $($rsInto): $Detail" }
+         else { Say "Signal $Id -> $($asUpper): $Detail" }
++
++        # A RE-FILED SIGNAL'S LAST JUDGEMENT GOES WITH IT, onto a new record that holds none. The
++        # due and unscheduled counts read each OPEN signal's own last judgement, and the old record
++        # is no longer OPEN, so without this a deferral with a return date stops being counted the
++        # moment its signal is re-filed. Copied unchanged - verdict, return date, text, its time and
++        # phase - and marked carriedFrom, so 'signals' can say where it came from. Not a read-through
++        # from the counts to the old record, which would keep one signal's review state in two
++        # records (charter P10).
++        #
++        # NOTHING IS COPIED ONTO A RECORD THAT HOLDS A JUDGEMENT: its own is the newer reading of the
++        # defect. Here, on a first resolution only: a retry and an instance fix never reach this
++        # branch, so a re-run does not copy twice. The line printed says which of the three outcomes
++        # happened, so a missing copy is visible.
++        if ($rsInto -ne '' -and $null -ne $rsIntoSig) {
++            $rsOldJgs = @(Get-Prop $sig 'judgements' @())
++            $rsNewJgs = @(Get-Prop $rsIntoSig 'judgements' @())
++            if ($rsOldJgs.Count -eq 0) {
++                Say "  No judgement to carry: $Id holds none."
++            }
++            elseif ($rsNewJgs.Count -gt 0) {
++                Say "  $Id's last judgement is NOT carried onto $($rsInto): $rsInto holds $($rsNewJgs.Count) judgement(s) of its own."
++            }
++            else {
++                $rsLastJg = $rsOldJgs[$rsOldJgs.Count - 1]
++                $rsCarried = [ordered]@{}
++                foreach ($rsJgProp in $rsLastJg.PSObject.Properties) { $rsCarried[$rsJgProp.Name] = $rsJgProp.Value }
++                $rsCarried['carriedFrom'] = $Id
++                Set-Prop $rsIntoSig 'judgements' @([pscustomobject]$rsCarried)
++                Write-GuardedJson $rsIntoPath $rsIntoSig
++                $rsCarriedOn = [string](Get-Prop $rsLastJg 'reviewOn' '')
++                $rsCarriedWhat = [string](Get-Prop $rsLastJg 'as' '?')
++                if ($rsCarriedOn -ne '') { $rsCarriedWhat += ", review $rsCarriedOn" }
++                Say "  $Id's last judgement ($rsCarriedWhat) is carried onto $rsInto, marked carriedFrom $Id, so $rsInto's review state reads it."
++            }
++        }
+     }
+ 
++    # A GITHUB CALL THAT WAS MADE AND FAILED ENDS THE VERB AT 99, the code the exit table gives to
++    # an outward act that did not complete, as signals-push and signals-relink end. Set only where
++    # the comment POST or the issue close returned non-zero, after its line is printed; the local
++    # resolution above is already written either way. The four paths that make no GitHub call (no
++    # destination chosen, gh not resolved, the outward guard, a comment held for findings) never set
++    # it and still end at 0: nothing was attempted there, and the guard's branch below says why.
++    $rsCallFailed = $false
+     $issueNum = Get-Prop $sig 'issue' $null
+     if ($null -ne $issueNum) {
+         if ($CloseIssue) {
+@@ -9864,6 +9918,7 @@ switch ($Command) {
+                             $commentOk = $false
+                             Say "  Issue #$issueNum NOT closed: the closing comment could not be posted - $($res.Text)"
+                             Say '  Nothing was closed. Re-run the same command with -CloseIssue to retry.'
++                            $rsCallFailed = $true
+                         }
+                     }
+                 }
+@@ -9877,6 +9932,7 @@ switch ($Command) {
+                     else {
+                         Say "  Issue #$issueNum NOT closed: $($res.Text)"
+                         Say '  The closing comment is posted. Re-run the same command with -CloseIssue to retry the close.'
++                        $rsCallFailed = $true
+                     }
+                 }
+             }
+@@ -9885,6 +9941,7 @@ switch ($Command) {
+             Say "  Issue #$issueNum is still OPEN on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
+         }
+     }
++    if ($rsCallFailed) { exit 99 }
+     exit 0
+ }
+ 
+diff --git a/reference/INDEX.md b/reference/INDEX.md
+index 6effb22..b0ec96b 100644
+--- a/reference/INDEX.md
++++ b/reference/INDEX.md
+@@ -4,7 +4,7 @@
+ command under "Rebuilding the index" in the keel-project-context skill, which gives the path
+ to keel-index.ps1 for the copy of keel installed on this machine.
+ 
+-Inputs hash: aa8b361491c4b32d
++Inputs hash: cd7d5f5fa4f09e8f
+ 
+ Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
+ This index says what EXISTS and where. It never says what is currently TRUE - for that,
+@@ -112,7 +112,7 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
+ - 9. Was it worth it
+ 
+ ### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
+-W99 - The state tool, its hooks and its hand-offs fixed  (61474 bytes, modified 2026-12-04, sha 9df128db5093)
++W99 - The state tool, its hooks and its hand-offs fixed  (62916 bytes, modified 2026-12-04, sha b8dbc62ed8d2)
+ - 1. The finding
+ - 2. Scope decision - what this workstream does not repair
+ - 3. Decisions
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index 2fa6006..ed6c72f 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -51,7 +51,10 @@
+ #                  storing the signal it was re-filed as; every refusal of -Into writes nothing;
+ #                  -CloseIssue comments with the new signal's id and issue link, and refuses before
+ #                  calling gh while the new signal has no issue; a retry keeps the stored -Into;
+-#                  'signals' shows where it went. RECORD's fake gh, with its own log.
++#                  'signals' shows where it went. The old signal's last judgement is carried onto a
++#                  new signal holding none, and not onto one holding its own. And any -CloseIssue
++#                  whose comment or close GitHub refuses ends at 99, the resolution recorded, while
++#                  a re-run closes at 0. RECORD's fake gh, with its own log.
+ #
+ # -AgainstWrapper <path> runs every row against another copy of keel-state.ps1, and -LinkOnly,
+ # -PublishOnly, -RecordOnly, -NameOnly and -RefileOnly run only the groups they name. They exist to show a row
+@@ -2451,7 +2454,10 @@ function Get-Prop2 {
+ # FIRST on PATH, logs every call, answers 'repo view' with PRIVATE, answers 'issue view <n> --repo
+ # <owner/name>' from a fixture file as group LINK's does, appends every body it reads on standard
+ # input to a bodies file, refuses a body holding the word FAILME, and answers an issue POST with a
+-# number and a URL. Every child runs with KEEL_OUTWARD=allow; every repo is under example/.
++# number and a URL. It refuses 'issue close' while a file named closefail sits in its own folder,
++# a test of the close verb alone, since 'api' is dispatched after that line and a comment must still
++# be answered; no row but group REFILE's close-failure row creates it. Every child runs with
++# KEEL_OUTWARD=allow; every repo is under example/.
+ # ---------------------------------------------------------------------------
+ function New-RecordGh {
+     param([string]$SjDir, [string]$SjLog, [string]$SjFix, [string]$SjBodies)
+@@ -2463,6 +2469,7 @@ function New-RecordGh {
+         ('echo %*>>"' + $SjLog + '"'),
+         'if "%1"=="repo" ( echo PRIVATE& exit /b 0 )',
+         'if "%1"=="issue" if "%2"=="view" goto view',
++        ('if "%1"=="issue" if "%2"=="close" if exist "' + $SjDir + '\closefail" ( echo fake gh: close refused 1>&2 & exit /b 1 )'),
+         'if "%1"=="issue" if "%2"=="close" exit /b 0',
+         'if "%1"=="api" goto api',
+         'exit /b 7',
+@@ -3047,9 +3054,19 @@ function Invoke-RecordCases {
+ # copy of the wrapper that refuses the verdict itself at 90 cannot pass a row meant for -Into. Every
+ # id is parsed from the wrapper's output, every issue number is held in a variable, and the missing
+ # signal is the allowlisted fixture id S9999, because validator section 18 refuses record ids and
+-# issue-number phrases in product files.
++# issue-number phrases in product files. RF6 and RF7 test the exit code of a refused comment and a
++# refused close, on any verdict; RF8 to RF10 the judgement a re-file carries.
+ # ---------------------------------------------------------------------------
+ 
++# A signal's judgements as an array, empty when the record has none. Not @(Get-Prop2 ...): that
++# wraps the $null a record without the key gives into a one-element array, which counts 1.
++function Get-JudgementTrail {
++    param([string]$SjHome, [string]$SjId)
++    $SjJt = Get-Prop2 (Get-SignalRecord -SjHome $SjHome -SjId $SjId) 'judgements'
++    if ($null -eq $SjJt) { return @() }
++    return @($SjJt)
++}
++
+ # A child run with the whole store's SHA-256 taken before and after it.
+ function Invoke-RefileRun {
+     param($SjFx, [string]$SjGhDir, [string[]]$SjArgs)
+@@ -3259,7 +3276,9 @@ function Invoke-RefileCases {
+ 
+     # --- RF5: a retry re-attempts the close; it does not change where the signal went --------
+     # FAILME in the detail makes the fake refuse the comment, so the resolution is written and the
+-    # issue stays open: the state a retry exists for.
++    # issue stays open: the state a retry exists for. A refused comment is a GitHub call that failed,
++    # so the first call and the matching retry both end at 99 (RF6 tests that exit on its own); the
++    # retry naming another signal refuses at 90 before any call.
+     $SjA5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture A5, a retried close. x'
+     $SjB5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture B5, the new issue. x'
+     $SjO5 = New-RecSignal -SjFx $SjFx3 -SjGhDir $SjGhDir -SjDetail 'Refile fixture O5, another open signal. x'
+@@ -3276,11 +3295,115 @@ function Invoke-RefileCases {
+     $SjMat = Invoke-WrapperRec -SjHome $SjFx3.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjA5, '-As', 'REFILED', '-Into', $SjB5, '-Detail', 'FAILME retry fixture', '-CloseIssue')
+     $SjNew5b = @(Get-NewLines -SjLog $SjLog -SjSince $SjLog5b -SjEvery)
+     $SjApi5b = @($SjNew5b | Where-Object { $_ -like 'api *' }).Count
+-    $SjSetup5 = ($SjF5.Code -eq 0) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
++    $SjSetup5 = ($SjF5.Code -eq 99) -and ([string]$SjRecA5.state -ceq 'REFILED') -and ($null -eq (Get-Prop2 $SjRecA5 'issueClosedAt'))
+     Add-Pair 'RF5-retry-into-another-signal-refuses-90' `
+-        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a failed close, a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
+-        (($SjMat.Code -eq 0) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again; exit $($SjMat.Code), api lines $SjApi5b" `
++        ($SjSetup5 -and ($SjMis.Code -eq 90) -and $SjMis.Same -and ($SjNew5.Count -eq 0) -and ($SjMis.Text -like "*$SjB5*")) "after a refused comment (exit 99), a retry naming another signal must exit 90 naming the stored one, write nothing and call gh not at all; setup $SjSetup5 (exit $($SjF5.Code), state $($SjRecA5.state)), exit $($SjMis.Code), store unchanged $($SjMis.Same), gh lines $($SjNew5.Count): $($SjMis.Text)" `
++        (($SjMat.Code -eq 99) -and ($SjApi5b -ge 1)) "a retry naming the stored signal must reach gh again, its comment refused again, exit 99; exit $($SjMat.Code), api lines $SjApi5b" `
+         ($SjNew5.Count -ne $SjNew5b.Count) 'whether -Into matches the stored one must decide'
++
++    # --- RF6: a closing comment GitHub refuses ends the verb at 99, the resolution recorded -----
++    # The fake refuses a comment body holding FAILME. The control is the same verdict and call on a
++    # signal whose detail is clean, which must close and end at 0.
++    $SjFx6 = New-RecHome -SjRoot $SjRoot -SjName 'failing'
++    $SjF6 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture F6, a refused comment. x'
++    $SjK6 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture K6, a clean close. x'
++    $SjNumF6 = 211
++    $SjNumK6 = 212
++    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjF6 -SjNum $SjNumF6 -SjLink "https://github.com/example/rec/issues/$SjNumF6"
++    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjK6 -SjNum $SjNumK6 -SjLink "https://github.com/example/rec/issues/$SjNumK6"
++    $SjR6f = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjF6, '-As', 'REJECTED', '-Detail', 'FAILME refused comment fixture', '-CloseIssue')
++    $SjRec6f = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjF6
++    $SjR6k = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjK6, '-As', 'REJECTED', '-Detail', 'clean close fixture', '-CloseIssue')
++    $SjRec6k = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjK6
++    $SjCase6 = ($SjR6f.Code -eq 99) -and ([string]$SjRec6f.state -ceq 'REJECTED') -and
++               ($null -eq (Get-Prop2 $SjRec6f 'issueCommentedAt')) -and ($null -eq (Get-Prop2 $SjRec6f 'issueClosedAt')) -and
++               ($SjR6f.Text -like '*NOT closed: the closing comment could not be posted*')
++    Add-Pair 'RF6-refused-comment-exits-99-resolution-recorded' `
++        $SjCase6 "a refused closing comment must exit 99 with state REJECTED, no issueCommentedAt, no issueClosedAt, and the NOT closed line; exit $($SjR6f.Code), state $($SjRec6f.state), issueCommentedAt [$(Get-Prop2 $SjRec6f 'issueCommentedAt')], issueClosedAt [$(Get-Prop2 $SjRec6f 'issueClosedAt')]: $($SjR6f.Text)" `
++        (($SjR6k.Code -eq 0) -and ($null -ne (Get-Prop2 $SjRec6k 'issueClosedAt'))) "the same call with a clean detail must close and exit 0; exit $($SjR6k.Code), issueClosedAt [$(Get-Prop2 $SjRec6k 'issueClosedAt')]: $($SjR6k.Text)" `
++        ($SjR6f.Code -ne $SjR6k.Code) 'whether the comment was refused must decide the exit code'
++
++    # --- RF7: a close GitHub refuses after the comment ends at 99; a re-run closes at 0 -------
++    # The flag file makes the fake refuse 'issue close' alone, so the comment posts and is recorded.
++    $SjG7 = New-RecSignal -SjFx $SjFx6 -SjGhDir $SjGhDir -SjDetail 'Close fixture G7, a refused close. x'
++    $SjNumG7 = 213
++    Set-LinkedRecord -SjHome $SjFx6.Home -SjId $SjG7 -SjNum $SjNumG7 -SjLink "https://github.com/example/rec/issues/$SjNumG7"
++    $SjFlag7 = Join-Path $SjGhDir 'closefail'
++    Set-Content -LiteralPath $SjFlag7 -Encoding ASCII -Value 'x'
++    try {
++        $SjR7f = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjG7, '-As', 'REJECTED', '-Detail', 'refused close fixture', '-CloseIssue')
++    }
++    finally { Remove-Item -LiteralPath $SjFlag7 -Force -ErrorAction SilentlyContinue }
++    $SjRec7f = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjG7
++    $SjR7r = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjG7, '-As', 'REJECTED', '-Detail', 'refused close fixture', '-CloseIssue')
++    $SjRec7r = Get-SignalRecord -SjHome $SjFx6.Home -SjId $SjG7
++    $SjCase7 = ($SjR7f.Code -eq 99) -and ($null -ne (Get-Prop2 $SjRec7f 'issueCommentedAt')) -and ($null -eq (Get-Prop2 $SjRec7f 'issueClosedAt')) -and
++               ($SjR7f.Text -like '*NOT closed:*') -and ($SjR7f.Text -like '*The closing comment is posted*')
++    Add-Pair 'RF7-refused-close-exits-99-and-a-rerun-closes' `
++        $SjCase7 "a refused close after the comment must exit 99 with issueCommentedAt set, no issueClosedAt, and the NOT closed and comment-posted lines; exit $($SjR7f.Code), issueCommentedAt [$(Get-Prop2 $SjRec7f 'issueCommentedAt')], issueClosedAt [$(Get-Prop2 $SjRec7f 'issueClosedAt')]: $($SjR7f.Text)" `
++        (($SjR7r.Code -eq 0) -and ($null -ne (Get-Prop2 $SjRec7r 'issueClosedAt'))) "the same command re-run with a fake that answers the close must exit 0 and set issueClosedAt; exit $($SjR7r.Code), issueClosedAt [$(Get-Prop2 $SjRec7r 'issueClosedAt')]: $($SjR7r.Text)" `
++        ($SjR7f.Code -ne $SjR7r.Code) 'whether the close was refused must decide the exit code'
++
++    # --- RF8: a re-filed signal's last judgement is carried onto a new signal that holds none --
++    # A home of its own, so the due count reads only these signals. The return date is the day
++    # before the run, computed here, so the carried judgement is DUE on whatever day this runs.
++    $SjFx8 = New-RecHome -SjRoot $SjRoot -SjName 'carrying'
++    $SjS1 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S1, deprioritised then re-filed. x'
++    $SjS2 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S2, the new wording, unjudged. x'
++    $SjYesterday = (Get-Date).AddDays(-1).ToString('yyyy-MM-dd')
++    $SjJ8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS1, '-Phase', 'W1.1', '-As', 'DEPRIORITISED', '-ReviewOn', $SjYesterday, '-Detail', 'carry fixture judgement', '-Path', $SjFx8.Proj)
++    if ($SjJ8.Code -ne 0) { throw "fixture judge-signal failed (exit $($SjJ8.Code)): $($SjJ8.Text)" }
++    $SjBefore8 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS2).Count
++    $SjJgS1 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS1)
++    $SjLastS1 = $SjJgS1[$SjJgS1.Count - 1]
++    $SjR8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS1, '-As', 'REFILED', '-Into', $SjS2, '-Detail', 'x')
++    $SjJgS2 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS2)
++    $SjB8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('signals', '-Brief')
++    $SjL8 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('signals')
++    $SjFol8 = @(Get-RowFollowers -SjLines (Get-RunLines -SjText $SjL8.Text) -SjId $SjS2)
++    $SjCarriedLine8 = @($SjFol8 | Where-Object { ($_ -like '      JUDGED DEPRIORITISED *') -and ($_ -like "* DUE carried from $($SjS1):*") }).Count
++    $SjCount8 = Get-ReviewCounts -SjText $SjB8.Text
++    $SjOne8 = $null
++    if ($SjJgS2.Count -eq 1) { $SjOne8 = $SjJgS2[0] }
++    $SjCase8 = ($SjR8.Code -eq 0) -and ($SjJgS2.Count -eq 1) -and ($null -ne $SjOne8) -and
++               ([string](Get-Prop2 $SjOne8 'as') -ceq [string](Get-Prop2 $SjLastS1 'as')) -and
++               ([string](Get-Prop2 $SjOne8 'reviewOn') -ceq [string](Get-Prop2 $SjLastS1 'reviewOn')) -and
++               ([string](Get-Prop2 $SjOne8 'detail') -ceq [string](Get-Prop2 $SjLastS1 'detail')) -and
++               ([string](Get-Prop2 $SjOne8 'carriedFrom') -ceq $SjS1) -and
++               ($SjR8.Text -like "*is carried onto $SjS2*") -and ($SjCount8.Due -eq 1) -and
++               ($SjB8.Text -like '*1 deprioritised signal(s) DUE for review*') -and ($SjCarriedLine8 -eq 1)
++    Add-Pair 'RF8-refile-carries-the-last-judgement-onto-an-unjudged-signal' `
++        $SjCase8 "re-filing a DEPRIORITISED signal into one with no judgement must leave exactly one judgement on the new signal, verdict, return date and detail equal to the old one's, carriedFrom the old id, the verb saying carried, signals -Brief counting 1 DUE and the listing marking it carried; exit $($SjR8.Code), judgements $($SjJgS2.Count), carriedFrom [$(Get-Prop2 $SjOne8 'carriedFrom')], due $($SjCount8.Due), carried lines $SjCarriedLine8, followers [$($SjFol8 -join ' || ')]: $($SjR8.Text)" `
++        ($SjBefore8 -eq 0) "the new signal must hold no judgement before the re-file, or the row tests nothing; judgements $SjBefore8" `
++        ($SjBefore8 -ne $SjJgS2.Count) 'the re-file must decide whether the new signal holds a judgement'
++
++    # --- RF9: nothing is carried onto a new signal that holds a judgement of its own ----------
++    $SjS3 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S3, deprioritised then re-filed. x'
++    $SjS4 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S4, the new wording, already judged. x'
++    $SjJ9a = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS3, '-Phase', 'W1.1', '-As', 'DEPRIORITISED', '-ReviewOn', $SjReviewPast, '-Detail', 'old judgement not carried', '-Path', $SjFx8.Proj)
++    $SjJ9b = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('judge-signal', '-Id', $SjS4, '-Phase', 'W1.1', '-As', 'CONFIRMED', '-Detail', 'own judgement kept', '-Path', $SjFx8.Proj)
++    if (($SjJ9a.Code -ne 0) -or ($SjJ9b.Code -ne 0)) { throw "fixture judge-signal failed (exits $($SjJ9a.Code), $($SjJ9b.Code)): $($SjJ9a.Text) $($SjJ9b.Text)" }
++    $SjR9 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS3, '-As', 'REFILED', '-Into', $SjS4, '-Detail', 'x')
++    $SjJgS4 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS4)
++    $SjOne9 = $null
++    if ($SjJgS4.Count -eq 1) { $SjOne9 = $SjJgS4[0] }
++    $SjCase9 = ($SjR9.Code -eq 0) -and ($SjJgS4.Count -eq 1) -and ($null -ne $SjOne9) -and
++               ([string](Get-Prop2 $SjOne9 'as') -ceq 'CONFIRMED') -and ($null -eq (Get-Prop2 $SjOne9 'carriedFrom')) -and
++               ($SjR9.Text -like "*NOT carried onto $($SjS4): $SjS4 holds 1 judgement(s) of its own*")
++    Add-Pair 'RF9-refile-carries-nothing-onto-a-judged-signal' `
++        $SjCase9 "re-filing into a signal that holds a judgement must leave it holding only its own, CONFIRMED and with no carriedFrom, the verb saying NOT carried because it holds its own; exit $($SjR9.Code), judgements $($SjJgS4.Count): $($SjR9.Text)" `
++        ($SjR8.Text -like '*is carried onto*') "RF8's re-file into an unjudged signal must say carried; $($SjR8.Text)" `
++        (($SjR9.Text -like '*is carried onto*') -ne ($SjR8.Text -like '*is carried onto*')) 'whether the new signal holds a judgement must decide what is carried'
++
++    # --- RF10: an old signal with no judgement carries nothing, and says so -------------------
++    $SjS5 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S5, never judged, re-filed. x'
++    $SjS6 = New-RecSignal -SjFx $SjFx8 -SjGhDir $SjGhDir -SjDetail 'Carry fixture S6, the new wording, unjudged. x'
++    $SjR10 = Invoke-WrapperRec -SjHome $SjFx8.Home -SjGhDir $SjGhDir -SjArgs @('resolve-signal', '-Id', $SjS5, '-As', 'REFILED', '-Into', $SjS6, '-Detail', 'x')
++    $SjJgS6 = @(Get-JudgementTrail -SjHome $SjFx8.Home -SjId $SjS6)
++    Add-Pair 'RF10-refile-of-an-unjudged-signal-carries-nothing' `
++        (($SjR10.Code -eq 0) -and ($SjJgS6.Count -eq 0) -and ($SjR10.Text -like "*No judgement to carry: $SjS5 holds none*")) "re-filing a signal with no judgement must leave the new signal with none and say there was nothing to carry; exit $($SjR10.Code), judgements $($SjJgS6.Count): $($SjR10.Text)" `
++        ($SjJgS2.Count -eq 1) "RF8's new signal must hold the one carried judgement; judgements $($SjJgS2.Count)" `
++        ($SjJgS6.Count -ne $SjJgS2.Count) 'whether the old signal holds a judgement must decide what is carried'
+ }
+ 
+ # ---------------------------------------------------------------------------

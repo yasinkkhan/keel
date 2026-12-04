@@ -1,0 +1,8 @@
+{
+    "question":  "Should the signals listing mark a carried judgement?",
+    "answer":  "Yes: a carried from \u003cid\u003e suffix appended after the review suffix, only where carriedFrom is stored, so every existing row renders byte-identically and a reader does not take a copied judgement for one made on the new signal. D4 says the copy is marked carriedFrom so signals lists it; no other reader parses the JUDGED line (grep over scripts and plugins .ps1). investigation.md section 3.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:45:13-05:00"
+}
