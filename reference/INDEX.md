@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 6a94a427c3586fbc
+Inputs hash: aa8b361491c4b32d
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -112,7 +112,7 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
 - 9. Was it worth it
 
 ### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
-W99 - The state tool, its hooks and its hand-offs fixed  (60933 bytes, modified 2026-12-04, sha 1cbaa0d3ef29)
+W99 - The state tool, its hooks and its hand-offs fixed  (61474 bytes, modified 2026-12-04, sha 9df128db5093)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -231,6 +231,17 @@ W98.2 - the absence rows controlled, and the hooks setting left alone  (10394 by
 
 ### `plan/prompts/W98.3-prompt.md`
 W98.3 - the commit gate's version rule and file list, and their suite  (14509 bytes, modified 2026-12-04, sha abe73add6f11)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W99.1-prompt.md`
+W99.1 - signal records and their issues, and two release notes corrected  (12909 bytes, modified 2026-12-04, sha 87375f572176)
 - Start here
 - What this phase changes
 - What is already true

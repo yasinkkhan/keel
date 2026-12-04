@@ -649,6 +649,14 @@ the stamp change reaches every file keel writes.
 **Out of scope for this phase:** rewriting stored stamps (D2, D14); the hook's `core.hooksPath`
 self-heal, which W98 kept (W98's D4); git worktrees of a bare repo.
 
+#### Delivery record - W99.0 (planning, delivered 2026-12-04)
+
+Everything above this heading is the plan as written. W99.0 planned this workstream: the spec, the
+four rows (W99.1-W99.4) registered at its enact and pushed as `9b8b411`, and W99.1's prompt. Plan
+review returned 18 findings, one escalated to the operator (D14); verify round 1 failed on two
+check-form defects, repaired; round 2 INCONCLUSIVE, C8's post-enact half by declaration, answered
+PASS in the record. Full record: `progress/phases/W99.0/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - S0205 and S0206: the next triage of keel's open signals (D1, decided by the operator).
