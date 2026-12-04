@@ -1,8 +1,0 @@
-{
-    "question":  "Can a shell read of the charter deliver it whole to the session?",
-    "answer":  "No. The same probe: Bash cat of a 46947-byte copy returned stdout of 30000 characters with persistedOutputPath set, and the session saw a preview and a saved file.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T13:37:22-05:00"
-}

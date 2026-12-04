@@ -1,7 +1,0 @@
-{
-    "kind":  "stale-doc",
-    "detail":  "test-signal-judgement.ps1\u0027s Invoke-Hook comment said the hook\u0027s \u0027status -Brief\u0027 exits 91 under a scratch home; since keel\u0027s own project (shared progress) sits at the repo top, it exits 0 and forwards WARNING lines (measured). Found while rewriting that comment; the new comment claims only what Get-HookCounts reads.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T19:13:24-05:00"
-}

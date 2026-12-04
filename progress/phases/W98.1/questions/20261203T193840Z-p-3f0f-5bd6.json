@@ -1,8 +1,0 @@
-{
-    "question":  "What does the refusal message say about shell reads, and does group 8\u0027s presence phrase survive?",
-    "answer":  "It says no shell command arms the gate, keeping the phrase \u0027not head, tail, sed, more, gc or a grep\u0027 inside that sentence, so MESSAGE-refusal-renders-clean keeps its meaning (presence phrase plus no TAB). It names none of the five former commands; a new group 8 row asserts that.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T14:38:40-05:00"
-}

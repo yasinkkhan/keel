@@ -1,8 +1,0 @@
-{
-    "question":  "Does Claude Code\u0027s PostToolUse hook fire for a Read the harness refused?",
-    "answer":  "No. Live probe (claude -p, 2.1.331, scratch folder): a Read refused for want of permission logged PreToolUse only; a deny-rule Read logged neither; a whole Read logged PostToolUse with file.startLine 1 and numLines equal to totalLines (714 of 714 for a copy of the charter).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T13:37:18-05:00"
-}

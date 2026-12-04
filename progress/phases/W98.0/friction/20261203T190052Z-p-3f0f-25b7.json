@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 11 findings, 2 in a measured fact: the wrapper resolves gh before the outward guard, so W98.2\u0027s blinded absence rows could never pass (re-measured: Resolve-Gh at 8464, guard at 8598); sections 7 and 13 have no section-only switch, so W98.3\u0027s scratch-repo rows could not isolate them. Others: an exact-diff check that a run.json always breaks, a PushGate clause, five checks without a form, three post-enact checks covering no requirement, the missing-event case, comparison sandboxes shared between runs, the PreToolUse matcher demand unchecked, four absence claims without a command, and D7 as a scope call for the operator.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T14:00:52-05:00"
-}

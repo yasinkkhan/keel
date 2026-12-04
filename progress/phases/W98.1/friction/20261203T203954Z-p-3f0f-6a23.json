@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 3 triggered by verify: Verify round 2: 1 failing check (C7), 2 findings, both in measured facts: the repaired refusal line \u0027read with no limit or offset\u0027 still reads as a rule the gate enforces (live: limit 2000 and offset 1 Reads each armed it); and CLAUDE.md\u0027s unchanged bullet saying the gate refuses any command line holding a write verb and a plugins/ path is false across ; | and \u0026\u0026 (pre-existing at 12c2368, inside C7\u0027s closed world). C1-C6 and C8\u0027s staging half passed again.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T15:39:54-05:00"
-}

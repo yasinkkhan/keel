@@ -1,6 +1,6 @@
 # W98 - The repo scripts fixed: test suites, validator and plugins gate
 
-**Status: IN PROGRESS - W98.1, W98.2 and W98.3 delivered, close-out next.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-04
+**Status: DELIVERED 2026-12-04 - closed out; every phase delivered.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-04
 
 **Parent:** project root
 **Goals:** G2, G3
@@ -569,4 +569,32 @@ Remaining phases: no phases remain. Full record: `progress/phases/W98.3/artifact
 
 ## 8. Process lessons
 
+- **A sentence saying what a gate or a suite refuses is a claim over every input, so write it as
+  narrow as the rows that test it.** In W98.1 the lines describing the plugins gate failed check C7
+  in four verify rounds running: each repair narrowed the claim, and the next verifier found an input
+  it still did not cover (a Read with a limit that returned the whole file, a NotebookEdit, `sed
+  -ibak`). W98.2's outward-guard header and W98.3's suite header each failed one round the same way,
+  and W98.2's repair scoped its sentence to the verbs its four rows run. (W98.1 friction 3, 4, 6 and
+  8; W98.2 friction 4; W98.3 friction 3.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-04 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goals W98 claims, G2 (work gets done and independently verified) and G3 (the system improves
+from friction that actually happened); rung 1 is unavailable because the charter has no *Why this is
+worth doing* section, and this broader standard is the weaker test.
+
+**Did it achieve what it was for? Yes.** The nine defects the triage confirmed are repaired in the
+scripts, and the checks keel runs on itself are the better for it: the plugins gate arms only on a
+Read that returned the whole charter, four suite rows that could never fail now have a control, two
+suites stop re-pointing the hooks setting, and the commit gate stops demanding a second version bump
+and reads non-ASCII names. Re-taken at close-out with `gh run list --workflow suites.yml`, each
+phase's push has a successful run on GitHub. The nine signals are still open in the queue, so the
+record does not yet show them fixed; and the work found two more defects in the same scripts (S0205,
+write-scan holes in the gate; S0206, filed at this close, a false refusal in the shadowing check).
+
+**Is the order still right?** Yes: W99 (the state tool) next, then W94, W95 and W100, as placed.
+What changed: S0205 and S0206 are repo-script defects with no workstream now that W98 is closed, and
+the nine W98 signals need resolving with their issues closed, which is an outward act for the
+operator to approve. Neither displaces W99. Nothing is proposed for dropping. G1 and G6 are still
+claimed by no workstream.

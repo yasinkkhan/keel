@@ -1,8 +1,0 @@
-{
-    "question":  "Is the missing-CLI text reachable, so the four UNCONTROLLED outward-guard rows can get a control?",
-    "answer":  "Yes, in-process: a child powershell that blinds ProgramFiles, ProgramFiles(x86), LOCALAPPDATA and PATH inside itself and then runs the wrapper printed GitHub CLI not found at exit 90; unblinded it printed the preview at exit 0.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T13:37:26-05:00"
-}

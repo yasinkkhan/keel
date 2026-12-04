@@ -7,14 +7,23 @@
                   "G2",
                   "G3"
               ],
-    "status":  "PLANNED",
+    "status":  "DELIVERED",
     "created":  "2026-12-03T13:11:23-05:00",
     "revisedAt":  null,
-    "closedAt":  null,
+    "closedAt":  "2026-12-04T12:05:20-05:00",
     "abandonedReason":  null,
     "abandonedAt":  null,
     "order":  2.5,
+    "phaseStages":  {
+                        "W98.0":  "delivered",
+                        "W98.1":  "delivered",
+                        "W98.2":  "delivered",
+                        "W98.3":  "delivered"
+                    },
+    "handedOver":  {
+
+                   },
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T13:11:34-05:00"
+    "at":  "2026-12-04T12:05:20-05:00"
 }

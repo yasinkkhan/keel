@@ -1,8 +1,0 @@
-{
-    "question":  "Does a change to a plugin bumped since the last release also skip the marketplace.json requirement, or only the plugin\u0027s own plugin.json?",
-    "answer":  "Both are lifted, together: W98.3-C1 row (b) requires no problem and exit 0, which the marketplace problem alone would break, and D5 says no manifest is staged again.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T08:35:43-05:00"
-}

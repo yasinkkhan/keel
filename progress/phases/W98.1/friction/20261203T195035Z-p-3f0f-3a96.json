@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "check-suite-docs section 6 finds a script\u0027s param block as the text from a line-leading param( to the next line starting with ), so a one-line param block followed anywhere later by a column-0 ) reads every assignment in between as a parameter: a new array literal closing at column 0 in section 8 raised 242 false shadowing problems. Worked around by layout in this phase; section 6\u0027s parser is out of scope.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T14:50:35-05:00"
-}

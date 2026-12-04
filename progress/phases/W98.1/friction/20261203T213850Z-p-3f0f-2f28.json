@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "Write-scan holes older than W98.1, each letting a write into plugins/ through with no charter read: sed -ibak, sed -Ei, sed --in-place, sudo patch and env patch with no flag, git -C . checkout (probed against the working-tree gate and HEAD 89093ca: exit 0 on both; plain sed -i exits 2 on both). Found by verify round 4.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T16:38:50-05:00"
-}
