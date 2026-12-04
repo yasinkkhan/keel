@@ -1,6 +1,6 @@
 # W98 - The repo scripts fixed: test suites, validator and plugins gate
 
-**Status: IN PROGRESS - W98.1 and W98.2 delivered, W98.3 next.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-04
+**Status: IN PROGRESS - W98.1, W98.2 and W98.3 delivered, close-out next.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-04
 
 **Parent:** project root
 **Goals:** G2, G3
@@ -543,6 +543,21 @@ rows' verbs; round 2 C1-C5 PASS. Human gate APPROVED 2026-12-04 ("proceed with r
 Post-enact: C6's commit half PASS, C7 PASS (run `47319557961` `success`, the three suites at 46,
 343 and 124 cases, 0 failures). Docs impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W98.2/artifacts/delivery-record.md`.
+
+#### Delivery record - W98.3 (delivered 2026-12-04)
+
+Delivered as planned, at commit `3832f45`. Section 7's staged limb measures a plugin's bump from the
+last release; the staged list, section 13's tracked list and the eol pins read non-ASCII names as
+they are; both sections run alone under `-VersionBumpOnly` and `-LineEndingsOnly`; the thirteenth
+suite, `scripts/test-commit-gate.ps1` (26 rows), runs at `-Strict` as section 28; the suite count in
+prose made true; `actions/checkout@v7`. Plan review: 6 findings in one round, all taken (among them a
+row for D5's released limb). Implement: five mutations and an old-rules copy run against the suite,
+three differences from the predicted table answered in it. Verify: round 1 failed on one header
+sentence (the validator before the switches ignores them; 18 of 26 rows fail against it), repaired;
+round 2 C1-C6 PASS. Human gate APPROVED 2026-12-04 ("proceed with recommendation"). Post-enact: C7's
+commit half PASS, C8 PASS (run `47374648027` `success`, 13 suite ran lines at 0 failures, commit gate
+26, no annotations; the control run's job carries the Node.js 20 deprecation). Docs impact: none.
+Remaining phases: no phases remain. Full record: `progress/phases/W98.3/artifacts/delivery-record.md`.
 
 ## 6. Out of scope
 
