@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL: 2 failing rows, 0 in a measured fact. C3: W99.2-C7, W99.3-C6, W99.4-C11 say \u0027Unmeasured today.\u0027 with no reason; C4: W99.1-C7 and W99.4-C10 cover no requirement row and say no bound. 5 noted items, 2 in measured facts (Get-ProjectPublicName starts at 5104; the held-comment path prints \u0027NOT commented on or closed\u0027).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:08:53-05:00"
+}

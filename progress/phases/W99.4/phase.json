@@ -1,0 +1,22 @@
+{
+    "id":  "W99.4",
+    "ws":  "W99",
+    "scope":  "The project resolved from a linked git worktree is the main checkout\u0027s, in the wrapper and the index, which keeps unchanged entries\u0027 dates; every new stamp carries its offset, committed and published stamps in UTC, compared as instants and shown in local time; the session-start hook forwards what status marks actionable; the release cut",
+    "actor":  "agent",
+    "runOrder":  4,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-04T13:21:31-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:21:31-05:00"
+}

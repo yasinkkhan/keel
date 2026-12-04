@@ -1,0 +1,22 @@
+{
+    "id":  "W99.3",
+    "ws":  "W99",
+    "scope":  "A verb records a project as concluded or reopens it, and status and list say so; share-progress writes a rule keeping committed patches binary, and status warns where git would treat them as text",
+    "actor":  "agent",
+    "runOrder":  3,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-04T13:21:27-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:21:27-05:00"
+}

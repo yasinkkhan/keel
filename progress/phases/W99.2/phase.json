@@ -1,0 +1,22 @@
+{
+    "id":  "W99.2",
+    "ws":  "W99",
+    "scope":  "A needed workstream\u0027s planning rows stop raising the revised-need warning; a delivery that frees a phase with no prompt names it, and the skills say who writes that prompt; the epic document above a workstream is exempt from the verify binding",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-04T13:21:23-05:00",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T13:21:23-05:00"
+}

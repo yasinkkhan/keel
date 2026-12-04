@@ -1,0 +1,8 @@
+{
+    "question":  "Where does a project\u0027s project-level status field live, for S0194\u0027s verb?",
+    "answer":  "Machine-local: state.json \u0027status\u0027, written once by init-project (5670), carried by Read-State/Write-State. Shared: progress/project.json, read by Read-SharedState (1209, default \u0027active\u0027), form fields title, created, status (line 820). No reader acts on the value except status -Json\u0027s dump; test-shared-progress.ps1 line 592 checks the key set. Advisor 2, re-taken at line 1209.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T12:27:10-05:00"
+}

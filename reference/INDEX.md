@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 3ab56e010c9848f8
+Inputs hash: 6a94a427c3586fbc
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -106,6 +106,22 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
 - Phase W98.1 - the gate arms on a whole Read, and its suite is honest
 - Phase W98.2 - the absence rows controlled, and the hooks setting left alone
 - Phase W98.3 - the commit gate's version rule and file list, and their suite
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
+W99 - The state tool, its hooks and its hand-offs fixed  (60933 bytes, modified 2026-12-04, sha 1cbaa0d3ef29)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W99.1 - signal records and their issues, and two release notes corrected
+- Phase W99.2 - needs, held prompts and the epic ledger
+- Phase W99.3 - a project's end, and the patches a shared project commits
+- Phase W99.4 - worktrees, stamps and the session hook; the release
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons

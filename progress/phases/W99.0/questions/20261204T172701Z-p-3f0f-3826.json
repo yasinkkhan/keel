@@ -1,0 +1,8 @@
+{
+    "question":  "Would an offset on every new stamp (S0183) break any reader?",
+    "answer":  "One test breaks: test-shared-progress.ps1 NEEDS-export ParseExacts a need \u0027at\u0027 with the bare format (line 2456), fed by $rnAt = Now. Handoff STALE comparison (4593) breaks only if pwsh 7 and 5.1 mix; the wrapper is documented 5.1 (line 5). Get-SpInstant/Get-SpTicks read both forms. 19 sites print differently, two of them outward: the issue body \u0027Filed\u0027 line (5291) and the sighting \u0027Seen\u0027 line (5327) would publish the filer\u0027s UTC offset. Advisor 1, re-taken by sed and grep; Now has 56 call sites (53 \u0027(Now)\u0027 plus 3 bare \u0027= Now\u0027). The outward lines are put to the operator.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T12:27:01-05:00"
+}
