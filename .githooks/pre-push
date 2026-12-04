@@ -1,5 +1,5 @@
 #!/bin/sh
-# keel pre-push: every check except the twelve suites, which run on GitHub (.github/workflows/suites.yml).
+# keel pre-push: every check except the suites, which run on GitHub (.github/workflows/suites.yml).
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "scripts/check-suite-docs.ps1" -PushGate
 status=$?
 if [ $status -ne 0 ]; then

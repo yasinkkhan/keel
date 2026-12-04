@@ -1,4 +1,4 @@
-# The twelve suites under scripts/ (scripts/check-suite-docs.ps1 -Strict), run on GitHub.
+# The suites under scripts/ (scripts/check-suite-docs.ps1 -Strict), run on GitHub.
 #
 # The pre-push hook runs every other check on the pushing machine, in seconds; these suites take
 # about an hour, so they run here instead, after a push to main that changes a path outside the
@@ -32,7 +32,7 @@ jobs:
     steps:
       # Every branch and tag: four suites extract an older release with git archive <tag>, and the
       # default checkout fetches one commit and no tags.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       # Windows PowerShell 5.1, as the git hooks use: a powershell.exe child started from pwsh

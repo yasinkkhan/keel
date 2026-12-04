@@ -10,8 +10,8 @@
     and Claude Code hooks via powershell.exe -NoProfile, which is 5.1, not pwsh 7.x.
 
       -CommitGate        check only what is STAGED (used by .githooks/pre-commit)
-      -PushGate          every check except the twelve suites (used by .githooks/pre-push)
-      -Strict            every check, including the twelve suites (run by .github/workflows/suites.yml
+      -PushGate          every check except the thirteen suites (used by .githooks/pre-push)
+      -Strict            every check, including the thirteen suites (run by .github/workflows/suites.yml
                          on GitHub after a push to main that changes code, and by hand)
       -PrivateNamesOnly  run section 16 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
@@ -19,9 +19,16 @@
                          against a scratch repository. The hooks never pass it.
       -UserPathsOnly     run section 25 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
+      -VersionBumpOnly   run section 7's staged limb and the verdict only, with -CommitGate; used by
+                         scripts/test-commit-gate.ps1 against a scratch repository. The hooks never
+                         pass it.
+      -LineEndingsOnly   run section 13 and the verdict only, with or without -CommitGate; used by
+                         scripts/test-commit-gate.ps1 against a scratch repository. The hooks never
+                         pass it.
 #>
 
-param([switch]$CommitGate, [switch]$PushGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly)
+param([switch]$CommitGate, [switch]$PushGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly,
+      [switch]$VersionBumpOnly, [switch]$LineEndingsOnly)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -64,9 +71,12 @@ function Read-JsonOrProblem {
     return $parsed
 }
 
+# The staged paths, each as the file's own name (Invoke-GitText, below), or an empty list
+# when git could not answer. Section 7's staged limb and section 13 at -CommitGate read it.
 function Get-StagedFiles {
-    try { return @(& git -C $RepoRoot diff --cached --name-only 2>$null) }
-    catch { return @() }
+    $sfOut = @(Invoke-GitText @('diff', '--cached', '--name-only'))
+    if ($script:GitTextCode -ne 0) { return @() }
+    return $sfOut
 }
 
 # Which of these relative paths does git ignore? Returns a hashtable keyed by the
@@ -100,9 +110,10 @@ function Get-StagedFiles {
 # negation and path patterns the way git's own checkout does, which is the only
 # definition that matters.
 #
-# Same batching and the same try/catch as Get-IgnoredPathSet above, for the same
-# reason: git invoked where it cannot resolve a repository THROWS under
-# $ErrorActionPreference = 'Stop' even with 2>$null.
+# Batched as Get-IgnoredPathSet below is. Each batch runs through Invoke-GitText, so a name
+# outside ASCII comes back as the file's own name, matching the name the caller holds; a
+# non-zero exit from git is "could not answer". The try/catch stays for anything else that
+# throws.
 function Get-EolPinSet {
     param([string[]]$RelPaths)
     $pins = @{}
@@ -110,7 +121,9 @@ function Get-EolPinSet {
     try {
         for ($b = 0; $b -lt $RelPaths.Count; $b += 200) {
             $end = [Math]::Min($b + 199, $RelPaths.Count - 1)
-            foreach ($line in @(& git -C $RepoRoot check-attr eol -- $RelPaths[$b..$end] 2>$null)) {
+            $epLines = @(Invoke-GitText (@('check-attr', 'eol', '--') + @($RelPaths[$b..$end])))
+            if ($script:GitTextCode -ne 0) { return $null }
+            foreach ($line in $epLines) {
                 # '<path>: eol: <value>'. Split from the RIGHT: a pathname may contain
                 # ': ', the attribute name and its value never do.
                 $vAt = $line.LastIndexOf(': ')
@@ -143,8 +156,9 @@ function Get-IgnoredPathSet {
     return $set
 }
 
-# One git call, its output read as UTF-8 with paths written as they are. The records helper
-# and sections 16, 18 and 25 list, search and match paths through it.
+# One git call, its output read as UTF-8 with paths written as they are. The records helper,
+# the staged list and the eol pins above, and sections 7, 13, 16, 18 and 25 list, search and
+# match paths through it.
 #
 # WHY. By default git prints a path holding a character outside ASCII in quotes, with that
 # character as octal escapes, and Windows PowerShell 5.1 decodes a native command's output
@@ -841,6 +855,222 @@ function Invoke-UserPathCheck {
     Ran $upLedger
 }
 
+# --- 7. docs move with the change (staged only) -----------------------------
+#
+# A staged change under plugins/ carries CHANGELOG.md, and each changed plugin carries a version
+# bump in both of its homes, its own .claude-plugin/plugin.json and .claude-plugin/marketplace.json,
+# unless it is already bumped since the last release.
+#
+# MEASURED FROM THE LAST RELEASE. A release is a v<version> tag on a marketplace version. While
+# HEAD's marketplace version has no such tag, the release under way is not yet cut, and a plugin
+# whose version at HEAD differs from its version at the newest v* tag reachable from HEAD (git
+# describe) already carries that release's bump: a further change to it needs neither manifest
+# staged again. Without this, every commit between two releases had to bump the plugin again or be
+# folded into the commit that bumped it. CHANGELOG.md is still required for every plugin change.
+# When HEAD's marketplace version is tagged (released), when no v* tag is reachable from HEAD, or
+# when HEAD's marketplace version cannot be read, each changed plugin stages both manifests, as
+# before. A plugin with no plugin.json at the tag (added since the release) differs from it and
+# counts as bumped; one with no readable version at HEAD owes both manifests. One ran line says
+# which of these applied.
+#
+# The staged list comes from Get-StagedFiles, so a name outside ASCII is matched as itself: git's
+# quoted form of it never matches 'plugins/*'.
+#
+# Defined here, ahead of section 1, so -VersionBumpOnly can run it alone; on an ordinary run it is
+# called at -CommitGate where section 7 stands.
+$script:VbNote = ''
+$script:VbHeadVersion = ''
+
+# The top-level version in a JSON file at a git ref ('<ref>:<path>'), or '' when git cannot show
+# it, it does not parse, or it has no version. Returns only the string.
+function Get-VbJsonVersion {
+    param([string]$VbSpec)
+    $vbText = @(Invoke-GitText @('show', $VbSpec))
+    if ($script:GitTextCode -ne 0 -or $vbText.Count -eq 0) { return '' }
+    $vbJson = $null
+    try { $vbJson = ($vbText -join "`n") | ConvertFrom-Json } catch { $vbJson = $null }
+    if ($null -eq $vbJson) { return '' }
+    if ($null -eq $vbJson.PSObject.Properties['version'] -or $null -eq $vbJson.version) { return '' }
+    return ([string]$vbJson.version).Trim()
+}
+
+# The tag a plugin's bump is measured from, or '' when every changed plugin owes a bump; sets
+# $script:VbNote to say why there is none. Returns only the string.
+function Get-VbBaseline {
+    $script:VbHeadVersion = Get-VbJsonVersion 'HEAD:.claude-plugin/marketplace.json'
+    if ($script:VbHeadVersion -eq '') {
+        $script:VbNote = "version bump: HEAD's marketplace version could not be read, so each changed plugin owes a bump"
+        return ''
+    }
+    $null = @(Invoke-GitText @('rev-parse', '-q', '--verify', "refs/tags/v$($script:VbHeadVersion)"))
+    if ($script:GitTextCode -eq 0) {
+        $script:VbNote = "version bump: HEAD's marketplace version $($script:VbHeadVersion) is tagged v$($script:VbHeadVersion) (released), so each changed plugin owes a bump"
+        return ''
+    }
+    $vbTag = @(Invoke-GitText @('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD'))
+    if ($script:GitTextCode -ne 0 -or $vbTag.Count -eq 0 -or [string]::IsNullOrWhiteSpace([string]$vbTag[0])) {
+        $script:VbNote = "version bump: HEAD's marketplace version $($script:VbHeadVersion) is not tagged and no v* tag is reachable from HEAD, so each changed plugin owes a bump"
+        return ''
+    }
+    return ([string]$vbTag[0]).Trim()
+}
+
+function Invoke-VersionBumpCheck {
+    $vbStaged = @(Get-StagedFiles)
+    $vbPluginPaths = @($vbStaged | Where-Object { $_ -like 'plugins/*' })
+    Ran ("staged: {0} path(s) staged, {1} of them under plugins/" -f $vbStaged.Count, $vbPluginPaths.Count)
+    if ($vbPluginPaths.Count -eq 0) { return }
+
+    if (@($vbStaged | Where-Object { $_ -eq 'CHANGELOG.md' }).Count -eq 0) {
+        Problem "plugins/** is staged but CHANGELOG.md is not. Docs move with the change."
+        foreach ($vbPath in $vbPluginPaths) { Note $vbPath }
+    }
+
+    $script:VbNote = ''
+    $vbBase = Get-VbBaseline
+    $vbFolded = @()
+    $vbTouched = @($vbPluginPaths | ForEach-Object { ($_ -split '/')[1] } | Sort-Object -Unique)
+    foreach ($vbName in $vbTouched) {
+        $vbManifest = "plugins/$vbName/.claude-plugin/plugin.json"
+        if ($vbBase -ne '') {
+            $vbAtHead = Get-VbJsonVersion "HEAD:$vbManifest"
+            $vbAtBase = Get-VbJsonVersion "$($vbBase):$vbManifest"
+            if ($vbAtHead -ne '' -and $vbAtHead -ne $vbAtBase) {
+                $vbFolded += $vbName
+                continue
+            }
+        }
+        if (@($vbStaged | Where-Object { $_ -eq $vbManifest }).Count -eq 0) {
+            Problem "plugins/$vbName changed but $vbManifest is not staged. Every plugin change carries a version bump."
+        }
+        if (@($vbStaged | Where-Object { $_ -eq '.claude-plugin/marketplace.json' }).Count -eq 0) {
+            Problem "plugins/$vbName changed but .claude-plugin/marketplace.json is not staged. The version lives in both."
+        }
+    }
+    if ($vbBase -ne '') {
+        $vbList = 'none'
+        if ($vbFolded.Count -gt 0) { $vbList = $vbFolded -join ', ' }
+        $script:VbNote = "version bump: HEAD's marketplace version $($script:VbHeadVersion) is not tagged; measured from $vbBase, bumped since it and owing no manifest again: $vbList"
+    }
+    Ran $script:VbNote
+}
+
+# --- 13. line terminators match the pin git resolves ------------------------
+#
+# .gitattributes pins *.ps1 to CRLF and *.md, *.json, *.html, *.txt and
+# .githooks/* to LF, and this section checks that the working tree obeys it. git
+# normalises on read, so `git status` is clean and `git diff` is empty while the
+# file on disk is wrong - the working tree diverges from what the repository
+# checks out and no other instrument says so. Wrong terminators kept reaching the
+# working tree while every other check stayed green; a rule enforced only in prose
+# kept failing at its rung, and charter P13's ladder says such a rule earns the next
+# one. This is that rung.
+#
+# The state wrapper's own handoff verb writes CRLF into an LF-pinned tree, and
+# every committed blob still reads clean because git normalises it. Every handoff
+# write therefore recreates the condition for its own commit, which is exactly
+# what the standing write-repair-rebuild-commit order requires and this section
+# enforces.
+#
+# TWO FILE LISTS, DELIBERATELY, AND THEY DO NOT REACH THE SAME THINGS. At
+# -CommitGate only what is STAGED, matching this script's contract for staged
+# checks: a divergence in a file nobody touched must not refuse an unrelated
+# commit. Everywhere else, every tracked file - so a push still cannot carry one.
+#
+# BE CLEAR WHAT THE STAGED LIMB CANNOT SEE, because the obvious reading of the
+# paragraph above overstates it. `git add` normalises the blob on the way in, so a
+# file whose ONLY divergence is its terminators produces no cached diff and
+# `git diff --cached --name-only` does not list it at all: a CRLF-converted copy
+# of an LF-pinned document, staged, gives `0 staged file(s)` here.
+# That is exactly the shape of a handoff document written CRLF, and it is how such
+# documents go unnoticed. So the staged limb catches a NEW or CONTENT-CHANGED file
+# whose terminators are wrong - the case a session creates while working - and
+# the push gate, which reads every tracked file, is what catches pure terminator drift
+# in a file nobody edited.
+#
+# THE INVARIANT IS OVER TERMINATORS, NOT OVER A LINE COUNT. "CRLF pairs equals line
+# count" is the natural rule and it is wrong: a file with no trailing newline has
+# pairs = lines - 1 and is correct, and many tracked files end without one. So:
+# under a crlf pin every 0a must be preceded by 0d and no 0d may stand alone; under
+# an lf pin there may be no 0d at all. Both are true of an empty file, which is
+# the right answer for one.
+#
+# BOTH LISTS NAME A FILE AS ITSELF. The staged list is Get-StagedFiles and the tracked list
+# comes through Invoke-GitText, and Get-EolPinSet resolves the pins the same way, so a name
+# outside ASCII is read, pinned and named as the file's own name. In git's quoted form such a
+# name resolves to no pin and would be counted as skipped.
+#
+# Defined here, ahead of section 1, so -LineEndingsOnly can run it alone; on an ordinary run
+# it is called where section 13 stands, at every gate.
+function Invoke-LineEndingCheck {
+    $eolPaths = $null
+    $eolScope = 'tracked'
+    if ($CommitGate) {
+        $eolScope = 'staged'
+        $eolPaths = @(Get-StagedFiles)
+    }
+    else {
+        $eolPaths = @(Invoke-GitText @('ls-files'))
+        if ($script:GitTextCode -ne 0) { $eolPaths = $null }
+    }
+
+    if ($null -eq $eolPaths) {
+        Problem 'line endings: git could not list the files to check, so nothing was checked. An empty answer from git is not an empty set of files, and treating it as one is how a gate reports clean while running nothing.'
+    }
+    else {
+        $eolPins = Get-EolPinSet -RelPaths $eolPaths
+        if ($null -eq $eolPins) {
+            Problem 'line endings: git check-attr could not resolve the eol pins, so nothing was checked. Not a clean run.'
+        }
+        else {
+            $eolChecked = 0
+            $eolSkipped = 0
+            foreach ($rel in $eolPaths) {
+                $pin = ''
+                if ($eolPins.ContainsKey($rel)) { $pin = $eolPins[$rel] }
+                if ($pin -ne 'lf' -and $pin -ne 'crlf') { $eolSkipped++; continue }
+
+                $full = Join-Path $RepoRoot $rel
+                # A staged deletion is listed and is not on disk. Not a problem.
+                if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { $eolSkipped++; continue }
+
+                $bytes = $null
+                try { $bytes = [System.IO.File]::ReadAllBytes($full) }
+                catch { $bytes = $null }
+                if ($null -eq $bytes) {
+                    Problem "line endings: $rel is pinned eol=$pin and could not be read. A file the check cannot open is not a file that passed."
+                    continue
+                }
+
+                $cr = 0; $lf = 0; $crlf = 0; $nul = $false
+                for ($i = 0; $i -lt $bytes.Length; $i++) {
+                    $b = $bytes[$i]
+                    if ($b -eq 0)  { $nul = $true; break }
+                    if ($b -eq 13) { $cr++ }
+                    if ($b -eq 10) {
+                        $lf++
+                        if ($i -gt 0 -and $bytes[$i - 1] -eq 13) { $crlf++ }
+                    }
+                }
+                if ($nul) { $eolSkipped++; continue }
+
+                $eolChecked++
+                if ($pin -eq 'lf') {
+                    if ($cr -ne 0) {
+                        Problem ("$rel is pinned eol=lf and carries $cr carriage return(s) in the working tree. git normalises on read, so git status and git diff are both silent - repair it rather than committing a tree that differs from what the repo checks out.")
+                    }
+                }
+                else {
+                    if ($lf -ne $crlf -or $cr -ne $crlf) {
+                        Problem ("$rel is pinned eol=crlf but its terminators do not match: $lf line feed(s), $crlf CRLF pair(s), $cr carriage return(s). Every LF must be preceded by a CR and no CR may stand alone.")
+                    }
+                }
+            }
+            Ran ("line endings: {0} {1} file(s) with an eol pin checked against it, {2} skipped as unpinned, absent or binary" -f $eolChecked, $eolScope, $eolSkipped)
+        }
+    }
+}
+
 # The ran ledger prints on EVERY run, before the verdict and whether or not anything
 # failed. A gate that reports only its verdict cannot be told apart from a gate that did
 # not run. A function so the -PrivateNamesOnly exit below and the end of the script share
@@ -871,6 +1101,17 @@ if ($HistoryOnly) {
 
 if ($UserPathsOnly) {
     Invoke-UserPathCheck
+    Write-Verdict
+}
+
+if ($VersionBumpOnly) {
+    if ($CommitGate) { Invoke-VersionBumpCheck }
+    else { Problem "staged: -VersionBumpOnly runs section 7's staged limb, which reads only what is staged; pass -CommitGate with it. Nothing was checked." }
+    Write-Verdict
+}
+
+if ($LineEndingsOnly) {
+    Invoke-LineEndingCheck
     Write-Verdict
 }
 
@@ -1057,27 +1298,10 @@ foreach ($f in @(Get-ChildItem -LiteralPath $RepoRoot -Filter '*.ps1' -Recurse -
 Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone" -f $shadowScanned, $shadowSetAside)
 
 # --- 7. docs move with the change (staged only) -----------------------------
-if ($CommitGate) {
-    $staged = @(Get-StagedFiles)
-    $pluginChanges = @($staged | Where-Object { $_ -like 'plugins/*' })
-    Ran ("staged: {0} path(s) staged, {1} of them under plugins/" -f $staged.Count, $pluginChanges.Count)
-    if ($pluginChanges.Count -gt 0) {
-        if (@($staged | Where-Object { $_ -eq 'CHANGELOG.md' }).Count -eq 0) {
-            Problem "plugins/** is staged but CHANGELOG.md is not. Docs move with the change."
-            foreach ($p in $pluginChanges) { Note $p }
-        }
-        $touchedPlugins = @($pluginChanges | ForEach-Object { ($_ -split '/')[1] } | Sort-Object -Unique)
-        foreach ($tp in $touchedPlugins) {
-            $manifestRel = "plugins/$tp/.claude-plugin/plugin.json"
-            if (@($staged | Where-Object { $_ -eq $manifestRel }).Count -eq 0) {
-                Problem "plugins/$tp changed but $manifestRel is not staged. Every plugin change carries a version bump."
-            }
-            if (@($staged | Where-Object { $_ -eq '.claude-plugin/marketplace.json' }).Count -eq 0) {
-                Problem "plugins/$tp changed but .claude-plugin/marketplace.json is not staged. The version lives in both."
-            }
-        }
-    }
-}
+#
+# Defined above section 1, where its reasoning is written; called here, at -CommitGate only.
+# Its suite rows are in scripts/test-commit-gate.ps1, which section 28 runs.
+if ($CommitGate) { Invoke-VersionBumpCheck }
 
 # --- 7. changelog carries an ENTRY HEADING for the current version ----------
 #
@@ -1615,109 +1839,9 @@ else {
 
 # --- 13. line terminators match the pin git resolves ------------------------
 #
-# .gitattributes pins *.ps1 to CRLF and *.md, *.json, *.html, *.txt and
-# .githooks/* to LF, and this section checks that the working tree obeys it. git
-# normalises on read, so `git status` is clean and `git diff` is empty while the
-# file on disk is wrong - the working tree diverges from what the repository
-# checks out and no other instrument says so. Wrong terminators kept reaching the
-# working tree while every other check stayed green; a rule enforced only in prose
-# kept failing at its rung, and charter P13's ladder says such a rule earns the next
-# one. This is that rung.
-#
-# The state wrapper's own handoff verb writes CRLF into an LF-pinned tree, and
-# every committed blob still reads clean because git normalises it. Every handoff
-# write therefore recreates the condition for its own commit, which is exactly
-# what the standing write-repair-rebuild-commit order requires and this section
-# enforces.
-#
-# TWO FILE LISTS, DELIBERATELY, AND THEY DO NOT REACH THE SAME THINGS. At
-# -CommitGate only what is STAGED, matching this script's contract for staged
-# checks: a divergence in a file nobody touched must not refuse an unrelated
-# commit. Everywhere else, every tracked file - so a push still cannot carry one.
-#
-# BE CLEAR WHAT THE STAGED LIMB CANNOT SEE, because the obvious reading of the
-# paragraph above overstates it. `git add` normalises the blob on the way in, so a
-# file whose ONLY divergence is its terminators produces no cached diff and
-# `git diff --cached --name-only` does not list it at all: a CRLF-converted copy
-# of an LF-pinned document, staged, gives `0 staged file(s)` here.
-# That is exactly the shape of a handoff document written CRLF, and it is how such
-# documents go unnoticed. So the staged limb catches a NEW or CONTENT-CHANGED file
-# whose terminators are wrong - the case a session creates while working - and
-# the push gate, which reads every tracked file, is what catches pure terminator drift
-# in a file nobody edited.
-#
-# THE INVARIANT IS OVER TERMINATORS, NOT OVER A LINE COUNT. "CRLF pairs equals line
-# count" is the natural rule and it is wrong: a file with no trailing newline has
-# pairs = lines - 1 and is correct, and many tracked files end without one. So:
-# under a crlf pin every 0a must be preceded by 0d and no 0d may stand alone; under
-# an lf pin there may be no 0d at all. Both are true of an empty file, which is
-# the right answer for one.
-$eolPaths = $null
-$eolScope = 'tracked'
-if ($CommitGate) {
-    $eolScope = 'staged'
-    $eolPaths = @(Get-StagedFiles)
-}
-else {
-    try { $eolPaths = @(& git -C $RepoRoot ls-files 2>$null) }
-    catch { $eolPaths = $null }
-}
-
-if ($null -eq $eolPaths) {
-    Problem 'line endings: git could not list the files to check, so nothing was checked. An empty answer from git is not an empty set of files, and treating it as one is how a gate reports clean while running nothing.'
-}
-else {
-    $eolPins = Get-EolPinSet -RelPaths $eolPaths
-    if ($null -eq $eolPins) {
-        Problem 'line endings: git check-attr could not resolve the eol pins, so nothing was checked. Not a clean run.'
-    }
-    else {
-        $eolChecked = 0
-        $eolSkipped = 0
-        foreach ($rel in $eolPaths) {
-            $pin = ''
-            if ($eolPins.ContainsKey($rel)) { $pin = $eolPins[$rel] }
-            if ($pin -ne 'lf' -and $pin -ne 'crlf') { $eolSkipped++; continue }
-
-            $full = Join-Path $RepoRoot $rel
-            # A staged deletion is listed and is not on disk. Not a problem.
-            if (-not (Test-Path -LiteralPath $full -PathType Leaf)) { $eolSkipped++; continue }
-
-            $bytes = $null
-            try { $bytes = [System.IO.File]::ReadAllBytes($full) }
-            catch { $bytes = $null }
-            if ($null -eq $bytes) {
-                Problem "line endings: $rel is pinned eol=$pin and could not be read. A file the check cannot open is not a file that passed."
-                continue
-            }
-
-            $cr = 0; $lf = 0; $crlf = 0; $nul = $false
-            for ($i = 0; $i -lt $bytes.Length; $i++) {
-                $b = $bytes[$i]
-                if ($b -eq 0)  { $nul = $true; break }
-                if ($b -eq 13) { $cr++ }
-                if ($b -eq 10) {
-                    $lf++
-                    if ($i -gt 0 -and $bytes[$i - 1] -eq 13) { $crlf++ }
-                }
-            }
-            if ($nul) { $eolSkipped++; continue }
-
-            $eolChecked++
-            if ($pin -eq 'lf') {
-                if ($cr -ne 0) {
-                    Problem ("$rel is pinned eol=lf and carries $cr carriage return(s) in the working tree. git normalises on read, so git status and git diff are both silent - repair it rather than committing a tree that differs from what the repo checks out.")
-                }
-            }
-            else {
-                if ($lf -ne $crlf -or $cr -ne $crlf) {
-                    Problem ("$rel is pinned eol=crlf but its terminators do not match: $lf line feed(s), $crlf CRLF pair(s), $cr carriage return(s). Every LF must be preceded by a CR and no CR may stand alone.")
-                }
-            }
-        }
-        Ran ("line endings: {0} {1} file(s) with an eol pin checked against it, {2} skipped as unpinned, absent or binary" -f $eolChecked, $eolScope, $eolSkipped)
-    }
-}
+# Defined above section 1, where its reasoning is written; called here, at every gate. Its
+# suite rows are in scripts/test-commit-gate.ps1, which section 28 runs.
+Invoke-LineEndingCheck
 
 # --- 14. the outward-act guard still behaves: run its committed suite --------
 #
@@ -2356,16 +2480,74 @@ if ($Strict) {
     }
 }
 
-# The twelve suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24 and 26) run at
-# -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
+# --- 28. the commit gate's version rule and file lists still behave: run their suite ----
+#
+# The thirteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24 and 26.
+# scripts/test-commit-gate.ps1 runs a copy of this script in a scratch repository with tags,
+# under -VersionBumpOnly and -LineEndingsOnly, and checks that section 7's staged limb measures a
+# plugin's bump from the last release and sees a staged plugin file whose name is not ASCII, and
+# that section 13 checks and names such a file, staged and tracked. A checker that is not wired to
+# anything is a violation of charter P11.
+#
+# It starts a validator process for each run a row needs. -Strict ONLY, like the other suites, so
+# the commit gate stays fast.
+if ($Strict) {
+    $cgSuitePath = Join-Path $RepoRoot 'scripts\test-commit-gate.ps1'
+    if (-not (Test-Path -LiteralPath $cgSuitePath)) {
+        Problem 'scripts/test-commit-gate.ps1 is missing. Sections 7 and 13 ship with the suite that re-checks them (charter P11).'
+    }
+    else {
+        # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+        # The EXIT CODE decides.
+        $cgSuitePrior = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $cgSuiteOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $cgSuitePath
+        $cgSuiteCode   = $LASTEXITCODE
+        $ErrorActionPreference = $cgSuitePrior
+
+        if ($cgSuiteCode -ne 0) {
+            Problem "scripts/test-commit-gate.ps1 reported failures (exit $cgSuiteCode). Section 7's staged limb or section 13 does not behave as specified."
+            foreach ($cgSuiteLine in @($cgSuiteOutput)) {
+                if (-not [string]::IsNullOrWhiteSpace($cgSuiteLine)) { Note $cgSuiteLine }
+            }
+        }
+        else {
+            # A DECLARED coupling to another script's output wording, taken openly as the sibling
+            # sections take theirs: the count is parsed from the suite's summary line, and an
+            # unparseable summary is a PROBLEM, never a zero and never a silent skip. Explicit
+            # loop, not a Where-Object, for the reason section 20 gives.
+            $cgSuiteCases = -1
+            $cgSuiteFails = -1
+            foreach ($cgSuiteLine in @($cgSuiteOutput)) {
+                if ($cgSuiteLine -match '^test-commit-gate:\s+(\d+)\s+case\(s\),\s+(\d+)\s+failure\(s\)') {
+                    $cgSuiteCases = [int]$Matches[1]
+                    $cgSuiteFails = [int]$Matches[2]
+                }
+            }
+            if ($cgSuiteCases -lt 0) {
+                Problem ("scripts/test-commit-gate.ps1 exited 0 but its summary line could not be parsed, so this gate cannot say how many cases actually ran. " +
+                         "Expected a line matching: test-commit-gate: <n> case(s), <n> failure(s). If the suite's output format moved, move this pattern with it.")
+                foreach ($cgSuiteLine in @($cgSuiteOutput)) {
+                    if (-not [string]::IsNullOrWhiteSpace($cgSuiteLine)) { Note $cgSuiteLine }
+                }
+            }
+            else {
+                Ran ("commit gate suite: {0} case(s), {1} failure(s) (scripts/test-commit-gate.ps1)" -f $cgSuiteCases, $cgSuiteFails)
+            }
+        }
+    }
+}
+
+# The thirteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26 and 28) run
+# at -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
 # suite never reads like a clean one: the ran ledger then holds no suite's case count at all.
 if ($PushGate -and -not $Strict) {
-    Ran 'suites: the twelve suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
+    Ran 'suites: the thirteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
 }
 
 # --- 27. the workflow's records-only skip equals the records paths ----------
 #
-# .github/workflows/suites.yml runs the twelve suites on GitHub after a push to main, and
+# .github/workflows/suites.yml runs the suites on GitHub after a push to main, and
 # its paths-ignore list is what lets a push holding only records run none. That list
 # repeats the records paths defined above section 16, so it is held equal to them here,
 # at every gate: a list that lost a records path would run an hour of suites for a
@@ -2390,7 +2572,7 @@ foreach ($wfFile in $script:RecordsFiles) { $wfExpected += $wfFile }
 foreach ($wfDir in $script:RecordsFolders) { $wfExpected += "$wfDir/**" }
 if ($script:RecordsDocs -ne '') { $wfExpected += "$($script:RecordsDocs)/**" }
 if (-not (Test-Path -LiteralPath $wfPath)) {
-    Problem ("workflow skip: $wfRel is missing, so no workflow runs the twelve suites on GitHub and nothing holds its paths-ignore to the records paths. " +
+    Problem ("workflow skip: $wfRel is missing, so no workflow runs the suites on GitHub and nothing holds its paths-ignore to the records paths. " +
              "Restore it; the pre-push hook skips the suites on the understanding that GitHub runs them.")
     Ran "workflow skip: $wfRel NOT FOUND, so its paths-ignore was not compared with the records paths"
 }
@@ -2453,10 +2635,10 @@ else {
                 $wfSeen += $wfHave
             }
             if ($wfMissing.Count -gt 0) {
-                Problem ("workflow skip: $wfRel paths-ignore lacks the records path(s) {0}, so a push holding only those would still run the twelve suites. Add them, or change the records paths and this list together." -f ($wfMissing -join ', '))
+                Problem ("workflow skip: $wfRel paths-ignore lacks the records path(s) {0}, so a push holding only those would still run the suites. Add them, or change the records paths and this list together." -f ($wfMissing -join ', '))
             }
             if ($wfExtra.Count -gt 0) {
-                Problem ("workflow skip: $wfRel paths-ignore lists {0}, which is not a records path, so a push changing only that would skip the twelve suites. Remove it." -f ($wfExtra -join ', '))
+                Problem ("workflow skip: $wfRel paths-ignore lists {0}, which is not a records path, so a push changing only that would skip the suites. Remove it." -f ($wfExtra -join ', '))
             }
             if ($wfRepeated.Count -gt 0) {
                 Problem ("workflow skip: $wfRel paths-ignore lists {0} more than once." -f ($wfRepeated -join ', '))

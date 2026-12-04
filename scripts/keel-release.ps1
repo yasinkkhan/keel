@@ -18,7 +18,7 @@
       3  the current branch is not main (a detached HEAD included)
       4  the remote's main could not be read, or is not this HEAD. The remote is read live
          with git ls-remote; the local origin/main is a cache and is never consulted.
-      6  GitHub's run of .github/workflows/suites.yml (the twelve suites, check-suite-docs.ps1
+      6  GitHub's run of .github/workflows/suites.yml (the suites, check-suite-docs.ps1
          -Strict) for HEAD's commit could not be read (gh failed or is missing), does not exist,
          has not finished, or did not succeed. Read with gh run list --workflow suites.yml
          --commit <HEAD>; the newest run for the commit decides, and the run read is printed.
@@ -151,7 +151,7 @@ if ($remoteMainSha -ne $head) {
 
 # --- 6: GitHub ran the suites on this commit, and they passed ---------------------------------
 #
-# The twelve suites take about an hour, so they run on GitHub, not here: after a push to main that
+# The suites take about an hour, so they run on GitHub, not here: after a push to main that
 # changes code, or on demand. A release reads GitHub's run for this exact commit. A run for an
 # earlier commit does not count, and neither does none: a push whose diff GitHub skipped leaves a
 # commit with no run, which gets one with gh workflow run.

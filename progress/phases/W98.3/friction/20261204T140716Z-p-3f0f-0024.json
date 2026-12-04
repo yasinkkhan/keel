@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The new suite\u0027s first mutation runs differed from the plan\u0027s predicted table in three places: a control asserting a ran line the mutation removes, a NAME row whose ran-line count included the accented file, and KEEP rows asserting ran lines the old rules never print. Each was answered in the suite (assertions moved, one row added) and recorded in act-log.md.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T09:07:16-05:00"
+}

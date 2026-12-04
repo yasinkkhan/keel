@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: 1 finding, in a measured fact: the suite header said the validator from before the switches refuses them on parameter binding and fails every row; it ignores unknown switches, exits 0, and 8 of 26 rows passed against it. C1-C6 PASS, C7 diff half PASS, C7 commit half and C8 INCONCLUSIVE by declaration.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T10:11:44-05:00"
+}

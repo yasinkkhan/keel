@@ -27,16 +27,21 @@ move with the change.
    "yes" is a red flag, not a blocker - it means say why anyway.
 3. **Make the change.**
 4. **Move the docs with it**: `CHANGELOG.md` entry, version bump in BOTH
-   `plugins/<name>/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and
-   `powershell -File scripts/gen-suite-docs.ps1 -Write` for the README inventory.
+   `plugins/<name>/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (not again for
+   a plugin already bumped since the last release while the marketplace version is not yet tagged;
+   see below), and `powershell -File scripts/gen-suite-docs.ps1 -Write` for the README inventory.
 5. **Commit.** The pre-commit hook runs the validator on staged files. The pre-push hook runs every
-   check except the twelve suites, in seconds; a push to `main` that changes code runs the suites
-   on GitHub (see "Pushing").
+   check except the suites, in seconds; a push to `main` that changes code runs the suites on
+   GitHub (see "Pushing").
 
 - A changelog entry says what changed and why, in general terms; which piece of work produced it
   belongs in that work's records, since the product's files state each rule in general terms.
-- Read the last committed version with `git show HEAD:plugins/<name>/.claude-plugin/plugin.json`; the
-  working tree is exactly one increment above it, however many edits came before the commit, so repeated edits never stack two bumps.
+- A plugin's bump is measured from the last release, the newest `v*` tag reachable from `HEAD`
+  (`git describe --tags --abbrev=0 --match 'v*'`). While the marketplace version at `HEAD` has no
+  `v<version>` tag and the plugin's version at `HEAD` differs from its version at that tag (`git
+  show <tag>:plugins/<name>/.claude-plugin/plugin.json`), the plugin already carries the release's
+  bump: a further change to it needs its `CHANGELOG.md` entry staged and no manifest. Otherwise the
+  change stages a bump in both manifests, and the commit gate refuses it while either is unstaged.
 - A release note for a detector says what was tested and lists, as known limits, what it does not
   see; never describe the detector in general, which promises more than the tests showed.
 
@@ -53,7 +58,9 @@ a migration and a cited failure, because nothing pins a project to a version. An
 moves when a release is cut and the update commands are run, and from the next session every
 project on that machine runs the new version together.
 
-**Fold, don't stack.** Compute the bump against the last committed version, never the working tree.
+**Fold, don't stack.** Compute the bump against the last release, the newest `v*` tag, never against
+the last commit or the working tree: a plugin already bumped since that release, while the
+marketplace version is not yet tagged, takes no second bump.
 
 ## Releasing
 
@@ -98,15 +105,15 @@ needs no release.
   without it has been measured; a Windows PowerShell child that inherits PowerShell 7's module path
   lacks some cmdlets. Example: a rebuild failed on a hashing cmdlet "not recognized", and a hook
   refused as though the index were stale.
-- The pre-push runs `scripts/check-suite-docs.ps1 -PushGate`: every check except the twelve suites,
-  in seconds. The twelve suites run on GitHub (`.github/workflows/suites.yml`) after a push to `main`
+- The pre-push runs `scripts/check-suite-docs.ps1 -PushGate`: every check except the suites, in
+  seconds. The suites run on GitHub (`.github/workflows/suites.yml`) after a push to `main`
   that changes a path outside the records paths (`keel.json`, `CHARTER.md`, `plan/`, `record/`,
   `reference/`, `progress/`, and a docs root `keel.json` declares), not after a push holding only
   those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour.
 - Read a run with `gh run list --workflow suites.yml` and `gh run view <id>`, and a failure with
   `gh run view <id> --log-failed`. A failed run is answered by a follow-up commit; nothing blocks the
   push it ran after, so read the run before building on it.
-- `scripts/check-suite-docs.ps1 -Strict` still runs every check and all twelve suites by hand, in
+- `scripts/check-suite-docs.ps1 -Strict` still runs every check and all the suites by hand, in
   about an hour; give it a long timeout or run it in the background. Example: a push that ran the
   suites was killed at a two-minute timeout before any network work began.
 

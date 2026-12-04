@@ -1,0 +1,8 @@
+{
+    "question":  "What does -VersionBumpOnly do without -CommitGate?",
+    "answer":  "Adds a problem saying the staged limb runs only at -CommitGate, so the switch never prints a clean verdict for a check that did not run.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T08:35:53-05:00"
+}

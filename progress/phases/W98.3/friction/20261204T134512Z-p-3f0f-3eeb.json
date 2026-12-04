@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 6 findings, 1 in a measured fact (the tracked line-endings rows expected 0 skipped where .gitattributes is always skipped); the rest: mutation lists incomplete, name controls run through the pair helper, the released limb decided no row, a CONTRIBUTING line broader than the rule, the spec row\u0027s act log.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T08:45:12-05:00"
+}

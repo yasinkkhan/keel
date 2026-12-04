@@ -1,0 +1,8 @@
+{
+    "question":  "How is a plugin with no plugin.json at the last release tag read?",
+    "answer":  "As bumped since the release: its version at HEAD differs from none, D5\u0027s words. A plugin with no plugin.json at HEAD keeps today\u0027s rule, having no version to compare.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T08:35:47-05:00"
+}
