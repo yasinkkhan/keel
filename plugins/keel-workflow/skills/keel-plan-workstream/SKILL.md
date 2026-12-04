@@ -77,7 +77,11 @@ declared and never guesses one. Each need goes on the **first phase that needs i
 (`add-phase -Needs`, Step 5); a need that holds the whole workstream, its planning included, goes on
 the workstream (`revise-workstream -Needs`). A workstream that needs another's output can still be
 planned now, in outline: its first phase carries the need, and that phase's prompt is written after
-the needed work delivers, against what it actually produced.
+the needed work delivers, against what it actually produced. The session that delivers the needed
+work writes it, when its `record` gate or its `close` prints the line naming the phase: from
+`templates/PHASE_PROMPT_TEMPLATE.md`, to `plan/prompts/<id>-prompt.md`, registered with
+`keel-state.ps1 revise-phase -Phase <id> -PromptPath plan/prompts/<id>-prompt.md`
+(`keel-run-phase` gate 8, "Write the next phase's prompt"; `keel-close-workstream` Step 1).
 
 ## Step 2 — number it
 

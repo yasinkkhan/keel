@@ -1,0 +1,8 @@
+{
+    "question":  "Which Test-BindExempt call site does D8\u0027s epic exemption go on?",
+    "answer":  "The project-tree comparison in Compare-Binding only. Adding it to Get-BindPatchSha would change the re-taken hash of a patch already holding an epic document\u0027s section and warn \u0027changed\u0027 on an unchanged patch of a phase in flight across the upgrade. Investigation section 3.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T16:11:44-05:00"
+}

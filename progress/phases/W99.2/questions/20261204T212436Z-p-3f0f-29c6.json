@@ -1,0 +1,8 @@
+{
+    "question":  "Correction of the first question\u0027s answer: does a workstream\u0027s own need count among a phase\u0027s needs for D7\u0027s line?",
+    "answer":  "Yes, reversed at plan review round 1. The spec\u0027s R6a and C3 treat a planning phase held only by its workstream\u0027s need as freed by the close that meets it and exclude it by kind, so D7 covers both maps, as status combines them for next:. A phase whose own need is met while its workstream is still held is named by the later delivery that meets the workstream\u0027s need.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T16:24:36-05:00"
+}

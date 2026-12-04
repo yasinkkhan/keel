@@ -2440,14 +2440,39 @@ function Test-BindExempt {
     # The paths exempt by name, applied to the PROJECT tree only. Derived from keel-run-phase
     # gates 6 to 8. If those sections gain a required write to the project tree, add it here: a
     # missing row fails loud - a warning naming the path - never silent.
-    param([string]$BdRel, [string]$BdWs)
+    #
+    # -BdEpics, the epics above the phase's workstream (Get-BindEpics), is passed only by the
+    # project-tree comparison in Compare-Binding. Get-BindPatchSha passes none, so a stored patch
+    # hashes as it did when its binding was taken.
+    param([string]$BdRel, [string]$BdWs, [string[]]$BdEpics = @())
     $bdR = $BdRel -replace '\\', '/'
     if ($bdR -eq 'reference/INDEX.md') { return $true }                # gate 8: the index rebuild
     if ($bdR -like 'plan/handoffs/*.md') { return $true }              # gate 8: the handoff
     if ($bdR -like "plan/workstreams/$($BdWs)_*.md") { return $true }  # gate 8: record appended to the spec
     if ($bdR -like "plan/prompts/$BdWs.*-prompt.md") { return $true }  # gate 8: the next phase's prompt
+    foreach ($bdE in @($BdEpics)) {                                    # gate 8 and the planning skills: a record
+        if ($bdE -and $bdR -like "plan/epics/$($bdE)_*.md") { return $true }  # appended to the document of an epic above
+    }
     if ($bdR -like 'progress/*') { return $true }                      # every gate: shared progress, written by the gates themselves
     return $false
+}
+
+function Get-BindEpics {
+    # The ids of the epics above a workstream, nearest first: its parent chain, epics only. Stops
+    # at an empty parent, 'root', an id naming no node, or a repeat. None when no state is given.
+    param($BdState, [string]$BdWs)
+    $bdOut = New-Object System.Collections.Generic.List[string]
+    if ($null -eq $BdState) { return @() }
+    $bdSeen = @{}
+    $bdNode = Find-Node $BdState $BdWs
+    while ($null -ne $bdNode) {
+        $bdPar = [string](Get-Prop $bdNode 'parent' '')
+        if (-not $bdPar -or $bdPar -eq 'root' -or $bdSeen.ContainsKey($bdPar)) { break }
+        $bdSeen[$bdPar] = $true
+        $bdNode = Find-Node $BdState $bdPar
+        if ($null -ne $bdNode -and [string](Get-Prop $bdNode 'role' '') -eq 'epic') { $bdOut.Add($bdPar) }
+    }
+    return @($bdOut)
 }
 
 function Test-BindVersionAckOnly {
@@ -2792,13 +2817,16 @@ function Compare-Binding {
     # commit moves nothing - and returns what moved, exemptions dropped. A binding that
     # failed at verify, or a comparison that fails now, comes back as 'error', never as an empty
     # list: silence would read exactly like a phase that has no binding at all. Never throws.
-    param($BdOld, $BdProj, $BdPhaseObj)
+    # -BdState, when given, names the epics above the phase's workstream, whose documents the
+    # project-tree comparison exempts (Test-BindExempt).
+    param($BdOld, $BdProj, $BdPhaseObj, $BdState = $null)
     $bdRes = [pscustomobject]@{ moved = @(); error = $null; notTaken = $false }
     $bdErr = Get-Prop $BdOld 'error' $null
     if ($bdErr) { $bdRes.error = [string]$bdErr; $bdRes.notTaken = $true; return $bdRes }
     try {
         $bdMoved = New-Object System.Collections.Generic.List[object]
         $bdWsId = Ws-Of-Phase $BdPhaseObj.id
+        $bdEpics = @(Get-BindEpics $BdState $bdWsId)
         $bdPd = Get-PhaseDir $BdProj.Slug $BdPhaseObj.id
         # An unreadable config masks: not knowing whether a project is quarantined is not 'it is not'.
         $bdCmpCfg = Read-ProjectConfig $BdProj.ConfigPath
@@ -2844,7 +2872,7 @@ function Compare-Binding {
             }
             $bdOldT = Get-BindMap $bdOldFiles
             foreach ($bdK in @(@($bdOldT.Keys) + @($bdNowT.Keys) | Sort-Object -Unique)) {
-                if ($bdTn -eq $BindProjectTree -and (Test-BindExempt $bdK $bdWsId)) { continue }
+                if ($bdTn -eq $BindProjectTree -and (Test-BindExempt $bdK $bdWsId $bdEpics)) { continue }
                 $bdO = $null; $bdN = $null
                 if ($bdOldT.ContainsKey($bdK)) { $bdO = [string]$bdOldT[$bdK] }
                 if ($bdNowT.ContainsKey($bdK)) { $bdN = [string]$bdNowT[$bdK] }
@@ -2893,11 +2921,11 @@ function Write-BindStatusLine {
     # One line per in-flight phase whose binding moved or could not be compared. Silent
     # otherwise (P16), and no git call at all for a phase with no binding. Wholly inside a
     # try/catch so a defect here cannot cut status short - session start reads everything below.
-    param($BdProj, $BdPhaseObj)
+    param($BdProj, $BdPhaseObj, $BdState = $null)
     try {
         $bdOld = Get-Prop (Get-Prop (Get-Prop $BdPhaseObj 'gates' $null) 'verify' $null) 'binding' $null
         if ($null -eq $bdOld) { return }
-        $bdChk = Compare-Binding $bdOld $BdProj $BdPhaseObj
+        $bdChk = Compare-Binding $bdOld $BdProj $BdPhaseObj $BdState
         if ($bdChk.error) {
             $bdWhy = [string]$bdChk.error
             if ($bdChk.notTaken) { $bdWhy = "it was not taken at verify ($($bdChk.error))" }
@@ -3253,10 +3281,35 @@ function Get-NeedState {
         $nsOpen = New-Object System.Collections.Generic.List[string]
         $nsWsPhases = @()
         if ($NsIndex.Ws.ContainsKey($nsId)) { $nsWsPhases = @($NsIndex.Ws[$nsId] | ForEach-Object { $NsIndex.Phase[$_] }) }
+        # THE PLANNING WINDOW. A workstream needed before it is planned gets its phases from its
+        # planning phase - kind plan, <ws>.0 or a hand-over successor of it - which registers them at
+        # its enact: they are the plan the need waited for, not a revision of it. The window opens at
+        # the earliest planning phase's creation and closes at the record gate of the one delivered,
+        # or stays open while one is unfinished. A planning phase delivered with no record gate
+        # (set-stage) closes it with no time, so nothing after its opening falls inside.
+        $nsPlanRe = '^' + [regex]::Escape($nsId) + '\.0[a-z]?$'
+        $nsPlanIds = @{}
+        $nsWinFrom = [long]0
+        $nsWinTo = [long]0
+        $nsWinOpen = $false
+        foreach ($nsPl in @($nsWsPhases | Where-Object { (Get-PhaseKind $_) -eq 'plan' -and [string]$_.id -cmatch $nsPlanRe })) {
+            $nsPlanIds[[string]$nsPl.id] = $true
+            $nsPlC = Get-SpTicks (Get-Prop $nsPl 'created' $null)
+            if ($nsPlC -gt 0 -and ($nsWinFrom -eq 0 -or $nsPlC -lt $nsWinFrom)) { $nsWinFrom = $nsPlC }
+            if (-not (Test-NeedFinished $nsPl)) { $nsWinOpen = $true }
+            elseif ([string](Get-Prop $nsPl 'stage' '') -eq 'delivered') {
+                $nsPlR = Get-SpTicks (Get-Prop (Get-Prop (Get-Prop $nsPl 'gates' $null) 'record' $null) 'at' $null)
+                if ($nsPlR -gt $nsWinTo) { $nsWinTo = $nsPlR }
+            }
+        }
         foreach ($nsP in @($nsWsPhases | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
-            # A phase added since the need counts as a revision; a hand-over's successor does not,
-            # since it continues work the workstream already had.
-            if ($nsAt -gt 0 -and -not (Get-Prop $nsP 'continues' $null) -and (Get-SpTicks (Get-Prop $nsP 'created' $null)) -gt $nsAt) { $nsOut.Revised = $true }
+            # A phase added since the need counts as a revision, with two exceptions: a hand-over's
+            # successor, since it continues work the workstream already had, and a planning phase or
+            # a phase created inside its window (above). A phase created after the need and before
+            # any planning phase existed, or after the planning phase was delivered, still counts.
+            $nsCr = Get-SpTicks (Get-Prop $nsP 'created' $null)
+            $nsInPlan = $nsPlanIds.ContainsKey([string]$nsP.id) -or ($nsWinFrom -gt 0 -and $nsCr -ge $nsWinFrom -and ($nsWinOpen -or ($nsWinTo -gt 0 -and $nsCr -le $nsWinTo)))
+            if ($nsAt -gt 0 -and -not (Get-Prop $nsP 'continues' $null) -and -not $nsInPlan -and $nsCr -gt $nsAt) { $nsOut.Revised = $true }
             if (Test-NeedFinished $nsP) { continue }
             $nsOwn = ''
             if ($nsShared -and (Get-Prop $nsP 'owner' '')) { $nsOwn = ", owned by $(Get-SpPersonText $NsSlug ([string]$nsP.owner))" }
@@ -3307,6 +3360,38 @@ function Get-HeldPhases {
         if ($hpList.Count -gt 0) { $hpOut[[string]$hpP.id] = $hpList }
     }
     return $hpOut
+}
+
+function Get-NeedHeldIds {
+    # Each unfinished phase held by a need not met, by id: its own or its workstream's, as status
+    # combines the two when it chooses next. Read before and after a delivery to see what it freed.
+    param($NhState, [string]$NhSlug)
+    $nhOut = @{}
+    $nhOpen = @(@(Get-Phases $NhState) | Where-Object { -not (Test-NeedFinished $_) })
+    $nhOwn = Get-HeldPhases $NhState $NhSlug $nhOpen
+    foreach ($nhK in @($nhOwn.Keys)) { $nhOut[[string]$nhK] = $true }
+    $nhWs = Get-WsNeedHeld $NhState $NhSlug
+    foreach ($nhP in $nhOpen) { if ($nhWs.ContainsKey([string](Get-Prop $nhP 'ws' ''))) { $nhOut[[string]$nhP.id] = $true } }
+    return $nhOut
+}
+
+function Get-FreedPromptLines {
+    # The lines record-verdict -Gate record and close print for each phase the delivery freed: held
+    # by a need before it and by none after, unfinished, with no prompt, and not a planning phase
+    # (kind plan), whose brief is its workstream's handoff or the planning procedure by design. A
+    # phase planned to wait on other work has its prompt written once that work delivers, by the
+    # session that delivered it; the wrapper writes no prose, so it names the phase and the command,
+    # and keel-run-phase gate 8 and keel-close-workstream Step 1 say who writes the prompt.
+    param($FqBefore, $FqState, [string]$FqSlug)
+    $fqAfter = Get-NeedHeldIds $FqState $FqSlug
+    $fqOut = New-Object System.Collections.Generic.List[string]
+    foreach ($fqP in @(@(Get-Phases $FqState) | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
+        $fqId = [string]$fqP.id
+        if (-not $FqBefore.ContainsKey($fqId) -or $fqAfter.ContainsKey($fqId)) { continue }
+        if ((Test-NeedFinished $fqP) -or (Get-Prop $fqP 'promptPath' '') -or (Get-PhaseKind $fqP) -eq 'plan') { continue }
+        $fqOut.Add("$($fqId)'s needs are met by this delivery, and it has no prompt. Write one from the phase prompt template, against what the delivered work produced, and register it: revise-phase -Phase $fqId -PromptPath plan/prompts/$($fqId)-prompt.md")
+    }
+    return @($fqOut)
 }
 
 function Get-NeedCycles {
@@ -6550,7 +6635,7 @@ switch ($Command) {
     # 'WARNING:', so scripts/keel-session-start.ps1 forwards it - deliberately: a resuming session
     # is the one that must see it. Silent, and no git call, for a phase with no binding (P16).
     foreach ($bindPh in @($phases | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains (Get-Prop $_ 'stage' '') })) {
-        Write-BindStatusLine $proj $bindPh
+        Write-BindStatusLine $proj $bindPh $state
     }
 
     # ---- a helper dispatch opened and never closed: its check never ran
@@ -7744,7 +7829,7 @@ switch ($Command) {
         elseif ($BindGates -contains $Gate) {
             $bindOld = Get-Prop (Get-Prop $gates 'verify' $null) 'binding' $null
             if ($null -ne $bindOld) {
-                $bindCheck = Compare-Binding $bindOld $proj $p
+                $bindCheck = Compare-Binding $bindOld $proj $p $state
                 $bindMovedAll = @($bindCheck.moved)
                 $bindErrText = $null
                 if ($bindCheck.error) {
@@ -7791,8 +7876,20 @@ switch ($Command) {
     # set-stage at gate 1 as the only writer, every phase would report 'grounding'
     # for its whole life.
     $curStage = Get-Prop $p 'stage' ''
+    # The waiting phases this delivery frees with no prompt (Get-FreedPromptLines): which phases a
+    # need holds is read before the stage moves and after, in memory, and printed after the gate
+    # line. Guarded, so a defect here can neither stop the verdict being written nor change the exit.
+    $freedLines = @()
+    $freedErr = $null
+    $freedHeld = $null
+    if ($Gate -eq 'record' -and $Verdict -eq 'DONE') {
+        try { $freedHeld = Get-NeedHeldIds $state $proj.Slug } catch { $freedErr = $_.Exception.Message }
+    }
     if ($Gate -eq 'record' -and $Verdict -eq 'DONE') {
         Set-Prop $p 'stage' 'delivered'
+        if ($null -ne $freedHeld) {
+            try { $freedLines = @(Get-FreedPromptLines $freedHeld $state $proj.Slug) } catch { $freedErr = $_.Exception.Message }
+        }
     }
     elseif ($StickyStages -contains $curStage) {
         # Hold. See $StickyStages.
@@ -7818,6 +7915,11 @@ switch ($Command) {
 
     Say "$Phase gate '$Gate' = $Verdict (recorded $(Now))."
     if ($Gate -eq 'record' -and $Verdict -eq 'DONE') { Say "$Phase is DELIVERED." }
+    try {
+        foreach ($freedL in $freedLines) { Say $freedL }
+        if ($freedErr) { Say "WARNING: could not list the waiting phases $Phase's delivery frees: $freedErr. The verdict is recorded regardless." }
+    }
+    catch { }
     exit 0
 }
 
@@ -8162,10 +8264,23 @@ switch ($Command) {
     if ($open.Count -gt 0) {
         Fail 90 "$Ws still has $($open.Count) phase(s) not finished (delivered, handed over or abandoned): $(($open | ForEach-Object { $_.id }) -join ', ')."
     }
+    # The waiting phases this close frees with no prompt, read as record-verdict reads them.
+    $freedLines = @()
+    $freedErr = $null
+    $freedHeld = $null
+    try { $freedHeld = Get-NeedHeldIds $state $proj.Slug } catch { $freedErr = $_.Exception.Message }
     Set-Prop $node 'status' 'DELIVERED'
     Set-Prop $node 'closedAt' (Now)
+    if ($null -ne $freedHeld) {
+        try { $freedLines = @(Get-FreedPromptLines $freedHeld $state $proj.Slug) } catch { $freedErr = $_.Exception.Message }
+    }
     Write-State $proj.Slug $state
     Say "$Ws closed. Run keel-close-workstream to route its friction."
+    try {
+        foreach ($freedL in $freedLines) { Say $freedL }
+        if ($freedErr) { Say "WARNING: could not list the waiting phases closing $Ws frees: $freedErr. The close is recorded regardless." }
+    }
+    catch { }
     exit 0
 }
 

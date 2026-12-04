@@ -1,0 +1,588 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 59f09e7..ecdb83c 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -7,10 +7,18 @@ changed and why.
+ ## marketplace 0.99.0 - 2026-12-04
+ 
+ - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
+-  and a re-filed signal's last judgement goes with it.** `resolve-signal -CloseIssue` ended at 0
++  and a re-filed signal's last judgement goes with it; a needed workstream's own planning stops
++  reading as a revision of it, a delivery names the waiting phases it frees that have no prompt,
++  and an epic's document stops tripping the verify binding.** `resolve-signal -CloseIssue` ended at 0
+   after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
+   success. And a signal re-filed in new words left its judgement on the old record, which is no
+-  longer open, so a deferral's return date stopped being counted.
++  longer open, so a deferral's return date stopped being counted. A need declared on a workstream
++  before it was planned warned that the workstream had been revised as soon as its planning phase
++  and the rows that phase registered existed, though those rows are the plan the need waited for. A
++  phase planned to wait on other work, with its prompt to be written once that work delivered, was
++  freed with no prompt and no session told to write one. And a planning phase's record gate, which
++  appends to the document of the epic its workstream sits under, warned that the verify verdict no
++  longer matched.
+   - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
+     `gh issue close` call fails, the verb records the local resolution and prints the line it
+     printed before, then exits 99, the code its exit table gives to an outward act that did not
+@@ -32,8 +40,45 @@ changed and why.
+     nothing onto a judged one, and says when there was nothing to carry. Group RECORD's fake gh
+     refuses `issue close` while a flag file sits in its folder. The existing row whose first call
+     and retry meet a refused comment now expects 99 for both.
++  - **`keel-state.ps1`, the revised-need warning**: a needed workstream's planning phase (kind
++    `plan`, its `W<n>.0` or a hand-over successor of it) never counts as revising the workstream,
++    and neither does a phase of it created while the planning phase is undelivered: from the
++    earliest planning phase's creation until the delivered one's record gate. A phase created after
++    the need and before any planning phase existed, or after the planning phase was delivered,
++    still counts, and a workstream with no planning phase reads as before. The same rule serves a
++    phase's need on a workstream and a workstream's need on another.
++  - **`record-verdict -Gate record -Verdict DONE` and `close`**: one line for each phase the
++    delivery frees, held before it by a need of its own or of its workstream and by none after,
++    that is unfinished, has no prompt and is not a planning phase: `<id>'s needs are met by this
++    delivery, and it has no prompt. Write one from the phase prompt template, against what the
++    delivered work produced, and register it: revise-phase -Phase <id> -PromptPath
++    plan/prompts/<id>-prompt.md`. Printed after the gate's or the close's own lines; a failure to
++    list them prints one warning and changes neither the verdict nor the exit code.
++  - **`keel-run-phase`, `keel-close-workstream` and `keel-plan-workstream` skills**: the session
++    that sees that line writes the freed phase's prompt there, from the phase prompt template,
++    against what the delivered work produced, and registers it with `revise-phase -PromptPath`:
++    gate 8's "Write the next phase's prompt", the close's Step 1, and the planning skill's sentence
++    on a phase that waits for other work.
++  - **The verify binding**: a document under `plan/epics/` of an epic above the phase's workstream,
++    at any depth, is exempt from the comparison of the project folder at the `human`, `enact` and
++    `record` gates and in `status`; another epic's document still warns. The hash of a stored
++    patch keeps the exemptions it had, so a binding taken before this change compares as it did.
++  - **`scripts/test-ordered-plan.ps1`**, group PLANNED: the planning window on a workstream need
++    and a phase need at once, with each row's timing read from the state file; a phase added before
++    the planning phase existed, after it was delivered, or in a workstream with none, still warns;
++    the baseline wrapper's warning as a control; and an epic document above the workstream, two
++    levels up and one, not named by the binding while another epic's is.
++    **`scripts/test-shared-progress.ps1`**, group NEEDS: the freed-phase line at a record gate and
++    at a close, per machine and in a project that shares its progress, and none for a phase with a
++    prompt, one still waiting on another need, a planning phase, or one whose workstream is still
++    held.
+   - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
+     the old signal re-filed and the new one without the judgement, and a retry does not copy it.
++    Stamps are to the second, so a phase created in the same second as the planning phase's record
++    gate is read as inside the planning window. A planning phase delivered without its record gate
++    (`set-stage -Stage delivered`) closes no window, so the needed workstream's other phases count
++    as before. `set-stage -Stage delivered` prints no freed-phase line. The epic exemption does not
++    reach a records tree kept in a declared repo.
+ - **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
+   more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
+   can follow a project code already saved for another project in the same run, and its message then
+diff --git a/plugins/keel-workflow/skills/keel-close-workstream/SKILL.md b/plugins/keel-workflow/skills/keel-close-workstream/SKILL.md
+index 2761fd7..3e0c10a 100644
+--- a/plugins/keel-workflow/skills/keel-close-workstream/SKILL.md
++++ b/plugins/keel-workflow/skills/keel-close-workstream/SKILL.md
+@@ -22,6 +22,16 @@ If it refuses, the workstream is not finished — say which phases remain and ha
+ A workstream that never ran takes `abandon -Ws W<n> -Detail "<reason>"` instead, because `close` can
+ only record `DELIVERED`.
+ 
++**A phase the close freed gets its prompt from this session.** A phase elsewhere that needed this
++workstream, or whose workstream needed it, may have been planned before this work existed and have
++no prompt. For each such phase `close` prints `<id>'s needs are met by this delivery, and it has no
++prompt`. This session writes that prompt before the close's own writes are committed: from the phase
++prompt template, `keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`, against what this
++workstream actually delivered, to `plan/prompts/<id>-prompt.md`, registered with the command the
++line names, `keel-state.ps1 revise-phase -Phase <id> -PromptPath plan/prompts/<id>-prompt.md`. The
++rest of the rule, a planning phase and a phase someone else owns included, is under "Write the next
++phase's prompt" in `keel-run-phase/SKILL.md`, gate 8.
++
+ ## Step 2 — read the friction log, not the conversation
+ 
+ ```
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index 2e463b4..12e604e 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -2440,16 +2440,41 @@ function Test-BindExempt {
+     # The paths exempt by name, applied to the PROJECT tree only. Derived from keel-run-phase
+     # gates 6 to 8. If those sections gain a required write to the project tree, add it here: a
+     # missing row fails loud - a warning naming the path - never silent.
+-    param([string]$BdRel, [string]$BdWs)
++    #
++    # -BdEpics, the epics above the phase's workstream (Get-BindEpics), is passed only by the
++    # project-tree comparison in Compare-Binding. Get-BindPatchSha passes none, so a stored patch
++    # hashes as it did when its binding was taken.
++    param([string]$BdRel, [string]$BdWs, [string[]]$BdEpics = @())
+     $bdR = $BdRel -replace '\\', '/'
+     if ($bdR -eq 'reference/INDEX.md') { return $true }                # gate 8: the index rebuild
+     if ($bdR -like 'plan/handoffs/*.md') { return $true }              # gate 8: the handoff
+     if ($bdR -like "plan/workstreams/$($BdWs)_*.md") { return $true }  # gate 8: record appended to the spec
+     if ($bdR -like "plan/prompts/$BdWs.*-prompt.md") { return $true }  # gate 8: the next phase's prompt
++    foreach ($bdE in @($BdEpics)) {                                    # gate 8 and the planning skills: a record
++        if ($bdE -and $bdR -like "plan/epics/$($bdE)_*.md") { return $true }  # appended to the document of an epic above
++    }
+     if ($bdR -like 'progress/*') { return $true }                      # every gate: shared progress, written by the gates themselves
+     return $false
+ }
+ 
++function Get-BindEpics {
++    # The ids of the epics above a workstream, nearest first: its parent chain, epics only. Stops
++    # at an empty parent, 'root', an id naming no node, or a repeat. None when no state is given.
++    param($BdState, [string]$BdWs)
++    $bdOut = New-Object System.Collections.Generic.List[string]
++    if ($null -eq $BdState) { return @() }
++    $bdSeen = @{}
++    $bdNode = Find-Node $BdState $BdWs
++    while ($null -ne $bdNode) {
++        $bdPar = [string](Get-Prop $bdNode 'parent' '')
++        if (-not $bdPar -or $bdPar -eq 'root' -or $bdSeen.ContainsKey($bdPar)) { break }
++        $bdSeen[$bdPar] = $true
++        $bdNode = Find-Node $BdState $bdPar
++        if ($null -ne $bdNode -and [string](Get-Prop $bdNode 'role' '') -eq 'epic') { $bdOut.Add($bdPar) }
++    }
++    return @($bdOut)
++}
++
+ function Test-BindVersionAckOnly {
+     # True only when the working keel.json differs from the stored base in 'keelVersion' alone,
+     # which is the one key ack-keel-version writes there. Without this, a version
+@@ -2792,13 +2817,16 @@ function Compare-Binding {
+     # commit moves nothing - and returns what moved, exemptions dropped. A binding that
+     # failed at verify, or a comparison that fails now, comes back as 'error', never as an empty
+     # list: silence would read exactly like a phase that has no binding at all. Never throws.
+-    param($BdOld, $BdProj, $BdPhaseObj)
++    # -BdState, when given, names the epics above the phase's workstream, whose documents the
++    # project-tree comparison exempts (Test-BindExempt).
++    param($BdOld, $BdProj, $BdPhaseObj, $BdState = $null)
+     $bdRes = [pscustomobject]@{ moved = @(); error = $null; notTaken = $false }
+     $bdErr = Get-Prop $BdOld 'error' $null
+     if ($bdErr) { $bdRes.error = [string]$bdErr; $bdRes.notTaken = $true; return $bdRes }
+     try {
+         $bdMoved = New-Object System.Collections.Generic.List[object]
+         $bdWsId = Ws-Of-Phase $BdPhaseObj.id
++        $bdEpics = @(Get-BindEpics $BdState $bdWsId)
+         $bdPd = Get-PhaseDir $BdProj.Slug $BdPhaseObj.id
+         # An unreadable config masks: not knowing whether a project is quarantined is not 'it is not'.
+         $bdCmpCfg = Read-ProjectConfig $BdProj.ConfigPath
+@@ -2844,7 +2872,7 @@ function Compare-Binding {
+             }
+             $bdOldT = Get-BindMap $bdOldFiles
+             foreach ($bdK in @(@($bdOldT.Keys) + @($bdNowT.Keys) | Sort-Object -Unique)) {
+-                if ($bdTn -eq $BindProjectTree -and (Test-BindExempt $bdK $bdWsId)) { continue }
++                if ($bdTn -eq $BindProjectTree -and (Test-BindExempt $bdK $bdWsId $bdEpics)) { continue }
+                 $bdO = $null; $bdN = $null
+                 if ($bdOldT.ContainsKey($bdK)) { $bdO = [string]$bdOldT[$bdK] }
+                 if ($bdNowT.ContainsKey($bdK)) { $bdN = [string]$bdNowT[$bdK] }
+@@ -2893,11 +2921,11 @@ function Write-BindStatusLine {
+     # One line per in-flight phase whose binding moved or could not be compared. Silent
+     # otherwise (P16), and no git call at all for a phase with no binding. Wholly inside a
+     # try/catch so a defect here cannot cut status short - session start reads everything below.
+-    param($BdProj, $BdPhaseObj)
++    param($BdProj, $BdPhaseObj, $BdState = $null)
+     try {
+         $bdOld = Get-Prop (Get-Prop (Get-Prop $BdPhaseObj 'gates' $null) 'verify' $null) 'binding' $null
+         if ($null -eq $bdOld) { return }
+-        $bdChk = Compare-Binding $bdOld $BdProj $BdPhaseObj
++        $bdChk = Compare-Binding $bdOld $BdProj $BdPhaseObj $BdState
+         if ($bdChk.error) {
+             $bdWhy = [string]$bdChk.error
+             if ($bdChk.notTaken) { $bdWhy = "it was not taken at verify ($($bdChk.error))" }
+@@ -3253,10 +3281,35 @@ function Get-NeedState {
+         $nsOpen = New-Object System.Collections.Generic.List[string]
+         $nsWsPhases = @()
+         if ($NsIndex.Ws.ContainsKey($nsId)) { $nsWsPhases = @($NsIndex.Ws[$nsId] | ForEach-Object { $NsIndex.Phase[$_] }) }
++        # THE PLANNING WINDOW. A workstream needed before it is planned gets its phases from its
++        # planning phase - kind plan, <ws>.0 or a hand-over successor of it - which registers them at
++        # its enact: they are the plan the need waited for, not a revision of it. The window opens at
++        # the earliest planning phase's creation and closes at the record gate of the one delivered,
++        # or stays open while one is unfinished. A planning phase delivered with no record gate
++        # (set-stage) closes it with no time, so nothing after its opening falls inside.
++        $nsPlanRe = '^' + [regex]::Escape($nsId) + '\.0[a-z]?$'
++        $nsPlanIds = @{}
++        $nsWinFrom = [long]0
++        $nsWinTo = [long]0
++        $nsWinOpen = $false
++        foreach ($nsPl in @($nsWsPhases | Where-Object { (Get-PhaseKind $_) -eq 'plan' -and [string]$_.id -cmatch $nsPlanRe })) {
++            $nsPlanIds[[string]$nsPl.id] = $true
++            $nsPlC = Get-SpTicks (Get-Prop $nsPl 'created' $null)
++            if ($nsPlC -gt 0 -and ($nsWinFrom -eq 0 -or $nsPlC -lt $nsWinFrom)) { $nsWinFrom = $nsPlC }
++            if (-not (Test-NeedFinished $nsPl)) { $nsWinOpen = $true }
++            elseif ([string](Get-Prop $nsPl 'stage' '') -eq 'delivered') {
++                $nsPlR = Get-SpTicks (Get-Prop (Get-Prop (Get-Prop $nsPl 'gates' $null) 'record' $null) 'at' $null)
++                if ($nsPlR -gt $nsWinTo) { $nsWinTo = $nsPlR }
++            }
++        }
+         foreach ($nsP in @($nsWsPhases | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
+-            # A phase added since the need counts as a revision; a hand-over's successor does not,
+-            # since it continues work the workstream already had.
+-            if ($nsAt -gt 0 -and -not (Get-Prop $nsP 'continues' $null) -and (Get-SpTicks (Get-Prop $nsP 'created' $null)) -gt $nsAt) { $nsOut.Revised = $true }
++            # A phase added since the need counts as a revision, with two exceptions: a hand-over's
++            # successor, since it continues work the workstream already had, and a planning phase or
++            # a phase created inside its window (above). A phase created after the need and before
++            # any planning phase existed, or after the planning phase was delivered, still counts.
++            $nsCr = Get-SpTicks (Get-Prop $nsP 'created' $null)
++            $nsInPlan = $nsPlanIds.ContainsKey([string]$nsP.id) -or ($nsWinFrom -gt 0 -and $nsCr -ge $nsWinFrom -and ($nsWinOpen -or ($nsWinTo -gt 0 -and $nsCr -le $nsWinTo)))
++            if ($nsAt -gt 0 -and -not (Get-Prop $nsP 'continues' $null) -and -not $nsInPlan -and $nsCr -gt $nsAt) { $nsOut.Revised = $true }
+             if (Test-NeedFinished $nsP) { continue }
+             $nsOwn = ''
+             if ($nsShared -and (Get-Prop $nsP 'owner' '')) { $nsOwn = ", owned by $(Get-SpPersonText $NsSlug ([string]$nsP.owner))" }
+@@ -3309,6 +3362,38 @@ function Get-HeldPhases {
+     return $hpOut
+ }
+ 
++function Get-NeedHeldIds {
++    # Each unfinished phase held by a need not met, by id: its own or its workstream's, as status
++    # combines the two when it chooses next. Read before and after a delivery to see what it freed.
++    param($NhState, [string]$NhSlug)
++    $nhOut = @{}
++    $nhOpen = @(@(Get-Phases $NhState) | Where-Object { -not (Test-NeedFinished $_) })
++    $nhOwn = Get-HeldPhases $NhState $NhSlug $nhOpen
++    foreach ($nhK in @($nhOwn.Keys)) { $nhOut[[string]$nhK] = $true }
++    $nhWs = Get-WsNeedHeld $NhState $NhSlug
++    foreach ($nhP in $nhOpen) { if ($nhWs.ContainsKey([string](Get-Prop $nhP 'ws' ''))) { $nhOut[[string]$nhP.id] = $true } }
++    return $nhOut
++}
++
++function Get-FreedPromptLines {
++    # The lines record-verdict -Gate record and close print for each phase the delivery freed: held
++    # by a need before it and by none after, unfinished, with no prompt, and not a planning phase
++    # (kind plan), whose brief is its workstream's handoff or the planning procedure by design. A
++    # phase planned to wait on other work has its prompt written once that work delivers, by the
++    # session that delivered it; the wrapper writes no prose, so it names the phase and the command,
++    # and keel-run-phase gate 8 and keel-close-workstream Step 1 say who writes the prompt.
++    param($FqBefore, $FqState, [string]$FqSlug)
++    $fqAfter = Get-NeedHeldIds $FqState $FqSlug
++    $fqOut = New-Object System.Collections.Generic.List[string]
++    foreach ($fqP in @(@(Get-Phases $FqState) | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
++        $fqId = [string]$fqP.id
++        if (-not $FqBefore.ContainsKey($fqId) -or $fqAfter.ContainsKey($fqId)) { continue }
++        if ((Test-NeedFinished $fqP) -or (Get-Prop $fqP 'promptPath' '') -or (Get-PhaseKind $fqP) -eq 'plan') { continue }
++        $fqOut.Add("$($fqId)'s needs are met by this delivery, and it has no prompt. Write one from the phase prompt template, against what the delivered work produced, and register it: revise-phase -Phase $fqId -PromptPath plan/prompts/$($fqId)-prompt.md")
++    }
++    return @($fqOut)
++}
++
+ function Get-NeedCycles {
+     # The groups of unfinished phases whose needs form a cycle, each { Ids } sorted (an object, so a
+     # single group cannot unroll into its ids on the way out). Only a
+@@ -6550,7 +6635,7 @@ switch ($Command) {
+     # 'WARNING:', so scripts/keel-session-start.ps1 forwards it - deliberately: a resuming session
+     # is the one that must see it. Silent, and no git call, for a phase with no binding (P16).
+     foreach ($bindPh in @($phases | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains (Get-Prop $_ 'stage' '') })) {
+-        Write-BindStatusLine $proj $bindPh
++        Write-BindStatusLine $proj $bindPh $state
+     }
+ 
+     # ---- a helper dispatch opened and never closed: its check never ran
+@@ -7744,7 +7829,7 @@ switch ($Command) {
+         elseif ($BindGates -contains $Gate) {
+             $bindOld = Get-Prop (Get-Prop $gates 'verify' $null) 'binding' $null
+             if ($null -ne $bindOld) {
+-                $bindCheck = Compare-Binding $bindOld $proj $p
++                $bindCheck = Compare-Binding $bindOld $proj $p $state
+                 $bindMovedAll = @($bindCheck.moved)
+                 $bindErrText = $null
+                 if ($bindCheck.error) {
+@@ -7791,8 +7876,20 @@ switch ($Command) {
+     # set-stage at gate 1 as the only writer, every phase would report 'grounding'
+     # for its whole life.
+     $curStage = Get-Prop $p 'stage' ''
++    # The waiting phases this delivery frees with no prompt (Get-FreedPromptLines): which phases a
++    # need holds is read before the stage moves and after, in memory, and printed after the gate
++    # line. Guarded, so a defect here can neither stop the verdict being written nor change the exit.
++    $freedLines = @()
++    $freedErr = $null
++    $freedHeld = $null
++    if ($Gate -eq 'record' -and $Verdict -eq 'DONE') {
++        try { $freedHeld = Get-NeedHeldIds $state $proj.Slug } catch { $freedErr = $_.Exception.Message }
++    }
+     if ($Gate -eq 'record' -and $Verdict -eq 'DONE') {
+         Set-Prop $p 'stage' 'delivered'
++        if ($null -ne $freedHeld) {
++            try { $freedLines = @(Get-FreedPromptLines $freedHeld $state $proj.Slug) } catch { $freedErr = $_.Exception.Message }
++        }
+     }
+     elseif ($StickyStages -contains $curStage) {
+         # Hold. See $StickyStages.
+@@ -7818,6 +7915,11 @@ switch ($Command) {
+ 
+     Say "$Phase gate '$Gate' = $Verdict (recorded $(Now))."
+     if ($Gate -eq 'record' -and $Verdict -eq 'DONE') { Say "$Phase is DELIVERED." }
++    try {
++        foreach ($freedL in $freedLines) { Say $freedL }
++        if ($freedErr) { Say "WARNING: could not list the waiting phases $Phase's delivery frees: $freedErr. The verdict is recorded regardless." }
++    }
++    catch { }
+     exit 0
+ }
+ 
+@@ -8162,10 +8264,23 @@ switch ($Command) {
+     if ($open.Count -gt 0) {
+         Fail 90 "$Ws still has $($open.Count) phase(s) not finished (delivered, handed over or abandoned): $(($open | ForEach-Object { $_.id }) -join ', ')."
+     }
++    # The waiting phases this close frees with no prompt, read as record-verdict reads them.
++    $freedLines = @()
++    $freedErr = $null
++    $freedHeld = $null
++    try { $freedHeld = Get-NeedHeldIds $state $proj.Slug } catch { $freedErr = $_.Exception.Message }
+     Set-Prop $node 'status' 'DELIVERED'
+     Set-Prop $node 'closedAt' (Now)
++    if ($null -ne $freedHeld) {
++        try { $freedLines = @(Get-FreedPromptLines $freedHeld $state $proj.Slug) } catch { $freedErr = $_.Exception.Message }
++    }
+     Write-State $proj.Slug $state
+     Say "$Ws closed. Run keel-close-workstream to route its friction."
++    try {
++        foreach ($freedL in $freedLines) { Say $freedL }
++        if ($freedErr) { Say "WARNING: could not list the waiting phases closing $Ws frees: $freedErr. The close is recorded regardless." }
++    }
++    catch { }
+     exit 0
+ }
+ 
+diff --git a/plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md b/plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md
+index 589c7b2..a5d5d26 100644
+--- a/plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md
++++ b/plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md
+@@ -77,7 +77,11 @@ declared and never guesses one. Each need goes on the **first phase that needs i
+ (`add-phase -Needs`, Step 5); a need that holds the whole workstream, its planning included, goes on
+ the workstream (`revise-workstream -Needs`). A workstream that needs another's output can still be
+ planned now, in outline: its first phase carries the need, and that phase's prompt is written after
+-the needed work delivers, against what it actually produced.
++the needed work delivers, against what it actually produced. The session that delivers the needed
++work writes it, when its `record` gate or its `close` prints the line naming the phase: from
++`templates/PHASE_PROMPT_TEMPLATE.md`, to `plan/prompts/<id>-prompt.md`, registered with
++`keel-state.ps1 revise-phase -Phase <id> -PromptPath plan/prompts/<id>-prompt.md`
++(`keel-run-phase` gate 8, "Write the next phase's prompt"; `keel-close-workstream` Step 1).
+ 
+ ## Step 2 — number it
+ 
+diff --git a/plugins/keel-workflow/skills/keel-run-phase/SKILL.md b/plugins/keel-workflow/skills/keel-run-phase/SKILL.md
+index 49ee57c..58e4780 100644
+--- a/plugins/keel-workflow/skills/keel-run-phase/SKILL.md
++++ b/plugins/keel-workflow/skills/keel-run-phase/SKILL.md
+@@ -557,6 +557,20 @@ next phase is named **and** it carries a `promptPath` — so a prompt written an
+ a prompt the next session is not told about, and the boundary silently becomes one that owes a
+ handoff instead.
+ 
++**A phase this delivery freed gets its prompt here too.** A phase that waited on this one, by its
++own need or its workstream's, has no prompt yet when it was planned before what it needed existed.
++When this gate's `record-verdict` prints a line saying `<id>'s needs are met by this delivery, and
++it has no prompt`, **this session writes that phase's prompt now**, in this step: from the same
++template, `keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`, against what this phase actually
++produced rather than what was planned, to `plan/prompts/<id>-prompt.md`, and registers it with the
++command the line names, `keel-state.ps1 revise-phase -Phase <id> -PromptPath
++plan/prompts/<id>-prompt.md`. Its "What is already true" is this phase's delivered work, which is
++why the prompt is written by the session that holds it and not by the one about to run the phase.
++A planning phase (kind `plan`) gets no line, because its brief is its workstream's handoff or the
++planning procedure, by design. In a project that shares its progress the freed phase can be someone
++else's: anyone may register the prompt of a phase still at `planned`, and only its owner once it has
++started (exit 88), so if it has started, write the prompt and tell its owner.
++
+ **Where there is no next phase — the last phase of the workstream — nothing is written**, and that
+ is the correct outcome, not an omission. Do not invent a phase to have something to write for: the
+ wrapper exits 94 on an undeclared phase. The next event there is close-out. In a planning workstream
+diff --git a/scripts/test-ordered-plan.ps1 b/scripts/test-ordered-plan.ps1
+index fbeb776..9e570ea 100644
+--- a/scripts/test-ordered-plan.ps1
++++ b/scripts/test-ordered-plan.ps1
+@@ -43,6 +43,13 @@
+                goal; a project that never rewords a goal prints and stores what the older keel does;
+                in a shared project a goal file carries revisions only when held, and status, never
+                tree, warns when an older keel drops them. Controls run the older keel of -GoalOldRef.
++      PLANNED  a needed workstream's planning phase, and the phases created while it is undelivered,
++               raise no revised-need warning on a workstream need or a phase need; a phase created
++               before it existed or after it was delivered still does, and so does one in a
++               workstream with no planning phase; each row's timing is read from the state file. The
++               document of an epic above a phase's workstream, at any depth, is not named by the
++               verify binding, while another epic's is. Controls: the baseline wrapper's warning, and
++               the binding's moved count.
+       HOOK     scripts/keel-session-start.ps1 beside the wrapper prints nothing for a clean ordered
+                project, and the unplaced warning when there is one.
+ 
+@@ -1099,6 +1106,133 @@ try {
+     Add-Case $rows[16] ($kWsR.Code -eq 0 -and -not (Test-LineRe $kWs2 'held kind') -and (Test-Has $kN3b 'kind') -and [string]$kN3b.kind -eq 'planning') "revise-workstream -Id W3 -Kind planning on a workstream with no goal: exit $($kWsR.Code), the warning gone"
+ } catch { Set-RowsFailed $rows $_ }
+ 
++# ============================================================= PLANNED ==
++# A needed workstream's planning phase and the rows it registers are the plan a need on the
++# workstream was declared against, not a revision of it; and the document of an epic above a phase's
++# workstream is exempt from the verify binding. Stamps are to the second, so each step that must land
++# after a need sleeps past it, and the C1 rows assert that timing from the state file themselves.
++$plRevRe = 'which was revised after the need was declared'
++function Get-PlTicks {
++    # A stored stamp as UTC ticks, or 0: a per-machine stamp carries no offset and reads as local.
++    param($PtVal)
++    if ($null -eq $PtVal) { return [long]0 }
++    if ($PtVal -is [datetime]) { return ([DateTimeOffset]$PtVal).UtcTicks }
++    $ptOut = [DateTimeOffset]::MinValue
++    if ([DateTimeOffset]::TryParse([string]$PtVal, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeLocal, [ref]$ptOut)) { return $ptOut.UtcTicks }
++    return [long]0
++}
++function Test-PlWarn {
++    param($PwRes, [string]$PwWho, [string]$PwNeed)
++    return (Test-LineRe $PwRes ('^KEEL:   WARNING: ' + [regex]::Escape($PwWho) + ' needs ' + [regex]::Escape($PwNeed) + ', ' + $plRevRe))
++}
++
++# ---- C1 and C2: the planning window, on a workstream need (W3) and a phase need (W4.1) at once
++$rows = @('PLANNED-c1-plan-phase', 'PLANNED-c1-rows', 'PLANNED-c1-timing', 'PLANNED-c2-after', 'PLANNED-c2-noplan', 'PLANNED-c1-before-plan', 'PLANNED-c2-control-base')
++try {
++    $pl = New-Fx 'pl1' $hM -FxFresh
++    Add-Ws $pl 'W1' 'Alpha'
++    Invoke-X $pl @('add-workstream', '-Id', 'W2', '-Title', 'Beta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
++    Add-Ws $pl 'W3' 'Gamma' 'root' @('-Needs', 'W2')
++    Add-Ws $pl 'W4' 'Delta'
++    Invoke-X $pl @('add-phase', '-Phase', 'W4.1', '-Scope', 'needs W2', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W2') -XMust | Out-Null
++    Start-Sleep -Milliseconds 1200
++    Invoke-X $pl @('add-phase', '-Phase', 'W2.0', '-Kind', 'plan', '-Scope', 'Plan W2 - Beta', '-Actor', 'agent', '-RunOrder', '0') -XMust | Out-Null
++    $pl1 = Invoke-X $pl @('status')
++    Start-Sleep -Milliseconds 1200
++    Add-Ph $pl 'W2.1' 1
++    $pl2 = Invoke-X $pl @('status')
++    Add-Ph $pl 'W2.2' 2
++    $pl3 = Invoke-X $pl @('status')
++    Add-Case $rows[0] ((-not (Test-PlWarn $pl1 'W3' 'W2')) -and (-not (Test-PlWarn $pl1 'W4.1' 'W2'))) "after W2.0 is added: W3's warning $(Test-PlWarn $pl1 'W3' 'W2'), W4.1's $(Test-PlWarn $pl1 'W4.1' 'W2')"
++    $plRowsWarn = @(@($pl2, $pl3) | Where-Object { (Test-PlWarn $_ 'W3' 'W2') -or (Test-PlWarn $_ 'W4.1' 'W2') }).Count
++    Add-Case $rows[1] ($plRowsWarn -eq 0) "after W2.1 and after W2.2, statuses printing either warning: $plRowsWarn of 2"
++    # The rows above can fail on a wrapper without the window only if each planning row was created
++    # in a later second than both needs were declared: read it, so a row cannot pass on timing.
++    $plSt = Read-StateObj $pl
++    $plNeedAt = @()
++    $plNeedAt += Get-PlTicks (@(@($plSt.nodes | Where-Object { $_.id -eq 'W3' })[0].needs)[0].at)
++    $plNeedAt += Get-PlTicks (@(@($plSt.phases | Where-Object { $_.id -eq 'W4.1' })[0].needs)[0].at)
++    $plLate = @()
++    foreach ($plId in @('W2.0', 'W2.1', 'W2.2')) {
++        $plC = Get-PlTicks @($plSt.phases | Where-Object { $_.id -eq $plId })[0].created
++        if ($plC -le 0 -or @($plNeedAt | Where-Object { $_ -le 0 -or $_ -ge $plC }).Count -gt 0) { $plLate += $plId }
++    }
++    Add-Case $rows[2] ($plLate.Count -eq 0) "planning rows not created in a later second than both needs (so the rows above could not fail): $(if ($plLate.Count) { $plLate -join ', ' } else { 'none' })"
++    # C2: once W2.0 is delivered, a phase added after it is a revision again.
++    Complete-Phase $pl 'W2.0'
++    Start-Sleep -Milliseconds 1200
++    Add-Ph $pl 'W2.3' 3
++    $pl4 = Invoke-X $pl @('status')
++    Add-Case $rows[3] ((Test-PlWarn $pl4 'W3' 'W2') -and (Test-PlWarn $pl4 'W4.1' 'W2')) "W2.0 delivered, then W2.3 added: W3's warning $(Test-PlWarn $pl4 'W3' 'W2'), W4.1's $(Test-PlWarn $pl4 'W4.1' 'W2')"
++    # C2: a needed workstream with no planning phase reads as before.
++    Invoke-X $pl @('add-workstream', '-Id', 'W7', '-Title', 'Eta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
++    Add-Ph $pl 'W7.1' 1
++    Add-Ws $pl 'W8' 'Theta' 'root' @('-Needs', 'W7')
++    Start-Sleep -Milliseconds 1200
++    Add-Ph $pl 'W7.2' 2
++    $pl5 = Invoke-X $pl @('status')
++    Add-Case $rows[4] (Test-PlWarn $pl5 'W8' 'W7') "W7 has no planning phase; W7.2 added after W8's need: the warning $(Test-PlWarn $pl5 'W8' 'W7')"
++    # A phase added after the need and before any planning phase is a revision, and a planning
++    # phase registered later does not hide it, open or delivered.
++    Invoke-X $pl @('add-workstream', '-Id', 'W5', '-Title', 'Epsilon', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
++    Add-Ws $pl 'W6' 'Zeta' 'root' @('-Needs', 'W5')
++    Start-Sleep -Milliseconds 1200
++    Add-Ph $pl 'W5.1' 1
++    $pl6a = Invoke-X $pl @('status')
++    Invoke-X $pl @('add-phase', '-Phase', 'W5.0', '-Kind', 'plan', '-Scope', 'Plan W5 - Epsilon', '-Actor', 'agent', '-RunOrder', '0') -XMust | Out-Null
++    $pl6b = Invoke-X $pl @('status')
++    Complete-Phase $pl 'W5.0'
++    $pl6c = Invoke-X $pl @('status')
++    Add-Case $rows[5] ((Test-PlWarn $pl6a 'W6' 'W5') -and (Test-PlWarn $pl6b 'W6' 'W5') -and (Test-PlWarn $pl6c 'W6' 'W5')) "W5.1 added after W6's need, before any planning phase: warned $(Test-PlWarn $pl6a 'W6' 'W5'); W5.0 then added: $(Test-PlWarn $pl6b 'W6' 'W5'); W5.0 delivered: $(Test-PlWarn $pl6c 'W6' 'W5')"
++    # Control: the baseline wrapper warns as soon as W2.0 is added.
++    if ($baseSame) {
++        Add-Case $rows[6] $true "not run$baseNote; the timing row above is what shows the C1 rows could fail"
++    }
++    else {
++        $plb = New-Fx 'pl1b' $hM -FxFresh
++        Invoke-X $plb @('add-workstream', '-Id', 'W1', '-Title', 'Alpha', '-Parent', 'root', '-Goals', 'G1') -XWrapper $baseWrapper -XMust | Out-Null
++        Invoke-X $plb @('add-workstream', '-Id', 'W2', '-Title', 'Beta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XWrapper $baseWrapper -XMust | Out-Null
++        Invoke-X $plb @('add-workstream', '-Id', 'W3', '-Title', 'Gamma', '-Parent', 'root', '-Goals', 'G1', '-Needs', 'W2') -XWrapper $baseWrapper -XMust | Out-Null
++        Start-Sleep -Milliseconds 1200
++        Invoke-X $plb @('add-phase', '-Phase', 'W2.0', '-Kind', 'plan', '-Scope', 'Plan W2 - Beta', '-Actor', 'agent', '-RunOrder', '0') -XWrapper $baseWrapper -XMust | Out-Null
++        $plbS = Invoke-X $plb @('status') -XWrapper $baseWrapper
++        Add-Case $rows[6] (Test-PlWarn $plbS 'W3' 'W2') "the baseline wrapper, after W2.0 is added: the warning $(Test-PlWarn $plbS 'W3' 'W2')"
++    }
++} catch { Set-RowsFailed $rows $_ }
++
++# ---- C5: the documents of the epics above a phase's workstream are exempt from the verify binding
++$rows = @('PLANNED-c5-record', 'PLANNED-c5-status', 'PLANNED-c5-control')
++try {
++    $pe = New-Fx 'pl5' $hM -FxGit -FxFresh
++    Invoke-X $pe @('add-epic', '-Id', 'E1', '-Title', 'Epic one', '-Groups', 'the nested epic and its workstream', '-Parent', 'root') -XMust | Out-Null
++    Invoke-X $pe @('add-epic', '-Id', 'E3', '-Title', 'Epic three', '-Groups', 'the one workstream under test', '-Parent', 'E1') -XMust | Out-Null
++    Invoke-X $pe @('add-epic', '-Id', 'E2', '-Title', 'Epic two', '-Groups', 'nothing the phase belongs to', '-Parent', 'root') -XMust | Out-Null
++    Add-Ws $pe 'W1' 'Alpha' 'E3'
++    Add-Ph $pe 'W1.1' 1
++    $peDocs = [ordered]@{ E1 = 'plan\epics\E1_one.md'; E2 = 'plan\epics\E2_two.md'; E3 = 'plan\epics\E3_three.md' }
++    New-Item -ItemType Directory -Path (Join-Path $pe.Dir 'plan\epics') -Force | Out-Null
++    foreach ($peK in @($peDocs.Keys)) { [System.IO.File]::WriteAllText((Join-Path $pe.Dir $peDocs[$peK]), "# $peK$nl") }
++    Assert-G $pe.Dir @('add', '-A') | Out-Null
++    Assert-G $pe.Dir @('commit', '-q', '-m', 'epic documents') | Out-Null
++    Start-Verify $pe 'W1.1'
++    foreach ($peK in @($peDocs.Keys)) { [System.IO.File]::AppendAllText((Join-Path $pe.Dir $peDocs[$peK]), "- a ledger line$nl") }
++    $peSt = Invoke-X $pe @('status')
++    Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'human', '-Verdict', 'APPROVED') -XMust | Out-Null
++    Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'enact', '-Verdict', 'N/A') -XMust | Out-Null
++    $peDir = Join-Path $pe.Home ".keel\projects\$($pe.Slug)\phases\W1.1"
++    [System.IO.File]::WriteAllText((Join-Path $peDir 'delivery-record.md'), "# W1.1 delivered$($nl)$($nl)Docs impact: none$($nl)$($nl)Remaining phases: unchanged$nl")
++    $peRec = Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'record', '-Verdict', 'DONE') -XMust
++    $peE2 = Test-LineRe $peRec 'plan/epics/E2_two\.md'
++    $peE1 = Test-LineRe $peRec 'plan/epics/E1_one\.md'
++    $peE3 = Test-LineRe $peRec 'plan/epics/E3_three\.md'
++    Add-Case $rows[0] ($peE2 -and -not $peE1 -and -not $peE3) "the record gate names E2's document (elsewhere): $peE2; E1's (above, two up): $peE1; E3's (above, the parent): $peE3"
++    $peStE2 = Test-LineRe $peSt 'W1\.1 verify .*plan/epics/E2_two\.md'
++    $peStCount = Test-LineRe $peSt 'W1\.1 verify .*: 1 path\(s\) moved since'
++    Add-Case $rows[1] ($peStE2 -and $peStCount) "status before the record gate: one path moved, and it is E2's document: $($peStE2 -and $peStCount)"
++    $peCtl = Test-LineRe $peRec "^KEEL: WARNING: W1\.1's verify INCONCLUSIVE .* 1 path\(s\) moved since:$"
++    Add-Case $rows[2] $peCtl "the record gate's warning counts exactly one moved path, so the binding compared the project tree: $peCtl"
++} catch { Set-RowsFailed $rows $_ }
++
+ # ================================================================ GOAL ==
+ function Get-GoalLine {
+     # A goal's line in tree's output, or a marker when there is none.
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index 94aeadf..9252fae 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -2472,6 +2472,56 @@ try {
+     }
+     Add-Case 'NEEDS-tree-CONTROL' $ntSame "a per-machine project with no need declared prints status and tree as HEAD's wrapper does: $ntSame$npNote$(if ($ntDiff.Count) { '; ' + ($ntDiff -join '; ') })"
+ 
++    # ---- a delivery that frees a waiting phase with no prompt names it and the command that
++    # registers one: the record gate for a phase need, close for a workstream need, its own or its
++    # workstream's. A phase with a prompt, one still waiting on another need and a planning phase
++    # (kind plan) get no line. Per machine on a fixture of its own, then once in the shared one.
++    $nfHome = New-Home 'NF'
++    $nfDir = Join-Path $scratch "needs-freed\nf$runTag"
++    New-Repo $nfDir 'Person F'
++    $fxF = [pscustomobject]@{ Home = $nfHome; Machine = 'KSP-NF'; Dir = $nfDir; Shared = $false; Own = ''; Label = 'freed' }
++    Invoke-NK $fxF @('init-project', '-Title', 'freed per machine') -NkMustPass | Out-Null
++    Invoke-NK $fxF @('add-goal', '-Id', 'G1', '-Text', 'goal') -NkMustPass | Out-Null
++    foreach ($nw in @('W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9')) { Invoke-NK $fxF @('add-workstream', '-Id', $nw, '-Title', "workstream $nw", '-Parent', 'root', '-Goals', 'G1') -NkMustPass | Out-Null }
++    foreach ($nfs in @(
++            @('add-phase', '-Phase', 'W7.1', '-Scope', 'needed', '-Actor', 'agent', '-RunOrder', '1'),
++            @('add-phase', '-Phase', 'W5.1', '-Scope', 'not delivered', '-Actor', 'agent', '-RunOrder', '1'),
++            @('add-phase', '-Phase', 'W9.1', '-Scope', 'w9', '-Actor', 'agent', '-RunOrder', '1'),
++            @('add-phase', '-Phase', 'W6.1', '-Scope', 'needs W7.1, no prompt', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W7.1'),
++            @('add-phase', '-Phase', 'W6.2', '-Scope', 'needs W7.1, a prompt', '-Actor', 'agent', '-RunOrder', '2', '-Needs', 'W7.1', '-PromptPath', 'plan/p.md'),
++            @('add-phase', '-Phase', 'W6.3', '-Scope', 'needs W7.1 and W5.1', '-Actor', 'agent', '-RunOrder', '3', '-Needs', 'W7.1,W5.1'),
++            @('add-phase', '-Phase', 'W4.0', '-Kind', 'plan', '-Scope', 'Plan W4, needs W7.1', '-Actor', 'agent', '-RunOrder', '0', '-Needs', 'W7.1'),
++            @('add-phase', '-Phase', 'W8.1', '-Scope', 'needs W9', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W9'),
++            @('revise-workstream', '-Id', 'W3', '-Needs', 'W9'),
++            @('add-phase', '-Phase', 'W3.0', '-Kind', 'plan', '-Scope', 'Plan W3', '-Actor', 'agent', '-RunOrder', '0'),
++            @('add-phase', '-Phase', 'W3.1', '-Scope', 'w3, held by its workstream', '-Actor', 'agent', '-RunOrder', '1'),
++            @('revise-workstream', '-Id', 'W2', '-Needs', 'W9'),
++            @('add-phase', '-Phase', 'W2.1', '-Scope', 'needs W7.1, its workstream needs W9', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W7.1'))) {
++        Invoke-NK $fxF $nfs -NkMustPass | Out-Null
++    }
++    $nfFreeRe = '^KEEL: {0}''s needs are met by this delivery, and it has no prompt\. Write one from the phase prompt template, against what the delivered work produced, and register it: revise-phase -Phase {0} -PromptPath plan/prompts/{0}-prompt\.md$'
++    function Test-NfFreed { param([string]$TfOut, [string]$TfId) return (Test-NHas $TfOut ($nfFreeRe -f [regex]::Escape($TfId))) }
++    function Test-NfNamed { param([string]$TnOut, [string]$TnId) return (Test-NHas $TnOut ('^KEEL: ' + [regex]::Escape($TnId) + '''s needs are met')) }
++    Write-Artifacts (Get-ArtDir $nfDir $nfHome 'W7.1') 'W7.1'
++    $nfRec = (Invoke-Gates $nfHome 'KSP-NF' $nfDir 'W7.1' $AllGates)['record']
++    $nfRecLine = Test-NfFreed $nfRec 'W6.1'
++    $nfRecQuiet = @(@('W6.2', 'W6.3', 'W4.0', 'W2.1') | Where-Object { Test-NfNamed $nfRec $_ })
++    Write-Artifacts (Get-ArtDir $nfDir $nfHome 'W9.1') 'W9.1'
++    $nfRec9 = (Invoke-Gates $nfHome 'KSP-NF' $nfDir 'W9.1' $AllGates)['record']
++    $nfRec9Quiet = -not (Test-NHas $nfRec9 "'s needs are met by this delivery")
++    $nfClose = Invoke-NK $fxF @('close', '-Ws', 'W9') -NkMustPass
++    $nfCloseLines = @(@('W8.1', 'W3.1', 'W2.1') | Where-Object { Test-NfFreed $nfClose.Out $_ })
++    $nfCloseQuiet = -not (Test-NfNamed $nfClose.Out 'W3.0')
++    Add-Case 'NEEDS-freed-record-machine' $nfRecLine "the record gate of W7.1 names W6.1, which needed it and has no prompt, with revise-phase -Phase W6.1 -PromptPath: $nfRecLine"
++    Add-Case 'NEEDS-freed-record-CONTROL' (($nfRecQuiet.Count -eq 0) -and $nfRec9Quiet) "no line for a phase with a prompt, one still waiting on W5.1, a planning phase, or one whose workstream is still held: named $(if ($nfRecQuiet.Count) { $nfRecQuiet -join ', ' } else { 'none' }); W9.1's record gate, which meets no phase's need, names none: $nfRec9Quiet"
++    Add-Case 'NEEDS-freed-close-machine' ($nfCloseLines.Count -eq 3) "close -Ws W9 names W8.1 (needs W9), W3.1 (its workstream needs W9) and W2.1 (its own need met earlier, its workstream's now): $($nfCloseLines.Count) of 3 ($($nfCloseLines -join ', '))"
++    Add-Case 'NEEDS-freed-close-CONTROL' ($nfCloseQuiet -and (Test-NHas $nfClose.Out '^KEEL: W9 closed\. Run keel-close-workstream to route its friction\.$')) "close names no line for the planning phase W3.0 and still prints its closed line: $nfCloseQuiet"
++    Invoke-NK $fxS @('add-phase', '-Phase', 'W5.2', '-Scope', 'needed, shared', '-Actor', 'agent', '-RunOrder', '2') -NkMustPass | Out-Null
++    Invoke-NK $fxS @('add-phase', '-Phase', 'W5.3', '-Scope', 'needs W5.2, no prompt', '-Actor', 'agent', '-RunOrder', '3', '-Needs', 'W5.2') -NkMustPass | Out-Null
++    Write-Artifacts (Get-ArtDir $dirNA $homeNA 'W5.2' -AShared) 'W5.2'
++    $nfRecS = (Invoke-Gates $homeNA 'KSP-NA' $dirNA 'W5.2' $AllGates)['record']
++    Add-Case 'NEEDS-freed-record-shared' (Test-NfFreed $nfRecS 'W5.3') "in a project that shares its progress, the record gate of W5.2 names W5.3: $(Test-NfFreed $nfRecS 'W5.3')"
++
+     # ---- the layout of every file the shared fixture wrote, needs, revisedAt and successors included.
+     $nLay = New-Object System.Collections.Generic.List[string]
+     foreach ($nld in @($dirNA, $dirNB)) { foreach ($nlp in @(Test-ProgressFiles $nld)) { $nLay.Add($nlp) } }

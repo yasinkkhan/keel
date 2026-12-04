@@ -22,6 +22,16 @@ If it refuses, the workstream is not finished — say which phases remain and ha
 A workstream that never ran takes `abandon -Ws W<n> -Detail "<reason>"` instead, because `close` can
 only record `DELIVERED`.
 
+**A phase the close freed gets its prompt from this session.** A phase elsewhere that needed this
+workstream, or whose workstream needed it, may have been planned before this work existed and have
+no prompt. For each such phase `close` prints `<id>'s needs are met by this delivery, and it has no
+prompt`. This session writes that prompt before the close's own writes are committed: from the phase
+prompt template, `keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`, against what this
+workstream actually delivered, to `plan/prompts/<id>-prompt.md`, registered with the command the
+line names, `keel-state.ps1 revise-phase -Phase <id> -PromptPath plan/prompts/<id>-prompt.md`. The
+rest of the rule, a planning phase and a phase someone else owns included, is under "Write the next
+phase's prompt" in `keel-run-phase/SKILL.md`, gate 8.
+
 ## Step 2 — read the friction log, not the conversation
 
 ```

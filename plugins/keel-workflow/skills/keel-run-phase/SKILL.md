@@ -557,6 +557,20 @@ next phase is named **and** it carries a `promptPath` — so a prompt written an
 a prompt the next session is not told about, and the boundary silently becomes one that owes a
 handoff instead.
 
+**A phase this delivery freed gets its prompt here too.** A phase that waited on this one, by its
+own need or its workstream's, has no prompt yet when it was planned before what it needed existed.
+When this gate's `record-verdict` prints a line saying `<id>'s needs are met by this delivery, and
+it has no prompt`, **this session writes that phase's prompt now**, in this step: from the same
+template, `keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`, against what this phase actually
+produced rather than what was planned, to `plan/prompts/<id>-prompt.md`, and registers it with the
+command the line names, `keel-state.ps1 revise-phase -Phase <id> -PromptPath
+plan/prompts/<id>-prompt.md`. Its "What is already true" is this phase's delivered work, which is
+why the prompt is written by the session that holds it and not by the one about to run the phase.
+A planning phase (kind `plan`) gets no line, because its brief is its workstream's handoff or the
+planning procedure, by design. In a project that shares its progress the freed phase can be someone
+else's: anyone may register the prompt of a phase still at `planned`, and only its owner once it has
+started (exit 88), so if it has started, write the prompt and tell its owner.
+
 **Where there is no next phase — the last phase of the workstream — nothing is written**, and that
 is the correct outcome, not an omission. Do not invent a phase to have something to write for: the
 wrapper exits 94 on an undeclared phase. The next event there is close-out. In a planning workstream

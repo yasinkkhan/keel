@@ -7,10 +7,18 @@ changed and why.
 ## marketplace 0.99.0 - 2026-12-04
 
 - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
-  and a re-filed signal's last judgement goes with it.** `resolve-signal -CloseIssue` ended at 0
+  and a re-filed signal's last judgement goes with it; a needed workstream's own planning stops
+  reading as a revision of it, a delivery names the waiting phases it frees that have no prompt,
+  and an epic's document stops tripping the verify binding.** `resolve-signal -CloseIssue` ended at 0
   after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
   success. And a signal re-filed in new words left its judgement on the old record, which is no
-  longer open, so a deferral's return date stopped being counted.
+  longer open, so a deferral's return date stopped being counted. A need declared on a workstream
+  before it was planned warned that the workstream had been revised as soon as its planning phase
+  and the rows that phase registered existed, though those rows are the plan the need waited for. A
+  phase planned to wait on other work, with its prompt to be written once that work delivered, was
+  freed with no prompt and no session told to write one. And a planning phase's record gate, which
+  appends to the document of the epic its workstream sits under, warned that the verify verdict no
+  longer matched.
   - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
     `gh issue close` call fails, the verb records the local resolution and prints the line it
     printed before, then exits 99, the code its exit table gives to an outward act that did not
@@ -32,8 +40,45 @@ changed and why.
     nothing onto a judged one, and says when there was nothing to carry. Group RECORD's fake gh
     refuses `issue close` while a flag file sits in its folder. The existing row whose first call
     and retry meet a refused comment now expects 99 for both.
+  - **`keel-state.ps1`, the revised-need warning**: a needed workstream's planning phase (kind
+    `plan`, its `W<n>.0` or a hand-over successor of it) never counts as revising the workstream,
+    and neither does a phase of it created while the planning phase is undelivered: from the
+    earliest planning phase's creation until the delivered one's record gate. A phase created after
+    the need and before any planning phase existed, or after the planning phase was delivered,
+    still counts, and a workstream with no planning phase reads as before. The same rule serves a
+    phase's need on a workstream and a workstream's need on another.
+  - **`record-verdict -Gate record -Verdict DONE` and `close`**: one line for each phase the
+    delivery frees, held before it by a need of its own or of its workstream and by none after,
+    that is unfinished, has no prompt and is not a planning phase: `<id>'s needs are met by this
+    delivery, and it has no prompt. Write one from the phase prompt template, against what the
+    delivered work produced, and register it: revise-phase -Phase <id> -PromptPath
+    plan/prompts/<id>-prompt.md`. Printed after the gate's or the close's own lines; a failure to
+    list them prints one warning and changes neither the verdict nor the exit code.
+  - **`keel-run-phase`, `keel-close-workstream` and `keel-plan-workstream` skills**: the session
+    that sees that line writes the freed phase's prompt there, from the phase prompt template,
+    against what the delivered work produced, and registers it with `revise-phase -PromptPath`:
+    gate 8's "Write the next phase's prompt", the close's Step 1, and the planning skill's sentence
+    on a phase that waits for other work.
+  - **The verify binding**: a document under `plan/epics/` of an epic above the phase's workstream,
+    at any depth, is exempt from the comparison of the project folder at the `human`, `enact` and
+    `record` gates and in `status`; another epic's document still warns. The hash of a stored
+    patch keeps the exemptions it had, so a binding taken before this change compares as it did.
+  - **`scripts/test-ordered-plan.ps1`**, group PLANNED: the planning window on a workstream need
+    and a phase need at once, with each row's timing read from the state file; a phase added before
+    the planning phase existed, after it was delivered, or in a workstream with none, still warns;
+    the baseline wrapper's warning as a control; and an epic document above the workstream, two
+    levels up and one, not named by the binding while another epic's is.
+    **`scripts/test-shared-progress.ps1`**, group NEEDS: the freed-phase line at a record gate and
+    at a close per machine, and at a record gate in a project that shares its progress; and none
+    for a phase with a prompt, one still waiting on another need, a planning phase, or one whose
+    workstream is still held.
   - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
     the old signal re-filed and the new one without the judgement, and a retry does not copy it.
+    Stamps are to the second, so a phase created in the same second as the planning phase's record
+    gate is read as inside the planning window. A planning phase delivered without its record gate
+    (`set-stage -Stage delivered`) closes no window, so the needed workstream's other phases count
+    as before. `set-stage -Stage delivered` prints no freed-phase line. The epic exemption does not
+    reach a records tree kept in a declared repo.
 - **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
   more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
   can follow a project code already saved for another project in the same run, and its message then

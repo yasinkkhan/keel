@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 6 findings, 1 in a measured fact (the C7 baseline counts were not yet taken when the plan named them). D6 window had no start; D7 read narrower than the spec\u0027s R6a and C3 (phases held by their workstream\u0027s need are freed too), which also left one promptless shape unnamed; the plan-workstream passage lacked template and registration; C1 rows could pass on an unpatched wrapper without an in-row timing assertion.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-04T16:23:28-05:00"
+}

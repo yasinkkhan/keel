@@ -43,6 +43,13 @@
                goal; a project that never rewords a goal prints and stores what the older keel does;
                in a shared project a goal file carries revisions only when held, and status, never
                tree, warns when an older keel drops them. Controls run the older keel of -GoalOldRef.
+      PLANNED  a needed workstream's planning phase, and the phases created while it is undelivered,
+               raise no revised-need warning on a workstream need or a phase need; a phase created
+               before it existed or after it was delivered still does, and so does one in a
+               workstream with no planning phase; each row's timing is read from the state file. The
+               document of an epic above a phase's workstream, at any depth, is not named by the
+               verify binding, while another epic's is. Controls: the baseline wrapper's warning, and
+               the binding's moved count.
       HOOK     scripts/keel-session-start.ps1 beside the wrapper prints nothing for a clean ordered
                project, and the unplaced warning when there is one.
 
@@ -1097,6 +1104,133 @@ try {
     $kWs2 = Invoke-X $kA @('status')
     $kN3b = Read-JsonOrNull (Join-Path $kA.Dir 'progress\nodes\W3.json')
     Add-Case $rows[16] ($kWsR.Code -eq 0 -and -not (Test-LineRe $kWs2 'held kind') -and (Test-Has $kN3b 'kind') -and [string]$kN3b.kind -eq 'planning') "revise-workstream -Id W3 -Kind planning on a workstream with no goal: exit $($kWsR.Code), the warning gone"
+} catch { Set-RowsFailed $rows $_ }
+
+# ============================================================= PLANNED ==
+# A needed workstream's planning phase and the rows it registers are the plan a need on the
+# workstream was declared against, not a revision of it; and the document of an epic above a phase's
+# workstream is exempt from the verify binding. Stamps are to the second, so each step that must land
+# after a need sleeps past it, and the C1 rows assert that timing from the state file themselves.
+$plRevRe = 'which was revised after the need was declared'
+function Get-PlTicks {
+    # A stored stamp as UTC ticks, or 0: a per-machine stamp carries no offset and reads as local.
+    param($PtVal)
+    if ($null -eq $PtVal) { return [long]0 }
+    if ($PtVal -is [datetime]) { return ([DateTimeOffset]$PtVal).UtcTicks }
+    $ptOut = [DateTimeOffset]::MinValue
+    if ([DateTimeOffset]::TryParse([string]$PtVal, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::AssumeLocal, [ref]$ptOut)) { return $ptOut.UtcTicks }
+    return [long]0
+}
+function Test-PlWarn {
+    param($PwRes, [string]$PwWho, [string]$PwNeed)
+    return (Test-LineRe $PwRes ('^KEEL:   WARNING: ' + [regex]::Escape($PwWho) + ' needs ' + [regex]::Escape($PwNeed) + ', ' + $plRevRe))
+}
+
+# ---- C1 and C2: the planning window, on a workstream need (W3) and a phase need (W4.1) at once
+$rows = @('PLANNED-c1-plan-phase', 'PLANNED-c1-rows', 'PLANNED-c1-timing', 'PLANNED-c2-after', 'PLANNED-c2-noplan', 'PLANNED-c1-before-plan', 'PLANNED-c2-control-base')
+try {
+    $pl = New-Fx 'pl1' $hM -FxFresh
+    Add-Ws $pl 'W1' 'Alpha'
+    Invoke-X $pl @('add-workstream', '-Id', 'W2', '-Title', 'Beta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
+    Add-Ws $pl 'W3' 'Gamma' 'root' @('-Needs', 'W2')
+    Add-Ws $pl 'W4' 'Delta'
+    Invoke-X $pl @('add-phase', '-Phase', 'W4.1', '-Scope', 'needs W2', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W2') -XMust | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Invoke-X $pl @('add-phase', '-Phase', 'W2.0', '-Kind', 'plan', '-Scope', 'Plan W2 - Beta', '-Actor', 'agent', '-RunOrder', '0') -XMust | Out-Null
+    $pl1 = Invoke-X $pl @('status')
+    Start-Sleep -Milliseconds 1200
+    Add-Ph $pl 'W2.1' 1
+    $pl2 = Invoke-X $pl @('status')
+    Add-Ph $pl 'W2.2' 2
+    $pl3 = Invoke-X $pl @('status')
+    Add-Case $rows[0] ((-not (Test-PlWarn $pl1 'W3' 'W2')) -and (-not (Test-PlWarn $pl1 'W4.1' 'W2'))) "after W2.0 is added: W3's warning $(Test-PlWarn $pl1 'W3' 'W2'), W4.1's $(Test-PlWarn $pl1 'W4.1' 'W2')"
+    $plRowsWarn = @(@($pl2, $pl3) | Where-Object { (Test-PlWarn $_ 'W3' 'W2') -or (Test-PlWarn $_ 'W4.1' 'W2') }).Count
+    Add-Case $rows[1] ($plRowsWarn -eq 0) "after W2.1 and after W2.2, statuses printing either warning: $plRowsWarn of 2"
+    # The rows above can fail on a wrapper without the window only if each planning row was created
+    # in a later second than both needs were declared: read it, so a row cannot pass on timing.
+    $plSt = Read-StateObj $pl
+    $plNeedAt = @()
+    $plNeedAt += Get-PlTicks (@(@($plSt.nodes | Where-Object { $_.id -eq 'W3' })[0].needs)[0].at)
+    $plNeedAt += Get-PlTicks (@(@($plSt.phases | Where-Object { $_.id -eq 'W4.1' })[0].needs)[0].at)
+    $plLate = @()
+    foreach ($plId in @('W2.0', 'W2.1', 'W2.2')) {
+        $plC = Get-PlTicks @($plSt.phases | Where-Object { $_.id -eq $plId })[0].created
+        if ($plC -le 0 -or @($plNeedAt | Where-Object { $_ -le 0 -or $_ -ge $plC }).Count -gt 0) { $plLate += $plId }
+    }
+    Add-Case $rows[2] ($plLate.Count -eq 0) "planning rows not created in a later second than both needs (so the rows above could not fail): $(if ($plLate.Count) { $plLate -join ', ' } else { 'none' })"
+    # C2: once W2.0 is delivered, a phase added after it is a revision again.
+    Complete-Phase $pl 'W2.0'
+    Start-Sleep -Milliseconds 1200
+    Add-Ph $pl 'W2.3' 3
+    $pl4 = Invoke-X $pl @('status')
+    Add-Case $rows[3] ((Test-PlWarn $pl4 'W3' 'W2') -and (Test-PlWarn $pl4 'W4.1' 'W2')) "W2.0 delivered, then W2.3 added: W3's warning $(Test-PlWarn $pl4 'W3' 'W2'), W4.1's $(Test-PlWarn $pl4 'W4.1' 'W2')"
+    # C2: a needed workstream with no planning phase reads as before.
+    Invoke-X $pl @('add-workstream', '-Id', 'W7', '-Title', 'Eta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
+    Add-Ph $pl 'W7.1' 1
+    Add-Ws $pl 'W8' 'Theta' 'root' @('-Needs', 'W7')
+    Start-Sleep -Milliseconds 1200
+    Add-Ph $pl 'W7.2' 2
+    $pl5 = Invoke-X $pl @('status')
+    Add-Case $rows[4] (Test-PlWarn $pl5 'W8' 'W7') "W7 has no planning phase; W7.2 added after W8's need: the warning $(Test-PlWarn $pl5 'W8' 'W7')"
+    # A phase added after the need and before any planning phase is a revision, and a planning
+    # phase registered later does not hide it, open or delivered.
+    Invoke-X $pl @('add-workstream', '-Id', 'W5', '-Title', 'Epsilon', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
+    Add-Ws $pl 'W6' 'Zeta' 'root' @('-Needs', 'W5')
+    Start-Sleep -Milliseconds 1200
+    Add-Ph $pl 'W5.1' 1
+    $pl6a = Invoke-X $pl @('status')
+    Invoke-X $pl @('add-phase', '-Phase', 'W5.0', '-Kind', 'plan', '-Scope', 'Plan W5 - Epsilon', '-Actor', 'agent', '-RunOrder', '0') -XMust | Out-Null
+    $pl6b = Invoke-X $pl @('status')
+    Complete-Phase $pl 'W5.0'
+    $pl6c = Invoke-X $pl @('status')
+    Add-Case $rows[5] ((Test-PlWarn $pl6a 'W6' 'W5') -and (Test-PlWarn $pl6b 'W6' 'W5') -and (Test-PlWarn $pl6c 'W6' 'W5')) "W5.1 added after W6's need, before any planning phase: warned $(Test-PlWarn $pl6a 'W6' 'W5'); W5.0 then added: $(Test-PlWarn $pl6b 'W6' 'W5'); W5.0 delivered: $(Test-PlWarn $pl6c 'W6' 'W5')"
+    # Control: the baseline wrapper warns as soon as W2.0 is added.
+    if ($baseSame) {
+        Add-Case $rows[6] $true "not run$baseNote; the timing row above is what shows the C1 rows could fail"
+    }
+    else {
+        $plb = New-Fx 'pl1b' $hM -FxFresh
+        Invoke-X $plb @('add-workstream', '-Id', 'W1', '-Title', 'Alpha', '-Parent', 'root', '-Goals', 'G1') -XWrapper $baseWrapper -XMust | Out-Null
+        Invoke-X $plb @('add-workstream', '-Id', 'W2', '-Title', 'Beta', '-Parent', 'root', '-Goals', 'G1', '-Express') -XWrapper $baseWrapper -XMust | Out-Null
+        Invoke-X $plb @('add-workstream', '-Id', 'W3', '-Title', 'Gamma', '-Parent', 'root', '-Goals', 'G1', '-Needs', 'W2') -XWrapper $baseWrapper -XMust | Out-Null
+        Start-Sleep -Milliseconds 1200
+        Invoke-X $plb @('add-phase', '-Phase', 'W2.0', '-Kind', 'plan', '-Scope', 'Plan W2 - Beta', '-Actor', 'agent', '-RunOrder', '0') -XWrapper $baseWrapper -XMust | Out-Null
+        $plbS = Invoke-X $plb @('status') -XWrapper $baseWrapper
+        Add-Case $rows[6] (Test-PlWarn $plbS 'W3' 'W2') "the baseline wrapper, after W2.0 is added: the warning $(Test-PlWarn $plbS 'W3' 'W2')"
+    }
+} catch { Set-RowsFailed $rows $_ }
+
+# ---- C5: the documents of the epics above a phase's workstream are exempt from the verify binding
+$rows = @('PLANNED-c5-record', 'PLANNED-c5-status', 'PLANNED-c5-control')
+try {
+    $pe = New-Fx 'pl5' $hM -FxGit -FxFresh
+    Invoke-X $pe @('add-epic', '-Id', 'E1', '-Title', 'Epic one', '-Groups', 'the nested epic and its workstream', '-Parent', 'root') -XMust | Out-Null
+    Invoke-X $pe @('add-epic', '-Id', 'E3', '-Title', 'Epic three', '-Groups', 'the one workstream under test', '-Parent', 'E1') -XMust | Out-Null
+    Invoke-X $pe @('add-epic', '-Id', 'E2', '-Title', 'Epic two', '-Groups', 'nothing the phase belongs to', '-Parent', 'root') -XMust | Out-Null
+    Add-Ws $pe 'W1' 'Alpha' 'E3'
+    Add-Ph $pe 'W1.1' 1
+    $peDocs = [ordered]@{ E1 = 'plan\epics\E1_one.md'; E2 = 'plan\epics\E2_two.md'; E3 = 'plan\epics\E3_three.md' }
+    New-Item -ItemType Directory -Path (Join-Path $pe.Dir 'plan\epics') -Force | Out-Null
+    foreach ($peK in @($peDocs.Keys)) { [System.IO.File]::WriteAllText((Join-Path $pe.Dir $peDocs[$peK]), "# $peK$nl") }
+    Assert-G $pe.Dir @('add', '-A') | Out-Null
+    Assert-G $pe.Dir @('commit', '-q', '-m', 'epic documents') | Out-Null
+    Start-Verify $pe 'W1.1'
+    foreach ($peK in @($peDocs.Keys)) { [System.IO.File]::AppendAllText((Join-Path $pe.Dir $peDocs[$peK]), "- a ledger line$nl") }
+    $peSt = Invoke-X $pe @('status')
+    Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'human', '-Verdict', 'APPROVED') -XMust | Out-Null
+    Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'enact', '-Verdict', 'N/A') -XMust | Out-Null
+    $peDir = Join-Path $pe.Home ".keel\projects\$($pe.Slug)\phases\W1.1"
+    [System.IO.File]::WriteAllText((Join-Path $peDir 'delivery-record.md'), "# W1.1 delivered$($nl)$($nl)Docs impact: none$($nl)$($nl)Remaining phases: unchanged$nl")
+    $peRec = Invoke-X $pe @('record-verdict', '-Phase', 'W1.1', '-Gate', 'record', '-Verdict', 'DONE') -XMust
+    $peE2 = Test-LineRe $peRec 'plan/epics/E2_two\.md'
+    $peE1 = Test-LineRe $peRec 'plan/epics/E1_one\.md'
+    $peE3 = Test-LineRe $peRec 'plan/epics/E3_three\.md'
+    Add-Case $rows[0] ($peE2 -and -not $peE1 -and -not $peE3) "the record gate names E2's document (elsewhere): $peE2; E1's (above, two up): $peE1; E3's (above, the parent): $peE3"
+    $peStE2 = Test-LineRe $peSt 'W1\.1 verify .*plan/epics/E2_two\.md'
+    $peStCount = Test-LineRe $peSt 'W1\.1 verify .*: 1 path\(s\) moved since'
+    Add-Case $rows[1] ($peStE2 -and $peStCount) "status before the record gate: one path moved, and it is E2's document: $($peStE2 -and $peStCount)"
+    $peCtl = Test-LineRe $peRec "^KEEL: WARNING: W1\.1's verify INCONCLUSIVE .* 1 path\(s\) moved since:$"
+    Add-Case $rows[2] $peCtl "the record gate's warning counts exactly one moved path, so the binding compared the project tree: $peCtl"
 } catch { Set-RowsFailed $rows $_ }
 
 # ================================================================ GOAL ==

@@ -2472,6 +2472,56 @@ try {
     }
     Add-Case 'NEEDS-tree-CONTROL' $ntSame "a per-machine project with no need declared prints status and tree as HEAD's wrapper does: $ntSame$npNote$(if ($ntDiff.Count) { '; ' + ($ntDiff -join '; ') })"
 
+    # ---- a delivery that frees a waiting phase with no prompt names it and the command that
+    # registers one: the record gate for a phase need, close for a workstream need, its own or its
+    # workstream's. A phase with a prompt, one still waiting on another need and a planning phase
+    # (kind plan) get no line. Per machine on a fixture of its own, then once in the shared one.
+    $nfHome = New-Home 'NF'
+    $nfDir = Join-Path $scratch "needs-freed\nf$runTag"
+    New-Repo $nfDir 'Person F'
+    $fxF = [pscustomobject]@{ Home = $nfHome; Machine = 'KSP-NF'; Dir = $nfDir; Shared = $false; Own = ''; Label = 'freed' }
+    Invoke-NK $fxF @('init-project', '-Title', 'freed per machine') -NkMustPass | Out-Null
+    Invoke-NK $fxF @('add-goal', '-Id', 'G1', '-Text', 'goal') -NkMustPass | Out-Null
+    foreach ($nw in @('W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'W7', 'W8', 'W9')) { Invoke-NK $fxF @('add-workstream', '-Id', $nw, '-Title', "workstream $nw", '-Parent', 'root', '-Goals', 'G1') -NkMustPass | Out-Null }
+    foreach ($nfs in @(
+            @('add-phase', '-Phase', 'W7.1', '-Scope', 'needed', '-Actor', 'agent', '-RunOrder', '1'),
+            @('add-phase', '-Phase', 'W5.1', '-Scope', 'not delivered', '-Actor', 'agent', '-RunOrder', '1'),
+            @('add-phase', '-Phase', 'W9.1', '-Scope', 'w9', '-Actor', 'agent', '-RunOrder', '1'),
+            @('add-phase', '-Phase', 'W6.1', '-Scope', 'needs W7.1, no prompt', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W7.1'),
+            @('add-phase', '-Phase', 'W6.2', '-Scope', 'needs W7.1, a prompt', '-Actor', 'agent', '-RunOrder', '2', '-Needs', 'W7.1', '-PromptPath', 'plan/p.md'),
+            @('add-phase', '-Phase', 'W6.3', '-Scope', 'needs W7.1 and W5.1', '-Actor', 'agent', '-RunOrder', '3', '-Needs', 'W7.1,W5.1'),
+            @('add-phase', '-Phase', 'W4.0', '-Kind', 'plan', '-Scope', 'Plan W4, needs W7.1', '-Actor', 'agent', '-RunOrder', '0', '-Needs', 'W7.1'),
+            @('add-phase', '-Phase', 'W8.1', '-Scope', 'needs W9', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W9'),
+            @('revise-workstream', '-Id', 'W3', '-Needs', 'W9'),
+            @('add-phase', '-Phase', 'W3.0', '-Kind', 'plan', '-Scope', 'Plan W3', '-Actor', 'agent', '-RunOrder', '0'),
+            @('add-phase', '-Phase', 'W3.1', '-Scope', 'w3, held by its workstream', '-Actor', 'agent', '-RunOrder', '1'),
+            @('revise-workstream', '-Id', 'W2', '-Needs', 'W9'),
+            @('add-phase', '-Phase', 'W2.1', '-Scope', 'needs W7.1, its workstream needs W9', '-Actor', 'agent', '-RunOrder', '1', '-Needs', 'W7.1'))) {
+        Invoke-NK $fxF $nfs -NkMustPass | Out-Null
+    }
+    $nfFreeRe = '^KEEL: {0}''s needs are met by this delivery, and it has no prompt\. Write one from the phase prompt template, against what the delivered work produced, and register it: revise-phase -Phase {0} -PromptPath plan/prompts/{0}-prompt\.md$'
+    function Test-NfFreed { param([string]$TfOut, [string]$TfId) return (Test-NHas $TfOut ($nfFreeRe -f [regex]::Escape($TfId))) }
+    function Test-NfNamed { param([string]$TnOut, [string]$TnId) return (Test-NHas $TnOut ('^KEEL: ' + [regex]::Escape($TnId) + '''s needs are met')) }
+    Write-Artifacts (Get-ArtDir $nfDir $nfHome 'W7.1') 'W7.1'
+    $nfRec = (Invoke-Gates $nfHome 'KSP-NF' $nfDir 'W7.1' $AllGates)['record']
+    $nfRecLine = Test-NfFreed $nfRec 'W6.1'
+    $nfRecQuiet = @(@('W6.2', 'W6.3', 'W4.0', 'W2.1') | Where-Object { Test-NfNamed $nfRec $_ })
+    Write-Artifacts (Get-ArtDir $nfDir $nfHome 'W9.1') 'W9.1'
+    $nfRec9 = (Invoke-Gates $nfHome 'KSP-NF' $nfDir 'W9.1' $AllGates)['record']
+    $nfRec9Quiet = -not (Test-NHas $nfRec9 "'s needs are met by this delivery")
+    $nfClose = Invoke-NK $fxF @('close', '-Ws', 'W9') -NkMustPass
+    $nfCloseLines = @(@('W8.1', 'W3.1', 'W2.1') | Where-Object { Test-NfFreed $nfClose.Out $_ })
+    $nfCloseQuiet = -not (Test-NfNamed $nfClose.Out 'W3.0')
+    Add-Case 'NEEDS-freed-record-machine' $nfRecLine "the record gate of W7.1 names W6.1, which needed it and has no prompt, with revise-phase -Phase W6.1 -PromptPath: $nfRecLine"
+    Add-Case 'NEEDS-freed-record-CONTROL' (($nfRecQuiet.Count -eq 0) -and $nfRec9Quiet) "no line for a phase with a prompt, one still waiting on W5.1, a planning phase, or one whose workstream is still held: named $(if ($nfRecQuiet.Count) { $nfRecQuiet -join ', ' } else { 'none' }); W9.1's record gate, which meets no phase's need, names none: $nfRec9Quiet"
+    Add-Case 'NEEDS-freed-close-machine' ($nfCloseLines.Count -eq 3) "close -Ws W9 names W8.1 (needs W9), W3.1 (its workstream needs W9) and W2.1 (its own need met earlier, its workstream's now): $($nfCloseLines.Count) of 3 ($($nfCloseLines -join ', '))"
+    Add-Case 'NEEDS-freed-close-CONTROL' ($nfCloseQuiet -and (Test-NHas $nfClose.Out '^KEEL: W9 closed\. Run keel-close-workstream to route its friction\.$')) "close names no line for the planning phase W3.0 and still prints its closed line: $nfCloseQuiet"
+    Invoke-NK $fxS @('add-phase', '-Phase', 'W5.2', '-Scope', 'needed, shared', '-Actor', 'agent', '-RunOrder', '2') -NkMustPass | Out-Null
+    Invoke-NK $fxS @('add-phase', '-Phase', 'W5.3', '-Scope', 'needs W5.2, no prompt', '-Actor', 'agent', '-RunOrder', '3', '-Needs', 'W5.2') -NkMustPass | Out-Null
+    Write-Artifacts (Get-ArtDir $dirNA $homeNA 'W5.2' -AShared) 'W5.2'
+    $nfRecS = (Invoke-Gates $homeNA 'KSP-NA' $dirNA 'W5.2' $AllGates)['record']
+    Add-Case 'NEEDS-freed-record-shared' (Test-NfFreed $nfRecS 'W5.3') "in a project that shares its progress, the record gate of W5.2 names W5.3: $(Test-NfFreed $nfRecS 'W5.3')"
+
     # ---- the layout of every file the shared fixture wrote, needs, revisedAt and successors included.
     $nLay = New-Object System.Collections.Generic.List[string]
     foreach ($nld in @($dirNA, $dirNB)) { foreach ($nlp in @(Test-ProgressFiles $nld)) { $nLay.Add($nlp) } }
