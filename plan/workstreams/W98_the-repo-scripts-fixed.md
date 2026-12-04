@@ -1,6 +1,6 @@
 # W98 - The repo scripts fixed: test suites, validator and plugins gate
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-03
+**Status: IN PROGRESS - W98.1 and W98.2 delivered, W98.3 next.** · **Created:** 2026-12-03 · **Last updated:** 2026-12-04
 
 **Parent:** project root
 **Goals:** G2, G3
@@ -531,6 +531,18 @@ than it behaves; round 5 failed nothing. Human gate APPROVED 2026-12-03 ("A, app
 C8's commit half PASS, C9 PASS (run `47218125883` `success`, `gate suite: 168 case(s), 0
 failure(s)`). Docs impact: none. Remaining phases: unchanged. Full record:
 `progress/phases/W98.1/artifacts/delivery-record.md`.
+
+#### Delivery record - W98.2 (delivered 2026-12-04)
+
+Delivered as planned, at commit `ca7601d`. The outward-guard suite's control row runs signals-push
+-Apply in a child that blinds gh inside itself and matches the missing-CLI text with the four rows'
+own `-like` form (46 cases, was 45); the signal and ordered-plan suites put back the repo's local
+`core.hooksPath` around the session-start hook. Plan review: 6 findings in one round, all taken.
+Verify: round 1 failed C5 on one header sentence ("on every guarded path"), scoped to the four
+rows' verbs; round 2 C1-C5 PASS. Human gate APPROVED 2026-12-04 ("proceed with recommendation").
+Post-enact: C6's commit half PASS, C7 PASS (run `47319557961` `success`, the three suites at 46,
+343 and 124 cases, 0 failures). Docs impact: none. Remaining phases: unchanged. Full record:
+`progress/phases/W98.2/artifacts/delivery-record.md`.
 
 ## 6. Out of scope
 

@@ -15,4 +15,13 @@ unwrapped): "proceed with recommendation".
 `scripts/test-signal-judgement.ps1`, `scripts/test-ordered-plan.ps1`; and `progress/phases/W98.2/`
 (phase state and artifacts).
 
-**Outcome:** below, written after the act.
+**Outcome, 2026-12-04:**
+
+- Commit `ca7601d` "W98.2: outward-guard absence rows controlled, hooks setting left alone", 24
+  files (the three suites and 21 files under `progress/phases/W98.2/`); the pre-commit check
+  printed `clean`, exit 0.
+- `git push origin main`: exit 0, `736ec82..ca7601d  main -> main`; the pre-push check printed
+  `clean`. `git ls-remote origin refs/heads/main`: `ca7601d787e4163f8042a39ed6e690d2f2ad27da`,
+  equal to `git rev-parse HEAD`.
+- `gh run list --workflow suites.yml --commit ca7601d7...`: run `47319557961`, `in_progress` at
+  2026-12-04T10:49:47Z. Its conclusion is answered in the delivery record (W98.2-C7).
