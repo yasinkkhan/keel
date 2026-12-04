@@ -290,6 +290,57 @@ function Get-ReviewCounts {
     return [pscustomobject]@{ Due = $SjDue; Unscheduled = $SjUns }
 }
 
+# THE HOOK RE-POINTS core.hooksPath, so Invoke-Hook puts it back. scripts/keel-session-start.ps1
+# sets its repo's core.hooksPath to .githooks whenever it reads anything else, so a run of this
+# suite in a clone set to another value, or to none, would otherwise leave .githooks behind.
+# Get reads the repo's own (local) value before the hook runs - only where the root holds .git,
+# the hook's own condition - and returns $null where there is no .git or the value cannot be
+# read, and then nothing is put back. Restore reads it again and, only where it now differs,
+# writes back what was read, or unsets it if it was unset. A restore that fails does not throw, since a throw here would end the run with no
+# summary line: it adds a failing result instead.
+function Get-HooksPathSetting {
+    param([string]$SjRoot)
+    if (-not (Test-Path -LiteralPath (Join-Path $SjRoot '.git'))) { return $null }
+    $SjHpPref = $ErrorActionPreference
+    $SjHpOut  = $null
+    $SjHpCode = 0
+    try {
+        $ErrorActionPreference = 'Continue'
+        $SjHpOut  = & git -C $SjRoot config --local core.hooksPath 2>$null
+        $SjHpCode = $LASTEXITCODE
+    }
+    finally { $ErrorActionPreference = $SjHpPref }
+    # git config exits 0 with the value when it is set and 1 when it is unset; any other code
+    # means it could not be read.
+    if (($SjHpCode -ne 0) -and ($SjHpCode -ne 1)) { return $null }
+    return [pscustomobject]@{ IsSet = ($SjHpCode -eq 0); Value = (@($SjHpOut) -join '') }
+}
+
+function Restore-HooksPathSetting {
+    param([string]$SjRoot, $SjBefore)
+    if ($null -eq $SjBefore) { return }
+    $SjHpNow = Get-HooksPathSetting -SjRoot $SjRoot
+    if (($null -ne $SjHpNow) -and ($SjHpNow.IsSet -eq $SjBefore.IsSet) -and ($SjHpNow.Value -ceq $SjBefore.Value)) { return }
+    $SjHpPref = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        if ($SjBefore.IsSet) { & git -C $SjRoot config --local core.hooksPath $SjBefore.Value 2>$null | Out-Null }
+        else { & git -C $SjRoot config --local --unset core.hooksPath 2>$null | Out-Null }
+    }
+    finally { $ErrorActionPreference = $SjHpPref }
+    $SjHpAfter = Get-HooksPathSetting -SjRoot $SjRoot
+    if (($null -eq $SjHpAfter) -or ($SjHpAfter.IsSet -ne $SjBefore.IsSet) -or ($SjHpAfter.Value -cne $SjBefore.Value)) {
+        $SjHpWas = '(unset)'
+        if ($SjBefore.IsSet) { $SjHpWas = "'$($SjBefore.Value)'" }
+        $SjHpIs = '(could not be read)'
+        if ($null -ne $SjHpAfter) {
+            $SjHpIs = '(unset)'
+            if ($SjHpAfter.IsSet) { $SjHpIs = "'$($SjHpAfter.Value)'" }
+        }
+        Add-Result 'HOOK-hooksPath-not-restored' $false "core.hooksPath in $SjRoot was $SjHpWas before the hook and is $SjHpIs after the restore"
+    }
+}
+
 # RUNS THE REAL HOOK, so a change to the hook's own pattern is exercised where it lives
 # rather than through a copy of it kept here - a copy is exactly what would let the two
 # drift apart unseen. Two things must be set for the hook to reach its signals section:
@@ -299,14 +350,16 @@ function Get-ReviewCounts {
 # scratch home, the hook run from the repo prints the scratch count, not the live store's;
 # the same hook run from %TEMP% prints nothing.
 #
-# The hook's first section runs 'status -Brief', which exits 91 under a scratch home with no
-# project state, so it forwards nothing; and 'git config core.hooksPath', a read while the
-# value is already .githooks - the same thing every session start in this repo does.
+# The hook first re-points this repo's core.hooksPath at .githooks when it reads anything
+# else, and Invoke-Hook puts back the value it read before (Get-HooksPathSetting, above);
+# then it runs 'status -Brief' and forwards the lines it treats as actionable. Get-HookCounts,
+# below, reads only the signals line out of what the hook prints.
 function Invoke-Hook {
     param([string]$SjHome)
 
     $SjPrevProfile = $env:USERPROFILE
     $SjPrevPref    = $ErrorActionPreference
+    $SjHpBefore    = Get-HooksPathSetting -SjRoot $SjRepoRoot
 
     $SjLines = @()
     $SjCode  = 0
@@ -322,6 +375,7 @@ function Invoke-Hook {
         $ErrorActionPreference = $SjPrevPref
         Set-EnvVar 'USERPROFILE' $SjPrevProfile
         Pop-Location
+        Restore-HooksPathSetting -SjRoot $SjRepoRoot -SjBefore $SjHpBefore
     }
 
     return [pscustomobject]@{ Code = $SjCode; Text = (@($SjLines) -join "`n") }

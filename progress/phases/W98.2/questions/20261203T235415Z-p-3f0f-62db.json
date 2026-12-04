@@ -1,0 +1,8 @@
+{
+    "question":  "Should the hooks-path restore read every config scope, as the hook does, or the repo\u0027s local value?",
+    "answer":  "The local value of the same root, only where root\\.git exists: the hook writes the local value, so reading --local puts back exactly what it overwrote whatever a global config holds. git config --local exit codes measured in a scratch repo: 1 unset, 0 set, 5 on a second --unset, 128 outside a repo. Investigation section 3.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T18:54:15-05:00"
+}

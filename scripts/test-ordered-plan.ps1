@@ -1263,17 +1263,71 @@ try {
 } catch { Set-RowsFailed $rows $_ }
 
 # ================================================================ HOOK ==
+# The hook sets its repo's core.hooksPath to .githooks whenever it reads anything else, so a run
+# in a clone set to another value, or to none, would otherwise leave .githooks behind. Get reads
+# the root's own (local) value - only where the root holds .git, the hook's own condition - and
+# returns $null where there is no .git or the value cannot be read, and then nothing is put
+# back. Restore reads it again and, only where it now differs, writes back what was read, or
+# unsets it if it was unset; a restore that fails adds a failing case rather than throwing.
+function Get-HooksPathSetting {
+    param([string]$HpRoot)
+    if (-not (Test-Path -LiteralPath (Join-Path $HpRoot '.git'))) { return $null }
+    $hpPrior = $ErrorActionPreference
+    $hpOut = $null
+    $hpCode = 0
+    try {
+        $ErrorActionPreference = 'Continue'
+        $hpOut = & git -C $HpRoot config --local core.hooksPath 2>$null
+        $hpCode = $LASTEXITCODE
+    }
+    finally { $ErrorActionPreference = $hpPrior }
+    # git config exits 0 with the value when it is set and 1 when it is unset; any other code
+    # means it could not be read.
+    if (($hpCode -ne 0) -and ($hpCode -ne 1)) { return $null }
+    return [pscustomobject]@{ IsSet = ($hpCode -eq 0); Value = (@($hpOut) -join '') }
+}
+
+function Restore-HooksPathSetting {
+    param([string]$HpRoot, $HpBefore)
+    if ($null -eq $HpBefore) { return }
+    $hpNow = Get-HooksPathSetting $HpRoot
+    if (($null -ne $hpNow) -and ($hpNow.IsSet -eq $HpBefore.IsSet) -and ($hpNow.Value -ceq $HpBefore.Value)) { return }
+    $hpPrior = $ErrorActionPreference
+    try {
+        $ErrorActionPreference = 'Continue'
+        if ($HpBefore.IsSet) { & git -C $HpRoot config --local core.hooksPath $HpBefore.Value 2>$null | Out-Null }
+        else { & git -C $HpRoot config --local --unset core.hooksPath 2>$null | Out-Null }
+    }
+    finally { $ErrorActionPreference = $hpPrior }
+    $hpAfter = Get-HooksPathSetting $HpRoot
+    if (($null -eq $hpAfter) -or ($hpAfter.IsSet -ne $HpBefore.IsSet) -or ($hpAfter.Value -cne $HpBefore.Value)) {
+        $hpWas = '(unset)'
+        if ($HpBefore.IsSet) { $hpWas = "'$($HpBefore.Value)'" }
+        $hpIs = '(could not be read)'
+        if ($null -ne $hpAfter) {
+            $hpIs = '(unset)'
+            if ($hpAfter.IsSet) { $hpIs = "'$($hpAfter.Value)'" }
+        }
+        # Out-Host: Add-Case prints its line, and this runs inside Invoke-Hook, whose output is
+        # the hook's lines.
+        Add-Case 'HOOK-hooksPath-not-restored' $false "core.hooksPath in $HpRoot was $hpWas before the hook and is $hpIs after the restore" | Out-Host
+    }
+}
+
 function Invoke-Hook {
-    # The session-start hook beside the wrapper under test, run in the fixture's folder.
+    # The session-start hook beside the wrapper under test, run in the fixture's folder. The
+    # local core.hooksPath of the hook's root is read first and, where it changed, put back
+    # after (Get-HooksPathSetting, above).
     param($IhFx)
     if (-not (Test-Path -LiteralPath $utHook)) { throw 'no keel-session-start.ps1 beside the wrapper under test' }
+    $ihHpBefore = Get-HooksPathSetting $utRoot
     $env:USERPROFILE = $IhFx.Home
     $env:COMPUTERNAME = Get-HomeCode $IhFx.Home
     $ihPrior = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
     Push-Location -LiteralPath $IhFx.Dir
     try { $ihRaw = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $utHook 2>$null }
-    finally { Pop-Location; $ErrorActionPreference = $ihPrior }
+    finally { Pop-Location; $ErrorActionPreference = $ihPrior; Restore-HooksPathSetting $utRoot $ihHpBefore }
     return @(@($ihRaw) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) -and [string]$_ -notmatch 're-pointed core\.hooksPath' } | ForEach-Object { [string]$_ })
 }
 $rows = @('HOOK-clean-silent', 'HOOK-unplaced-control')

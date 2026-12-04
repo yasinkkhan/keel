@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: plan review round 1: 6 findings, 1 in a measured fact (only ProgramFiles fails to reach a child set from the parent; PATH, ProgramFiles(x86) and LOCALAPPDATA do - re-run by the author, confirmed). Others: an unlisted header paragraph the runner contradicts; a throwing restore would end the signal suite with no summary; two comment sentences claim more than the code; the scratch clone must carry the working-tree files; enact and delivery steps missing from the plan.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T19:02:34-05:00"
+}

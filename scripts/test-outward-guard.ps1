@@ -62,14 +62,15 @@
 # false-reason string is "COULD NOT REACH the remote". Each is asserted against the group
 # that can actually print it.
 #
-# THE REASON CONTROL CANNOT USE 'GitHub CLI not found'. Making gh unresolvable by pointing
-# PATH and the three fallback roots Resolve-Gh reads at an empty scratch directory DOES NOT
-# WORK on the machine this was measured on: $env:ProgramFiles did not reach a child
-# process as set. A parent-process assignment, a `cmd /c set` and an explicit
+# THE REASON CONTROLS DO NOT USE 'GitHub CLI not found'. Pointing PATH and the three fallback
+# roots Resolve-Gh reads at an empty scratch directory, set in this process, does not hide gh
+# from the child it starts: on the machine this was measured on, $env:ProgramFiles did not
+# reach a child process as set. A parent-process assignment, a `cmd /c set` and an explicit
 # ProcessStartInfo.EnvironmentVariables entry each gave the child C:\Program Files back.
 # Where gh is installed under Program Files, Resolve-Gh's SECOND fallback finds it whatever
-# PATH says, and 'GitHub CLI not found' is unreachable from any child-process test. A control
-# designed from READING Resolve-Gh rather than from running it misses this.
+# PATH says. And no row run through Invoke-Wrapper can print 'GitHub CLI not found' anywhere:
+# every child it starts has the fake gh on PATH (below), which Resolve-Gh asks first. A
+# control designed from READING Resolve-Gh rather than from running it misses the first half.
 #
 # WHAT IS USED INSTEAD, and why it is the same kind of control. The destination is a file
 # in the scratch home, set by the fixture with 'signals-target'. So each reason control
@@ -81,14 +82,17 @@
 #
 # NO ROW CAN REACH THE REAL gh, and that does not rest on the guard alone. The suite
 # writes a fake gh.cmd into its scratch root that logs its arguments and exits 7, and
-# every child runs with that folder FIRST on PATH (the blind folder carries a copy). Program
-# Files cannot be hidden from a child (above), but Resolve-Gh asks PATH first, so the fake
-# always wins. No row is supposed to run gh at all - guarded rows stop at the guard, reason
-# controls stop at the destination check, the preview's one call, the visibility read, is
-# guarded and never made in a sandboxed home - so Invoke-Cases ends
-# by THROWING if the fake's log is not empty. The throw leaves no summary line, which
-# check-suite-docs.ps1 section 14 reports as a problem. Without the fake, a broken guard
-# would post fixture issues with the operator's own credentials.
+# every child Invoke-Wrapper starts runs with that folder FIRST on PATH (the blind folder
+# carries a copy). ProgramFiles set here does not reach such a child (above), but Resolve-Gh
+# asks PATH first, so the fake wins there. The one child without the fake is the in-process
+# control's (Invoke-WrapperInProcess): it sets PATH and the three fallback roots to an empty
+# folder inside itself, so gh resolves to nothing there, and it runs with KEEL_OUTWARD unset,
+# so the guard stands behind it. No row is supposed to run gh at all - guarded rows stop at
+# the guard, reason controls stop at the destination check, the in-process control stops at
+# the gh check, the preview's one call, the visibility read, is guarded and never made in a
+# sandboxed home - so Invoke-Cases ends by THROWING if the fake's log is not empty. The throw
+# leaves no summary line, which check-suite-docs.ps1 section 14 reports as a problem. Without
+# the fake, a broken guard would post fixture issues with the operator's own credentials.
 #
 # GROUP 0 IS THE COUNT ITSELF. It parses the wrapper under test, counts the Invoke-Native calls
 # whose -Exe names gh or that run ls-remote, and asserts that count equals $OgDeclaredOutward,
@@ -101,11 +105,21 @@
 # and a control on one open signal, and it lives here because the value it checks is the
 # destination every outward row above depends on.
 #
-# THE ASSERTIONS ON 'GitHub CLI not found' ARE KEPT AND ARE LABELLED. They cost nothing and
-# they would catch a future guard that reached for that string, but with no live control
-# behind them they are assertions this suite CANNOT prove able to fire, which is the shape
-# that passes for the wrong reason. The load-bearing absence assertion in each group is the
-# one paired with a reachable string.
+# THE ASSERTIONS ON 'GitHub CLI not found' (G1, G2, G7 and G9) AND THEIR ONE CONTROL. Each of
+# the four asserts that string ABSENT from a guarded refusal. On the paths the four take
+# (signals-push -Apply, adopt-signal, signals-relink) the wrapper resolves gh before it asks the
+# guard, so there a missing gh refuses before the guard is reached; the four run with gh
+# resolving to the fake, so the guard's message is the only text they meet, and what they can
+# catch is a guard message that comes to hold the string.
+# G1-CONTROL-gh-missing-text-matched-in-process shows that the string, matched with the -like
+# form the four use, fires on the text the wrapper prints when gh is missing: it runs
+# signals-push -Apply through Invoke-WrapperInProcess, a child that sets PATH, ProgramFiles,
+# ProgramFiles(x86) and LOCALAPPDATA to an empty folder inside itself and runs the wrapper in
+# that same process, and asserts exit 90 with the string present. It does NOT show that any of
+# the four can reach that text. And it runs one verb: the four rows' verbs are signals-push (G1,
+# G9), adopt-signal (G2) and signals-relink (G7), and the missing-CLI refusals of the other two
+# begin with the same sentence, which the control does not run. The load-bearing reason control
+# in each group is still the one paired with the no-destination string.
 #
 # Because PATH is emptied, powershell.exe itself must be invoked BY FULL PATH - $PSHOME -
 # or the child never starts, and a child that never starts returns an exit code no wrapper
@@ -221,6 +235,64 @@ function Invoke-Wrapper {
         Set-EnvVar 'ProgramFiles'     $OgPrevPf
         Set-EnvVar 'ProgramFiles(x86)' $OgPrevPf86
         Set-EnvVar 'LOCALAPPDATA'     $OgPrevLocal
+    }
+
+    return [pscustomobject]@{ Code = $OgCode; Text = (@($OgLines) -join "`n") }
+}
+
+# One argument as PowerShell source: a parameter name (a dash and letters) as itself, anything
+# else single-quoted with each ' doubled.
+function ConvertTo-OgArgText {
+    param([string]$OgText)
+    if ($OgText -cmatch '^-[A-Za-z]+$') { return $OgText }
+    return "'" + ($OgText -replace "'", "''") + "'"
+}
+
+# THE IN-PROCESS RUNNER, for the one row that needs gh to be missing. Invoke-Wrapper sets the
+# blinding in this process, and ProgramFiles set here does not reach the child (the header),
+# so gh would still resolve there. This starts a child whose command sets PATH, ProgramFiles,
+# ProgramFiles(x86) and LOCALAPPDATA to $OgEmptyDir and then runs the wrapper in that same
+# process, so the blinding is the child's alone: of the environment, this process sets only
+# USERPROFILE and KEEL_OUTWARD, put back below. KEEL_OUTWARD is cleared, so the guard stays
+# engaged behind the run. -Command and not -EncodedCommand: on the machine this was measured
+# on, an encoded command started from Windows PowerShell sent its stderr back as XML the
+# parent could not read, and the wrapper's text was lost.
+function Invoke-WrapperInProcess {
+    param(
+        [string[]]$OgArgs,
+        [string]$OgHome,
+        [string]$OgEmptyDir
+    )
+
+    $OgBlindText = ConvertTo-OgArgText $OgEmptyDir
+    $OgArgText   = (@($OgArgs) | ForEach-Object { ConvertTo-OgArgText $_ }) -join ' '
+    $OgCommand   = @(
+        ('$env:PATH = ' + $OgBlindText),
+        ('$env:ProgramFiles = ' + $OgBlindText),
+        ('${env:ProgramFiles(x86)} = ' + $OgBlindText),
+        ('$env:LOCALAPPDATA = ' + $OgBlindText),
+        ('& ' + (ConvertTo-OgArgText $OgStateWrapper) + ' ' + $OgArgText),
+        'exit $LASTEXITCODE'
+    ) -join '; '
+
+    $OgPrevProfile = $env:USERPROFILE
+    $OgPrevOutward = $env:KEEL_OUTWARD
+    $OgPrevPref    = $ErrorActionPreference
+
+    $OgLines = @()
+    $OgCode  = 0
+    try {
+        Set-EnvVar 'USERPROFILE'  $OgHome
+        Set-EnvVar 'KEEL_OUTWARD' $null
+        $ErrorActionPreference = 'Continue'
+        $OgLines = & $OgPwsh -NoProfile -ExecutionPolicy Bypass -Command $OgCommand 2>&1 |
+                   ForEach-Object { $_.ToString() }
+        $OgCode = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $OgPrevPref
+        Set-EnvVar 'USERPROFILE'  $OgPrevProfile
+        Set-EnvVar 'KEEL_OUTWARD' $OgPrevOutward
     }
 
     return [pscustomobject]@{ Code = $OgCode; Text = (@($OgLines) -join "`n") }
@@ -375,6 +447,10 @@ function Invoke-Cases {
     $OgGit    = Join-Path $OgTempRoot 'fixture-gitrepo'
     $OgBlind  = Join-Path $OgTempRoot 'blind'
     New-Item -ItemType Directory -Path $OgBlind -Force | Out-Null
+    # Empty, and it stays so: the in-process control's PATH, where gh must resolve to nothing.
+    # $OgBlind cannot serve, since it holds a copy of the fake gh.
+    $OgBlindEmpty = Join-Path $OgTempRoot 'blind-empty'
+    New-Item -ItemType Directory -Path $OgBlindEmpty -Force | Out-Null
 
     # The fake gh first, before any child runs, and a copy in the blind folder.
     $script:OgFakeLog = Join-Path $OgTempRoot 'fake-gh.log'
@@ -445,12 +521,22 @@ function Invoke-Cases {
     Add-Result 'G1-case-names-the-declined-command' `
                ($OgG1Case.Text -like '*gh api --method POST repos/*/issues*') `
                'wanted the literal declined command named in the message'
-    # UNCONTROLLED BY DESIGN - see the header. 'GitHub CLI not found' is unreachable from a
-    # child process on a machine with gh under Program Files, so this row cannot be shown
-    # able to fire. G1-reason-control- above is the load-bearing one.
-    Add-Result 'G1-case-does-NOT-claim-gh-missing-UNCONTROLLED' `
+    # This row runs with gh resolving to the fake, so the guard's message is the only text it
+    # meets. G1-CONTROL-gh-missing-text-matched-in-process below is what shows its match can
+    # fire (see the header). G1-reason-control- is the load-bearing reason control.
+    Add-Result 'G1-case-does-NOT-claim-gh-missing' `
                (-not ($OgG1Case.Text -like "*$OgGhMissing*")) `
                "wanted '$OgGhMissing' ABSENT - the guard must not claim a false reason"
+
+    # --- the control the four gh-missing absence rows share -------------------
+    # The same verb, run where gh resolves to nothing, prints the missing-CLI refusal, and the
+    # match is the one G1, G2, G7 and G9 assert absent. It shows that match fires on the text
+    # the wrapper prints; it does not show those rows can reach that text (see the header). The
+    # run stops at the gh check, which signals-push reaches before its guard.
+    $OgG1Ctl = Invoke-WrapperInProcess -OgHome $OgHome -OgArgs $OgPushArgs -OgEmptyDir $OgBlindEmpty
+    Add-Result 'G1-CONTROL-gh-missing-text-matched-in-process' `
+               (($OgG1Ctl.Code -eq 90) -and ($OgG1Ctl.Text -like "*$OgGhMissing*")) `
+               "exit $($OgG1Ctl.Code), wanted 90 with '$OgGhMissing' PRESENT, from a child that blinded gh inside itself"
 
     # --- scope control: the PREVIEW is local and must be untouched ----------
     # Asserted on the preview's own text, not merely on exit 0: exit 0 alone is also what
@@ -489,8 +575,8 @@ function Invoke-Cases {
     Add-Result 'G2-case-names-the-declined-command' `
                ($OgG2Case.Text -like '*gh issue view 999999*') `
                'wanted the literal declined command named in the message'
-    # UNCONTROLLED BY DESIGN - see the header, as G1's above.
-    Add-Result 'G2-case-does-NOT-claim-gh-missing-UNCONTROLLED' `
+    # Its match is shown able to fire by G1-CONTROL-gh-missing-text-matched-in-process, as G1's is.
+    Add-Result 'G2-case-does-NOT-claim-gh-missing' `
                (-not ($OgG2Case.Text -like "*$OgGhMissing*")) `
                "wanted '$OgGhMissing' ABSENT"
 
@@ -675,8 +761,8 @@ function Invoke-Cases {
     Add-Result 'G7-case-names-the-declined-command' `
                ($OgG7Case.Text -like "*gh issue view*--repo $OgFixtureTarget*") `
                'wanted the literal declined command named in the message'
-    # UNCONTROLLED BY DESIGN - see the header, as G1's above.
-    Add-Result 'G7-case-does-NOT-claim-gh-missing-UNCONTROLLED' `
+    # Its match is shown able to fire by G1-CONTROL-gh-missing-text-matched-in-process, as G1's is.
+    Add-Result 'G7-case-does-NOT-claim-gh-missing' `
                (-not ($OgG7Case.Text -like "*$OgGhMissing*")) `
                "wanted '$OgGhMissing' ABSENT"
 
@@ -745,7 +831,8 @@ function Invoke-Cases {
                (($OgG9Case.Code -eq 90) -and ($OgG9Case.Text -like "*$OgGuardText*") -and
                 ($OgG9Case.Text -like "*gh api --method POST repos/$OgFixtureTarget/issues/$OgG9Num/comments*")) `
                "exit $($OgG9Case.Code), wanted 90 with the guard's text naming the comment POST on the signal's issue"
-    Add-Result 'G9-case-does-NOT-claim-gh-missing-UNCONTROLLED' `
+    # Its match is shown able to fire by G1-CONTROL-gh-missing-text-matched-in-process, as G1's is.
+    Add-Result 'G9-case-does-NOT-claim-gh-missing' `
                (-not ($OgG9Case.Text -like "*$OgGhMissing*")) `
                "wanted '$OgGhMissing' ABSENT - the guard must not claim a false reason"
     $OgG9Prev = Invoke-Wrapper -OgHome $OgHome9 -OgArgs @('signals-push', '-Path', $OgRepo9)

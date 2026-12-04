@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: verify round 1: 1 finding, in prose about a measured fact (C5): the outward-guard header said \u0027on every guarded path the wrapper resolves gh before it asks the guard\u0027; status\u0027s ls-remote site resolves no gh and resolve-signal -CloseIssue does not refuse on a missing gh (re-measured by the author at wrapper 4427-4430 and 9766-9775). C1-C4 PASS, C6 and C7 INCONCLUSIVE by declaration. Repair: scope the sentence to the four rows\u0027 verbs.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T20:04:46-05:00"
+}

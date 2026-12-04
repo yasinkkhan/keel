@@ -1,0 +1,8 @@
+{
+    "question":  "How should the in-process runner start its child: -EncodedCommand or -Command?",
+    "answer":  "-Command, statements joined by \u0027; \u0027 and each non-switch argument single-quoted. Measured with a scratch prototype: -EncodedCommand (with or without -OutputFormat Text) returned exit 90 but printed \u0027Cannot process the XML from the Error stream\u0027 and lost the wrapper\u0027s text; -Command printed the missing-CLI line blinded and the guard\u0027s line unblinded. Investigation section 1.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-03T18:54:10-05:00"
+}
