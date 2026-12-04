@@ -672,6 +672,17 @@ review returned 18 findings, one escalated to the operator (D14); verify round 1
 check-form defects, repaired; round 2 INCONCLUSIVE, C8's post-enact half by declaration, answered
 PASS in the record. Full record: `progress/phases/W99.0/artifacts/delivery-record.md`.
 
+#### Delivery record - W99.1 (delivered 2026-12-04)
+
+`resolve-signal -CloseIssue` exits 99 on a failed comment or close (D3); a re-file carries the old
+signal's last judgement to a new signal holding none, marked `carriedFrom` (D4); the 0.99.0
+changelog entry carries both known-limit corrections (D5); `keel-workflow` 0.91.0, marketplace 0.99.0
+(D9). Pushed as `40a6007`; GitHub's run of the suites `47416811129` concluded success. Plan review
+returned 3 findings; verify round 1 failed C7 on one comment, repaired; round 2 INCONCLUSIVE, C9 by
+declaration, answered PASS in the record. Two dated SUPERSEDED lines above, under C1 and C3, because
+REFILE row RF5 already reached a refused comment. Full record:
+`progress/phases/W99.1/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - S0205 and S0206: the next triage of keel's open signals (D1, decided by the operator).
