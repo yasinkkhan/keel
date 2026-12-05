@@ -683,6 +683,19 @@ declaration, answered PASS in the record. Two dated SUPERSEDED lines above, unde
 REFILE row RF5 already reached a refused comment. Full record:
 `progress/phases/W99.1/artifacts/delivery-record.md`.
 
+#### Delivery record - W99.2 (delivered 2026-12-04)
+
+A needed workstream's planning phase, and the phases created inside its window, no longer count as
+revising it (D6); `record-verdict -Gate record` and `close` name each phase they free that has no
+prompt and is not a planning phase, and three skills say the delivering session writes that prompt
+(D7); the documents of the epics above a phase's workstream are exempt from the verify binding (D8).
+Suites 124 -> 134 and 196 -> 201 cases. Pushed as `6080360`; GitHub's run of the suites
+`47449126201` concluded success. Plan review returned 6 findings, resolved in the plan (D7 read as
+the spec's R6a and C3 read it, which covers a workstream's own need; the window gained an opening
+bound); verify round 1 INCONCLUSIVE with one changelog sentence overclaiming test coverage,
+repaired; round 2 INCONCLUSIVE, C8 by declaration, answered PASS in the record. Full record:
+`progress/phases/W99.2/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - S0205 and S0206: the next triage of keel's open signals (D1, decided by the operator).

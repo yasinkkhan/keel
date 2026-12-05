@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: dcdd42387dd189e7
+Inputs hash: 5cec4be1eb10be0b
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -112,7 +112,7 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
 - 9. Was it worth it
 
 ### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
-W99 - The state tool, its hooks and its hand-offs fixed  (63680 bytes, modified 2026-12-04, sha 8df514c430ac)
+W99 - The state tool, its hooks and its hand-offs fixed  (64655 bytes, modified 2026-12-04, sha cbb711ac8d09)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -259,6 +259,18 @@ W99.2 - needs, held prompts and the epic ledger  (12460 bytes, modified 2026-12-
 - Checks this phase must pass
 - Out of scope for this phase
 - Lessons from W99.1 worth carrying
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W99.3-prompt.md`
+W99.3 - a project's end, and the patches a shared project commits  (12163 bytes, modified 2026-12-04, sha 44aa5a773d07)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- Lessons from W99.2 worth carrying
 - The enact step
 - The delivery record
 - Do not
