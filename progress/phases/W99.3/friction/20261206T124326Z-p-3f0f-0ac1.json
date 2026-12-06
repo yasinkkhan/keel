@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "A comment-only edit to the wrapper (the CONCLUDED comment\u0027s claim about the session-start hook, corrected to allow for a recorded reason) was made while the after-change suite runs were calling the working-tree wrapper live; no behaviour changed, and the verify round re-runs the suites on the final tree.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T07:43:26-05:00"
+}

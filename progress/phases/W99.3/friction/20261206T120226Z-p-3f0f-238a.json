@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 6 findings, 1 in a measured fact (no grounding.md yet, baseline counts not yet taken). Patch must be taken with git diff HEAD, not after staging; the CONCLUDED continuation line must not carry the session-start tokens OVERDUE: or CHASE:; status must read statusReason/statusSetAt through Get-Prop with a row for a project.json an older keel stripped; the CRLF stored-bytes row also in the text=auto repo; baselines of test-items, test-dispatch-check and test-concurrent-writes before the edit.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T07:02:26-05:00"
+}

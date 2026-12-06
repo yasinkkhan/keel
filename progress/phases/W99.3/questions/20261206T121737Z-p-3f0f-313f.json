@@ -1,0 +1,8 @@
+{
+    "question":  "Which path does status give git check-attr for \u0027a patch path under progress/phases/\u0027?",
+    "answer":  "A fixed probe, progress/phases/W1.1/artifacts/changes-repo.patch: check-attr needs no file there, so one call answers whether the layout\u0027s patch paths are text, and the output does not depend on which phases exist. Measured: the rule reads unset for it, text=auto reads auto.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T07:17:37-05:00"
+}

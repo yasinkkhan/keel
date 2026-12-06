@@ -1,0 +1,8 @@
+{
+    "question":  "May conclude-project run on a project already concluded, or -Reopen on an active one?",
+    "answer":  "Yes, replacing the reason and the time and saying what it was before: D10 says no verb is refused, and nothing in the spec asks for a refusal here.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T07:17:42-05:00"
+}

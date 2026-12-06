@@ -139,6 +139,8 @@ param(
     # A workstream with no planning phase W<n>.0, for 'add-workstream': its one phase's own plan gate
     # carries the plan.
     [switch]$Express,
+    # Sets a concluded project back to active, for 'conclude-project'.
+    [switch]$Reopen,
     [switch]$Brief,
     [switch]$Json
 )
@@ -757,6 +759,30 @@ $script:SpSwap = @{}
 function Test-SharedProgress { param([string]$SpSlug) return $script:SpRoots.ContainsKey($SpSlug) }
 function Get-ProgressDir { param([string]$SpSlug) return (Join-Path $script:SpRoots[$SpSlug] 'progress') }
 
+# THE PATCH RULE. A gate's patch is committed under progress/phases/<id>/artifacts/, and where git
+# treats it as text and core.autocrlf is on, a CRLF patch is stored with its carriage returns
+# stripped and no longer applies. Measured in a scratch repo with autocrlf on: a 3-line CRLF patch
+# stored 0 CR LF pairs with no .gitattributes and 0 under '* text=auto', and 3 under this rule.
+# share-progress writes it into the project's .gitattributes; status warns where it is missing.
+$SpPatchRule = 'progress/**/*.patch -text'
+
+function Get-SpPatchRuleLines {
+    # The status warning for a project that shares its progress, as text with no prefix; empty when
+    # git reads a progress patch as not text. Keyed on 'git check-attr', never on the file's text, so
+    # any rule that covers the path counts ('*.patch -text' does). The probe path need not exist:
+    # check-attr reads attributes for a path, so one call answers for every patch the layout writes.
+    # Nothing when git is not found, the call fails or its output does not parse: status fails open.
+    param($PrProj)
+    $prProbe = 'progress/phases/W1.1/artifacts/changes-repo.patch'
+    $prRes = Invoke-Native -Exe 'git' -Arguments @('-C', $PrProj.Root, 'check-attr', 'text', '--', $prProbe) -NativeSplitStderr
+    if ($prRes.NotFound -or $prRes.Code -ne 0) { return @() }
+    $prLine = [string](@($prRes.Output | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) | Select-Object -First 1)
+    if ($prLine -notmatch ': text: (\S+)\s*$') { return @() }
+    $prVal = $Matches[1]
+    if ($prVal -eq 'unset') { return @() }
+    return @("git would store this project's committed patches as text: 'git check-attr text' reads '$prVal' for $prProbe, so where core.autocrlf is on a patch is committed with its carriage returns stripped. Add this line to the .gitattributes in the project's top folder: $SpPatchRule")
+}
+
 function Add-SpOffset {
     param($SpVal)
     if ($SpVal -is [datetime]) { $SpVal = $SpVal.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) }
@@ -851,6 +877,14 @@ function New-SpForm {
         if ($null -ne $SpObj.PSObject.Properties['needs']) { $spF['needs'] = @(@($SpObj.needs) | Where-Object { $null -ne $_ }) }
         # A workstream's kind, only when it is not the default, for the same reason.
         if ([string](Get-Prop $SpObj 'kind' '')) { $spF['kind'] = [string](Get-Prop $SpObj 'kind' '') }
+    }
+    # Why and when a project was concluded or reopened (conclude-project), only when the state holds
+    # them, so a project never concluded writes HEAD's bytes.
+    if ($SpKind -eq 'project') {
+        foreach ($spN in @('statusReason', 'statusSetAt')) {
+            $spV = Get-Prop $SpObj $spN $null
+            if ($null -ne $spV) { $spF[$spN] = $spV }
+        }
     }
     # A goal's earlier wordings, only when it holds them, so a goal never reworded writes HEAD's bytes.
     if ($SpKind -eq 'goal' -and $null -ne $SpObj.PSObject.Properties['revisions']) { $spF['revisions'] = @(@($SpObj.revisions) | Where-Object { $null -ne $_ }) }
@@ -1198,7 +1232,7 @@ function Read-SharedState {
     $spRevision = $spCtx.MaxAtText
     if ([string]::IsNullOrWhiteSpace($spRevision)) { $spRevision = [string](Get-Prop $spPs.Obj 'created' '') }
 
-    return [pscustomobject]@{
+    $spState = [pscustomobject]@{
         schema       = 2
         project      = $SpSlug
         root         = $script:SpRoots[$SpSlug]
@@ -1212,6 +1246,13 @@ function Read-SharedState {
         phases       = @($spPhases.Values | Sort-Object -Property @{ Expression = { Get-SpOrderKey $_ } })
         versionAcks  = $spAcks.ToArray()
     }
+    # conclude-project's reason and time, only when project.json holds them, so a project never
+    # concluded reads as it did (New-SpForm writes them back on the same rule).
+    foreach ($spN in @('statusReason', 'statusSetAt')) {
+        $spV = Get-Prop $spPs.Obj $spN $null
+        if ($null -ne $spV) { $spState | Add-Member -NotePropertyName $spN -NotePropertyValue $spV }
+    }
+    return $spState
 }
 
 function Get-SpLatest {
@@ -5569,7 +5610,7 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "keel-state.ps1 - the only writer of keel project state."
     Write-Output ""
     Write-Output "  Project:    init-project  resolve  status  tree  list  goal-coverage"
-    Write-Output "              ack-keel-version  handoff  share-progress  join"
+    Write-Output "              ack-keel-version  handoff  share-progress  join  conclude-project"
     Write-Output "  Repos:      add-repo  repos"
     Write-Output "  Structure:  add-goal  set-goal-status  revise-goal  add-epic  add-workstream  add-phase"
     Write-Output "              revise-epic  revise-workstream  revise-phase  order"
@@ -5580,6 +5621,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "              judge-signal  resolve-signal  signals-relink"
     Write-Output "  Items:      send  answer-item  items"
     Write-Output ""
+    Write-Output "  'conclude-project -Detail <why>' records that the project is over; -Reopen -Detail <why> sets it"
+    Write-Output "  active again. While it is concluded, status opens with a CONCLUDED line and names no next item,"
+    Write-Output "  overdue phase or due review, and list marks its row [concluded]. No other verb is refused."
     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
     Write-Output "  'signals-name' lists how a published report names each project: by a code kept on this"
     Write-Output "  machine, or by name once 'signals-name -Project <name> -Allow' allows it; -Clear withdraws it."
@@ -5655,7 +5699,10 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  cap is $IterationCap and nothing else changes it."
     Write-Output ""
     Write-Output "  'share-progress' moves a project's progress from this machine into its repo, under"
-    Write-Output "  progress/, once; it commits nothing. 'join' registers this machine as a person in such"
+    Write-Output "  progress/, once; it commits nothing. It also writes '$SpPatchRule' into the project's"
+    Write-Output "  .gitattributes, so a committed patch keeps its line endings, and status in such a project"
+    Write-Output "  warns when 'git check-attr text' does not read 'unset' for a patch under progress/phases/."
+    Write-Output "  'join' registers this machine as a person in such"
     Write-Output "  a project, -As <person id> as one already listed, -As <id> -Clear to take it off one."
     Write-Output "  There every phase has one owner (add-phase -Owner, default you; revise-phase -Owner while"
     Write-Output "  planned), and anyone else's work on it exits 88. 'hand-over -Phase X -To <person id>"
@@ -6051,6 +6098,12 @@ switch ($Command) {
     $script:SpRoots[$proj.Slug] = $proj.Root
     $script:SpCtx[$proj.Slug] = New-SpContext $shDir
     $shDone = $false
+    # The project's .gitattributes, as it was before the export, so a failure puts it back: its
+    # bytes, or $null when there was none. $shGaWritten says whether the export changed it.
+    $shGa = Join-Path $proj.Root '.gitattributes'
+    $shGaOld = $null
+    if (Test-Path -LiteralPath $shGa -PathType Leaf) { $shGaOld = [System.IO.File]::ReadAllBytes($shGa) }
+    $shGaWritten = $false
     try {
         $shAt = [string](Add-SpOffset (Now))
         $shPid = New-SpPersonId (Join-Path $shDir 'people')
@@ -6069,6 +6122,20 @@ switch ($Command) {
             }
         }
 
+        # The patch rule (see $SpPatchRule), added to the project's .gitattributes unless a line of
+        # it already reads so: in the file's own line ending (CRLF when it holds one, else LF), after
+        # a newline when the file does not end in one; a file that did not exist is created holding
+        # the rule. The text is written back as read, so a byte-order mark it held stays.
+        $shGaText = ''
+        if ($null -ne $shGaOld) { $shGaText = (New-Object System.Text.UTF8Encoding($false)).GetString($shGaOld) }
+        $shGaHas = @($shGaText -split "`r?`n" | Where-Object { $_.Trim() -ceq $SpPatchRule }).Count -gt 0
+        if (-not $shGaHas) {
+            $shGaNl = if ($shGaText.Contains("`r`n")) { "`r`n" } else { "`n" }
+            $shGaLead = if ($shGaText.Length -gt 0 -and -not $shGaText.EndsWith("`n")) { $shGaNl } else { '' }
+            $shGaWritten = $true
+            Write-TextNoBom $shGa ($shGaText + $shGaLead + $SpPatchRule + $shGaNl)
+        }
+
         Set-Prop $shCfg 'progress' 'repo'
         Write-GuardedJson $proj.ConfigPath $shCfg
 
@@ -6081,12 +6148,18 @@ switch ($Command) {
     }
     finally {
         if (-not $shDone -and (Test-Path -LiteralPath $shDir)) { Remove-Item -LiteralPath $shDir -Recurse -Force -ErrorAction SilentlyContinue }
+        if (-not $shDone -and $shGaWritten) {
+            if ($null -eq $shGaOld) { Remove-Item -LiteralPath $shGa -Force -ErrorAction SilentlyContinue }
+            else { [System.IO.File]::WriteAllBytes($shGa, $shGaOld) }
+        }
     }
 
     Say "Exported '$($proj.Slug)' into its repo: $shCount progress file(s) and $shArt artifact(s) under progress/."
     Say "  This machine is person $shPid ($shName); every exported file names $shPid and says source: export."
     Say "  keel.json now says `"progress`": `"repo`". This machine's state.json is kept as $shRenamed, so an older keel finds no state here and refuses."
-    Say '  Nothing was committed or pushed. Review progress/ and keel.json, then commit them together.'
+    if ($shGaWritten) { Say "  .gitattributes now holds '$SpPatchRule', so a committed patch keeps its line endings." }
+    else { Say "  .gitattributes already held '$SpPatchRule'." }
+    Say '  Nothing was committed or pushed. Review progress/, keel.json and .gitattributes, then commit them together.'
     exit 0
 }
 
@@ -6124,7 +6197,17 @@ switch ($Command) {
                 $lsMark = '   [PATH MISSING]'
                 $lsMissing++
             }
-            Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}" -f $s.project, $lsRoot, $lsMark)
+            # The state above is the snapshot share-progress left, which nothing writes again, so
+            # whether the project is concluded is read from its progress/project.json; no mark when
+            # that file cannot be read.
+            $lsEnd = ''
+            if (-not $lsMark) {
+                $lsProjFile = Join-Path (Join-Path $lsRoot 'progress') 'project.json'
+                $lsProjObj = $null
+                try { if (Test-Path -LiteralPath $lsProjFile -PathType Leaf) { $lsProjObj = Read-Json $lsProjFile } } catch { $lsProjObj = $null }
+                if ($null -ne $lsProjObj -and [string](Get-Prop $lsProjObj 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
+            }
+            Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}{3}" -f $s.project, $lsRoot, $lsEnd, $lsMark)
             continue
         }
         $s = $lsKnown.State
@@ -6144,16 +6227,17 @@ switch ($Command) {
         }
 
         # NO project-level 'status' column here, and this is the one site where that is
-        # explained. The field is written once - the literal 'active' in init-project -
-        # and by no other verb, so a column printing it could only ever read 'active',
-        # for every project, forever: a reader that looks like it varies and cannot.
-        # Printing it would make the row LESS honest than omitting it, which is the same
-        # reader-honesty call made for the stale root path a few lines below.
+        # explained. The field is written by init-project ('active') and by conclude-project
+        # ('concluded', or 'active' again with -Reopen), and almost every project reads
+        # 'active', so a column would print the same word on nearly every row. A concluded
+        # project is marked instead, at the end of its row, and an active row stays as it was.
         #
         # The first whitespace-delimited token of this row is the project name, and
-        # scripts/test-quarantine.ps1 -RealProjects reads it that way; removing a LATER
-        # column does not move it.
-        Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsMark)
+        # scripts/test-quarantine.ps1 -RealProjects reads it that way; a mark at the end of the
+        # row does not move it.
+        $lsEnd = ''
+        if ([string](Get-Prop $s 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
+        Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}{5}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsEnd, $lsMark)
     }
 
     # Silent when every root is where it says it is (charter P16 - a clean run prints
@@ -6311,9 +6395,26 @@ switch ($Command) {
     # always printed (see the order section).
     $stOrdered = Test-ProjectOrdered $state
 
-    # No [active] bracket closes this line, for the reason written beside the 'list' row
-    # above - the field has one possible value.
+    # No [active] bracket closes this line: the project's status field reads 'active' unless
+    # conclude-project set 'concluded', and a concluded project gets a line of its own beneath this
+    # one rather than a bracket every live project would carry.
     Say "$($state.project) - $($state.title)"
+    # A concluded project says so first, and below it names no next item and no overdue or chase
+    # line. The reason and time are read through Get-Prop: an older keel that rewrites a shared
+    # project's project.json keeps 'status' and drops the other two. Neither line holds any of the
+    # tokens scripts/keel-session-start.ps1 forwards on (its -cmatch line is their one home), beyond
+    # any the recorded reason holds, so the hook forwards neither.
+    $stConcluded = [string](Get-Prop $state 'status' 'active') -eq 'concluded'
+    if ($stConcluded) {
+        $stCcAt = Get-Prop $state 'statusSetAt' $null
+        $stCcDate = '?'
+        if ($stCcAt -is [datetime]) { $stCcDate = $stCcAt.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
+        elseif ([string]$stCcAt -match '^(\d{4}-\d{2}-\d{2})') { $stCcDate = $Matches[1] }
+        $stCcWhy = [string](Get-Prop $state 'statusReason' '')
+        if ([string]::IsNullOrWhiteSpace($stCcWhy)) { $stCcWhy = '(no reason recorded)' }
+        Say "  CONCLUDED ${stCcDate}: $stCcWhy"
+        Say "           Nothing is named next, and no overdue phase or due review is reported, while it is concluded. Reopen it with: conclude-project -Reopen -Detail '<why>'"
+    }
     Say "  root: $($proj.Root)"
 
     # P24 - drift between the keel that planned this and the keel now running.
@@ -6335,6 +6436,7 @@ switch ($Command) {
         $stMerge = Get-SpMergeProblems $proj.Slug $state
         foreach ($stLine in @($stMerge.Lines)) { Say "  WARNING: after a merge, $stLine" }
         foreach ($stDrop in @(Get-OrderDropLines $proj $state)) { Say "  WARNING: $stDrop" }
+        foreach ($stPatch in @(Get-SpPatchRuleLines $proj)) { Say "  WARNING: $stPatch" }
         # A person file that still lists a machine by its computer name, as a keel older than this
         # one writes it. The entry itself is never printed: a status line can be copied into a
         # record that is committed, and a computer name must not reach the project's repo that way.
@@ -6435,7 +6537,11 @@ switch ($Command) {
         $runnable = @()
         if ($null -ne $stWalk.Next -and $stWalk.Next.Kind -eq 'phase') { $runnable = @($stWalk.Next.Obj) }
     }
-    if ($stOrdered -and $null -ne $stWalk.Next -and $stWalk.Next.Kind -ne 'phase') {
+    if ($stConcluded) {
+        # A concluded project names no next item, in either kind of project; the walk above has run,
+        # so its warnings still print. The CONCLUDED line at the top says why there is no next: line.
+    }
+    elseif ($stOrdered -and $null -ne $stWalk.Next -and $stWalk.Next.Kind -ne 'phase') {
         Say "  next: $(Format-DerivedItem $stWalk.Next)"
     }
     elseif ($stOrdered -and $null -eq $stWalk.Next) {
@@ -6563,8 +6669,9 @@ switch ($Command) {
     else { Say '  next: nothing pending.' }
 
     # ---- everyone else's next, in a project that shares its progress: one line, each other person
-    # who owns a pending phase, by name, by the same rule. Silent when nobody else does.
-    if ($stMine) {
+    # who owns a pending phase, by name, by the same rule. Silent when nobody else does, and in a
+    # concluded project, which names no one's next.
+    if ($stMine -and -not $stConcluded) {
         $stOthers = New-Object System.Collections.Generic.List[string]
         $stMeId = [string](Get-Prop $stMe 'id' '')
         foreach ($stPe in @($script:SpCtx[$proj.Slug].People | Sort-Object -Property @{ Expression = { [string](Get-Prop $_ 'name' '') } }, id)) {
@@ -6649,14 +6756,15 @@ switch ($Command) {
         # and listing it forever teaches the reader to skip this line.
         $d -and (Get-Prop $_ 'stage' '') -notin @('delivered', 'abandoned', 'handed-over') -and ([datetime]::ParseExact($d, 'yyyy-MM-dd', $null) -lt $today)
     })
-    if ($overdue.Count -gt 0) {
+    # Neither line in a concluded project: nobody will act on a due date or a review date there.
+    if ($overdue.Count -gt 0 -and -not $stConcluded) {
         Say "  OVERDUE: $(($overdue | ForEach-Object { "$($_.id) (due $(Get-Prop $_ 'due' ''))" }) -join ', ')"
     }
     $dueReview = @($phases | Where-Object {
         (Get-Prop $_ 'stage' '') -eq 'waiting' -and (Get-Prop $_ 'reviewOn' '') -and
         ([datetime]::ParseExact((Get-Prop $_ 'reviewOn' ''), 'yyyy-MM-dd', $null) -le $today)
     })
-    if ($dueReview.Count -gt 0) {
+    if ($dueReview.Count -gt 0 -and -not $stConcluded) {
         Say "  CHASE: $(($dueReview | ForEach-Object { "$($_.id) waiting on $(Get-Prop $_ 'waitingOn' '?') since review date $(Get-Prop $_ 'reviewOn' '')" }) -join '; ')"
     }
 
@@ -7099,6 +7207,35 @@ switch ($Command) {
 
     if ($wanted -eq 'UNADDRESSED') { Say "Goal $Id marked UNADDRESSED: $Detail" }
     else                           { Say "Goal $Id set back to OPEN. It now needs a workstream to claim it (charter P22)." }
+    exit 0
+}
+
+# --------------------------------------------------------------------------- #
+# A project that is over says so. Without this verb the project's 'status' field read 'active' for
+# good, so a finished project's status kept naming next work and listing overdue and chase lines
+# that nobody would act on, and list could not tell it from a live one. The field and its two
+# companions take the names a goal's status uses. While a project is concluded, status opens with
+# a CONCLUDED line and names no next item and no overdue or chase line, and list marks the row;
+# no verb is refused, so work recorded afterwards is still recorded. -Reopen sets it back to
+# active. The reason is mandatory either way (95), checked before anything is read for writing.
+'conclude-project' {
+    $proj = Resolve-ProjectOrFail -StartPath $Path
+    if ([string]::IsNullOrWhiteSpace($Detail)) {
+        if ($Reopen) { Fail 95 "-Detail is required: say why the project is reopened. Nothing was written." }
+        Fail 95 "-Detail is required: say why the project is concluded. Nothing was written."
+    }
+    $state = Read-State $proj.Slug -ForWrite
+    $cpWas = [string](Get-Prop $state 'status' 'active')
+    $cpTo = if ($Reopen) { 'active' } else { 'concluded' }
+    Set-Prop $state 'status' $cpTo
+    Set-Prop $state 'statusReason' $Detail
+    Set-Prop $state 'statusSetAt' (Now)
+    Write-State $proj.Slug $state
+    if ($Reopen) { Say "Project '$($proj.Slug)' reopened (it was $cpWas): $Detail" }
+    else {
+        Say "Project '$($proj.Slug)' concluded (it was $cpWas): $Detail"
+        Say "  status now opens with a CONCLUDED line and names no next item; list marks it. No verb is refused. Reopen it with: conclude-project -Reopen -Detail '<why>'"
+    }
     exit 0
 }
 

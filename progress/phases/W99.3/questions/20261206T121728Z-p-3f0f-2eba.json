@@ -1,0 +1,8 @@
+{
+    "question":  "Should a concluded project print a next: line saying it names nothing, or no next: line at all?",
+    "answer":  "No next: line: C2\u0027s broken-instrument note asks for no next: naming an item, and a line of its own would be one more token a reader or the hook must parse. The CONCLUDED continuation line says nothing is named next.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T07:17:28-05:00"
+}

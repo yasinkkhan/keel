@@ -1,0 +1,733 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c11cb81..78acc01 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -9,7 +9,9 @@ changed and why.
+ - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
+   and a re-filed signal's last judgement goes with it; a needed workstream's own planning stops
+   reading as a revision of it, a delivery names the waiting phases it frees that have no prompt,
+-  and an epic's document stops tripping the verify binding.** `resolve-signal -CloseIssue` ended at 0
++  and an epic's document stops tripping the verify binding; a project can be recorded as
++  concluded, and a project that shares its progress commits its patches with their line endings
++  intact.** `resolve-signal -CloseIssue` ended at 0
+   after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
+   success. And a signal re-filed in new words left its judgement on the old record, which is no
+   longer open, so a deferral's return date stopped being counted. A need declared on a workstream
+@@ -18,7 +20,11 @@ changed and why.
+   phase planned to wait on other work, with its prompt to be written once that work delivered, was
+   freed with no prompt and no session told to write one. And a planning phase's record gate, which
+   appends to the document of the epic its workstream sits under, warned that the verify verdict no
+-  longer matched.
++  longer matched. No verb could record that a project was over, so a finished project's `status`
++  kept naming next work and listing overdue phases and waits to chase, and `list` could not tell it
++  from a live one. And where `core.autocrlf` is on, git stored a shared project's committed patches
++  as text and stripped their carriage returns, so a CRLF patch no longer matched the change it
++  recorded.
+   - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
+     `gh issue close` call fails, the verb records the local resolution and prints the line it
+     printed before, then exits 99, the code its exit table gives to an outward act that did not
+@@ -72,13 +78,55 @@ changed and why.
+     at a close per machine, and at a record gate in a project that shares its progress; and none
+     for a phase with a prompt, one still waiting on another need, a planning phase, or one whose
+     workstream is still held.
++  - **`keel-state.ps1`, a new verb, `conclude-project -Detail "<why>"`**: sets the project's
++    `status` to `concluded`, with `statusReason` and `statusSetAt` beside it (the names a goal's
++    status uses), in `state.json` for a project kept on this machine and in `progress/project.json`
++    for one that shares its progress; `conclude-project -Reopen -Detail "<why>"` sets it back to
++    `active` the same way. With no `-Detail` it exits 95 and writes nothing. Running it again on a
++    concluded project, or `-Reopen` on an active one, replaces the reason and the time. No other
++    verb is refused in a concluded project. `progress/project.json` carries the two new fields only
++    once the verb has run, so a project never concluded writes and reads what it did before.
++  - **`status`, a concluded project**: the line after the project's title is `CONCLUDED
++    <yyyy-MM-dd>: <reason>`, with one line beneath it saying how to reopen it; no `next:` line is
++    printed (nor its `brief:`, `questions:` and `friction:` lines), no `others:` or `unowned:` line,
++    and no `OVERDUE:` or `CHASE:` line, in a project with an order and in one without. Everything
++    else prints as before. Neither new line holds a token `scripts/keel-session-start.ps1` forwards
++    on, beyond any the recorded reason holds, so the session-start hook does not forward them. A
++    `progress/project.json` that reads
++    `concluded` with no reason or time prints `CONCLUDED ?: (no reason recorded)`.
++  - **`list`**: a concluded project's row ends with `[concluded]`, read from `state.json` for a
++    project kept on this machine and from `progress/project.json` at the row's root for one that
++    shares its progress; an active project's row is unchanged.
++  - **`share-progress`**: also writes `progress/**/*.patch -text` into the project's
++    `.gitattributes`, adding the line (in the file's own line ending, after any lines already
++    there) or creating the file, unless a line of it already reads so; it says which, and a failed
++    export puts `.gitattributes` back as it was. The closing line asks for `.gitattributes` to be
++    reviewed and committed with `progress/` and `keel.json`.
++  - **`status`, a project that shares its progress**: a `WARNING:` line when `git check-attr text`
++    for `progress/phases/W1.1/artifacts/changes-repo.patch`, a path standing for every patch the
++    layout commits, does not read `unset`, naming the line to add to `.gitattributes`. It is keyed
++    on `git check-attr`, so any rule covering the path, `*.patch -text` included, silences it; it
++    prints nothing when git is not found or the call fails.
++  - **`scripts/test-shared-progress.ps1`**, group END: `conclude-project` on a per-machine project
++    and a shared one, its refusal with no `-Detail`, the stored fields, the `CONCLUDED` line, the
++    lines it silences and their return after `-Reopen`, `list`'s marks, the hook's pattern against
++    the two new lines, and a `project.json` stripped of the reason and time; group PATCH: the rule
++    written into a repo with no `.gitattributes` and into one holding `* text=auto`, a CRLF patch's
++    stored carriage returns with the rule and without it, and the status warning with no rule, with
++    `* text=auto` only, with the rule and with `*.patch -text`. The layout check accepts the two
++    new fields on a project file. **`scripts/test-ordered-plan.ps1`**, group END: the same
++    `status` lines in an ordered project, where the walk names a phase or a derived item.
+   - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
+     the old signal re-filed and the new one without the judgement, and a retry does not copy it.
+     Stamps are to the second, so a phase created in the same second as the planning phase's record
+     gate is read as inside the planning window. A planning phase delivered without its record gate
+     (`set-stage -Stage delivered`) closes no window, so the needed workstream's other phases count
+     as before. `set-stage -Stage delivered` prints no freed-phase line. The epic exemption does not
+-    reach a records tree kept in a declared repo.
++    reach a records tree kept in a declared repo. A keel older than this one that rewrites
++    `progress/project.json` keeps `status` and drops `statusReason` and `statusSetAt`, with no
++    warning. `share-progress` writes the patch rule only at the export: a project already sharing
++    its progress is warned by `status`, not changed. The rollback of `.gitattributes` after a failed
++    export is not exercised by a suite.
+ - **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
+   more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
+   can follow a project code already saved for another project in the same run, and its message then
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index 12e604e..47a4161 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -139,6 +139,8 @@ param(
+     # A workstream with no planning phase W<n>.0, for 'add-workstream': its one phase's own plan gate
+     # carries the plan.
+     [switch]$Express,
++    # Sets a concluded project back to active, for 'conclude-project'.
++    [switch]$Reopen,
+     [switch]$Brief,
+     [switch]$Json
+ )
+@@ -757,6 +759,30 @@ $script:SpSwap = @{}
+ function Test-SharedProgress { param([string]$SpSlug) return $script:SpRoots.ContainsKey($SpSlug) }
+ function Get-ProgressDir { param([string]$SpSlug) return (Join-Path $script:SpRoots[$SpSlug] 'progress') }
+ 
++# THE PATCH RULE. A gate's patch is committed under progress/phases/<id>/artifacts/, and where git
++# treats it as text and core.autocrlf is on, a CRLF patch is stored with its carriage returns
++# stripped and no longer applies. Measured in a scratch repo with autocrlf on: a 3-line CRLF patch
++# stored 0 CR LF pairs with no .gitattributes and 0 under '* text=auto', and 3 under this rule.
++# share-progress writes it into the project's .gitattributes; status warns where it is missing.
++$SpPatchRule = 'progress/**/*.patch -text'
++
++function Get-SpPatchRuleLines {
++    # The status warning for a project that shares its progress, as text with no prefix; empty when
++    # git reads a progress patch as not text. Keyed on 'git check-attr', never on the file's text, so
++    # any rule that covers the path counts ('*.patch -text' does). The probe path need not exist:
++    # check-attr reads attributes for a path, so one call answers for every patch the layout writes.
++    # Nothing when git is not found, the call fails or its output does not parse: status fails open.
++    param($PrProj)
++    $prProbe = 'progress/phases/W1.1/artifacts/changes-repo.patch'
++    $prRes = Invoke-Native -Exe 'git' -Arguments @('-C', $PrProj.Root, 'check-attr', 'text', '--', $prProbe) -NativeSplitStderr
++    if ($prRes.NotFound -or $prRes.Code -ne 0) { return @() }
++    $prLine = [string](@($prRes.Output | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }) | Select-Object -First 1)
++    if ($prLine -notmatch ': text: (\S+)\s*$') { return @() }
++    $prVal = $Matches[1]
++    if ($prVal -eq 'unset') { return @() }
++    return @("git would store this project's committed patches as text: 'git check-attr text' reads '$prVal' for $prProbe, so where core.autocrlf is on a patch is committed with its carriage returns stripped. Add this line to the .gitattributes in the project's top folder: $SpPatchRule")
++}
++
+ function Add-SpOffset {
+     param($SpVal)
+     if ($SpVal -is [datetime]) { $SpVal = $SpVal.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) }
+@@ -852,6 +878,14 @@ function New-SpForm {
+         # A workstream's kind, only when it is not the default, for the same reason.
+         if ([string](Get-Prop $SpObj 'kind' '')) { $spF['kind'] = [string](Get-Prop $SpObj 'kind' '') }
+     }
++    # Why and when a project was concluded or reopened (conclude-project), only when the state holds
++    # them, so a project never concluded writes HEAD's bytes.
++    if ($SpKind -eq 'project') {
++        foreach ($spN in @('statusReason', 'statusSetAt')) {
++            $spV = Get-Prop $SpObj $spN $null
++            if ($null -ne $spV) { $spF[$spN] = $spV }
++        }
++    }
+     # A goal's earlier wordings, only when it holds them, so a goal never reworded writes HEAD's bytes.
+     if ($SpKind -eq 'goal' -and $null -ne $SpObj.PSObject.Properties['revisions']) { $spF['revisions'] = @(@($SpObj.revisions) | Where-Object { $null -ne $_ }) }
+     if ($SpKind -eq 'decl' -and $null -ne (Get-OrderValue $SpObj)) { $spF['order'] = Get-OrderValue $SpObj }
+@@ -1198,7 +1232,7 @@ function Read-SharedState {
+     $spRevision = $spCtx.MaxAtText
+     if ([string]::IsNullOrWhiteSpace($spRevision)) { $spRevision = [string](Get-Prop $spPs.Obj 'created' '') }
+ 
+-    return [pscustomobject]@{
++    $spState = [pscustomobject]@{
+         schema       = 2
+         project      = $SpSlug
+         root         = $script:SpRoots[$SpSlug]
+@@ -1212,6 +1246,13 @@ function Read-SharedState {
+         phases       = @($spPhases.Values | Sort-Object -Property @{ Expression = { Get-SpOrderKey $_ } })
+         versionAcks  = $spAcks.ToArray()
+     }
++    # conclude-project's reason and time, only when project.json holds them, so a project never
++    # concluded reads as it did (New-SpForm writes them back on the same rule).
++    foreach ($spN in @('statusReason', 'statusSetAt')) {
++        $spV = Get-Prop $spPs.Obj $spN $null
++        if ($null -ne $spV) { $spState | Add-Member -NotePropertyName $spN -NotePropertyValue $spV }
++    }
++    return $spState
+ }
+ 
+ function Get-SpLatest {
+@@ -5569,7 +5610,7 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "keel-state.ps1 - the only writer of keel project state."
+     Write-Output ""
+     Write-Output "  Project:    init-project  resolve  status  tree  list  goal-coverage"
+-    Write-Output "              ack-keel-version  handoff  share-progress  join"
++    Write-Output "              ack-keel-version  handoff  share-progress  join  conclude-project"
+     Write-Output "  Repos:      add-repo  repos"
+     Write-Output "  Structure:  add-goal  set-goal-status  revise-goal  add-epic  add-workstream  add-phase"
+     Write-Output "              revise-epic  revise-workstream  revise-phase  order"
+@@ -5580,6 +5621,9 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "              judge-signal  resolve-signal  signals-relink"
+     Write-Output "  Items:      send  answer-item  items"
+     Write-Output ""
++    Write-Output "  'conclude-project -Detail <why>' records that the project is over; -Reopen -Detail <why> sets it"
++    Write-Output "  active again. While it is concluded, status opens with a CONCLUDED line and names no next item,"
++    Write-Output "  overdue phase or due review, and list marks its row [concluded]. No other verb is refused."
+     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
+     Write-Output "  'signals-name' lists how a published report names each project: by a code kept on this"
+     Write-Output "  machine, or by name once 'signals-name -Project <name> -Allow' allows it; -Clear withdraws it."
+@@ -5655,7 +5699,10 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "  cap is $IterationCap and nothing else changes it."
+     Write-Output ""
+     Write-Output "  'share-progress' moves a project's progress from this machine into its repo, under"
+-    Write-Output "  progress/, once; it commits nothing. 'join' registers this machine as a person in such"
++    Write-Output "  progress/, once; it commits nothing. It also writes '$SpPatchRule' into the project's"
++    Write-Output "  .gitattributes, so a committed patch keeps its line endings, and status in such a project"
++    Write-Output "  warns when 'git check-attr text' does not read 'unset' for a patch under progress/phases/."
++    Write-Output "  'join' registers this machine as a person in such"
+     Write-Output "  a project, -As <person id> as one already listed, -As <id> -Clear to take it off one."
+     Write-Output "  There every phase has one owner (add-phase -Owner, default you; revise-phase -Owner while"
+     Write-Output "  planned), and anyone else's work on it exits 88. 'hand-over -Phase X -To <person id>"
+@@ -6051,6 +6098,12 @@ switch ($Command) {
+     $script:SpRoots[$proj.Slug] = $proj.Root
+     $script:SpCtx[$proj.Slug] = New-SpContext $shDir
+     $shDone = $false
++    # The project's .gitattributes, as it was before the export, so a failure puts it back: its
++    # bytes, or $null when there was none. $shGaWritten says whether the export changed it.
++    $shGa = Join-Path $proj.Root '.gitattributes'
++    $shGaOld = $null
++    if (Test-Path -LiteralPath $shGa -PathType Leaf) { $shGaOld = [System.IO.File]::ReadAllBytes($shGa) }
++    $shGaWritten = $false
+     try {
+         $shAt = [string](Add-SpOffset (Now))
+         $shPid = New-SpPersonId (Join-Path $shDir 'people')
+@@ -6069,6 +6122,20 @@ switch ($Command) {
+             }
+         }
+ 
++        # The patch rule (see $SpPatchRule), added to the project's .gitattributes unless a line of
++        # it already reads so: in the file's own line ending (CRLF when it holds one, else LF), after
++        # a newline when the file does not end in one; a file that did not exist is created holding
++        # the rule. The text is written back as read, so a byte-order mark it held stays.
++        $shGaText = ''
++        if ($null -ne $shGaOld) { $shGaText = (New-Object System.Text.UTF8Encoding($false)).GetString($shGaOld) }
++        $shGaHas = @($shGaText -split "`r?`n" | Where-Object { $_.Trim() -ceq $SpPatchRule }).Count -gt 0
++        if (-not $shGaHas) {
++            $shGaNl = if ($shGaText.Contains("`r`n")) { "`r`n" } else { "`n" }
++            $shGaLead = if ($shGaText.Length -gt 0 -and -not $shGaText.EndsWith("`n")) { $shGaNl } else { '' }
++            $shGaWritten = $true
++            Write-TextNoBom $shGa ($shGaText + $shGaLead + $SpPatchRule + $shGaNl)
++        }
++
+         Set-Prop $shCfg 'progress' 'repo'
+         Write-GuardedJson $proj.ConfigPath $shCfg
+ 
+@@ -6081,12 +6148,18 @@ switch ($Command) {
+     }
+     finally {
+         if (-not $shDone -and (Test-Path -LiteralPath $shDir)) { Remove-Item -LiteralPath $shDir -Recurse -Force -ErrorAction SilentlyContinue }
++        if (-not $shDone -and $shGaWritten) {
++            if ($null -eq $shGaOld) { Remove-Item -LiteralPath $shGa -Force -ErrorAction SilentlyContinue }
++            else { [System.IO.File]::WriteAllBytes($shGa, $shGaOld) }
++        }
+     }
+ 
+     Say "Exported '$($proj.Slug)' into its repo: $shCount progress file(s) and $shArt artifact(s) under progress/."
+     Say "  This machine is person $shPid ($shName); every exported file names $shPid and says source: export."
+     Say "  keel.json now says `"progress`": `"repo`". This machine's state.json is kept as $shRenamed, so an older keel finds no state here and refuses."
+-    Say '  Nothing was committed or pushed. Review progress/ and keel.json, then commit them together.'
++    if ($shGaWritten) { Say "  .gitattributes now holds '$SpPatchRule', so a committed patch keeps its line endings." }
++    else { Say "  .gitattributes already held '$SpPatchRule'." }
++    Say '  Nothing was committed or pushed. Review progress/, keel.json and .gitattributes, then commit them together.'
+     exit 0
+ }
+ 
+@@ -6124,7 +6197,17 @@ switch ($Command) {
+                 $lsMark = '   [PATH MISSING]'
+                 $lsMissing++
+             }
+-            Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}" -f $s.project, $lsRoot, $lsMark)
++            # The state above is the snapshot share-progress left, which nothing writes again, so
++            # whether the project is concluded is read from its progress/project.json; no mark when
++            # that file cannot be read.
++            $lsEnd = ''
++            if (-not $lsMark) {
++                $lsProjFile = Join-Path (Join-Path $lsRoot 'progress') 'project.json'
++                $lsProjObj = $null
++                try { if (Test-Path -LiteralPath $lsProjFile -PathType Leaf) { $lsProjObj = Read-Json $lsProjFile } } catch { $lsProjObj = $null }
++                if ($null -ne $lsProjObj -and [string](Get-Prop $lsProjObj 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
++            }
++            Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}{3}" -f $s.project, $lsRoot, $lsEnd, $lsMark)
+             continue
+         }
+         $s = $lsKnown.State
+@@ -6144,16 +6227,17 @@ switch ($Command) {
+         }
+ 
+         # NO project-level 'status' column here, and this is the one site where that is
+-        # explained. The field is written once - the literal 'active' in init-project -
+-        # and by no other verb, so a column printing it could only ever read 'active',
+-        # for every project, forever: a reader that looks like it varies and cannot.
+-        # Printing it would make the row LESS honest than omitting it, which is the same
+-        # reader-honesty call made for the stale root path a few lines below.
++        # explained. The field is written by init-project ('active') and by conclude-project
++        # ('concluded', or 'active' again with -Reopen), and almost every project reads
++        # 'active', so a column would print the same word on nearly every row. A concluded
++        # project is marked instead, at the end of its row, and an active row stays as it was.
+         #
+         # The first whitespace-delimited token of this row is the project name, and
+-        # scripts/test-quarantine.ps1 -RealProjects reads it that way; removing a LATER
+-        # column does not move it.
+-        Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsMark)
++        # scripts/test-quarantine.ps1 -RealProjects reads it that way; a mark at the end of the
++        # row does not move it.
++        $lsEnd = ''
++        if ([string](Get-Prop $s 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
++        Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}{5}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsEnd, $lsMark)
+     }
+ 
+     # Silent when every root is where it says it is (charter P16 - a clean run prints
+@@ -6311,9 +6395,26 @@ switch ($Command) {
+     # always printed (see the order section).
+     $stOrdered = Test-ProjectOrdered $state
+ 
+-    # No [active] bracket closes this line, for the reason written beside the 'list' row
+-    # above - the field has one possible value.
++    # No [active] bracket closes this line: the project's status field reads 'active' unless
++    # conclude-project set 'concluded', and a concluded project gets a line of its own beneath this
++    # one rather than a bracket every live project would carry.
+     Say "$($state.project) - $($state.title)"
++    # A concluded project says so first, and below it names no next item and no overdue or chase
++    # line. The reason and time are read through Get-Prop: an older keel that rewrites a shared
++    # project's project.json keeps 'status' and drops the other two. Neither line holds any of the
++    # tokens scripts/keel-session-start.ps1 forwards on (its -cmatch line is their one home), beyond
++    # any the recorded reason holds, so the hook forwards neither.
++    $stConcluded = [string](Get-Prop $state 'status' 'active') -eq 'concluded'
++    if ($stConcluded) {
++        $stCcAt = Get-Prop $state 'statusSetAt' $null
++        $stCcDate = '?'
++        if ($stCcAt -is [datetime]) { $stCcDate = $stCcAt.ToString('yyyy-MM-dd', [Globalization.CultureInfo]::InvariantCulture) }
++        elseif ([string]$stCcAt -match '^(\d{4}-\d{2}-\d{2})') { $stCcDate = $Matches[1] }
++        $stCcWhy = [string](Get-Prop $state 'statusReason' '')
++        if ([string]::IsNullOrWhiteSpace($stCcWhy)) { $stCcWhy = '(no reason recorded)' }
++        Say "  CONCLUDED ${stCcDate}: $stCcWhy"
++        Say "           Nothing is named next, and no overdue phase or due review is reported, while it is concluded. Reopen it with: conclude-project -Reopen -Detail '<why>'"
++    }
+     Say "  root: $($proj.Root)"
+ 
+     # P24 - drift between the keel that planned this and the keel now running.
+@@ -6335,6 +6436,7 @@ switch ($Command) {
+         $stMerge = Get-SpMergeProblems $proj.Slug $state
+         foreach ($stLine in @($stMerge.Lines)) { Say "  WARNING: after a merge, $stLine" }
+         foreach ($stDrop in @(Get-OrderDropLines $proj $state)) { Say "  WARNING: $stDrop" }
++        foreach ($stPatch in @(Get-SpPatchRuleLines $proj)) { Say "  WARNING: $stPatch" }
+         # A person file that still lists a machine by its computer name, as a keel older than this
+         # one writes it. The entry itself is never printed: a status line can be copied into a
+         # record that is committed, and a computer name must not reach the project's repo that way.
+@@ -6435,7 +6537,11 @@ switch ($Command) {
+         $runnable = @()
+         if ($null -ne $stWalk.Next -and $stWalk.Next.Kind -eq 'phase') { $runnable = @($stWalk.Next.Obj) }
+     }
+-    if ($stOrdered -and $null -ne $stWalk.Next -and $stWalk.Next.Kind -ne 'phase') {
++    if ($stConcluded) {
++        # A concluded project names no next item, in either kind of project; the walk above has run,
++        # so its warnings still print. The CONCLUDED line at the top says why there is no next: line.
++    }
++    elseif ($stOrdered -and $null -ne $stWalk.Next -and $stWalk.Next.Kind -ne 'phase') {
+         Say "  next: $(Format-DerivedItem $stWalk.Next)"
+     }
+     elseif ($stOrdered -and $null -eq $stWalk.Next) {
+@@ -6563,8 +6669,9 @@ switch ($Command) {
+     else { Say '  next: nothing pending.' }
+ 
+     # ---- everyone else's next, in a project that shares its progress: one line, each other person
+-    # who owns a pending phase, by name, by the same rule. Silent when nobody else does.
+-    if ($stMine) {
++    # who owns a pending phase, by name, by the same rule. Silent when nobody else does, and in a
++    # concluded project, which names no one's next.
++    if ($stMine -and -not $stConcluded) {
+         $stOthers = New-Object System.Collections.Generic.List[string]
+         $stMeId = [string](Get-Prop $stMe 'id' '')
+         foreach ($stPe in @($script:SpCtx[$proj.Slug].People | Sort-Object -Property @{ Expression = { [string](Get-Prop $_ 'name' '') } }, id)) {
+@@ -6649,14 +6756,15 @@ switch ($Command) {
+         # and listing it forever teaches the reader to skip this line.
+         $d -and (Get-Prop $_ 'stage' '') -notin @('delivered', 'abandoned', 'handed-over') -and ([datetime]::ParseExact($d, 'yyyy-MM-dd', $null) -lt $today)
+     })
+-    if ($overdue.Count -gt 0) {
++    # Neither line in a concluded project: nobody will act on a due date or a review date there.
++    if ($overdue.Count -gt 0 -and -not $stConcluded) {
+         Say "  OVERDUE: $(($overdue | ForEach-Object { "$($_.id) (due $(Get-Prop $_ 'due' ''))" }) -join ', ')"
+     }
+     $dueReview = @($phases | Where-Object {
+         (Get-Prop $_ 'stage' '') -eq 'waiting' -and (Get-Prop $_ 'reviewOn' '') -and
+         ([datetime]::ParseExact((Get-Prop $_ 'reviewOn' ''), 'yyyy-MM-dd', $null) -le $today)
+     })
+-    if ($dueReview.Count -gt 0) {
++    if ($dueReview.Count -gt 0 -and -not $stConcluded) {
+         Say "  CHASE: $(($dueReview | ForEach-Object { "$($_.id) waiting on $(Get-Prop $_ 'waitingOn' '?') since review date $(Get-Prop $_ 'reviewOn' '')" }) -join '; ')"
+     }
+ 
+@@ -7102,6 +7210,35 @@ switch ($Command) {
+     exit 0
+ }
+ 
++# --------------------------------------------------------------------------- #
++# A project that is over says so. Without this verb the project's 'status' field read 'active' for
++# good, so a finished project's status kept naming next work and listing overdue and chase lines
++# that nobody would act on, and list could not tell it from a live one. The field and its two
++# companions take the names a goal's status uses. While a project is concluded, status opens with
++# a CONCLUDED line and names no next item and no overdue or chase line, and list marks the row;
++# no verb is refused, so work recorded afterwards is still recorded. -Reopen sets it back to
++# active. The reason is mandatory either way (95), checked before anything is read for writing.
++'conclude-project' {
++    $proj = Resolve-ProjectOrFail -StartPath $Path
++    if ([string]::IsNullOrWhiteSpace($Detail)) {
++        if ($Reopen) { Fail 95 "-Detail is required: say why the project is reopened. Nothing was written." }
++        Fail 95 "-Detail is required: say why the project is concluded. Nothing was written."
++    }
++    $state = Read-State $proj.Slug -ForWrite
++    $cpWas = [string](Get-Prop $state 'status' 'active')
++    $cpTo = if ($Reopen) { 'active' } else { 'concluded' }
++    Set-Prop $state 'status' $cpTo
++    Set-Prop $state 'statusReason' $Detail
++    Set-Prop $state 'statusSetAt' (Now)
++    Write-State $proj.Slug $state
++    if ($Reopen) { Say "Project '$($proj.Slug)' reopened (it was $cpWas): $Detail" }
++    else {
++        Say "Project '$($proj.Slug)' concluded (it was $cpWas): $Detail"
++        Say "  status now opens with a CONCLUDED line and names no next item; list marks it. No verb is refused. Reopen it with: conclude-project -Reopen -Detail '<why>'"
++    }
++    exit 0
++}
++
+ # --------------------------------------------------------------------------- #
+ # A goal's wording changes when a project decision rewords it. The charter says what a goal MEANS
+ # and state holds the same wording, which 'tree' prints; without this verb state kept the first
+diff --git a/scripts/test-ordered-plan.ps1 b/scripts/test-ordered-plan.ps1
+index 9e570ea..31fada5 100644
+--- a/scripts/test-ordered-plan.ps1
++++ b/scripts/test-ordered-plan.ps1
+@@ -50,6 +50,11 @@
+                document of an epic above a phase's workstream, at any depth, is not named by the
+                verify binding, while another epic's is. Controls: the baseline wrapper's warning, and
+                the binding's moved count.
++      END      a concluded ordered project, holding a phase due in the past and one waiting past its
++               review date, prints CONCLUDED as its second line and no next:, OVERDUE: or CHASE:
++               line, and one whose walk would name a derived item ('plan W1') prints no next:.
++               Controls: before concluding the walk names W1.0; after -Reopen every line prints
++               again, 'next: plan W1' included.
+       HOOK     scripts/keel-session-start.ps1 beside the wrapper prints nothing for a clean ordered
+                project, and the unplaced warning when there is one.
+ 
+@@ -1184,10 +1189,15 @@ try {
+     Complete-Phase $pl 'W5.0'
+     $pl6c = Invoke-X $pl @('status')
+     Add-Case $rows[5] ((Test-PlWarn $pl6a 'W6' 'W5') -and (Test-PlWarn $pl6b 'W6' 'W5') -and (Test-PlWarn $pl6c 'W6' 'W5')) "W5.1 added after W6's need, before any planning phase: warned $(Test-PlWarn $pl6a 'W6' 'W5'); W5.0 then added: $(Test-PlWarn $pl6b 'W6' 'W5'); W5.0 delivered: $(Test-PlWarn $pl6c 'W6' 'W5')"
+-    # Control: the baseline wrapper warns as soon as W2.0 is added.
++    # Control: the baseline wrapper warns as soon as W2.0 is added. A baseline that already holds
++    # the planning window cannot stand for a wrapper without it, as when the working tree differs
++    # from a HEAD that already ships it, so the control is not run there either.
+     if ($baseSame) {
+         Add-Case $rows[6] $true "not run$baseNote; the timing row above is what shows the C1 rows could fail"
+     }
++    elseif ([System.IO.File]::ReadAllText($baseWrapper) -cmatch '# THE PLANNING WINDOW\.') {
++        Add-Case $rows[6] $true "not run (the baseline wrapper at -BaseRef '$BaseRef' already holds the planning window); the timing row above is what shows the C1 rows could fail"
++    }
+     else {
+         $plb = New-Fx 'pl1b' $hM -FxFresh
+         Invoke-X $plb @('add-workstream', '-Id', 'W1', '-Title', 'Alpha', '-Parent', 'root', '-Goals', 'G1') -XWrapper $baseWrapper -XMust | Out-Null
+@@ -1396,6 +1406,41 @@ try {
+     Add-Case $rows[3] ((Test-Line $g4SD $g4Want) -and (-not (Test-LineRe $g4T 'held revisions')) -and ($g4TreeBefore -like '  G1  the goal, reworded  (reworded *)') -and ($g4TreeAfter -ceq '  G1  the goal, reworded')) "tree before the older write '$g4TreeBefore', after it '$g4TreeAfter'; tree prints no held-revisions line while status prints one"
+ } catch { Set-RowsFailed $rows $_ }
+ 
++# ================================================================= END ==
++# A concluded project names no next item in an ordered project too, where the walk names it: neither
++# a phase nor a derived item ('plan W<n>'), and no OVERDUE: or CHASE: line. Reopened, all of them
++# print again, which is what shows the absence was not a status that printed nothing.
++function Get-CjCount {
++    param($CcRes, [string]$CcPattern)
++    return @(@($CcRes.Lines) | Where-Object { $_ -cmatch $CcPattern }).Count
++}
++$rows = @('END-ordered-concluded', 'END-ordered-reopened-CONTROL', 'END-ordered-derived', 'END-ordered-derived-reopened-CONTROL')
++try {
++    $cj = New-Fx 'cj' $hM -FxFresh
++    Add-Ws $cj 'W1' 'Alpha'
++    Invoke-X $cj @('add-phase', '-Phase', 'W1.1', '-Scope', 'overdue', '-Actor', 'agent', '-RunOrder', '1', '-Due', '2020-01-01') -XMust | Out-Null
++    Invoke-X $cj @('add-phase', '-Phase', 'W1.2', '-Scope', 'waits', '-Actor', 'agent', '-RunOrder', '2') -XMust | Out-Null
++    Invoke-X $cj @('set-waiting', '-Phase', 'W1.2', '-WaitingOn', 'the other team', '-ReviewOn', '2020-01-02') -XMust | Out-Null
++    $cj0 = Invoke-X $cj @('status')
++    Invoke-X $cj @('conclude-project', '-Detail', 'ordered and done') -XMust | Out-Null
++    $cj1 = Invoke-X $cj @('status')
++    $cj1Second = if (@($cj1.Lines).Count -gt 1) { $cj1.Lines[1] } else { '' }
++    $cj1Abs = (Get-CjCount $cj1 '^KEEL:   next:') + (Get-CjCount $cj1 '^KEEL:   OVERDUE:') + (Get-CjCount $cj1 '^KEEL:   CHASE:')
++    Add-Case $rows[0] (($cj1.Code -eq 0) -and ($cj1Second -cmatch '^KEEL:   CONCLUDED \d{4}-\d{2}-\d{2}: ordered and done$') -and ($cj1Abs -eq 0) -and (Test-Line $cj0 'KEEL:   next: W1.0  [plan]  (Plan W1 - Alpha)')) "ordered, concluded: exit $($cj1.Code); second line '$cj1Second'; next:, OVERDUE: and CHASE: lines $cj1Abs; before concluding the walk named: $(Get-NextLine $cj0)"
++    Invoke-X $cj @('conclude-project', '-Reopen', '-Detail', 'more to do') -XMust | Out-Null
++    $cj2 = Invoke-X $cj @('status')
++    Add-Case $rows[1] (((Get-CjCount $cj2 '^KEEL:   CONCLUDED ') -eq 0) -and ((Get-CjCount $cj2 '^KEEL:   next:') -eq 1) -and ((Get-CjCount $cj2 '^KEEL:   OVERDUE:') -eq 1) -and ((Get-CjCount $cj2 '^KEEL:   CHASE:') -eq 1)) "reopened: CONCLUDED $(Get-CjCount $cj2 '^KEEL:   CONCLUDED '), next: $(Get-CjCount $cj2 '^KEEL:   next:'), OVERDUE: $(Get-CjCount $cj2 '^KEEL:   OVERDUE:'), CHASE: $(Get-CjCount $cj2 '^KEEL:   CHASE:')"
++    # A walk whose next is a derived item: an express workstream with no phases is 'plan W1'.
++    $cjd = New-Fx 'cjd' $hM -FxFresh
++    Invoke-X $cjd @('add-workstream', '-Id', 'W1', '-Title', 'Alpha', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
++    Invoke-X $cjd @('conclude-project', '-Detail', 'nothing to plan') -XMust | Out-Null
++    $cjd1 = Invoke-X $cjd @('status')
++    Add-Case $rows[2] (($cjd1.Code -eq 0) -and ((Get-CjCount $cjd1 '^KEEL:   next:') -eq 0) -and ((Get-CjCount $cjd1 '^KEEL:   CONCLUDED ') -eq 1)) "a concluded project whose walk would name a derived item: exit $($cjd1.Code); next: lines $(Get-CjCount $cjd1 '^KEEL:   next:'); CONCLUDED lines $(Get-CjCount $cjd1 '^KEEL:   CONCLUDED ')"
++    Invoke-X $cjd @('conclude-project', '-Reopen', '-Detail', 'planning after all') -XMust | Out-Null
++    $cjd2 = Invoke-X $cjd @('status')
++    Add-Case $rows[3] (Test-LineRe $cjd2 '^KEEL:   next: plan W1\b') "reopened, the walk names it again: $(Get-NextLine $cjd2)"
++} catch { Set-RowsFailed $rows $_ }
++
+ # ================================================================ HOOK ==
+ # The hook sets its repo's core.hooksPath to .githooks whenever it reads anything else, so a run
+ # in a clone set to another value, or to none, would otherwise leave .githooks behind. Get reads
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index 9252fae..d1aa2aa 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -128,6 +128,23 @@
+                  the rest is pushed). share-progress carries a need and the revised warning
+                  (control: no revision, no warning). Control for tree: a per-machine project with no
+                  need prints what HEAD's wrapper prints. The clones' files pass LAYOUT's rules.
++      END        conclude-project, on a per-machine project and a shared one, each holding a phase
++                 due in the past and one waiting past its review date, the shared one with a
++                 second person owning a phase: no -Detail exits 95 writing nothing; with it,
++                 state.json or progress/project.json reads concluded with the reason and a time
++                 (an offset in the shared file, which passes LAYOUT's rules); status prints
++                 CONCLUDED as its second line and no next:, OVERDUE:, CHASE: or others: line;
++                 list marks both rows and not a third, active project's. Controls: after
++                 -Reopen every one of those lines prints again and no row is marked; neither the
++                 CONCLUDED line nor the line beneath it matches the session-start hook's pattern,
++                 read from the hook, which the reopened OVERDUE: line does match. A project.json
++                 stripped to an older keel's form still prints CONCLUDED.
++      PATCH      share-progress leaves .gitattributes holding progress/**/*.patch -text, created
++                 or added after '* text=auto'; with core.autocrlf true a 3-line CRLF patch
++                 committed under progress/phases/ stores 3 CR LF pairs in both repos (control:
++                 0 in repos with no rule). status in a shared project warns naming the rule with
++                 no .gitattributes and with '* text=auto' only (control: no warning with the rule
++                 or with '*.patch -text').
+ 
+     Fixtures: a fixture's first add-workstream is made by the keel of -SeedRef (default v0.85.0),
+     which predates the order: this wrapper orders a project at its first workstream and gives it a
+@@ -668,6 +685,12 @@ function Test-ProgressFiles {
+             'run' {
+                 if ([string]$tpObj.stage -eq 'handed-over') { $tpWant += @('handedOverTo', 'handOverReason') }
+             }
++            'project' {
++                # Why and when conclude-project last set the status, only once it has run.
++                $tpMay += @('statusReason', 'statusSetAt')
++                $tpSet = $tpObj.PSObject.Properties['statusSetAt']
++                if ($null -ne $tpSet -and [string]$tpSet.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'statusSetAt' is not a stamp with a UTC offset") }
++            }
+             'goal' {
+                 # A reworded goal's earlier wordings, only when it holds them: each exactly
+                 # { text, reason, at }, its at a stamp with an offset.
+@@ -2527,6 +2550,203 @@ try {
+     foreach ($nld in @($dirNA, $dirNB)) { foreach ($nlp in @(Test-ProgressFiles $nld)) { $nLay.Add($nlp) } }
+     Add-Case 'NEEDS-layout' ($nLay.Count -eq 0) "problems in the two clones' progress files: $($nLay.Count)$(if ($nLay.Count) { ': ' + (@($nLay | Select-Object -First 5) -join ' / ') })"
+ 
++    # ================================================================= END ==
++    # conclude-project: a per-machine project and a shared one, each holding a phase due in the past
++    # and a phase waiting past its review date; in the shared one a second person owns a phase, so
++    # others: has something to print. A third project, never concluded, is list's control.
++    function Get-CjShape {
++        # What the concluded-status rows read in one status: its second line and how many lines start each way.
++        param($CsRes)
++        $csL = @($CsRes.Lines)
++        return [pscustomobject]@{
++            Code   = $CsRes.Code
++            Second = $(if ($csL.Count -gt 1) { $csL[1] } else { '' })
++            Third  = $(if ($csL.Count -gt 2) { $csL[2] } else { '' })
++            Conc   = @($csL | Where-Object { $_ -cmatch '^KEEL:   CONCLUDED ' }).Count
++            Next   = @($csL | Where-Object { $_ -cmatch '^KEEL:   next:' }).Count
++            Over   = @($csL | Where-Object { $_ -cmatch '^KEEL:   OVERDUE:' }).Count
++            Chase  = @($csL | Where-Object { $_ -cmatch '^KEEL:   CHASE:' }).Count
++            Others = @($csL | Where-Object { $_ -cmatch '^KEEL:   others:' }).Count
++            Lines  = $csL
++        }
++    }
++    function Get-CjRow {
++        # list's row for a project folder: the line whose first token is its leaf.
++        param($CrRes, [string]$CrDir)
++        $crLeaf = [regex]::Escape((Split-Path -Leaf $CrDir))
++        return [string](@(@($CrRes.Lines) | Where-Object { $_ -match "^$crLeaf\s" }) | Select-Object -First 1)
++    }
++    $cjHome = New-Home 'CJA'; $cjHomeB = New-Home 'CJB'
++    $cjDirM = Join-Path $scratch "end\cjm$runTag"
++    $cjDirS = Join-Path $scratch "end\cjs$runTag"
++    $cjDirL = Join-Path $scratch "end\cjl$runTag"
++    New-Repo $cjDirM 'End Person'
++    New-Repo $cjDirS 'End Person'
++    New-Item -ItemType Directory -Path $cjDirL -Force | Out-Null
++    foreach ($cjD in @($cjDirM, $cjDirS)) {
++        foreach ($cjC in @(@('init-project', '-Title', 'end'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
++                           @('add-phase', '-Phase', 'W1.1', '-Scope', 'overdue', '-Actor', 'agent', '-RunOrder', '1', '-Due', '2020-01-01'),
++                           @('add-phase', '-Phase', 'W1.2', '-Scope', 'waits', '-Actor', 'agent', '-RunOrder', '2'),
++                           @('set-waiting', '-Phase', 'W1.2', '-WaitingOn', 'the other team', '-ReviewOn', '2020-01-02'))) {
++            Assert-K $cjHome 'KSP-CJA' (@($cjC[0]) + @('-Path', $cjD) + @($cjC | Select-Object -Skip 1)) | Out-Null
++        }
++    }
++    Assert-K $cjHome 'KSP-CJA' @('init-project', '-Path', $cjDirL, '-Title', 'still going', '-NoGit') | Out-Null
++    Save-Commit $cjDirS 'end, before sharing'
++    Assert-K $cjHome 'KSP-CJA' @('share-progress', '-Path', $cjDirS) | Out-Null
++    Save-Commit $cjDirS 'end, shared'
++    Assert-K $cjHomeB 'KSP-CJB' @('join', '-Path', $cjDirS) | Out-Null
++    $cjCodeB = Get-HomeCode $cjHomeB
++    $cjPidB = [string](@(Get-ChildItem -LiteralPath (Join-Path $cjDirS 'progress\people') -Filter '*.json' | Where-Object { @((Read-JsonFile $_.FullName).machines) -contains $cjCodeB } | ForEach-Object { $_.BaseName }) | Select-Object -First 1)
++    if (-not $cjPidB) { throw 'END: the second machine joined but no person file lists its code.' }
++    Assert-K $cjHome 'KSP-CJA' @('add-phase', '-Path', $cjDirS, '-Phase', 'W1.3', '-Scope', 'theirs', '-Actor', 'agent', '-RunOrder', '3', '-Owner', $cjPidB) | Out-Null
++    Save-Commit $cjDirS 'end, a second person'
++    $cjStateM = Join-Path $cjHome ".keel\projects\$(Split-Path -Leaf $cjDirM)\state.json"
++    $cjProjS = Join-Path $cjDirS 'progress\project.json'
++
++    # ---- C1: no -Detail refuses at 95 and writes nothing; with it, the status, reason and time.
++    $cjSnapM = Get-WriteSnapshot $cjDirM $cjHome
++    $cjNoM = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirM)
++    Add-Case 'END-c1-machine-no-detail' (($cjNoM.Code -eq 95) -and ((Get-WriteSnapshot $cjDirM $cjHome) -eq $cjSnapM)) "conclude-project with no -Detail, per machine: exit $($cjNoM.Code); state, keel.json and the repo unchanged: $((Get-WriteSnapshot $cjDirM $cjHome) -eq $cjSnapM)"
++    $cjSnapS = Get-WriteSnapshot $cjDirS $cjHome
++    $cjNoS = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirS, '-Reopen')
++    Add-Case 'END-c1-shared-no-detail' (($cjNoS.Code -eq 95) -and ((Get-WriteSnapshot $cjDirS $cjHome) -eq $cjSnapS)) "conclude-project -Reopen with no -Detail, shared: exit $($cjNoS.Code); progress/, keel.json and the repo unchanged: $((Get-WriteSnapshot $cjDirS $cjHome) -eq $cjSnapS)"
++    $cjDoM = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirM, '-Detail', 'the work is done')
++    $cjObjM = Read-JsonFile $cjStateM
++    $cjOkM = ($cjDoM.Code -eq 0) -and ([string](Get-Prop $cjObjM 'status' '') -ceq 'concluded') -and ([string](Get-Prop $cjObjM 'statusReason' '') -ceq 'the work is done') -and ([string](Get-Prop $cjObjM 'statusSetAt' '') -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}')
++    Add-Case 'END-c1-machine-concluded' $cjOkM "per machine: exit $($cjDoM.Code); state.json status '$(Get-Prop $cjObjM 'status' '')', reason '$(Get-Prop $cjObjM 'statusReason' '')', time '$(Get-Prop $cjObjM 'statusSetAt' '')'"
++    $cjDoS = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirS, '-Detail', 'shared and done')
++    $cjObjS = Read-JsonFile $cjProjS
++    $cjOkS = ($cjDoS.Code -eq 0) -and ([string](Get-Prop $cjObjS 'status' '') -ceq 'concluded') -and ([string](Get-Prop $cjObjS 'statusReason' '') -ceq 'shared and done') -and ([string](Get-Prop $cjObjS 'statusSetAt' '') -match $OffsetStamp)
++    Add-Case 'END-c1-shared-concluded' $cjOkS "shared: exit $($cjDoS.Code); progress/project.json status '$(Get-Prop $cjObjS 'status' '')', reason '$(Get-Prop $cjObjS 'statusReason' '')', time with an offset '$(Get-Prop $cjObjS 'statusSetAt' '')'"
++    $cjLay = @(Test-ProgressFiles $cjDirS)
++    Add-Case 'END-c1-shared-layout' ($cjLay.Count -eq 0) "layout problems in the concluded shared project: $($cjLay.Count)$(if ($cjLay.Count) { ': ' + (@($cjLay | Select-Object -First 3) -join ' / ') })"
++
++    # ---- C2: status and list while concluded
++    $cjShM = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirM))
++    $cjShS = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirS))
++    $cjSecM = $cjShM.Second -cmatch '^KEEL:   CONCLUDED \d{4}-\d{2}-\d{2}: the work is done$'
++    $cjSecS = $cjShS.Second -cmatch '^KEEL:   CONCLUDED \d{4}-\d{2}-\d{2}: shared and done$'
++    Add-Case 'END-c2-machine-status' (($cjShM.Code -eq 0) -and $cjSecM -and ($cjShM.Next + $cjShM.Over + $cjShM.Chase) -eq 0) "per machine, concluded: exit $($cjShM.Code); second line '$($cjShM.Second)'; next: $($cjShM.Next), OVERDUE: $($cjShM.Over), CHASE: $($cjShM.Chase)"
++    Add-Case 'END-c2-shared-status' (($cjShS.Code -eq 0) -and $cjSecS -and ($cjShS.Next + $cjShS.Over + $cjShS.Chase + $cjShS.Others) -eq 0) "shared, concluded: exit $($cjShS.Code); second line '$($cjShS.Second)'; next: $($cjShS.Next), OVERDUE: $($cjShS.Over), CHASE: $($cjShS.Chase), others: $($cjShS.Others)"
++    # The session-start hook forwards a status line matching its -cmatch pattern; neither the
++    # CONCLUDED line nor the line beneath it may. The pattern is read from the hook, and the
++    # reopened project's OVERDUE: line below is the control that it matches what it should.
++    $cjHookText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'scripts\keel-session-start.ps1'))
++    $cjHookPat = ''
++    if ($cjHookText -match "\`$line -cmatch '([^']+)'") { $cjHookPat = $Matches[1] }
++    $cjHookHit = @(@($cjShM.Second, $cjShM.Third, $cjShS.Second, $cjShS.Third) | Where-Object { $cjHookPat -and $_ -cmatch $cjHookPat }).Count
++    $cjLs = Invoke-K $cjHome 'KSP-CJA' @('list')
++    $cjRowM = Get-CjRow $cjLs $cjDirM; $cjRowS = Get-CjRow $cjLs $cjDirS; $cjRowL = Get-CjRow $cjLs $cjDirL
++    Add-Case 'END-c2-list' ($cjRowM.EndsWith('[concluded]') -and $cjRowS.EndsWith('[concluded]') -and $cjRowL -and -not $cjRowL.Contains('concluded')) "list marks the per-machine row: $($cjRowM.EndsWith('[concluded]')); the shared row: $($cjRowS.EndsWith('[concluded]')); the active project's row is present and unmarked: $([bool]$cjRowL -and -not $cjRowL.Contains('concluded'))"
++
++    # ---- C1 and C2: reopened, every line is back
++    $cjReM = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirM, '-Reopen', '-Detail', 'more to do')
++    $cjReS = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirS, '-Reopen', '-Detail', 'more to do, shared')
++    $cjObjM2 = Read-JsonFile $cjStateM; $cjObjS2 = Read-JsonFile $cjProjS
++    Add-Case 'END-c1-reopen' (($cjReM.Code -eq 0) -and ($cjReS.Code -eq 0) -and ([string](Get-Prop $cjObjM2 'status' '') -ceq 'active') -and ([string](Get-Prop $cjObjS2 'status' '') -ceq 'active') -and ([string](Get-Prop $cjObjS2 'statusReason' '') -ceq 'more to do, shared')) "-Reopen exits $($cjReM.Code) and $($cjReS.Code); state.json status '$(Get-Prop $cjObjM2 'status' '')', project.json status '$(Get-Prop $cjObjS2 'status' '')' with reason '$(Get-Prop $cjObjS2 'statusReason' '')'"
++    $cjRsM = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirM))
++    $cjRsS = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirS))
++    Add-Case 'END-c2-reopened-CONTROL' (($cjRsM.Conc + $cjRsS.Conc) -eq 0 -and $cjRsM.Next -eq 1 -and $cjRsM.Over -eq 1 -and $cjRsM.Chase -eq 1 -and $cjRsS.Next -eq 1 -and $cjRsS.Over -eq 1 -and $cjRsS.Chase -eq 1 -and $cjRsS.Others -eq 1) "reopened: CONCLUDED lines $($cjRsM.Conc + $cjRsS.Conc); per machine next: $($cjRsM.Next), OVERDUE: $($cjRsM.Over), CHASE: $($cjRsM.Chase); shared next: $($cjRsS.Next), OVERDUE: $($cjRsS.Over), CHASE: $($cjRsS.Chase), others: $($cjRsS.Others)"
++    $cjOverLine = [string](@($cjRsM.Lines | Where-Object { $_ -cmatch '^KEEL:   OVERDUE:' }) | Select-Object -First 1)
++    Add-Case 'END-c2-hook-quiet' ($cjHookPat -and ($cjHookHit -eq 0) -and ($cjOverLine -cmatch $cjHookPat)) "the hook's pattern read from keel-session-start.ps1: $([bool]$cjHookPat); the CONCLUDED lines and the lines beneath them matching it: $cjHookHit of 4; control, the reopened OVERDUE: line matches it: $($cjHookPat -and $cjOverLine -cmatch $cjHookPat)"
++    $cjLs2 = Invoke-K $cjHome 'KSP-CJA' @('list')
++    $cjMarks2 = @(@((Get-CjRow $cjLs2 $cjDirM), (Get-CjRow $cjLs2 $cjDirS)) | Where-Object { $_.Contains('[concluded]') }).Count
++    Add-Case 'END-c2-list-reopened-CONTROL' ($cjMarks2 -eq 0 -and (Get-CjRow $cjLs2 $cjDirM) -and (Get-CjRow $cjLs2 $cjDirS)) "after -Reopen, rows still marked concluded: $cjMarks2 of 2"
++
++    # ---- an older keel's form of project.json: concluded, with neither the reason nor the time.
++    Assert-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirS, '-Detail', 'done again') | Out-Null
++    $cjOld = Read-JsonFile $cjProjS
++    $cjOldForm = [ordered]@{}
++    foreach ($cjP in @($cjOld.PSObject.Properties)) { if (@('statusReason', 'statusSetAt') -notcontains $cjP.Name) { $cjOldForm[$cjP.Name] = $cjP.Value } }
++    [System.IO.File]::WriteAllText($cjProjS, (([pscustomobject]$cjOldForm | ConvertTo-Json -Depth 6) -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
++    $cjStrip = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirS))
++    Add-Case 'END-older-form' (($cjStrip.Code -eq 0) -and ($cjStrip.Second -ceq 'KEEL:   CONCLUDED ?: (no reason recorded)') -and $cjStrip.Next -eq 0) "project.json concluded with no reason or time: status exit $($cjStrip.Code), second line '$($cjStrip.Second)', next: $($cjStrip.Next)"
++
++    # =============================================================== PATCH ==
++    # share-progress writes the patch rule into .gitattributes, and status warns in a shared project
++    # where git reads a progress patch as text. Stored bytes are read from git cat-file's own output
++    # stream, not through PowerShell's line decoding, which would drop the carriage returns.
++    function Get-PkStoredPairs {
++        # How many CR LF pairs the blob at HEAD:<path> holds; -1 when git could not be read.
++        param([string]$SbDir, [string]$SbPath)
++        $sbInfo = New-Object System.Diagnostics.ProcessStartInfo
++        $sbInfo.FileName = 'git'
++        $sbInfo.Arguments = "-C `"$SbDir`" cat-file blob HEAD:$SbPath"
++        $sbInfo.UseShellExecute = $false
++        $sbInfo.RedirectStandardOutput = $true
++        $sbInfo.RedirectStandardError = $true
++        $sbProc = [System.Diagnostics.Process]::Start($sbInfo)
++        $sbMem = New-Object System.IO.MemoryStream
++        $sbProc.StandardOutput.BaseStream.CopyTo($sbMem)
++        [void]$sbProc.StandardError.ReadToEnd()
++        $sbProc.WaitForExit()
++        if ($sbProc.ExitCode -ne 0) { return -1 }
++        $sbBytes = $sbMem.ToArray()
++        $sbPairs = 0
++        for ($sbI = 1; $sbI -lt $sbBytes.Length; $sbI++) { if ($sbBytes[$sbI - 1] -eq 13 -and $sbBytes[$sbI] -eq 10) { $sbPairs++ } }
++        return $sbPairs
++    }
++    $pkPatchRel = 'progress/phases/W1.1/artifacts/changes-crlf.patch'
++    $pkCrlf = [byte[]](0x61, 0x0D, 0x0A, 0x62, 0x0D, 0x0A, 0x63, 0x0D, 0x0A)
++    function Save-PkCrlfPatch {
++        # With core.autocrlf on, a CRLF patch committed at the patch path; returns its stored pairs.
++        param([string]$CpDir)
++        Assert-G $CpDir @('config', 'core.autocrlf', 'true') | Out-Null
++        $cpFile = Join-Path $CpDir ($pkPatchRel -replace '/', '\')
++        New-Item -ItemType Directory -Path (Split-Path -Parent $cpFile) -Force | Out-Null
++        [System.IO.File]::WriteAllBytes($cpFile, $pkCrlf)
++        Save-Commit $CpDir 'a CRLF patch'
++        return (Get-PkStoredPairs $CpDir $pkPatchRel)
++    }
++    function New-PkProject {
++        param([string]$PnLabel, [string]$PnAttr, [switch]$PnPlain)
++        $pnDir = Join-Path $scratch "patch\$PnLabel$runTag"
++        New-Repo $pnDir 'Patch Person'
++        if ($PnAttr) { [System.IO.File]::WriteAllText((Join-Path $pnDir '.gitattributes'), $PnAttr, (New-Object System.Text.UTF8Encoding($false))) }
++        if (-not $PnPlain) { Assert-K $pkHome 'KSP-PK' @('init-project', '-Path', $pnDir, '-Title', "patch $PnLabel") | Out-Null }
++        Save-Commit $pnDir 'start'
++        return $pnDir
++    }
++    function Test-PkWarn {
++        param($PwRes)
++        return (@(@($PwRes.Lines) | Where-Object { $_ -cmatch "^KEEL:   WARNING: git would store this project's committed patches as text: .*: progress/\*\*/\*\.patch -text$" }).Count -eq 1)
++    }
++    $pkHome = New-Home 'PK'
++    $pkNone = New-PkProject 'none' ''
++    $pkAuto = New-PkProject 'auto' "* text=auto`n"
++
++    # ---- C3: the rule written, in a repo with no .gitattributes and in one holding text=auto
++    $pkExN = Invoke-K $pkHome 'KSP-PK' @('share-progress', '-Path', $pkNone)
++    $pkTextN = [System.IO.File]::ReadAllText((Join-Path $pkNone '.gitattributes'))
++    Add-Case 'PATCH-c3-created' (($pkExN.Code -eq 0) -and ($pkTextN -ceq "progress/**/*.patch -text`n")) "share-progress with no .gitattributes: exit $($pkExN.Code); the file it leaves holds exactly the rule and a newline: $($pkTextN -ceq "progress/**/*.patch -text`n")"
++    $pkExA = Invoke-K $pkHome 'KSP-PK' @('share-progress', '-Path', $pkAuto)
++    $pkLinesA = @([System.IO.File]::ReadAllText((Join-Path $pkAuto '.gitattributes')) -split "`n" | Where-Object { $_ -ne '' })
++    Add-Case 'PATCH-c3-added' (($pkExA.Code -eq 0) -and (($pkLinesA -join '|') -ceq '* text=auto|progress/**/*.patch -text')) "share-progress beside '* text=auto': exit $($pkExA.Code); its lines, in order: $($pkLinesA -join ' | ')"
++    Save-Commit $pkNone 'shared'; Save-Commit $pkAuto 'shared'
++    $pkPairsN = Save-PkCrlfPatch $pkNone
++    $pkPairsA = Save-PkCrlfPatch $pkAuto
++    Add-Case 'PATCH-c3-stored' (($pkPairsN -eq 3) -and ($pkPairsA -eq 3)) "with core.autocrlf true, a patch of 3 CRLF lines committed under progress/phases/ stores CR LF pairs: $pkPairsN (rule alone), $pkPairsA (rule after '* text=auto')"
++    $pkCtlN = New-PkProject 'ctlnone' '' -PnPlain
++    $pkCtlA = New-PkProject 'ctlauto' "* text=auto`n" -PnPlain
++    $pkCtlPairsN = Save-PkCrlfPatch $pkCtlN
++    $pkCtlPairsA = Save-PkCrlfPatch $pkCtlA
++    Add-Case 'PATCH-c3-stored-CONTROL' (($pkCtlPairsN -eq 0) -and ($pkCtlPairsA -eq 0)) "the same commit with no rule stores: $pkCtlPairsN (no .gitattributes), $pkCtlPairsA ('* text=auto' only)"
++
++    # ---- C4: status warns where git check-attr does not read 'unset' for a progress patch
++    $pkStRule = Invoke-K $pkHome 'KSP-PK' @('status', '-Path', $pkNone)
++    [System.IO.File]::WriteAllText((Join-Path $pkNone '.gitattributes'), "*.patch -text`n")
++    $pkStStar = Invoke-K $pkHome 'KSP-PK' @('status', '-Path', $pkNone)
++    Remove-Item -LiteralPath (Join-Path $pkNone '.gitattributes') -Force
++    # Committed, since git check-attr reads the index's copy of a .gitattributes the tree lacks.
++    Save-Commit $pkNone 'no attributes'
++    $pkStNone = Invoke-K $pkHome 'KSP-PK' @('status', '-Path', $pkNone)
++    [System.IO.File]::WriteAllText((Join-Path $pkAuto '.gitattributes'), "* text=auto`n")
++    $pkStAuto = Invoke-K $pkHome 'KSP-PK' @('status', '-Path', $pkAuto)
++    Add-Case 'PATCH-c4-warns' ((Test-PkWarn $pkStNone) -and (Test-PkWarn $pkStAuto) -and ($pkStNone.Out -match "reads 'unspecified'") -and ($pkStAuto.Out -match "reads 'auto'")) "status warns naming the rule with no .gitattributes: $(Test-PkWarn $pkStNone); with '* text=auto' only: $(Test-PkWarn $pkStAuto)"
++    $pkQuiet = @(@($pkStRule, $pkStStar) | Where-Object { ($_.Code -ne 0) -or ($_.Out -match 'committed patches as text') }).Count
++    Add-Case 'PATCH-c4-quiet-CONTROL' ($pkQuiet -eq 0) "no warning, exit 0, with the rule and with '*.patch -text' only (this repo's form): $(2 - $pkQuiet) of 2"
++
+     # ============================================================== modes ==
+     if ($OldRef) {
+         $orText = (Invoke-G $repoRoot @('show', "${OldRef}:$wrapperRel"))

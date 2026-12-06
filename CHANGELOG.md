@@ -9,7 +9,9 @@ changed and why.
 - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
   and a re-filed signal's last judgement goes with it; a needed workstream's own planning stops
   reading as a revision of it, a delivery names the waiting phases it frees that have no prompt,
-  and an epic's document stops tripping the verify binding.** `resolve-signal -CloseIssue` ended at 0
+  and an epic's document stops tripping the verify binding; a project can be recorded as
+  concluded, and a project that shares its progress commits its patches with their line endings
+  intact.** `resolve-signal -CloseIssue` ended at 0
   after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
   success. And a signal re-filed in new words left its judgement on the old record, which is no
   longer open, so a deferral's return date stopped being counted. A need declared on a workstream
@@ -18,7 +20,11 @@ changed and why.
   phase planned to wait on other work, with its prompt to be written once that work delivered, was
   freed with no prompt and no session told to write one. And a planning phase's record gate, which
   appends to the document of the epic its workstream sits under, warned that the verify verdict no
-  longer matched.
+  longer matched. No verb could record that a project was over, so a finished project's `status`
+  kept naming next work and listing overdue phases and waits to chase, and `list` could not tell it
+  from a live one. And where `core.autocrlf` is on, git stored a shared project's committed patches
+  as text and stripped their carriage returns, so a CRLF patch no longer matched the change it
+  recorded.
   - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
     `gh issue close` call fails, the verb records the local resolution and prints the line it
     printed before, then exits 99, the code its exit table gives to an outward act that did not
@@ -72,13 +78,55 @@ changed and why.
     at a close per machine, and at a record gate in a project that shares its progress; and none
     for a phase with a prompt, one still waiting on another need, a planning phase, or one whose
     workstream is still held.
+  - **`keel-state.ps1`, a new verb, `conclude-project -Detail "<why>"`**: sets the project's
+    `status` to `concluded`, with `statusReason` and `statusSetAt` beside it (the names a goal's
+    status uses), in `state.json` for a project kept on this machine and in `progress/project.json`
+    for one that shares its progress; `conclude-project -Reopen -Detail "<why>"` sets it back to
+    `active` the same way. With no `-Detail` it exits 95 and writes nothing. Running it again on a
+    concluded project, or `-Reopen` on an active one, replaces the reason and the time. No other
+    verb is refused in a concluded project. `progress/project.json` carries the two new fields only
+    once the verb has run, so a project never concluded writes and reads what it did before.
+  - **`status`, a concluded project**: the line after the project's title is `CONCLUDED
+    <yyyy-MM-dd>: <reason>`, with one line beneath it saying how to reopen it; no `next:` line is
+    printed (nor its `brief:`, `questions:` and `friction:` lines), no `others:` or `unowned:` line,
+    and no `OVERDUE:` or `CHASE:` line, in a project with an order and in one without. Everything
+    else prints as before. Neither new line holds a token `scripts/keel-session-start.ps1` forwards
+    on, beyond any the recorded reason holds, so the session-start hook does not forward them. A
+    `progress/project.json` that reads
+    `concluded` with no reason or time prints `CONCLUDED ?: (no reason recorded)`.
+  - **`list`**: a concluded project's row ends with `[concluded]`, read from `state.json` for a
+    project kept on this machine and from `progress/project.json` at the row's root for one that
+    shares its progress; an active project's row is unchanged.
+  - **`share-progress`**: also writes `progress/**/*.patch -text` into the project's
+    `.gitattributes`, adding the line (in the file's own line ending, after any lines already
+    there) or creating the file, unless a line of it already reads so; it says which, and a failed
+    export puts `.gitattributes` back as it was. The closing line asks for `.gitattributes` to be
+    reviewed and committed with `progress/` and `keel.json`.
+  - **`status`, a project that shares its progress**: a `WARNING:` line when `git check-attr text`
+    for `progress/phases/W1.1/artifacts/changes-repo.patch`, a path standing for every patch the
+    layout commits, does not read `unset`, naming the line to add to `.gitattributes`. It is keyed
+    on `git check-attr`, so any rule covering the path, `*.patch -text` included, silences it; it
+    prints nothing when git is not found or the call fails.
+  - **`scripts/test-shared-progress.ps1`**, group END: `conclude-project` on a per-machine project
+    and a shared one, its refusal with no `-Detail`, the stored fields, the `CONCLUDED` line, the
+    lines it silences and their return after `-Reopen`, `list`'s marks, the hook's pattern against
+    the two new lines, and a `project.json` stripped of the reason and time; group PATCH: the rule
+    written into a repo with no `.gitattributes` and into one holding `* text=auto`, a CRLF patch's
+    stored carriage returns with the rule and without it, and the status warning with no rule, with
+    `* text=auto` only, with the rule and with `*.patch -text`. The layout check accepts the two
+    new fields on a project file. **`scripts/test-ordered-plan.ps1`**, group END: the same
+    `status` lines in an ordered project, where the walk names a phase or a derived item.
   - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
     the old signal re-filed and the new one without the judgement, and a retry does not copy it.
     Stamps are to the second, so a phase created in the same second as the planning phase's record
     gate is read as inside the planning window. A planning phase delivered without its record gate
     (`set-stage -Stage delivered`) closes no window, so the needed workstream's other phases count
     as before. `set-stage -Stage delivered` prints no freed-phase line. The epic exemption does not
-    reach a records tree kept in a declared repo.
+    reach a records tree kept in a declared repo. A keel older than this one that rewrites
+    `progress/project.json` keeps `status` and drops `statusReason` and `statusSetAt`, with no
+    warning. `share-progress` writes the patch rule only at the export: a project already sharing
+    its progress is warned by `status`, not changed. The rollback of `.gitattributes` after a failed
+    export is not exercised by a suite.
 - **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
   more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
   can follow a project code already saved for another project in the same run, and its message then

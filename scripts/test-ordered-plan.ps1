@@ -50,6 +50,11 @@
                document of an epic above a phase's workstream, at any depth, is not named by the
                verify binding, while another epic's is. Controls: the baseline wrapper's warning, and
                the binding's moved count.
+      END      a concluded ordered project, holding a phase due in the past and one waiting past its
+               review date, prints CONCLUDED as its second line and no next:, OVERDUE: or CHASE:
+               line, and one whose walk would name a derived item ('plan W1') prints no next:.
+               Controls: before concluding the walk names W1.0; after -Reopen every line prints
+               again, 'next: plan W1' included.
       HOOK     scripts/keel-session-start.ps1 beside the wrapper prints nothing for a clean ordered
                project, and the unplaced warning when there is one.
 
@@ -1184,9 +1189,14 @@ try {
     Complete-Phase $pl 'W5.0'
     $pl6c = Invoke-X $pl @('status')
     Add-Case $rows[5] ((Test-PlWarn $pl6a 'W6' 'W5') -and (Test-PlWarn $pl6b 'W6' 'W5') -and (Test-PlWarn $pl6c 'W6' 'W5')) "W5.1 added after W6's need, before any planning phase: warned $(Test-PlWarn $pl6a 'W6' 'W5'); W5.0 then added: $(Test-PlWarn $pl6b 'W6' 'W5'); W5.0 delivered: $(Test-PlWarn $pl6c 'W6' 'W5')"
-    # Control: the baseline wrapper warns as soon as W2.0 is added.
+    # Control: the baseline wrapper warns as soon as W2.0 is added. A baseline that already holds
+    # the planning window cannot stand for a wrapper without it, as when the working tree differs
+    # from a HEAD that already ships it, so the control is not run there either.
     if ($baseSame) {
         Add-Case $rows[6] $true "not run$baseNote; the timing row above is what shows the C1 rows could fail"
+    }
+    elseif ([System.IO.File]::ReadAllText($baseWrapper) -cmatch '# THE PLANNING WINDOW\.') {
+        Add-Case $rows[6] $true "not run (the baseline wrapper at -BaseRef '$BaseRef' already holds the planning window); the timing row above is what shows the C1 rows could fail"
     }
     else {
         $plb = New-Fx 'pl1b' $hM -FxFresh
@@ -1394,6 +1404,41 @@ try {
     $g4T = Invoke-X $g4 @('tree')
     $g4TreeAfter = Get-GoalLine $g4T 'G1'
     Add-Case $rows[3] ((Test-Line $g4SD $g4Want) -and (-not (Test-LineRe $g4T 'held revisions')) -and ($g4TreeBefore -like '  G1  the goal, reworded  (reworded *)') -and ($g4TreeAfter -ceq '  G1  the goal, reworded')) "tree before the older write '$g4TreeBefore', after it '$g4TreeAfter'; tree prints no held-revisions line while status prints one"
+} catch { Set-RowsFailed $rows $_ }
+
+# ================================================================= END ==
+# A concluded project names no next item in an ordered project too, where the walk names it: neither
+# a phase nor a derived item ('plan W<n>'), and no OVERDUE: or CHASE: line. Reopened, all of them
+# print again, which is what shows the absence was not a status that printed nothing.
+function Get-CjCount {
+    param($CcRes, [string]$CcPattern)
+    return @(@($CcRes.Lines) | Where-Object { $_ -cmatch $CcPattern }).Count
+}
+$rows = @('END-ordered-concluded', 'END-ordered-reopened-CONTROL', 'END-ordered-derived', 'END-ordered-derived-reopened-CONTROL')
+try {
+    $cj = New-Fx 'cj' $hM -FxFresh
+    Add-Ws $cj 'W1' 'Alpha'
+    Invoke-X $cj @('add-phase', '-Phase', 'W1.1', '-Scope', 'overdue', '-Actor', 'agent', '-RunOrder', '1', '-Due', '2020-01-01') -XMust | Out-Null
+    Invoke-X $cj @('add-phase', '-Phase', 'W1.2', '-Scope', 'waits', '-Actor', 'agent', '-RunOrder', '2') -XMust | Out-Null
+    Invoke-X $cj @('set-waiting', '-Phase', 'W1.2', '-WaitingOn', 'the other team', '-ReviewOn', '2020-01-02') -XMust | Out-Null
+    $cj0 = Invoke-X $cj @('status')
+    Invoke-X $cj @('conclude-project', '-Detail', 'ordered and done') -XMust | Out-Null
+    $cj1 = Invoke-X $cj @('status')
+    $cj1Second = if (@($cj1.Lines).Count -gt 1) { $cj1.Lines[1] } else { '' }
+    $cj1Abs = (Get-CjCount $cj1 '^KEEL:   next:') + (Get-CjCount $cj1 '^KEEL:   OVERDUE:') + (Get-CjCount $cj1 '^KEEL:   CHASE:')
+    Add-Case $rows[0] (($cj1.Code -eq 0) -and ($cj1Second -cmatch '^KEEL:   CONCLUDED \d{4}-\d{2}-\d{2}: ordered and done$') -and ($cj1Abs -eq 0) -and (Test-Line $cj0 'KEEL:   next: W1.0  [plan]  (Plan W1 - Alpha)')) "ordered, concluded: exit $($cj1.Code); second line '$cj1Second'; next:, OVERDUE: and CHASE: lines $cj1Abs; before concluding the walk named: $(Get-NextLine $cj0)"
+    Invoke-X $cj @('conclude-project', '-Reopen', '-Detail', 'more to do') -XMust | Out-Null
+    $cj2 = Invoke-X $cj @('status')
+    Add-Case $rows[1] (((Get-CjCount $cj2 '^KEEL:   CONCLUDED ') -eq 0) -and ((Get-CjCount $cj2 '^KEEL:   next:') -eq 1) -and ((Get-CjCount $cj2 '^KEEL:   OVERDUE:') -eq 1) -and ((Get-CjCount $cj2 '^KEEL:   CHASE:') -eq 1)) "reopened: CONCLUDED $(Get-CjCount $cj2 '^KEEL:   CONCLUDED '), next: $(Get-CjCount $cj2 '^KEEL:   next:'), OVERDUE: $(Get-CjCount $cj2 '^KEEL:   OVERDUE:'), CHASE: $(Get-CjCount $cj2 '^KEEL:   CHASE:')"
+    # A walk whose next is a derived item: an express workstream with no phases is 'plan W1'.
+    $cjd = New-Fx 'cjd' $hM -FxFresh
+    Invoke-X $cjd @('add-workstream', '-Id', 'W1', '-Title', 'Alpha', '-Parent', 'root', '-Goals', 'G1', '-Express') -XMust | Out-Null
+    Invoke-X $cjd @('conclude-project', '-Detail', 'nothing to plan') -XMust | Out-Null
+    $cjd1 = Invoke-X $cjd @('status')
+    Add-Case $rows[2] (($cjd1.Code -eq 0) -and ((Get-CjCount $cjd1 '^KEEL:   next:') -eq 0) -and ((Get-CjCount $cjd1 '^KEEL:   CONCLUDED ') -eq 1)) "a concluded project whose walk would name a derived item: exit $($cjd1.Code); next: lines $(Get-CjCount $cjd1 '^KEEL:   next:'); CONCLUDED lines $(Get-CjCount $cjd1 '^KEEL:   CONCLUDED ')"
+    Invoke-X $cjd @('conclude-project', '-Reopen', '-Detail', 'planning after all') -XMust | Out-Null
+    $cjd2 = Invoke-X $cjd @('status')
+    Add-Case $rows[3] (Test-LineRe $cjd2 '^KEEL:   next: plan W1\b') "reopened, the walk names it again: $(Get-NextLine $cjd2)"
 } catch { Set-RowsFailed $rows $_ }
 
 # ================================================================ HOOK ==
