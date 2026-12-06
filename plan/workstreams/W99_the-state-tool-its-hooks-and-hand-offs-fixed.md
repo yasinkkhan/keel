@@ -696,6 +696,19 @@ bound); verify round 1 INCONCLUSIVE with one changelog sentence overclaiming tes
 repaired; round 2 INCONCLUSIVE, C8 by declaration, answered PASS in the record. Full record:
 `progress/phases/W99.2/artifacts/delivery-record.md`.
 
+#### Delivery record - W99.3 (delivered 2026-12-06)
+
+`conclude-project -Detail` records a project as concluded with a reason and a time, per machine or
+in `progress/project.json`, and `-Reopen` sets it active; while concluded, `status` opens with a
+`CONCLUDED` line, names no next item and prints no `OVERDUE:` or `CHASE:`, and `list` marks the row
+(D10). `share-progress` writes `progress/**/*.patch -text` into `.gitattributes`, and `status` in a
+shared project warns when `git check-attr` does not read `unset` (D11). Suites 201 -> 220 and
+134 -> 138 cases. Pushed as `7e8a58d`; GitHub's run of the suites `47667681215` concluded success.
+Plan review returned 6 findings, resolved in the plan; verify round 1 INCONCLUSIVE, C7 by
+declaration, answered PASS in the record. Two test fixes folded in: a PATCH fixture commits a removed
+`.gitattributes`, and `PLANNED-c2-control-base` reports not run against a baseline that already
+holds the planning window. Full record: `progress/phases/W99.3/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - S0205 and S0206: the next triage of keel's open signals (D1, decided by the operator).

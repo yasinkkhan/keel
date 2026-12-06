@@ -8,7 +8,7 @@
                   "keel"
               ],
     "due":  null,
-    "promptPath":  null,
+    "promptPath":  "plan/prompts/W99.4-prompt.md",
     "created":  "2026-12-04T13:21:31-05:00",
     "revisedAt":  null,
     "owner":  "p-3f0f",
@@ -18,5 +18,5 @@
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T13:21:31-05:00"
+    "at":  "2026-12-06T10:35:51-05:00"
 }
