@@ -1,0 +1,8 @@
+{
+    "question":  "Correction to the earlier answer on share-progress: is a stored stamp with an offset converted to UTC when share-progress exports it into committed files?",
+    "answer":  "Yes, corrected at plan review round 1. D14 puts every stamp keel writes into a committed file in UTC and exempts only stamps already committed; a per-machine stamp never was, so the export is its first committed write. share-progress now converts every stamp (SpUtcAll); row STAMP-c5-export-utc tests it. The earlier answer, kept as written, was wrong.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T13:31:00-05:00"
+}

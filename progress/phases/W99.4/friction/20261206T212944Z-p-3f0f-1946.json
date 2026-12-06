@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1 FAIL on C10: the CHANGELOG and two wrapper comments say a stored stamp is kept as written, but a bare stamp in a committed progress file was rewritten in UTC by an unrelated write. The spec (D2, D14) says stored stamps stay as written, so the code is repaired to keep it, with a suite row; the comment dating offset-less stamps to per-machine state is corrected.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T21:29:44Z"
+}

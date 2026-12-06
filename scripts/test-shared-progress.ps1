@@ -46,11 +46,11 @@
                  one changed.
       LAYOUT    every file under progress/ that the fixtures produce, gate artifacts aside, parses,
                  is UTF-8 with no byte-order mark and LF only, carries by (naming a person file),
-                 machine and at with a UTC offset, holds exactly its kind's fields, and an entry's
+                 machine and at with a Z or UTC offset, holds exactly its kind's fields, and an entry's
                  name is <yyyyMMddTHHmmssZ>-<person id>-<4 hex>.json; all 13 kinds are produced.
-                 A need is exactly { id, at }, revisedAt is null or a stamp with an offset, a
+                 A need is exactly { id, at }, revisedAt is null or a stamp with a Z or offset, a
                  continues names a phase that has a file, and a goal's revisions, which only a
-                 reworded goal holds, is a list of exactly { text, reason, at }, at with an offset. Control: five planted files, each with
+                 reworded goal holds, is a list of exactly { text, reason, at }, at with a Z or offset. Control: five planted files, each with
                  one defect, are each reported.
       TWO        a bare remote and two clones, two machines, two people: different work on each
                  side merges with plain git pull and no conflict, and both clones show all of it.
@@ -132,13 +132,32 @@
                  due in the past and one waiting past its review date, the shared one with a
                  second person owning a phase: no -Detail exits 95 writing nothing; with it,
                  state.json or progress/project.json reads concluded with the reason and a time
-                 (an offset in the shared file, which passes LAYOUT's rules); status prints
+                 (UTC with a Z in the shared file, which passes LAYOUT's rules); status prints
                  CONCLUDED as its second line and no next:, OVERDUE:, CHASE: or others: line;
                  list marks both rows and not a third, active project's. Controls: after
-                 -Reopen every one of those lines prints again and no row is marked; neither the
-                 CONCLUDED line nor the line beneath it matches the session-start hook's pattern,
-                 read from the hook, which the reopened OVERDUE: line does match. A project.json
+                 -Reopen every one of those lines prints again and no row is marked. status -Actionable
+                 prints the CONCLUDED line and the line beneath it, which it marks actionable (control:
+                 reopened, it prints the OVERDUE: line and no CONCLUDED line). A project.json
                  stripped to an older keel's form still prints CONCLUDED.
+      WT         a linked git worktree, read from its .git file with no git process: per machine,
+                 resolve names the main checkout's project and says the folder is a worktree, and
+                 status prints what the main checkout's does (control: the main checkout has no
+                 worktree line); shared, note-friction lands in the worktree's progress/ and not the
+                 main checkout's, status names the main checkout's project, repos resolves '.' to the
+                 worktree. An ordinary checkout resolves as HEAD's wrapper does; a .git file naming
+                 ../.git/modules/x is not a worktree (control: ../.git/worktrees/x is); neither
+                 Resolve-Project nor Get-WorktreeMain, in the wrapper or keel-index.ps1, calls git.
+                 keel-index -Write from a fresh worktree leaves INDEX.md byte-identical, with the main
+                 checkout's name and the recorded dates (control: a changed file's date moves).
+      STAMP      per machine, a new gate entry, need and signal carry the local offset; shared, a new
+                 gate entry file is in UTC with a Z; a handoff's two stamps are in UTC in both;
+                 share-progress writes every stamp of a per-machine state in UTC, none with an
+                 offset. Bare stamps an older keel wrote stay bare, and a committed -05:00 stamp
+                 and a committed bare one stay as written when their file is rewritten. A handoff at 17:00:00Z is current
+                 against 12:00:00-05:00 and STALE against 12:00:01-05:00; clear-waiting takes the
+                 later gate across the end of daylight saving (control: the order swapped). status
+                 shows a stored Z stamp in local time, from a handoff and from a need's at in a
+                 progress file, and tree from a correction.
       PATCH      share-progress leaves .gitattributes holding progress/**/*.patch -text, created
                  or added after '* text=auto'; with core.autocrlf true a 3-line CRLF patch
                  committed under progress/phases/ stores 3 CR LF pairs in both repos (control:
@@ -603,7 +622,11 @@ $BindErrorLine = 'could not compare'
 
 # ------------------------------------------------------- the layout check --
 $EntryName = '^\d{8}T\d{6}Z-p-[0-9a-f]{4}-[0-9a-f]{4}\.json$'
-$OffsetStamp = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$'
+# A stamp in a progress file names its zone: UTC with a Z, as keel writes one from marketplace
+# 0.99.0 on, or the UTC offset an earlier keel wrote, which a later write keeps as it was. $UtcStamp is
+# the form a stamp written in this run takes.
+$OffsetStamp = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$'
+$UtcStamp = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$'
 $script:KindsSeen = @{}
 $KindFields = @{
     project    = @('schema', 'title', 'created', 'status')
@@ -666,13 +689,13 @@ function Test-ProgressFiles {
         $tpMachine = $tpObj.PSObject.Properties['machine']
         if ($null -eq $tpMachine -or [string]::IsNullOrWhiteSpace([string]$tpMachine.Value)) { $tpProblems.Add("${tpRel}: no 'machine'") }
         $tpAt = $tpObj.PSObject.Properties['at']
-        if ($null -eq $tpAt -or [string]$tpAt.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'at' has no UTC offset") }
+        if ($null -eq $tpAt -or [string]$tpAt.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'at' has no UTC offset or Z") }
         $tpSrc = $tpObj.PSObject.Properties['source']
         if ($null -ne $tpSrc -and [string]$tpSrc.Value -ne 'export') { $tpProblems.Add("${tpRel}: 'source' is not 'export'") }
 
         if (@('decl', 'node') -contains $tpKind) {
             $tpRev = $tpObj.PSObject.Properties['revisedAt']
-            if ($null -ne $tpRev -and $null -ne $tpRev.Value -and [string]$tpRev.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'revisedAt' is neither null nor a stamp with a UTC offset") }
+            if ($null -ne $tpRev -and $null -ne $tpRev.Value -and [string]$tpRev.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'revisedAt' is neither null nor a stamp naming its zone") }
         }
         $tpWant = @($KindFields[$tpKind])
         $tpMay = @()
@@ -689,7 +712,7 @@ function Test-ProgressFiles {
                 # Why and when conclude-project last set the status, only once it has run.
                 $tpMay += @('statusReason', 'statusSetAt')
                 $tpSet = $tpObj.PSObject.Properties['statusSetAt']
-                if ($null -ne $tpSet -and [string]$tpSet.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'statusSetAt' is not a stamp with a UTC offset") }
+                if ($null -ne $tpSet -and [string]$tpSet.Value -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: 'statusSetAt' is not a stamp naming its zone") }
             }
             'goal' {
                 # A reworded goal's earlier wordings, only when it holds them: each exactly
@@ -699,7 +722,7 @@ function Test-ProgressFiles {
                     foreach ($tpRv in @($tpObj.revisions)) {
                         $tpRvNames = @($tpRv.PSObject.Properties | ForEach-Object { $_.Name })
                         if ((@($tpRvNames | Sort-Object) -join ',') -ne 'at,reason,text') { $tpProblems.Add("${tpRel}: a revision has fields other than text, reason and at: $($tpRvNames -join ', ')") }
-                        elseif ([string]$tpRv.at -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: a revision's 'at' has no UTC offset") }
+                        elseif ([string]$tpRv.at -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: a revision's 'at' names no zone") }
                     }
                 }
             }
@@ -717,7 +740,7 @@ function Test-ProgressFiles {
                 foreach ($tpNeed in @($tpObj.needs)) {
                     $tpNeedNames = @($tpNeed.PSObject.Properties | ForEach-Object { $_.Name })
                     if ((@($tpNeedNames | Sort-Object) -join ',') -ne 'at,id') { $tpProblems.Add("${tpRel}: a need has fields other than id and at: $($tpNeedNames -join ', ')") }
-                    elseif ([string]$tpNeed.at -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: need $($tpNeed.id)'s 'at' has no UTC offset") }
+                    elseif ([string]$tpNeed.at -notmatch $OffsetStamp) { $tpProblems.Add("${tpRel}: need $($tpNeed.id)'s 'at' names no zone") }
                 }
                 # A hand-over's successor names the phase it continues, which has a file.
                 if ($null -ne $tpObj.continues) {
@@ -2212,7 +2235,7 @@ try {
     $fxS = [pscustomobject]@{ Home = $homeNA; Machine = 'KSP-NA'; Dir = $dirNA; Shared = $true; Own = ", owned by Need A \($nPidA\)"; Label = 'shared' }
     $fxB = [pscustomobject]@{ Home = $homeNB; Machine = 'KSP-NB'; Dir = $dirNB; Shared = $true; Own = ", owned by Need B \($nPidB\)"; Label = 'shared B' }
 
-    $nStampRe = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2})?$'
+    $nStampRe = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}([+-]\d{2}:\d{2}|Z)?$'
     $nRevRe = 'which was revised after the need was declared'
     $nRes = @{}
     foreach ($fx in @($fxM, $fxS)) {
@@ -2229,7 +2252,11 @@ try {
         $nStoreOk = ($nYNeeds.Count -eq 1) -and ([string]$nYNeeds[0].id -ceq 'W1.1') -and ((@($nYNeeds[0].PSObject.Properties | ForEach-Object { $_.Name }) -join ',') -eq 'id,at') -and ($nAt1 -match $nStampRe)
         $nXNoNeeds = if ($fx.Shared) { @(Get-JField $nX 'needs').Count -eq 0 } else { $null -eq $nX.PSObject.Properties['needs'] }
         $nXNoRev = $null -eq (Get-JField $nX 'revisedAt')
-        if ($fx.Shared) { $nStoreOk = $nStoreOk -and ($nAt1 -match '[+-]\d{2}:\d{2}$') }
+        # A need written into a committed progress file is in UTC with a Z.
+        if ($fx.Shared) { $nStoreOk = $nStoreOk -and ($nAt1 -match 'Z$') }
+        # The need's at as status shows it: this machine's local time, with no zone.
+        $nAt1Local = ''
+        if ($nAt1) { $nAt1Local = [DateTimeOffset]::Parse($nAt1, [Globalization.CultureInfo]::InvariantCulture).ToLocalTime().ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) }
         $nSayOk = $nAdd.Out -match 'needs: W1\.1\)'
 
         # ---- C3: held; status names the needed phase as next and says what the held one waits on.
@@ -2254,7 +2281,7 @@ try {
         $s3 = Invoke-NK $fx @('status')
         $r.nostamp = ($null -eq $nRevAfterPrompt) -and ($null -eq $nRevAfterSame) -and ($nRevAfterScope -match $nStampRe)
         $r.revPrompt = -not (Test-NHas $s2.Out $nRevRe)
-        $r.revPhase = Test-NHas $s3.Out ("^KEEL:\s+WARNING: W2\.1 needs W1\.1, $nRevRe \(" + [regex]::Escape($nAt1) + '\)\. Check the need still holds, then re-declare it with revise-phase -Needs\.$')
+        $r.revPhase = Test-NHas $s3.Out ("^KEEL:\s+WARNING: W2\.1 needs W1\.1, $nRevRe \(" + [regex]::Escape($nAt1Local) + '\)\. Check the need still holds, then re-declare it with revise-phase -Needs\.$')
         $nRd = Invoke-NK $fx @('revise-phase', '-Phase', 'W2.1', '-Needs', 'W1.1') -NkMustPass
         $nAt2 = [string]@(Get-JField (Get-NItem $fx 'phase' 'W2.1') 'needs')[0].at
         $s4 = Invoke-NK $fx @('status')
@@ -2476,7 +2503,7 @@ try {
         $neAfter = Invoke-NK $fxE @('status')
         $neDecl = Get-PhaseFile $neDir 'W2.1' 'phase.json'
         $neNeed = @(Get-JField $neDecl 'needs')
-        $neCarried = ($neNeed.Count -eq 1) -and ([string]$neNeed[0].id -ceq 'W1.1') -and ([DateTimeOffset]::Parse([string]$neNeed[0].at) -eq [DateTimeOffset]::new([datetime]::ParseExact($neAt, 'yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)))
+        $neCarried = ($neNeed.Count -eq 1) -and ([string]$neNeed[0].id -ceq 'W1.1') -and ([DateTimeOffset]::Parse([string]$neNeed[0].at, [Globalization.CultureInfo]::InvariantCulture) -eq [DateTimeOffset]::Parse($neAt, [Globalization.CultureInfo]::InvariantCulture))
         $nEx[$neSide[0]] = @{ Before = (Test-NHas $neBefore.Out "W2\.1 needs W1\.1, $nRevRe"); After = (Test-NHas $neAfter.Out "W2\.1 needs W1\.1, $nRevRe"); Carried = $neCarried }
     }
     Add-Case 'NEEDS-export' ($nEx['rev'].Before -and $nEx['rev'].After -and $nEx['rev'].Carried) "per machine, a need then a revision of the needed phase: the warning before share-progress: $($nEx['rev'].Before), after it: $($nEx['rev'].After); phase.json carries the need with its at, the same instant: $($nEx['rev'].Carried)"
@@ -2617,8 +2644,8 @@ try {
     Add-Case 'END-c1-machine-concluded' $cjOkM "per machine: exit $($cjDoM.Code); state.json status '$(Get-Prop $cjObjM 'status' '')', reason '$(Get-Prop $cjObjM 'statusReason' '')', time '$(Get-Prop $cjObjM 'statusSetAt' '')'"
     $cjDoS = Invoke-K $cjHome 'KSP-CJA' @('conclude-project', '-Path', $cjDirS, '-Detail', 'shared and done')
     $cjObjS = Read-JsonFile $cjProjS
-    $cjOkS = ($cjDoS.Code -eq 0) -and ([string](Get-Prop $cjObjS 'status' '') -ceq 'concluded') -and ([string](Get-Prop $cjObjS 'statusReason' '') -ceq 'shared and done') -and ([string](Get-Prop $cjObjS 'statusSetAt' '') -match $OffsetStamp)
-    Add-Case 'END-c1-shared-concluded' $cjOkS "shared: exit $($cjDoS.Code); progress/project.json status '$(Get-Prop $cjObjS 'status' '')', reason '$(Get-Prop $cjObjS 'statusReason' '')', time with an offset '$(Get-Prop $cjObjS 'statusSetAt' '')'"
+    $cjOkS = ($cjDoS.Code -eq 0) -and ([string](Get-Prop $cjObjS 'status' '') -ceq 'concluded') -and ([string](Get-Prop $cjObjS 'statusReason' '') -ceq 'shared and done') -and ([string](Get-Prop $cjObjS 'statusSetAt' '') -match $UtcStamp)
+    Add-Case 'END-c1-shared-concluded' $cjOkS "shared: exit $($cjDoS.Code); progress/project.json status '$(Get-Prop $cjObjS 'status' '')', reason '$(Get-Prop $cjObjS 'statusReason' '')', time in UTC with a Z '$(Get-Prop $cjObjS 'statusSetAt' '')'"
     $cjLay = @(Test-ProgressFiles $cjDirS)
     Add-Case 'END-c1-shared-layout' ($cjLay.Count -eq 0) "layout problems in the concluded shared project: $($cjLay.Count)$(if ($cjLay.Count) { ': ' + (@($cjLay | Select-Object -First 3) -join ' / ') })"
 
@@ -2629,13 +2656,12 @@ try {
     $cjSecS = $cjShS.Second -cmatch '^KEEL:   CONCLUDED \d{4}-\d{2}-\d{2}: shared and done$'
     Add-Case 'END-c2-machine-status' (($cjShM.Code -eq 0) -and $cjSecM -and ($cjShM.Next + $cjShM.Over + $cjShM.Chase) -eq 0) "per machine, concluded: exit $($cjShM.Code); second line '$($cjShM.Second)'; next: $($cjShM.Next), OVERDUE: $($cjShM.Over), CHASE: $($cjShM.Chase)"
     Add-Case 'END-c2-shared-status' (($cjShS.Code -eq 0) -and $cjSecS -and ($cjShS.Next + $cjShS.Over + $cjShS.Chase + $cjShS.Others) -eq 0) "shared, concluded: exit $($cjShS.Code); second line '$($cjShS.Second)'; next: $($cjShS.Next), OVERDUE: $($cjShS.Over), CHASE: $($cjShS.Chase), others: $($cjShS.Others)"
-    # The session-start hook forwards a status line matching its -cmatch pattern; neither the
-    # CONCLUDED line nor the line beneath it may. The pattern is read from the hook, and the
-    # reopened project's OVERDUE: line below is the control that it matches what it should.
-    $cjHookText = [System.IO.File]::ReadAllText((Join-Path $repoRoot 'scripts\keel-session-start.ps1'))
-    $cjHookPat = ''
-    if ($cjHookText -match "\`$line -cmatch '([^']+)'") { $cjHookPat = $Matches[1] }
-    $cjHookHit = @(@($cjShM.Second, $cjShM.Third, $cjShS.Second, $cjShS.Third) | Where-Object { $cjHookPat -and $_ -cmatch $cjHookPat }).Count
+    # The session-start hook forwards what status -Actionable prints. Both CONCLUDED lines are
+    # marked actionable, so a session opening a concluded project is told so; the reopened
+    # project's OVERDUE: line below is the control that the same call prints what it should.
+    $cjActM = @(@((Invoke-K $cjHome 'KSP-CJA' @('status', '-Actionable', '-Path', $cjDirM)).Lines) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $cjActS = @(@((Invoke-K $cjHome 'KSP-CJA' @('status', '-Actionable', '-Path', $cjDirS)).Lines) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $cjActHit = @(@($cjShM.Second, $cjShM.Third) | Where-Object { $cjActM -ccontains $_ }).Count + @(@($cjShS.Second, $cjShS.Third) | Where-Object { $cjActS -ccontains $_ }).Count
     $cjLs = Invoke-K $cjHome 'KSP-CJA' @('list')
     $cjRowM = Get-CjRow $cjLs $cjDirM; $cjRowS = Get-CjRow $cjLs $cjDirS; $cjRowL = Get-CjRow $cjLs $cjDirL
     Add-Case 'END-c2-list' ($cjRowM.EndsWith('[concluded]') -and $cjRowS.EndsWith('[concluded]') -and $cjRowL -and -not $cjRowL.Contains('concluded')) "list marks the per-machine row: $($cjRowM.EndsWith('[concluded]')); the shared row: $($cjRowS.EndsWith('[concluded]')); the active project's row is present and unmarked: $([bool]$cjRowL -and -not $cjRowL.Contains('concluded'))"
@@ -2649,7 +2675,9 @@ try {
     $cjRsS = Get-CjShape (Invoke-K $cjHome 'KSP-CJA' @('status', '-Path', $cjDirS))
     Add-Case 'END-c2-reopened-CONTROL' (($cjRsM.Conc + $cjRsS.Conc) -eq 0 -and $cjRsM.Next -eq 1 -and $cjRsM.Over -eq 1 -and $cjRsM.Chase -eq 1 -and $cjRsS.Next -eq 1 -and $cjRsS.Over -eq 1 -and $cjRsS.Chase -eq 1 -and $cjRsS.Others -eq 1) "reopened: CONCLUDED lines $($cjRsM.Conc + $cjRsS.Conc); per machine next: $($cjRsM.Next), OVERDUE: $($cjRsM.Over), CHASE: $($cjRsM.Chase); shared next: $($cjRsS.Next), OVERDUE: $($cjRsS.Over), CHASE: $($cjRsS.Chase), others: $($cjRsS.Others)"
     $cjOverLine = [string](@($cjRsM.Lines | Where-Object { $_ -cmatch '^KEEL:   OVERDUE:' }) | Select-Object -First 1)
-    Add-Case 'END-c2-hook-quiet' ($cjHookPat -and ($cjHookHit -eq 0) -and ($cjOverLine -cmatch $cjHookPat)) "the hook's pattern read from keel-session-start.ps1: $([bool]$cjHookPat); the CONCLUDED lines and the lines beneath them matching it: $cjHookHit of 4; control, the reopened OVERDUE: line matches it: $($cjHookPat -and $cjOverLine -cmatch $cjHookPat)"
+    $cjActRe = @(@((Invoke-K $cjHome 'KSP-CJA' @('status', '-Actionable', '-Path', $cjDirM)).Lines) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+    $cjActReOk = ($cjOverLine -ne '') -and ($cjActRe -ccontains $cjOverLine) -and (@($cjActRe | Where-Object { $_ -cmatch '^KEEL:   CONCLUDED ' }).Count -eq 0)
+    Add-Case 'END-c2-actionable' (($cjActHit -eq 4) -and ($cjActM[0] -ceq $cjShM.Second) -and $cjActReOk) "status -Actionable while concluded prints the CONCLUDED lines and the lines beneath them: $cjActHit of 4, the CONCLUDED line first: $($cjActM[0] -ceq $cjShM.Second); control, reopened it prints the OVERDUE: line and no CONCLUDED line: $cjActReOk"
     $cjLs2 = Invoke-K $cjHome 'KSP-CJA' @('list')
     $cjMarks2 = @(@((Get-CjRow $cjLs2 $cjDirM), (Get-CjRow $cjLs2 $cjDirS)) | Where-Object { $_.Contains('[concluded]') }).Count
     Add-Case 'END-c2-list-reopened-CONTROL' ($cjMarks2 -eq 0 -and (Get-CjRow $cjLs2 $cjDirM) -and (Get-CjRow $cjLs2 $cjDirS)) "after -Reopen, rows still marked concluded: $cjMarks2 of 2"
@@ -2746,6 +2774,338 @@ try {
     Add-Case 'PATCH-c4-warns' ((Test-PkWarn $pkStNone) -and (Test-PkWarn $pkStAuto) -and ($pkStNone.Out -match "reads 'unspecified'") -and ($pkStAuto.Out -match "reads 'auto'")) "status warns naming the rule with no .gitattributes: $(Test-PkWarn $pkStNone); with '* text=auto' only: $(Test-PkWarn $pkStAuto)"
     $pkQuiet = @(@($pkStRule, $pkStStar) | Where-Object { ($_.Code -ne 0) -or ($_.Out -match 'committed patches as text') }).Count
     Add-Case 'PATCH-c4-quiet-CONTROL' ($pkQuiet -eq 0) "no warning, exit 0, with the rule and with '*.patch -text' only (this repo's form): $(2 - $pkQuiet) of 2"
+
+    # ================================================================== WT ==
+    # A linked git worktree is the main checkout's project, read from its '.git' file with no git
+    # process: resolve and status name the main checkout's project and say the folder is a linked
+    # worktree. Per machine the worktree reads the main checkout's state; shared, a write lands in
+    # the worktree's own progress/ and repos resolves '.' to the worktree. A submodule's '.git' file
+    # is not taken for a worktree, and an ordinary checkout resolves as HEAD's wrapper resolves it.
+    function Get-WtLines {
+        # status's lines with the two that name the folder (root and the worktree line) left out, and
+        # the remote reading's line: the worktree is on a detached HEAD, where status reads no remote
+        # and says nothing, while the main checkout on 'main' says the outward act is blocked here.
+        param($WlRes)
+        return @(@($WlRes.Lines) | Where-Object { $_ -notmatch '^KEEL:\s+root: ' -and $_ -notmatch 'linked git worktree' -and $_ -notmatch '^KEEL:\s+Outward acts are blocked' })
+    }
+    function Test-WtNamed {
+        # Whether resolve's first line names this project at a folder whose leaf is this one.
+        param($WnRes, [string]$WnSlug, [string]$WnLeaf)
+        $wnFirst = [string](@($WnRes.Lines) | Select-Object -First 1)
+        return ($wnFirst -cmatch ("^KEEL: project '" + [regex]::Escape($WnSlug) + "' at '.*\\" + [regex]::Escape($WnLeaf) + "'$"))
+    }
+    $wtHome = New-Home 'WT'
+    $wtM = Join-Path $scratch "wt\wtm$runTag"
+    New-Repo $wtM 'Tree Person'
+    Assert-K $wtHome 'KSP-WT' @('init-project', '-Path', $wtM, '-Title', 'tree per machine') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-goal', '-Path', $wtM, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-workstream', '-Path', $wtM, '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-phase', '-Path', $wtM, '-Phase', 'W1.1', '-Scope', 'tree work', '-Actor', 'agent', '-RunOrder', '1') | Out-Null
+    Save-Commit $wtM 'tree project'
+    $wtML = Join-Path $scratch "wt\wtm-link$runTag"
+    Assert-G $wtM @('worktree', 'add', '-q', '--detach', $wtML) | Out-Null
+    $wtSlugM = Split-Path -Leaf $wtM
+
+    # ---- C1: per machine
+    $wtRsL = Invoke-K $wtHome 'KSP-WT' @('resolve', '-Path', $wtML)
+    $wtRsM = Invoke-K $wtHome 'KSP-WT' @('resolve', '-Path', $wtM)
+    $wtRsSays = @(@($wtRsL.Lines) | Where-Object { $_ -match ("linked git worktree of the main checkout at '.*\\" + [regex]::Escape($wtSlugM) + "'") }).Count
+    Add-Case 'WT-c1-resolve' (($wtRsL.Code -eq 0) -and (Test-WtNamed $wtRsL $wtSlugM (Split-Path -Leaf $wtML)) -and ($wtRsSays -eq 1)) "resolve from a linked worktree of a per-machine project: exit $($wtRsL.Code); names the main checkout's project at the worktree: $(Test-WtNamed $wtRsL $wtSlugM (Split-Path -Leaf $wtML)); lines saying it is a linked worktree of the main checkout: $wtRsSays"
+    $wtRsMSays = @(@($wtRsM.Lines) | Where-Object { $_ -match 'linked git worktree' }).Count
+    Add-Case 'WT-c1-resolve-CONTROL' (($wtRsM.Code -eq 0) -and (Test-WtNamed $wtRsM $wtSlugM $wtSlugM) -and ($wtRsMSays -eq 0)) "resolve from the main checkout: exit $($wtRsM.Code); names its own folder: $(Test-WtNamed $wtRsM $wtSlugM $wtSlugM); worktree lines: $wtRsMSays"
+    $wtStL = Invoke-K $wtHome 'KSP-WT' @('status', '-Path', $wtML)
+    $wtStM = Invoke-K $wtHome 'KSP-WT' @('status', '-Path', $wtM)
+    $wtStSame = ((Get-WtLines $wtStL) -join "`n") -ceq ((Get-WtLines $wtStM) -join "`n")
+    $wtStSays = @(@($wtStL.Lines) | Where-Object { $_ -match 'linked git worktree' }).Count
+    Add-Case 'WT-c1-status' (($wtStL.Code -eq 0) -and $wtStSame -and ($wtStSays -eq 1) -and (@($wtStL.Lines).Count -gt 3)) "status from the worktree: exit $($wtStL.Code); the same lines as from the main checkout, root and worktree lines aside: $wtStSame; worktree lines: $wtStSays; header '$(@($wtStL.Lines)[0])'"
+
+    # ---- C2: shared
+    $wtS = Join-Path $scratch "wt\wts$runTag"
+    New-Repo $wtS 'Tree Person'
+    Assert-K $wtHome 'KSP-WT' @('init-project', '-Path', $wtS, '-Title', 'tree shared') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-goal', '-Path', $wtS, '-Id', 'G1', '-Text', 'goal') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-workstream', '-Path', $wtS, '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-phase', '-Path', $wtS, '-Phase', 'W1.1', '-Scope', 'tree work', '-Actor', 'agent', '-RunOrder', '1') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('add-repo', '-Path', $wtS, '-Name', 'self', '-RepoPath', '.') | Out-Null
+    Save-Commit $wtS 'tree shared, before sharing'
+    Assert-K $wtHome 'KSP-WT' @('share-progress', '-Path', $wtS) | Out-Null
+    Save-Commit $wtS 'tree shared'
+    $wtSL = Join-Path $scratch "wt\wts-link$runTag"
+    Assert-G $wtS @('worktree', 'add', '-q', '--detach', $wtSL) | Out-Null
+    $wtSlugS = Split-Path -Leaf $wtS
+    $wtNf = Invoke-K $wtHome 'KSP-WT' @('note-friction', '-Path', $wtSL, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'written from the worktree')
+    $wtGsL = Invoke-G $wtSL @('status', '--short', '--untracked-files=all')
+    $wtGsM = Invoke-G $wtS @('status', '--short', '--untracked-files=all')
+    $wtLands = ($wtNf.Code -eq 0) -and ($wtGsL.Out -match 'progress/phases/W1\.1/friction/') -and [string]::IsNullOrWhiteSpace($wtGsM.Out)
+    Add-Case 'WT-c2-write-lands-in-worktree' $wtLands "note-friction from the worktree: exit $($wtNf.Code); the worktree's git status: [$($wtGsL.Out -replace "`n", ' | ')]; the main checkout's: [$($wtGsM.Out -replace "`n", ' | ')]"
+    $wtStS = Invoke-K $wtHome 'KSP-WT' @('status', '-Path', $wtSL)
+    $wtStSHead = [string](@($wtStS.Lines) | Select-Object -First 1)
+    Add-Case 'WT-c2-status-names-main' (($wtStS.Code -eq 0) -and ($wtStSHead -cmatch ('^KEEL: ' + [regex]::Escape($wtSlugS) + ' - tree shared$'))) "status from the shared project's worktree: exit $($wtStS.Code); header '$wtStSHead'"
+    $wtRp = Invoke-K $wtHome 'KSP-WT' @('repos', '-Path', $wtSL)
+    $wtRpL = $wtRp.Out.Contains($wtSL); $wtRpM = $wtRp.Out.Contains($wtS + '\') -or $wtRp.Out.Contains($wtS + "'") -or $wtRp.Out.Contains($wtS + ' ')
+    Add-Case 'WT-c2-repos-worktree' (($wtRp.Code -eq 0) -and $wtRpL -and -not $wtRpM) "repos from the worktree: exit $($wtRp.Code); resolves '.' to the worktree's folder: $wtRpL; names the main checkout's folder: $wtRpM"
+
+    # ---- C3: an ordinary checkout, a submodule's '.git' file, and no git process in the resolution
+    $wtRsH = Invoke-K $wtHome 'KSP-WT' @('resolve', '-Path', $wtM) $headWrapper
+    Add-Case 'WT-c3-ordinary-as-head' (($wtRsM.Code -eq $wtRsH.Code) -and ($wtRsM.Out -ceq $wtRsH.Out)) "resolve in an ordinary checkout, this wrapper and HEAD's: exit $($wtRsM.Code) and $($wtRsH.Code); output equal: $($wtRsM.Out -ceq $wtRsH.Out)$(if ($headSame) { ' (HEAD holds this wrapper, so this compares it with itself)' })"
+    $wtPar = Join-Path $scratch "wt\wtpar$runTag"
+    $wtSub = Join-Path $wtPar 'subx'
+    $wtFake = Join-Path $wtPar 'fakex'
+    foreach ($wtD in @((Join-Path $wtPar '.git\modules\subx'), (Join-Path $wtPar '.git\worktrees\fakex'), $wtSub, $wtFake)) { New-Item -ItemType Directory -Path $wtD -Force | Out-Null }
+    [System.IO.File]::WriteAllText((Join-Path $wtSub '.git'), "gitdir: ../.git/modules/subx`n")
+    [System.IO.File]::WriteAllText((Join-Path $wtFake '.git'), "gitdir: ../.git/worktrees/fakex`n")
+    Assert-K $wtHome 'KSP-WT' @('init-project', '-Path', $wtSub, '-Title', 'a submodule', '-NoGit') | Out-Null
+    Assert-K $wtHome 'KSP-WT' @('init-project', '-Path', $wtFake, '-Title', 'a worktree', '-NoGit') | Out-Null
+    $wtRsSub = Invoke-K $wtHome 'KSP-WT' @('resolve', '-Path', $wtSub)
+    $wtRsFake = Invoke-K $wtHome 'KSP-WT' @('resolve', '-Path', $wtFake)
+    $wtSubSays = @(@($wtRsSub.Lines) | Where-Object { $_ -match 'linked git worktree' }).Count
+    Add-Case 'WT-c3-submodule-not-taken' (($wtRsSub.Code -eq 0) -and (Test-WtNamed $wtRsSub 'subx' 'subx') -and ($wtSubSays -eq 0)) "a folder whose .git file names ../.git/modules/subx: exit $($wtRsSub.Code); resolves as its own project 'subx': $(Test-WtNamed $wtRsSub 'subx' 'subx'); worktree lines: $wtSubSays"
+    Add-Case 'WT-c3-worktree-file-CONTROL' (($wtRsFake.Code -eq 0) -and (Test-WtNamed $wtRsFake (Split-Path -Leaf $wtPar) 'fakex')) "the same layout with ../.git/worktrees/fakex is taken for a worktree of '$(Split-Path -Leaf $wtPar)': $(Test-WtNamed $wtRsFake (Split-Path -Leaf $wtPar) 'fakex')"
+    $wtGitCalls = New-Object System.Collections.Generic.List[string]
+    $wtIndexScript = Join-Path $repoRoot 'plugins\keel-project\skills\keel-project-context\wrappers\keel-index.ps1'
+    foreach ($wtScript in @($wtWrapper, $wtIndexScript)) {
+        $wtAst = [System.Management.Automation.Language.Parser]::ParseFile($wtScript, [ref]$null, [ref]$null)
+        foreach ($wtFn in @($wtAst.FindAll({ param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and @('Resolve-Project', 'Get-WorktreeMain') -contains $a.Name }, $true))) {
+            foreach ($wtCmd in @($wtFn.FindAll({ param($a) $a -is [System.Management.Automation.Language.CommandAst] }, $true))) {
+                $wtName = [string]$wtCmd.GetCommandName()
+                if ($wtName -match '^(git|git\.exe|Invoke-Native|Invoke-Git.*)$' -or $wtCmd.Extent.Text -match '\bgit(\.exe)?\s') { $wtGitCalls.Add("$(Split-Path -Leaf $wtScript) $($wtFn.Name): $($wtCmd.Extent.Text)") }
+            }
+        }
+    }
+    $wtFns = 0
+    foreach ($wtScript in @($wtWrapper, $wtIndexScript)) { $wtFns += @(([System.Management.Automation.Language.Parser]::ParseFile($wtScript, [ref]$null, [ref]$null)).FindAll({ param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and @('Resolve-Project', 'Get-WorktreeMain') -contains $a.Name }, $true)).Count }
+    Add-Case 'WT-c3-no-git-process' (($wtFns -eq 4) -and ($wtGitCalls.Count -eq 0)) "Resolve-Project and Get-WorktreeMain in the wrapper and keel-index.ps1, read: $wtFns of 4 found; calls to git among them: $($wtGitCalls.Count)$(if ($wtGitCalls.Count) { ': ' + ($wtGitCalls -join ' / ') })"
+
+    # ---- C4 (fixture form): keel-index -Write from a fresh worktree leaves INDEX.md byte-identical,
+    # its title the main checkout's and each unchanged entry's date the one recorded.
+    $wtIx = Join-Path $scratch "wt\wtix$runTag"
+    New-Repo $wtIx 'Tree Person'
+    Assert-K $wtHome 'KSP-WT' @('init-project', '-Path', $wtIx, '-Title', 'tree index') | Out-Null
+    New-Item -ItemType Directory -Path (Join-Path $wtIx 'plan') -Force | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $wtIx 'CHARTER.md'), "# Charter`n`n## Decisions`n")
+    [System.IO.File]::WriteAllText((Join-Path $wtIx 'plan\notes.md'), "# Notes`n`n## One`n")
+    foreach ($wtOld in @((Join-Path $wtIx 'CHARTER.md'), (Join-Path $wtIx 'plan\notes.md'))) { [System.IO.File]::SetLastWriteTime($wtOld, [datetime]::new(2020, 3, 4, 12, 0, 0)) }
+    $wtIxRun = { param([string]$IxScript, [string]$IxDir) $global:LASTEXITCODE = -1; $ixOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $IxScript -Path $IxDir -Write 2>&1; return [pscustomobject]@{ Code = $LASTEXITCODE; Out = (@($ixOut) -join ' ') } }
+    $wtIxMain = & $wtIxRun $wtIndexScript $wtIx
+    Save-Commit $wtIx 'tree index'
+    $wtIxL = Join-Path $scratch "wt\wtix-link$runTag"
+    Assert-G $wtIx @('worktree', 'add', '-q', '--detach', $wtIxL) | Out-Null
+    $wtIxLink = & $wtIxRun $wtIndexScript $wtIxL
+    $wtIxA = [System.IO.File]::ReadAllBytes((Join-Path $wtIx 'reference\INDEX.md'))
+    $wtIxB = [System.IO.File]::ReadAllBytes((Join-Path $wtIxL 'reference\INDEX.md'))
+    $wtIxSame = (Get-Sha $wtIxA) -eq (Get-Sha $wtIxB)
+    $wtIxText = [System.Text.Encoding]::UTF8.GetString($wtIxB)
+    Add-Case 'WT-c4-index-identical' (($wtIxMain.Code -eq 0) -and ($wtIxLink.Code -eq 0) -and $wtIxSame -and $wtIxText.Contains("# Document index - $(Split-Path -Leaf $wtIx)") -and $wtIxText.Contains('modified 2020-03-04')) "keel-index -Write in the main checkout and then in a fresh worktree: exits $($wtIxMain.Code) and $($wtIxLink.Code); INDEX.md byte-identical: $wtIxSame; titled with the main checkout's name: $($wtIxText.Contains("# Document index - $(Split-Path -Leaf $wtIx)")); the recorded date kept: $($wtIxText.Contains('modified 2020-03-04'))"
+    [System.IO.File]::WriteAllText((Join-Path $wtIxL 'plan\notes.md'), "# Notes`n`n## One`n## Two`n")
+    $wtIxEdit = & $wtIxRun $wtIndexScript $wtIxL
+    $wtIxEditText = [System.IO.File]::ReadAllText((Join-Path $wtIxL 'reference\INDEX.md'))
+    $wtIxToday = (Get-Item -LiteralPath (Join-Path $wtIxL 'plan\notes.md')).LastWriteTime.ToString('yyyy-MM-dd')
+    $wtIxNotes = [regex]::Match($wtIxEditText, '### `plan/notes\.md`\n[^\n]*modified (\d{4}-\d{2}-\d{2})')
+    $wtIxChar = [regex]::Match($wtIxEditText, '### `CHARTER\.md`\n[^\n]*modified (\d{4}-\d{2}-\d{2})')
+    Add-Case 'WT-c4-changed-entry-CONTROL' (($wtIxEdit.Code -eq 0) -and $wtIxNotes.Success -and ($wtIxNotes.Groups[1].Value -eq $wtIxToday) -and $wtIxChar.Success -and ($wtIxChar.Groups[1].Value -eq '2020-03-04')) "a file changed in the worktree takes its date from disk ($(if ($wtIxNotes.Success) { $wtIxNotes.Groups[1].Value } else { 'no entry' }), its write date $wtIxToday) while an unchanged one keeps 2020-03-04 ($(if ($wtIxChar.Success) { $wtIxChar.Groups[1].Value } else { 'no entry' }))"
+
+    # ============================================================== STAMP ==
+    # Every new stamp names its zone: kept on this machine, the local offset; written into a
+    # committed file (a shared project's progress, any handoff), UTC with a Z. A stamp already
+    # stored stays as written. Stamps are compared as instants and shown in local time.
+    $LocalStamp = '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$'
+    function Get-HandoffStamps {
+        # The Written: and State revision: values of every handoff under a project folder.
+        param([string]$HsDir)
+        $hsOut = New-Object System.Collections.Generic.List[string]
+        foreach ($hsF in @(Get-ChildItem -LiteralPath (Join-Path $HsDir 'plan\handoffs') -Filter '*.md' -File -ErrorAction SilentlyContinue)) {
+            foreach ($hsL in @([System.IO.File]::ReadAllLines($hsF.FullName))) {
+                if ($hsL -match '^(Written|State revision):\s*(\S+)\s*$') { $hsOut.Add($Matches[2]) }
+            }
+        }
+        return $hsOut.ToArray()
+    }
+    function Set-FixtureText {
+        # Replaces one exact substring of a fixture file, which must occur exactly once.
+        param([string]$FtFile, [string]$FtOld, [string]$FtNew)
+        $ftText = [System.IO.File]::ReadAllText($FtFile)
+        $ftCount = ([regex]::Matches($ftText, [regex]::Escape($FtOld))).Count
+        if ($ftCount -ne 1) { throw "STAMP: '$FtOld' occurs $ftCount time(s) in a fixture file, not once." }
+        [System.IO.File]::WriteAllText($FtFile, $ftText.Replace($FtOld, $FtNew), (New-Object System.Text.UTF8Encoding($false)))
+    }
+    function Set-FixtureJson {
+        # Edits a fixture's JSON file through its parsed form: a stamp can stand in a file more than
+        # once (a file's at and the field it was taken from), so an edit by text could hit both.
+        param([string]$FjFile, [scriptblock]$FjEdit)
+        $fjObj = [System.IO.File]::ReadAllText($FjFile) | ConvertFrom-Json
+        & $FjEdit $fjObj
+        [System.IO.File]::WriteAllText($FjFile, ((($fjObj | ConvertTo-Json -Depth 64) -replace "`r`n", "`n") + "`n"), (New-Object System.Text.UTF8Encoding($false)))
+    }
+    function Get-LocalForm {
+        # A stamp as a display shows it: the local time of this machine, with no zone.
+        param([string]$LfStamp)
+        return [DateTimeOffset]::Parse($LfStamp, [Globalization.CultureInfo]::InvariantCulture).ToLocalTime().ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+    }
+    $stHome = New-Home 'STM'
+    $stM = Join-Path $scratch "stamp\stm$runTag"
+    New-Repo $stM 'Stamp Person'
+    foreach ($stC in @(@('init-project', '-Title', 'stamps'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'needed', '-Actor', 'agent', '-RunOrder', '1'),
+                       @('add-phase', '-Phase', 'W1.2', '-Scope', 'needs W1.1', '-Actor', 'agent', '-RunOrder', '2', '-Needs', 'W1.1'))) {
+        Assert-K $stHome 'KSP-ST' (@($stC[0]) + @('-Path', $stM) + @($stC | Select-Object -Skip 1)) | Out-Null
+    }
+    Write-Artifacts (Get-ArtDir $stM $stHome 'W1.1') 'W1.1'
+    Invoke-Gates $stHome 'KSP-ST' $stM 'W1.1' @('ground') | Out-Null
+    $stSig = Invoke-K $stHome 'KSP-ST' @('signal', '-Path', $stM, '-Kind', 'gap', '-Phase', 'W1.1', '-Detail', 'a fixture signal for the stamp rows', '-Evidence', 'test-shared-progress.ps1 fixture')
+    $stStateM = Join-Path $stHome ".keel\projects\$(Split-Path -Leaf $stM)\state.json"
+    $stObjM = Read-JsonFile $stStateM
+    $stW11 = @(@($stObjM.phases) | Where-Object { $_.id -eq 'W1.1' })[0]
+    $stW12 = @(@($stObjM.phases) | Where-Object { $_.id -eq 'W1.2' })[0]
+    $stGateAt = [string]$stW11.gates.ground.at
+    $stNeedAt = [string]@($stW12.needs)[0].at
+    $stSigFile = @(Get-ChildItem -LiteralPath (Join-Path $stHome '.keel\signals') -Filter 'S*.json' -File -ErrorAction SilentlyContinue | Select-Object -First 1)
+    $stSigAt = ''
+    if ($stSigFile.Count -gt 0) { $stSigAt = [string](Get-Prop (Read-JsonFile $stSigFile[0].FullName) 'created' '') }
+    Add-Case 'STAMP-c5-machine-offset' (($stSig.Code -eq 0) -and ($stGateAt -match $LocalStamp) -and ($stNeedAt -match $LocalStamp) -and ($stSigAt -match $LocalStamp)) "per machine, each with the local offset: the gate entry '$stGateAt', the need '$stNeedAt', the signal's created '$stSigAt' (signal exit $($stSig.Code))"
+    Assert-K $stHome 'KSP-ST' @('handoff', '-Path', $stM, '-Next', 'stamp next', '-Detail', 'stamp detail') | Out-Null
+    $stHoM = @(Get-HandoffStamps $stM)
+    Add-Case 'STAMP-c5-machine-handoff-utc' (($stHoM.Count -eq 2) -and (@($stHoM | Where-Object { $_ -match $UtcStamp }).Count -eq 2)) "a per-machine project's handoff, Written: and State revision: in UTC with a Z: $($stHoM -join ', ')"
+
+    $stS = Join-Path $scratch "stamp\sts$runTag"
+    New-Repo $stS 'Stamp Person'
+    foreach ($stC in @(@('init-project', '-Title', 'stamps shared'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'shared work', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $stHome 'KSP-ST' (@($stC[0]) + @('-Path', $stS) + @($stC | Select-Object -Skip 1)) | Out-Null
+    }
+    Save-Commit $stS 'stamps shared, before sharing'
+    Assert-K $stHome 'KSP-ST' @('share-progress', '-Path', $stS) | Out-Null
+    Save-Commit $stS 'stamps shared'
+    Write-Artifacts (Get-ArtDir $stS $stHome 'W1.1' -AShared) 'W1.1'
+    Invoke-Gates $stHome 'KSP-ST' $stS 'W1.1' @('ground') | Out-Null
+    $stGateFile = @(Get-ChildItem -LiteralPath (Join-Path $stS 'progress\phases\W1.1') -Recurse -Filter '*.json' -File | Where-Object { $_.FullName -match '\\gates\\' } | Select-Object -First 1)
+    $stGateS = ''
+    if ($stGateFile.Count -gt 0) { $stGateS = [string](Get-Prop (Read-JsonFile $stGateFile[0].FullName) 'at' '') }
+    Assert-K $stHome 'KSP-ST' @('handoff', '-Path', $stS, '-Next', 'stamp next shared', '-Detail', 'stamp detail') | Out-Null
+    $stHoS = @(Get-HandoffStamps $stS)
+    Add-Case 'STAMP-c5-shared-utc' (($stGateS -match $UtcStamp) -and ($stHoS.Count -eq 2) -and (@($stHoS | Where-Object { $_ -match $UtcStamp }).Count -eq 2)) "shared, in UTC with a Z: the new gate entry file's at '$stGateS'; the handoff's Written: and State revision: $($stHoS -join ', ')"
+
+    # ---- C5: an export puts every stamp into UTC. A per-machine state holds stamps with the local
+    # offset, never committed, so share-progress is their first write into committed files.
+    $stE = Join-Path $scratch "stamp\ste$runTag"
+    New-Repo $stE 'Stamp Person'
+    foreach ($stC in @(@('init-project', '-Title', 'stamps exported'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'exported work', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $stHome 'KSP-ST' (@($stC[0]) + @('-Path', $stE) + @($stC | Select-Object -Skip 1)) | Out-Null
+    }
+    Write-Artifacts (Get-ArtDir $stE $stHome 'W1.1') 'W1.1'
+    Invoke-Gates $stHome 'KSP-ST' $stE 'W1.1' @('ground') | Out-Null
+    $stStateE = Join-Path $stHome ".keel\projects\$(Split-Path -Leaf $stE)\state.json"
+    $stOffRe = '"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}"'
+    $stUtcRe = '"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z"'
+    $stEBefore = [regex]::Matches([System.IO.File]::ReadAllText($stStateE), $stOffRe).Count
+    Save-Commit $stE 'stamps exported, before sharing'
+    $stEx = Invoke-K $stHome 'KSP-ST' @('share-progress', '-Path', $stE)
+    $stEOff = 0
+    $stEUtc = 0
+    $stEFiles = 0
+    foreach ($stEF in @(Get-ChildItem -LiteralPath (Join-Path $stE 'progress') -Recurse -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+        $stEFiles++
+        $stET = [System.IO.File]::ReadAllText($stEF.FullName)
+        $stEOff += [regex]::Matches($stET, $stOffRe).Count
+        $stEUtc += [regex]::Matches($stET, $stUtcRe).Count
+    }
+    Add-Case 'STAMP-c5-export-utc' (($stEx.Code -eq 0) -and ($stEBefore -gt 0) -and ($stEFiles -gt 0) -and ($stEUtc -gt 0) -and ($stEOff -eq 0)) "share-progress of a state holding $stEBefore stamp(s) with an offset (exit $($stEx.Code)): over $stEFiles progress file(s), $stEUtc stamp(s) in UTC with a Z and $stEOff with an offset"
+
+    # ---- C5: stored stamps stay as written. A state file an older keel wrote holds bare stamps.
+    $stB = Join-Path $scratch "stamp\stb$runTag"
+    New-Repo $stB 'Stamp Person'
+    Assert-K $stHome 'KSP-ST' @('init-project', '-Path', $stB, '-Title', 'bare stamps') (Get-SeedWrapper) | Out-Null
+    Assert-K $stHome 'KSP-ST' @('add-goal', '-Path', $stB, '-Id', 'G1', '-Text', 'goal') (Get-SeedWrapper) | Out-Null
+    $stStateB = Join-Path $stHome ".keel\projects\$(Split-Path -Leaf $stB)\state.json"
+    $stBareRe = '"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"'
+    $stBareBefore = @([regex]::Matches([System.IO.File]::ReadAllText($stStateB), $stBareRe) | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique)
+    Assert-K $stHome 'KSP-ST' @('add-goal', '-Path', $stB, '-Id', 'G2', '-Text', 'a second goal') | Out-Null
+    $stBText = [System.IO.File]::ReadAllText($stStateB)
+    $stBareKept = @($stBareBefore | Where-Object { $stBText.Contains('"' + $_ + '"') }).Count
+    Add-Case 'STAMP-c5-bare-kept' (($stBareBefore.Count -gt 0) -and ($stBareKept -eq $stBareBefore.Count)) "a state file an older keel wrote, then written by this one: bare stamps before $($stBareBefore.Count), still bare and unchanged after: $stBareKept"
+    $stNode = Join-Path $stS 'progress\nodes\W1.json'
+    $stNodeObj = Read-JsonFile $stNode
+    if (-not [string](Get-Prop $stNodeObj 'created' '')) { throw 'STAMP: the shared node file holds no created stamp.' }
+    Set-FixtureJson $stNode { param($o) $o.created = '2026-01-02T03:04:05-05:00' }
+    Save-Commit $stS 'a stamp with an offset, as an earlier keel wrote it'
+    $stRev = Invoke-K $stHome 'KSP-ST' @('revise-workstream', '-Path', $stS, '-Id', 'W1', '-Title', 'ws, renamed')
+    $stNodeAfter = Read-JsonFile $stNode
+    Add-Case 'STAMP-c5-offset-kept' (($stRev.Code -eq 0) -and ([string](Get-Prop $stNodeAfter 'title' '') -ceq 'ws, renamed') -and ([string](Get-Prop $stNodeAfter 'created' '') -ceq '2026-01-02T03:04:05-05:00')) "a committed node file holding created '2026-01-02T03:04:05-05:00', its title revised (exit $($stRev.Code)): title '$(Get-Prop $stNodeAfter 'title' '')', created '$(Get-Prop $stNodeAfter 'created' '')'"
+    # A bare stamp in a committed progress file, which no keel writes there but a hand or another
+    # tool may, is kept bare by a write that changes another field.
+    Set-FixtureJson $stNode { param($o) $o.created = '2026-03-04T05:06:07' }
+    Save-Commit $stS 'a bare stamp in a progress file'
+    $stRevB = Invoke-K $stHome 'KSP-ST' @('revise-workstream', '-Path', $stS, '-Id', 'W1', '-Title', 'ws, renamed again')
+    $stNodeBare = Read-JsonFile $stNode
+    Add-Case 'STAMP-c5-bare-progress-kept' (($stRevB.Code -eq 0) -and ([string](Get-Prop $stNodeBare 'title' '') -ceq 'ws, renamed again') -and ([string](Get-Prop $stNodeBare 'created' '') -ceq '2026-03-04T05:06:07')) "a committed node file holding a bare created '2026-03-04T05:06:07', its title revised (exit $($stRevB.Code)): title '$(Get-Prop $stNodeBare 'title' '')', created '$(Get-Prop $stNodeBare 'created' '')'"
+
+    # ---- C14: compared as instants. A handoff at 17:00:00Z is current against the same instant
+    # written -05:00 and STALE a second later; clear-waiting takes the later gate across the end
+    # of daylight saving, though its text sorts first.
+    $stHoFile = @(Get-ChildItem -LiteralPath (Join-Path $stM 'plan\handoffs') -Filter '*.md' -File)[0].FullName
+    $stHoRev = [regex]::Match([System.IO.File]::ReadAllText($stHoFile), '(?m)^State revision:\s*(\S+)').Groups[1].Value
+    Set-FixtureText $stHoFile "State revision: $stHoRev" 'State revision: 2026-12-04T17:00:00Z'
+    Set-FixtureJson $stStateM { param($o) $o.updated = '2026-12-04T12:00:00-05:00' }
+    $stSame = Invoke-K $stHome 'KSP-ST' @('status', '-Path', $stM)
+    Set-FixtureJson $stStateM { param($o) $o.updated = '2026-12-04T12:00:01-05:00' }
+    $stLater = Invoke-K $stHome 'KSP-ST' @('status', '-Path', $stM)
+    $stSameHo = @(@($stSame.Lines) | Where-Object { $_ -cmatch '^KEEL:   handoff: ' }).Count
+    $stSameSt = @(@($stSame.Lines) | Where-Object { $_ -match 'STALE' }).Count
+    $stLaterSt = @(@($stLater.Lines) | Where-Object { $_ -match 'STALE - written at state revision' }).Count
+    Add-Case 'STAMP-c14-handoff-instant' (($stSame.Code -eq 0) -and ($stSameHo -eq 1) -and ($stSameSt -eq 0) -and ($stLater.Code -eq 0) -and ($stLaterSt -eq 1)) "a handoff at 2026-12-04T17:00:00Z against a revision of 12:00:00-05:00: handoff lines $stSameHo, STALE lines $stSameSt; against 12:00:01-05:00: STALE lines $stLaterSt"
+
+    $stCw = Join-Path $scratch "stamp\stcw$runTag"
+    New-Repo $stCw 'Stamp Person'
+    foreach ($stC in @(@('init-project', '-Title', 'clear waiting'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'waits', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $stHome 'KSP-ST' (@($stC[0]) + @('-Path', $stCw) + @($stC | Select-Object -Skip 1)) | Out-Null
+    }
+    Write-Artifacts (Get-ArtDir $stCw $stHome 'W1.1') 'W1.1'
+    Invoke-Gates $stHome 'KSP-ST' $stCw 'W1.1' @('ground') | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Invoke-Gates $stHome 'KSP-ST' $stCw 'W1.1' @('investigate') | Out-Null
+    $stStateCw = Join-Path $stHome ".keel\projects\$(Split-Path -Leaf $stCw)\state.json"
+
+    $stCwRows = @(@('2026-11-01T01:15:00-05:00', '2026-11-01T01:45:00-04:00', 'ground'), @('2026-11-01T01:45:00-04:00', '2026-11-01T01:15:00-05:00', 'investigate'))
+    $stCwSaw = New-Object System.Collections.Generic.List[string]
+    $stCwOk = $true
+    foreach ($stCwR in $stCwRows) {
+        $stCwSet = $stCwR
+        Set-FixtureJson $stStateCw { param($o) $cwP = @(@($o.phases) | Where-Object { $_.id -eq 'W1.1' })[0]; $cwP.gates.ground.at = $stCwSet[0]; $cwP.gates.investigate.at = $stCwSet[1] }
+        Assert-K $stHome 'KSP-ST' @('set-waiting', '-Path', $stCw, '-Phase', 'W1.1', '-WaitingOn', 'the fixture', '-ReviewOn', '2099-01-01') | Out-Null
+        $stCwRes = Invoke-K $stHome 'KSP-ST' @('clear-waiting', '-Path', $stCw, '-Phase', 'W1.1')
+        $stCwPick = if ($stCwRes.Out -match "from its latest recorded gate '([a-z]+)'") { $Matches[1] } else { '(none)' }
+        $stCwSaw.Add("ground $($stCwR[0]), investigate $($stCwR[1]): exit $($stCwRes.Code), took '$stCwPick'")
+        if ($stCwRes.Code -ne 0 -or $stCwPick -ne $stCwR[2]) { $stCwOk = $false }
+    }
+    Add-Case 'STAMP-c14-clear-waiting-instant' $stCwOk "clear-waiting takes the later instant, though its text sorts first (the second pair is the control, its order swapped): $($stCwSaw -join '; ')"
+
+    # ---- C15: shown in local time. A shared project whose progress holds 2026-12-04T17:05:20Z.
+    $stSHoFile = @(Get-ChildItem -LiteralPath (Join-Path $stS 'plan\handoffs') -Filter '*.md' -File)[0].FullName
+    $stSHoRev = [regex]::Match([System.IO.File]::ReadAllText($stSHoFile), '(?m)^State revision:\s*(\S+)').Groups[1].Value
+    Set-FixtureText $stSHoFile "State revision: $stSHoRev" 'State revision: 2026-12-04T17:05:20Z'
+    $stShow = Invoke-K $stHome 'KSP-ST' @('status', '-Path', $stS)
+    $stShowWant = "state revision $(Get-LocalForm '2026-12-04T17:05:20Z');"
+    $stShowLine = [string](@(@($stShow.Lines) | Where-Object { $_ -match 'STALE - written at' }) | Select-Object -First 1)
+    Add-Case 'STAMP-c15-status-local' (($stShow.Code -eq 0) -and $stShowLine.Contains($stShowWant) -and ($stShowLine -notmatch 'T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})')) "status shows a handoff's revision 2026-12-04T17:05:20Z as '$stShowWant' with no zone: '$stShowLine'"
+    # The same stamp in a progress file itself: a need's at in W1.2's phase.json, which status names
+    # once the needed phase is revised after it.
+    Assert-K $stHome 'KSP-ST' @('add-phase', '-Path', $stS, '-Phase', 'W1.2', '-Scope', 'needs W1.1', '-Actor', 'agent', '-RunOrder', '2', '-Needs', 'W1.1') | Out-Null
+    $stNeedFile = Join-Path $stS 'progress\phases\W1.2\phase.json'
+    Set-FixtureJson $stNeedFile { param($o) @($o.needs)[0].at = '2026-12-04T17:05:20Z' }
+    Assert-K $stHome 'KSP-ST' @('revise-phase', '-Path', $stS, '-Phase', 'W1.1', '-Scope', 'shared work, revised') | Out-Null
+    $stNs = Invoke-K $stHome 'KSP-ST' @('status', '-Path', $stS)
+    $stNsWant = "which was revised after the need was declared ($(Get-LocalForm '2026-12-04T17:05:20Z'))."
+    $stNsLine = [string](@(@($stNs.Lines) | Where-Object { $_ -match 'W1\.2 needs W1\.1, which was revised' }) | Select-Object -First 1)
+    Add-Case 'STAMP-c15-status-progress-local' (($stNs.Code -eq 0) -and $stNsLine.Contains($stNsWant) -and ($stNsLine -notmatch 'T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})')) "status shows a need's at 2026-12-04T17:05:20Z, held in progress\phases\W1.2\phase.json, as '$(Get-LocalForm '2026-12-04T17:05:20Z')' with no zone: '$($stNsLine.Trim())'"
+    Invoke-Gates $stHome 'KSP-ST' $stS 'W1.1' @('investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record') | Out-Null
+    Assert-K $stHome 'KSP-ST' @('revise-phase', '-Path', $stS, '-Phase', 'W1.1', '-Correction', 'a fixture correction') | Out-Null
+    $stCorr = @(Get-ChildItem -LiteralPath (Join-Path $stS 'progress\phases\W1.1\corrections') -Filter '*.json' -File)[0].FullName
+    Set-FixtureJson $stCorr { param($o) $o.at = '2026-12-05T03:00:00Z' }
+    $stTree = Invoke-K $stHome 'KSP-ST' @('tree', '-Path', $stS)
+    $stTreeWant = "correction $((Get-LocalForm '2026-12-05T03:00:00Z').Substring(0, 10)): a fixture correction"
+    $stTreeLine = [string](@(@($stTree.Lines) | Where-Object { $_ -match 'correction ' }) | Select-Object -First 1)
+    Add-Case 'STAMP-c15-tree-local' (($stTree.Code -eq 0) -and $stTreeLine.Contains($stTreeWant)) "tree shows a correction stamped 2026-12-05T03:00:00Z on its local date, '$stTreeWant': '$($stTreeLine.Trim())'"
 
     # ============================================================== modes ==
     if ($OldRef) {

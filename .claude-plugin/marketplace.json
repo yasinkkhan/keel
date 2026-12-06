@@ -19,7 +19,7 @@
       "name": "keel-project",
       "description": "Grounding router for the active keel project, resolved from the working directory and never stored. Answers which goals exist, what the plan tree says, what is in flight, what is waiting and on whom. Verifies anything generated against disk before answering. Windows only.",
       "source": "./plugins/keel-project",
-      "version": "0.4.9",
+      "version": "0.4.10",
       "author": { "name": "Yasin Khan" },
       "category": "productivity"
     },

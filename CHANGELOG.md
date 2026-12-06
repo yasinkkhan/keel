@@ -4,14 +4,16 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
-## marketplace 0.99.0 - 2026-12-04
+## marketplace 0.99.0 - 2026-12-06
 
 - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
   and a re-filed signal's last judgement goes with it; a needed workstream's own planning stops
   reading as a revision of it, a delivery names the waiting phases it frees that have no prompt,
   and an epic's document stops tripping the verify binding; a project can be recorded as
   concluded, and a project that shares its progress commits its patches with their line endings
-  intact.** `resolve-signal -CloseIssue` ended at 0
+  intact; a linked git worktree resolves as its main checkout's project, every new stamp names its
+  zone, and the session-start hook forwards what `status` marks as asking for action.**
+  `resolve-signal -CloseIssue` ended at 0
   after a closing comment or a close that GitHub refused, so a caller reading the exit code saw
   success. And a signal re-filed in new words left its judgement on the old record, which is no
   longer open, so a deferral's return date stopped being counted. A need declared on a workstream
@@ -24,7 +26,14 @@ changed and why.
   kept naming next work and listing overdue phases and waits to chase, and `list` could not tell it
   from a live one. And where `core.autocrlf` is on, git stored a shared project's committed patches
   as text and stripped their carriage returns, so a CRLF patch no longer matched the change it
-  recorded.
+  recorded. In a linked git worktree the project took the worktree folder's name, so a project kept
+  on this machine found no state there (exit 91) and a shared one's `status` named a project that
+  does not exist; and an index rebuilt there took that name as its title and dated every entry by
+  the checkout. A stamp kept on this machine carried no zone, a stamp written into a shared
+  project's progress carried this machine's offset into a public repo, and two stamps of different
+  offsets were compared as text, which does not order them by time. And the session-start hook
+  chose which `status` lines to forward by a list of words, which dropped lines asking for action
+  (a stale handoff among them) and forwarded a `next:` line whose scope held one of the words.
   - **`keel-state.ps1`, `resolve-signal -CloseIssue`**: when the closing comment's POST or the
     `gh issue close` call fails, the verb records the local resolution and prints the line it
     printed before, then exits 99, the code its exit table gives to an outward act that did not
@@ -90,8 +99,8 @@ changed and why.
     <yyyy-MM-dd>: <reason>`, with one line beneath it saying how to reopen it; no `next:` line is
     printed (nor its `brief:`, `questions:` and `friction:` lines), no `others:` or `unowned:` line,
     and no `OVERDUE:` or `CHASE:` line, in a project with an order and in one without. Everything
-    else prints as before. Neither new line holds a token `scripts/keel-session-start.ps1` forwards
-    on, beyond any the recorded reason holds, so the session-start hook does not forward them. A
+    else prints as before. Both new lines are marked as asking for action, so `status -Actionable`
+    prints them and the session-start hook forwards them (see `status -Actionable` below). A
     `progress/project.json` that reads
     `concluded` with no reason or time prints `CONCLUDED ?: (no reason recorded)`.
   - **`list`**: a concluded project's row ends with `[concluded]`, read from `state.json` for a
@@ -109,13 +118,63 @@ changed and why.
     prints nothing when git is not found or the call fails.
   - **`scripts/test-shared-progress.ps1`**, group END: `conclude-project` on a per-machine project
     and a shared one, its refusal with no `-Detail`, the stored fields, the `CONCLUDED` line, the
-    lines it silences and their return after `-Reopen`, `list`'s marks, the hook's pattern against
-    the two new lines, and a `project.json` stripped of the reason and time; group PATCH: the rule
+    lines it silences and their return after `-Reopen`, `list`'s marks, `status -Actionable`
+    printing the two new lines, and a `project.json` stripped of the reason and time; group PATCH: the rule
     written into a repo with no `.gitattributes` and into one holding `* text=auto`, a CRLF patch's
     stored carriage returns with the rule and without it, and the status warning with no rule, with
     `* text=auto` only, with the rule and with `*.patch -text`. The layout check accepts the two
     new fields on a project file. **`scripts/test-ordered-plan.ps1`**, group END: the same
     `status` lines in an ordered project, where the walk names a phase or a derived item.
+  - **`keel-state.ps1`, a linked git worktree**: where the project folder's `.git` is a file
+    reading `gitdir: <path>/.git/worktrees/<name>`, the project is the main checkout's. Its name is
+    the main checkout's folder name, so a project kept on this machine reads and writes the main
+    checkout's state, and a shared one is named as in the main checkout. The project root stays
+    the worktree, so `progress/`, the handoffs and a relative repo path in `keel.json` are read and
+    written in the copy being edited. It is read from the `.git` file alone, with no git process;
+    a submodule's `.git` file (naming `.git/modules/<name>`), a worktree of a bare repository and a
+    `.git` folder are not taken for one. `resolve` prints a line saying the folder is a linked
+    worktree of the main checkout at its path, and its `-Json` output gains `worktreeOf` there;
+    `status` prints the same line beneath its root line.
+  - **Stamps**: a new stamp carries this machine's UTC offset (`2026-12-04T12:05:20-05:00`) where
+    it was bare. One written into a committed file, a shared project's progress files and every
+    handoff's `Written:` and `State revision:` lines, is in UTC with a `Z`
+    (`2026-12-04T17:05:20Z`), and so are the `| Filed |` line of an issue body and the `| Seen |`
+    line of a sighting's comment. A stamp already stored is kept as written, bare, with an offset or
+    with a `Z`, when its file is written again, and every reader accepts all three forms; a bare
+    stamp reads as this machine's local time. `share-progress`, which first writes a project's
+    stamps into committed files, writes every one in UTC, those stored bare or with an offset
+    included.
+  - **Compared as instants**: `status`'s handoff line, in a project kept on this machine and in
+    one that shares its progress, compares the handoff's revision with the state's as instants, and
+    `clear-waiting` takes the latest gate as an instant, so stamps of different offsets, across a
+    change of daylight saving included, order by time.
+  - **Shown in local time**: `status` (a stale handoff, a revised need, the verify binding's and an
+    open dispatch's times, the `-Phase` ledgers, the `CONCLUDED` date), `tree` (correction, close,
+    abandon and reword dates), `signals` (`INSTANCE FIXED`, `JUDGED`, `SEEN`), `signals-name`,
+    `items`, the lines `record-verdict`, `handoff`, `dispatch-open` and `dispatch-close` print, and
+    the messages naming a stored time show it in this machine's local time, with no zone.
+  - **`status -Actionable`**: prints only the lines `status` marks as asking for action, each with
+    the continuation lines beneath it, and nothing on a project with none. Marked: every
+    `WARNING:`, `STOP:`, `OVERDUE:` and `CHASE:` line; the unpushed-commit, branch-not-on-the-remote
+    and remote-not-reached lines; the open-signal count; a stale handoff with its `STALE` line; a
+    phase's missing brief; a dispatch never closed; received items not yet answered; the
+    `CONCLUDED` lines; the linked-worktree line; a need naming no phase or workstream on this copy;
+    the `next: none named` line of two phases sharing a run order after a merge, with the ambiguity
+    lines and their candidates. The phase table, any other `next:` line and its scope, and every
+    line that only informs are not marked.
+  - **`scripts/test-shared-progress.ps1`**: group WT, a linked worktree per machine and shared, an
+    ordinary checkout against HEAD's wrapper, a submodule's `.git` file (control: a worktree's), no
+    git call in either resolution, and the index rebuilt from a fresh worktree; group STAMP, the
+    forms written per machine and shared, an export's stamps all in UTC, bare and offset stamps
+    kept, the handoff and `clear-waiting` comparisons, and `status` and `tree` in local time. The
+    layout check accepts a stamp in UTC with a `Z` beside one with an offset; NEEDS expects a shared
+    need's stamp in UTC and the revised-need warning's stamp in local time, and NEEDS-export compares
+    the need's stamp as an instant; WT compares the two checkouts' `status` with the remote reading's
+    line aside, since a detached worktree reads no remote; END's shared `statusSetAt` is in UTC. **`scripts/test-ordered-plan.ps1`**, group HOOK:
+    `status -Actionable` on a clean project, a scope holding the old filter's words, a stale and a
+    current handoff, the hook forwarding exactly its lines, and no `-cmatch` in the hook.
+    **`scripts/test-signal-judgement.ps1`**: rows ZONE, the two published lines from an offset, a
+    bare and a sighting stamp; the `JUDGED` and `SEEN` lines expected in local time.
   - **Known limits, not a complete list.** A copy that fails after the old record is written leaves
     the old signal re-filed and the new one without the judgement, and a retry does not copy it.
     Stamps are to the second, so a phase created in the same second as the planning phase's record
@@ -126,7 +185,24 @@ changed and why.
     `progress/project.json` keeps `status` and drops `statusReason` and `statusSetAt`, with no
     warning. `share-progress` writes the patch rule only at the export: a project already sharing
     its progress is warned by `status`, not changed. The rollback of `.gitattributes` after a failed
-    export is not exercised by a suite.
+    export is not exercised by a suite. A project whose `keel.json` sits below the top of a linked
+    worktree is named by its own folder, as before. A line `status` does not mark, the `note:`
+    beneath a `next:` line among them, is not forwarded by the hook. Text a verb stores in a
+    sentence (a dispatch's friction entry) names its times in local time, with no zone.
+- **`keel-project` 0.4.10: an index rebuilt in a linked git worktree reads as the one in the main
+  checkout.** `keel-index.ps1` titled the index with the folder's name, which in a worktree is the
+  worktree's, and dated each entry by the file's write time, which a fresh checkout sets to the
+  moment of checkout, so a rebuild there rewrote the title and every date with nothing changed.
+  - **`keel-index.ps1`**: the project's name in a linked worktree is the main checkout's folder
+    name, read from the `.git` file as the state tool reads it, with no git process. `-Write` keeps
+    the date the index already records for an entry whose sha is the one recorded for the same
+    path; a new, changed or renamed file takes its date from disk as before. `-Json` reports the
+    same dates.
+- **`scripts/keel-session-start.ps1` forwards what `status` marks as asking for action.** It ran
+  `status -Brief` and forwarded the lines matching a list of words, which dropped lines asking for
+  action and could forward a phase's scope. It now runs `status -Actionable` and forwards every
+  line it prints; the word list is gone. The open-signal line for a session on keel itself is
+  unchanged.
 - **Corrections to earlier entries' known limits.** The 0.96.0 entry says a command kept waiting
   more than 10 seconds for the project code lock refuses at exit 89, writing nothing; that refusal
   can follow a project code already saved for another project in the same run, and its message then

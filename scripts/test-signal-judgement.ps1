@@ -40,7 +40,9 @@
 #                  leaves a temp file, under a long or an 8.3 TEMP; signals-relink -Id -Issue
 #                  attaches a known issue, with its refusals; 'signal -Id' records a sighting,
 #                  with its refusals, and 'signals' lists it; signals-push posts it as a checked
-#                  comment. Its own fake gh, which reads bodies from standard input.
+#                  comment. A preview's | Filed | and | Seen | lines hold UTC with a Z, from an
+#                  offset, a bare and a sighting stamp, and no body line an offset (rows ZONE).
+#                  Its own fake gh, which reads bodies from standard input.
 #   the project    group NAME: an issue body and a sighting's comment name their project by a code
 #                  kept in the state home, proj- and eight hex, unless signals-name has allowed its
 #                  name; one code per project, made without touching the project's folder or state;
@@ -188,6 +190,15 @@ function Invoke-Wrapper {
     }
 
     return [pscustomobject]@{ Code = $SjCode; Text = (@($SjLines) -join "`n") }
+}
+
+# A stored stamp as the listing shows it: the local time of this machine, with no zone. A bare
+# stamp is local already.
+function Get-SjLocal {
+    param($SjStamp)
+    $SjText = [string]$SjStamp
+    if ($SjText -match '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$') { return $SjText }
+    return [DateTimeOffset]::Parse($SjText, [Globalization.CultureInfo]::InvariantCulture).ToLocalTime().ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
 }
 
 function Get-SignalPath {
@@ -505,7 +516,7 @@ function Invoke-Cases {
     # The review suffix is part of the literal. It is APPENDED after the phase
     # and any scope suffix and before the colon, so everything left of it is unchanged - and
     # this row is what proves that, because it is an exact-equality match and not a substring.
-    $SjWantLine = "      JUDGED DEPRIORITISED $SjJAt W1.1 review ${SjReviewFuture}: $SjDetailA"
+    $SjWantLine = "      JUDGED DEPRIORITISED $(Get-SjLocal $SjJAt) W1.1 review ${SjReviewFuture}: $SjDetailA"
     $SjList = Invoke-Wrapper -SjHome $SjHome -SjArgs @('signals', '-Path', $SjRepo)
 
     # The control is the unjudged signal's own row: it must appear in the same listing,
@@ -727,7 +738,7 @@ function Invoke-Cases {
     # the absence it was written to find whatever the wrapper did.
     $SjList3 = Invoke-Wrapper -SjHome $SjHome -SjArgs @('signals', '-Path', $SjRepo)
     $SjLines3 = @($SjList3.Text -split "`n")
-    $SjP12Want = "      JUDGED DEPRIORITISED $SjP12At W1.1 review ${SjReviewFuture}: judged before being resolved"
+    $SjP12Want = "      JUDGED DEPRIORITISED $(Get-SjLocal $SjP12At) W1.1 review ${SjReviewFuture}: judged before being resolved"
 
     $SjP12Foll = @(Get-RowFollowers -SjLines $SjLines3 -SjId $SjP12Sig)
     $SjP9Foll  = @(Get-RowFollowers -SjLines $SjLines3 -SjId $SjP9Sig)
@@ -2960,7 +2971,7 @@ function Invoke-RecordCases {
         ($SjQm.Code -ne $SjQs.Code) 'the evidence shape must decide'
     $SjLs = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('signals')
     $SjLsId = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('signals', '-Id', $SjO)
-    $SjWantSeen = "      SEEN $(Get-Prop2 $SjSg0 'at') $(Get-Prop2 $SjSg0 'project') W1.1: $SjSeenDetail"
+    $SjWantSeen = "      SEEN $(Get-SjLocal (Get-Prop2 $SjSg0 'at')) $(Get-Prop2 $SjSg0 'project') W1.1: $SjSeenDetail"
     $SjSeenAll = @(Get-RunLines $SjLs.Text | Where-Object { $_ -ceq $SjWantSeen }).Count
     $SjSeenId = @(Get-RunLines $SjLsId.Text | Where-Object { $_ -ceq $SjWantSeen }).Count
     $SjQuietLs = Invoke-WrapperRec -SjHome $SjFx6.Home -SjGhDir $SjGhDir -SjArgs @('signals', '-Id', $SjQuiet)
@@ -2969,6 +2980,44 @@ function Invoke-RecordCases {
         (($SjSeenAll -eq 1) -and ($SjSeenId -eq 1)) "signals and signals -Id must each print the SEEN line with date, project, phase and detail once; got $SjSeenAll and $SjSeenId" `
         (($SjQuietLs.Code -eq 0) -and ($SjSeenQuiet -eq 0)) "a signal with no sighting must print no SEEN line; got $SjSeenQuiet" `
         ($SjSeenId -ne $SjSeenQuiet) 'the SEEN line must come from the record'
+
+    # --- ZONE: a published report's times are in UTC with a Z -------------------------------
+    # The issue body's | Filed | line and a sighting comment's | Seen | line carry UTC with a Z,
+    # whatever form the record keeps: a created stamp with the local offset (as this keel writes
+    # one), a bare one (as an older keel wrote it), and a sighting's at. No line of either body
+    # names an offset, of any sign.
+    $SjFxZ = New-RecHome -SjRoot $SjRoot -SjName 'zone'
+    $SjZa = New-RecSignal -SjFx $SjFxZ -SjGhDir $SjGhDir -SjDetail 'Zone signal with an offset stamp. x'
+    $SjZb = New-RecSignal -SjFx $SjFxZ -SjGhDir $SjGhDir -SjDetail 'Zone signal with a bare stamp. x'
+    $SjZc = New-RecSignal -SjFx $SjFxZ -SjGhDir $SjGhDir -SjDetail 'Zone signal for a sighting. x'
+    $SjZbPath = Get-SignalPath -SjHome $SjFxZ.Home -SjId $SjZb
+    $SjZbRec = Get-SignalRecord -SjHome $SjFxZ.Home -SjId $SjZb
+    $SjZbRec.created = '2026-11-03T08:09:10'
+    [System.IO.File]::WriteAllText($SjZbPath, ($SjZbRec | ConvertTo-Json -Depth 32), (New-Object System.Text.UTF8Encoding($false)))
+    $SjZcPush = Invoke-WrapperRec -SjHome $SjFxZ.Home -SjGhDir $SjGhDir -SjArgs @('signals-push', '-Apply', '-Id', $SjZc)
+    if ($SjZcPush.Code -ne 0) { throw "fixture zone push failed (exit $($SjZcPush.Code)): $($SjZcPush.Text)" }
+    $SjZcSg = Invoke-WrapperRec -SjHome $SjFxZ.Home -SjGhDir $SjGhDir -SjArgs @('signal', '-Id', $SjZc, '-Phase', 'W1.1', '-Detail', 'the zone fixture sighting', '-Evidence', 'fixture', '-Path', $SjFxZ.Proj)
+    if ($SjZcSg.Code -ne 0) { throw "fixture zone sighting failed (exit $($SjZcSg.Code)): $($SjZcSg.Text)" }
+    $SjZaAt = [string](Get-Prop2 (Get-SignalRecord -SjHome $SjFxZ.Home -SjId $SjZa) 'created')
+    $SjZcAt = [string](Get-Prop2 @(Get-Prop2 (Get-SignalRecord -SjHome $SjFxZ.Home -SjId $SjZc) 'sightings')[0] 'at')
+    $SjZPv = Invoke-WrapperRec -SjHome $SjFxZ.Home -SjGhDir $SjGhDir -SjArgs @('signals-push')
+    $SjZParsed = Get-PubSections -SjText $SjZPv.Text
+    $SjZUtc = '[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z'
+    $SjZWhy = New-Object System.Collections.Generic.List[string]
+    $SjZOk = $true
+    foreach ($SjZRow in @(@($SjZa, '| Filed |', $SjZaAt), @($SjZb, '| Filed |', '2026-11-03T08:09:10'), @($SjZc, '| Seen |', $SjZcAt))) {
+        $SjZBody = @()
+        if ($SjZParsed.Sections.ContainsKey($SjZRow[0])) { $SjZBody = @($SjZParsed.Sections[$SjZRow[0]].Body) }
+        $SjZLine = [string](@($SjZBody | Where-Object { $_.StartsWith($SjZRow[1]) }) | Select-Object -First 1)
+        $SjZWant = $SjZRow[1] + ' ' + [DateTimeOffset]::Parse($SjZRow[2], [Globalization.CultureInfo]::InvariantCulture).UtcDateTime.ToString('yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture) + 'Z |'
+        $SjZOff = @($SjZBody | Where-Object { $_ -match '[+-][0-9]{2}:[0-9]{2}' }).Count
+        $SjZWhy.Add("$($SjZRow[0]) stored '$($SjZRow[2])': line '$SjZLine', wanted '$SjZWant', lines naming an offset $SjZOff of $($SjZBody.Count)")
+        if (($SjZBody.Count -eq 0) -or ($SjZLine -cne $SjZWant) -or ($SjZLine -notmatch $SjZUtc) -or ($SjZOff -ne 0)) { $SjZOk = $false }
+    }
+    Add-Pair 'ZONE-published-times-in-utc' `
+        (($SjZPv.Code -eq 0) -and $SjZOk) "each | Filed | and | Seen | line must hold the stored instant in UTC with a Z, and no body line an offset; exit $($SjZPv.Code); $($SjZWhy -join '; ')" `
+        (($SjZaAt -match '[+-][0-9]{2}:[0-9]{2}$') -and ($SjZcAt -match '[+-][0-9]{2}:[0-9]{2}$')) "the records keep the local offset this keel writes: created '$SjZaAt', sighting '$SjZcAt'" `
+        ($SjZaAt -notmatch 'Z$') 'what the body prints must differ from what the record stores'
 
     # --- REC7: signals-push posts a sighting as a comment ------------------------------------
     $SjFx7 = New-RecHome -SjRoot $SjRoot -SjName 'post'

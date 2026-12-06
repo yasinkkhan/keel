@@ -56,7 +56,10 @@
                Controls: before concluding the walk names W1.0; after -Reopen every line prints
                again, 'next: plan W1' included.
       HOOK     scripts/keel-session-start.ps1 beside the wrapper prints nothing for a clean ordered
-               project, and the unplaced warning when there is one.
+               project, and the unplaced warning when there is one. status -Actionable prints
+               nothing on a clean project, no next: line for a scope holding the words an old
+               token filter matched, and a stale handoff with its STALE line (control: nothing
+               while it is current); the hook forwards exactly what it prints and holds no -cmatch.
 
     Fixtures: a fixture's first add-workstream is made by the -OldRef keel unless it is made fresh, so
     that a project with no order exists to test (this wrapper orders a project at its first
@@ -1518,6 +1521,53 @@ try {
     $hkOut = @(Invoke-Hook $hk); $hkcOut = @(Invoke-Hook $hkc)
     Add-Case $rows[0] ($hkOut.Count -eq 0) "an ordered project with nothing to warn of: $($hkOut.Count) line(s)"
     Add-Case $rows[1] (@($hkcOut | Where-Object { $_ -ceq 'KEEL:   WARNING: 1 open workstream(s) have no place in the order: W2. Place each with: order -Id <id> -After <id>' }).Count -eq 1) "one unplaced workstream: $($hkcOut.Count) line(s), the unplaced warning among them"
+} catch { Set-RowsFailed $rows $_ }
+
+# status -Actionable prints the lines status marks actionable and nothing else, and the hook
+# forwards exactly what it prints. A next scope holding the words an old token filter matched on
+# is not forwarded; a stale handoff is, with its STALE line.
+function Get-ActLines {
+    param($GaRes)
+    return @(@($GaRes.Lines) | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | ForEach-Object { [string]$_ })
+}
+$rows = @('ACT-clean-silent', 'ACT-scope-words-not-forwarded', 'ACT-scope-words-CONTROL', 'ACT-stale-handoff', 'ACT-fresh-handoff-CONTROL', 'ACT-hook-forwards-actionable', 'ACT-hook-no-token-filter')
+try {
+    $acClean = @(Get-ActLines (Invoke-X $hk @('status', '-Actionable')))
+    Add-Case $rows[0] ($acClean.Count -eq 0) "status -Actionable on an ordered project with nothing to warn of: $($acClean.Count) line(s)$(if ($acClean.Count) { ': ' + ($acClean -join ' | ') })"
+
+    $acw = New-Fx 'acw' $hM; Add-Ws $acw 'W1' 'Alpha'
+    Invoke-X $acw @('add-phase', '-Phase', 'W1.1', '-Scope', 'WARNING: these commits have NOT reached the remote; STOP: OVERDUE: CHASE:', '-Actor', 'agent', '-RunOrder', '1') -XMust | Out-Null
+    Invoke-X $acw @('order', '-Set', 'W1') -XMust | Out-Null
+    $acwAct = @(Get-ActLines (Invoke-X $acw @('status', '-Actionable')))
+    $acwHook = @(Invoke-Hook $acw)
+    $acwFull = Invoke-X $acw @('status')
+    Add-Case $rows[1] (($acwAct.Count -eq 0) -and ($acwHook.Count -eq 0)) "a next phase whose scope holds WARNING, have NOT reached, STOP:, OVERDUE: and CHASE:: status -Actionable $($acwAct.Count) line(s), the hook $($acwHook.Count)$(if ($acwAct.Count + $acwHook.Count) { ': ' + (@($acwAct + $acwHook) -join ' | ') })"
+    Add-Case $rows[2] (Test-LineRe $acwFull '^KEEL:   next: W1\.1 .*WARNING: these commits have NOT reached the remote') "the same project's full status names the phase on its next: line: $(Get-NextLine $acwFull)"
+
+    $ach = New-Fx 'ach' $hM; Add-Ws $ach 'W1' 'Alpha'; Add-Ph $ach 'W1.1' 1
+    Invoke-X $ach @('order', '-Set', 'W1') -XMust | Out-Null
+    Invoke-X $ach @('handoff', '-Next', 'fixture next', '-Detail', 'fixture detail') -XMust | Out-Null
+    $achFresh = @(Get-ActLines (Invoke-X $ach @('status', '-Actionable')))
+    $achFreshFull = Invoke-X $ach @('status')
+    Start-Sleep -Milliseconds 1200
+    Invoke-X $ach @('add-goal', '-Id', 'G2', '-Text', 'a later goal') -XMust | Out-Null
+    $achStale = @(Get-ActLines (Invoke-X $ach @('status', '-Actionable')))
+    $achHook = @(Invoke-Hook $ach)
+    $achHas = (@($achStale | Where-Object { $_ -cmatch '^KEEL:   handoff: ' }).Count -eq 1) -and (@($achStale | Where-Object { $_ -cmatch '^KEEL:            STALE - written at state revision ' }).Count -eq 1)
+    Add-Case $rows[3] $achHas "a handoff written before the state moved: status -Actionable prints the handoff line and its STALE line: $achHas; lines: $($achStale -join ' | ')"
+    Add-Case $rows[4] (($achFresh.Count -eq 0) -and (Test-LineRe $achFreshFull '^KEEL:   handoff: ')) "the same handoff while current: status -Actionable $($achFresh.Count) line(s); full status names it: $(Test-LineRe $achFreshFull '^KEEL:   handoff: ')"
+
+    $acPairs = @(@('unplaced', $hkcOut, @(Get-ActLines (Invoke-X $hkc @('status', '-Actionable')))), @('stale', $achHook, $achStale), @('scope', $acwHook, $acwAct))
+    $acSame = $true; $acWhy = New-Object System.Collections.Generic.List[string]
+    foreach ($acP in $acPairs) {
+        $acA = @($acP[1]) -join "`n"; $acB = @($acP[2]) -join "`n"
+        if ($acA -cne $acB) { $acSame = $false; $acWhy.Add("$($acP[0]): hook [$(@($acP[1]) -join ' | ')] status -Actionable [$(@($acP[2]) -join ' | ')]") }
+    }
+    Add-Case $rows[5] ($acSame -and (@($hkcOut).Count -gt 0) -and (@($achHook).Count -gt 0)) "the hook forwards exactly what status -Actionable prints, in three projects (two of them printing lines): $acSame$(if ($acWhy.Count) { '; ' + ($acWhy -join '; ') })"
+    $acHookText = [System.IO.File]::ReadAllText($utHook)
+    $acTok = ([regex]::Matches($acHookText, '-cmatch')).Count
+    $acAct = ([regex]::Matches($acHookText, 'status -Actionable')).Count
+    Add-Case $rows[6] (($acTok -eq 0) -and ($acAct -gt 0)) "keel-session-start.ps1 holds -cmatch $acTok time(s), and runs status -Actionable: $($acAct -gt 0)"
 } catch { Set-RowsFailed $rows $_ }
 
 Write-Output 'NOT RUN  -RealProjects - human-invoked, read only over the real state home.'

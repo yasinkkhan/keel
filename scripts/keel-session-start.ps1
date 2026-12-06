@@ -4,9 +4,9 @@
     Charter P16: silence is a success. This prints NOTHING on a clean session.
     Charter P13: this is the bottom rung of the enforcement ladder - it nudges,
     it never blocks.
-    Charter P10: it does not reimplement any status logic. It runs the wrapper and
-    surfaces only the actionable lines, so there is one implementation of "what is
-    wrong here", not two that can disagree.
+    Charter P10: it does not reimplement any status logic. It runs 'status -Actionable'
+    and forwards every line that prints, so which lines ask for action is decided in
+    one place, where the wrapper prints each line, not by a word list kept here.
 
     Windows PowerShell 5.1 compatible. ASCII only.
 #>
@@ -27,27 +27,18 @@ if (Test-Path -LiteralPath (Join-Path $RepoRoot '.git')) {
     }
 }
 
-# --- surface only the actionable lines from the active project ---------------
+# --- forward what status marks actionable, from the active project -----------
+# 'status -Actionable' prints only the lines the wrapper marks as asking for action, each
+# with the continuation lines that belong to it, and nothing on a project that has none
+# (charter P16). Every line is forwarded as printed: no line is matched on its words here,
+# because a word list kept here dropped lines that asked for action and could forward a
+# phase's scope that happened to contain one of its words. A non-zero exit forwards
+# nothing (charter P14).
 if (Test-Path -LiteralPath $Wrapper) {
-    $status = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Wrapper status -Brief 2>$null
+    $status = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $Wrapper status -Actionable 2>$null
     if ($LASTEXITCODE -eq 0) {
         foreach ($line in @($status)) {
-            # -cmatch, CASE-SENSITIVE, and that is load-bearing rather than tidy. The three
-            # unpushed-commit tokens below are upper-case on purpose: under the
-            # case-INSENSITIVE -match, 'have NOT reached' also matches the 'next:' line,
-            # whose text is a phase's scope - a phase whose scope happens to contain the
-            # words 'have not reached the remote' would be forwarded as though it were a
-            # finding. Every other token still matches case-sensitively: WARNING, STOP:,
-            # OVERDUE: and CHASE: are printed upper-case, and 'open signal' is printed
-            # lower-case, exactly as written here.
-            #
-            # Why the unpushed lines are here at all: status reads the remote on every
-            # invocation for a git: true project, and this hook runs 'status -Brief', so
-            # the round trip is paid in every session. Without these tokens it would be
-            # paid and the answer discarded - the operator would see nothing, while the
-            # defect this all exists for is commits sitting unpushed across sessions
-            # unnoticed.
-            if ($line -cmatch 'WARNING|STOP:|OVERDUE:|CHASE:|open signal|have NOT reached|COULD NOT REACH|is NOT on the remote') { $out += $line }
+            if (-not [string]::IsNullOrWhiteSpace([string]$line)) { $out += $line }
         }
     }
 }
@@ -56,7 +47,7 @@ if (Test-Path -LiteralPath $Wrapper) {
 # Elsewhere this would be noise: a project session cannot act on them (P25).
 #
 # THIS ASKS THE WRAPPER AND FORWARDS THE ANSWER. It runs 'signals -Brief' for both
-# numbers, exactly as it runs 'status -Brief' for the project lines. Walking the signal
+# numbers, as it runs 'status -Actionable' for the project lines. Walking the signal
 # store and counting OPEN records here would be a second implementation of a fact the
 # 'signals' verb already owns - the very thing the header above says this script does
 # not do.
@@ -66,7 +57,7 @@ if (Test-Path -LiteralPath $Wrapper) {
 # in the wrapper. A copy of that date logic here would be two authorities on one fact
 # (charter P10) and nothing mechanical would catch them diverging.
 #
-# WORDING IS LOAD-BEARING, in the same way the -cmatch filter above is: the two patterns
+# WORDING IS LOAD-BEARING here: the two patterns
 # below read the wrapper's own summary lines, and the wrapper carries a comment beside each
 # saying so. FAILS OPEN - a non-zero exit or a line that does not parse prints nothing,
 # because a SessionStart nudge that breaks a session is worse than one that says nothing

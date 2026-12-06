@@ -101,6 +101,32 @@ function Fail {
 
 function Say { param([string]$Message) Write-Output "KEEL-INDEX: $Message" }
 
+# The main checkout of a linked git worktree, or $null: the same reading as Get-WorktreeMain in
+# keel-state.ps1, which says why it reads the '.git' file and runs no git. The two must agree, or
+# the index of a worktree would be titled with another project's name than the state it sits beside.
+function Get-WorktreeMain {
+    param([string]$WtDir)
+    $wtGit = Join-Path $WtDir '.git'
+    if (-not (Test-Path -LiteralPath $wtGit -PathType Leaf)) { return $null }
+    $wtLine = ''
+    try { $wtLine = [string](@([System.IO.File]::ReadAllLines($wtGit)) | Select-Object -First 1) } catch { return $null }
+    if ($wtLine -notmatch '^gitdir:\s*(.+?)\s*$') { return $null }
+    $wtTarget = $Matches[1]
+    try {
+        if (-not [System.IO.Path]::IsPathRooted($wtTarget)) { $wtTarget = Join-Path $WtDir $wtTarget }
+        $wtTarget = [System.IO.Path]::GetFullPath($wtTarget).TrimEnd('\', '/')
+    } catch { return $null }
+    $wtWorktrees = Split-Path -Parent $wtTarget
+    if ([string]::IsNullOrWhiteSpace($wtWorktrees) -or (Split-Path -Leaf $wtWorktrees) -ne 'worktrees') { return $null }
+    $wtCommon = Split-Path -Parent $wtWorktrees
+    if ([string]::IsNullOrWhiteSpace($wtCommon) -or (Split-Path -Leaf $wtCommon) -ne '.git') { return $null }
+    $wtMain = Split-Path -Parent $wtCommon
+    if ([string]::IsNullOrWhiteSpace($wtMain)) { return $null }
+    return $wtMain
+}
+
+# In a linked git worktree the project's name is the main checkout's folder name; the root stays
+# the folder resolved, so the index read and written is the copy's.
 function Resolve-Project {
     param([string]$StartPath)
     $dir = $StartPath
@@ -109,7 +135,9 @@ function Resolve-Project {
     $dir = (Resolve-Path -LiteralPath $dir).Path
     while ($true) {
         if (Test-Path -LiteralPath (Join-Path $dir 'keel.json')) {
-            return [pscustomobject]@{ Slug = (Split-Path -Leaf $dir); Root = $dir }
+            $rpMain = Get-WorktreeMain $dir
+            $rpSlug = if ($null -ne $rpMain) { Split-Path -Leaf $rpMain } else { Split-Path -Leaf $dir }
+            return [pscustomobject]@{ Slug = $rpSlug; Root = $dir }
         }
         $parent = Split-Path -Parent $dir
         if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $dir) { return $null }
@@ -391,12 +419,33 @@ $facts = @()
 foreach ($d in $docs) { $facts += (Get-DocFacts -File $d -Root $proj.Root -DocsRoot $docsRoot) }
 $inputsHash = Get-InputsHash $facts
 
+$indexPath = Join-Path (Join-Path $proj.Root 'reference') 'INDEX.md'
+
+# An entry whose content is unchanged keeps the date the index already records for it. The date
+# read from disk is the file's write time, which a fresh clone or worktree sets to the moment of
+# checkout, so without this a rebuild there rewrote every entry's date with nothing changed. The
+# recorded date is kept only when the entry's sha is the recorded sha for the same path; a changed,
+# new or renamed file takes its date from disk as before.
+if (Test-Path -LiteralPath $indexPath) {
+    $kdKept = @{}
+    $kdRel = $null
+    foreach ($kdLine in @(Get-Content -LiteralPath $indexPath -Encoding UTF8 -ErrorAction SilentlyContinue)) {
+        if ($kdLine -match '^### `(.+)`$') { $kdRel = $Matches[1]; continue }
+        if ($null -ne $kdRel -and $kdLine -match '\(\d+ bytes, modified (\d{4}-\d{2}-\d{2}), sha ([0-9a-f]{12})\)$') {
+            $kdKept[$kdRel] = [pscustomobject]@{ Date = $Matches[1]; Sha = $Matches[2] }
+        }
+        $kdRel = $null
+    }
+    foreach ($kdF in $facts) {
+        if ($kdKept.ContainsKey($kdF.rel) -and $kdKept[$kdF.rel].Sha -eq $kdF.hash) { $kdF.modified = $kdKept[$kdF.rel].Date }
+    }
+}
+
 if ($Json) {
     [pscustomobject]@{ project = $proj.Slug; inputsHash = $inputsHash; documents = $facts } | ConvertTo-Json -Depth 8
     exit 0
 }
 
-$indexPath = Join-Path (Join-Path $proj.Root 'reference') 'INDEX.md'
 $body      = Build-IndexBody -Facts $facts -Slug $proj.Slug -InputsHash $inputsHash
 
 if ($Write) {

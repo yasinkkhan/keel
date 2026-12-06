@@ -1,0 +1,8 @@
+{
+    "question":  "Must the status line \u0027next: none named - the open work left has no place in the order\u0027 be marked actionable, so the session-start hook forwards it?",
+    "answer":  "No. The WARNING lines that explain it are marked and print with it; the line alone says nothing to act on. Measured in the dev wrapper\u0027s Say -Act sites (act-sites.txt).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T13:10:08-05:00"
+}

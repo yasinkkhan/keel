@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1, 7 findings: a share-progress export kept stored offsets in committed files against D14; the enact order did not keep the tree clean for keel-release.ps1 nor say when enact is recorded or C13 read; C4 names the phase\u0027s commit, which does not exist at verify; the C15 row put its stamp in a handoff, not progress; the CHANGELOG lost a newline and claimed no next: line is marked; the wrapper\u0027s Get-WorktreeMain did not name its twin in keel-index.ps1.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-06T13:20:42-05:00"
+}
