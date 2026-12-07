@@ -709,6 +709,21 @@ declaration, answered PASS in the record. Two test fixes folded in: a PATCH fixt
 `.gitattributes`, and `PLANNED-c2-control-base` reports not run against a baseline that already
 holds the planning window. Full record: `progress/phases/W99.3/artifacts/delivery-record.md`.
 
+#### Delivery record - W99.4 (delivered 2026-12-06)
+
+A linked worktree resolves as its main checkout's project, read from the `.git` file with no git
+process, its root kept at the worktree, and `resolve` and `status` say so; `keel-index.ps1` takes
+the same name and keeps an unchanged entry's recorded date (keel-project 0.4.10) (D13). `Now`
+writes the local offset; a stamp written into a committed file, an export's included, is in UTC
+with a `Z`; stored stamps are kept as written, compared as instants and shown in local time (D2,
+D14). `status -Actionable` prints only the lines marked at their print site, and the session-start
+hook forwards each (D12). Suites 220 -> 244, 138 -> 145 and 358 -> 361 cases. Pushed as `411f560`;
+GitHub's run `47716945365` concluded success; released as `v0.99.0`, `main`, `release` and the tag at
+one sha (D9). Plan review returned 7 findings, one escalated and resolved by keeping D14; verify
+round 1 FAIL on a bare stored stamp rewritten, repaired in the code; round 2 INCONCLUSIVE, C12 and
+C13 by declaration, answered PASS in the record. Under PowerShell 7 a stored stamp is still
+rewritten in UTC, left for triage. Full record: `progress/phases/W99.4/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - S0205 and S0206: the next triage of keel's open signals (D1, decided by the operator).

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: c741c874138c4b77
+Inputs hash: 12677b898f9c3a18
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -112,7 +112,7 @@ W98 - The repo scripts fixed: test suites, validator and plugins gate  (50757 by
 - 9. Was it worth it
 
 ### `plan/workstreams/W99_the-state-tool-its-hooks-and-hand-offs-fixed.md`
-W99 - The state tool, its hooks and its hand-offs fixed  (65680 bytes, modified 2026-12-06, sha c2ca4d47e1dc)
+W99 - The state tool, its hooks and its hand-offs fixed  (66906 bytes, modified 2026-12-06, sha 2888606e246c)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -291,6 +291,11 @@ W99.4 - worktrees, stamps and the session hook; the release  (19315 bytes, modif
 
 ### `plan/handoffs/p-3f0f-close-w92-unowned-in-status-reads-the-frozen-fri.md`
 Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modified 2026-12-01, sha 3c1a3a6c0853)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-close-w99-keel-close-workstream.md`
+Handoff - close-w99-keel-close-workstream  (1232 bytes, modified 2026-12-06, sha c5a90169a559)
 - Next
 - Why this is next
 
