@@ -1,7 +1,0 @@
-{
-    "kind":  "correction",
-    "detail":  "Plan review round 1 found the plan read D7 narrower than the spec\u0027s own R6a and C3 (own needs only), which also left a promptless phase unnamed when its workstream need is met after its own; and the D6 window had no opening bound, so a real revision made before the planning phase existed would have gone silent.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T16:24:41-05:00"
-}

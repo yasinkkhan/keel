@@ -1,8 +1,0 @@
-{
-    "question":  "What does the re-file print when the old record holds no judgement at all?",
-    "answer":  "A third line, nothing to carry, beside D4\u0027s two (carried; not carried because the new record has its own), so the output always says which happened. D4 names two cases; the third follows from the same rule and adds no write. investigation.md section 3.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T13:45:09-05:00"
-}

@@ -1,8 +1,0 @@
-{
-    "question":  "Where does the CONCLUDED line go: C2 says \u0027on its first line after the header\u0027, and status opens with a title line then an indented root line.",
-    "answer":  "Directly after the title line, before root: D10 says status \u0027opens with\u0027 it, and the root line is detail under the title. The suite asserts it is the second line of output.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-06T07:17:24-05:00"
-}

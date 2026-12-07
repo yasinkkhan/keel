@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "The W99 spec and the W99.1 prompt say no suite row reaches a failed comment or close, from a grep of the suites for the wrapper\u0027s output text NOT closed. REFILE row RF5 reaches the failed comment through a fake that refuses bodies holding FAILME, and asserts exit 0 twice; the baseline run passes it. A grep for output text cannot see a row that provokes the path and asserts only the exit code.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T13:45:18-05:00"
-}

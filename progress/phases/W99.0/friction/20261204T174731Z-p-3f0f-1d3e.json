@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 18 findings, 7 in measured facts (no RESOLVED signal state; entry files hold no slug; git check-attr prints \u0027unspecified\u0027 with no rule; no dropped-field warning reads project.json; D9\u0027s three saved runs do not exist; plain status shows no scope; two readers compare stamps as text). 1 escalated: the repo is public and committed progress files already carry the UTC offset, so D2\u0027s premise holds for issue bodies only; put to the operator.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T12:47:31-05:00"
-}

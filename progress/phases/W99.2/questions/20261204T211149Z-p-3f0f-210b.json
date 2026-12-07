@@ -1,8 +1,0 @@
-{
-    "question":  "What closes D6\u0027s planning window for a planning phase delivered with no record-gate entry (set-stage -Stage delivered)?",
-    "answer":  "Nothing: with no record-gate time the window has no end, so the needed workstream\u0027s other phases count as revisions, as today. The record gate\u0027s stored at is the only delivery time a phase carries (record-verdict stores at on each gate entry). Investigation section 1.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T16:11:49-05:00"
-}

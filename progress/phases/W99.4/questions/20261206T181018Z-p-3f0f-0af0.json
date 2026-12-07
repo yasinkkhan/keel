@@ -1,8 +1,0 @@
-{
-    "question":  "Is a stored stamp that already carries a UTC offset converted to UTC when share-progress exports it into a committed file?",
-    "answer":  "No. D14 says stored stamps stay as written, so a stored offset stamp is kept; only a stamp this run minted, or a bare stamp with no zone to keep, is written in UTC with a Z. Row STAMP-c5-offset-kept tests it.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-06T13:10:18-05:00"
-}

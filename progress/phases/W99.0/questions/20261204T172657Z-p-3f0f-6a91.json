@@ -1,8 +1,0 @@
-{
-    "question":  "Does S0199\u0027s premise (a project\u0027s .gitattributes normalising text, e.g. * text=auto) cover every way a committed progress patch loses its carriage returns?",
-    "answer":  "No, it is wider. Scratch repo on this machine, core.autocrlf true from the system config: a patch with 3 CR LF pairs stored 0 with NO .gitattributes, 0 under * text=auto, 3 with progress/** -text. git check-attr text printed nothing, \u0027auto\u0027, \u0027unset\u0027. So the repair is a -text rule written by share-progress and a status warning unless check-attr reads unset; a warning keyed on text=auto would miss the no-file case.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T12:26:57-05:00"
-}

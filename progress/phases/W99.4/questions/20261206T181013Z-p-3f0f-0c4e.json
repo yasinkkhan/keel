@@ -1,8 +1,0 @@
-{
-    "question":  "Does the CHANGELOG 0.99.0 heading\u0027s date move to the day the release is cut?",
-    "answer":  "Yes, to 2026-12-06, the day this phase cuts the release; the heading dates the release, and keel-release.ps1 reads the version from the top entry.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-06T13:10:13-05:00"
-}

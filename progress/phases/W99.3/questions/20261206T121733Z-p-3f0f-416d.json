@@ -1,8 +1,0 @@
-{
-    "question":  "list reads a shared project from the frozen state.json.shared-* snapshot; how does it see a later conclusion?",
-    "answer":  "It reads \u003croot\u003e/progress/project.json for that row\u0027s mark, in a try, no mark when unreadable (investigation section 3). R4 requires list to mark a concluded project of either kind.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-06T07:17:33-05:00"
-}

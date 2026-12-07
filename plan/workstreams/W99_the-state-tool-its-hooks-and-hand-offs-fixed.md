@@ -1,6 +1,6 @@
 # W99 - The state tool, its hooks and its hand-offs fixed
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-04 · **Last updated:** 2026-12-04
+**Status: DELIVERED 2026-12-06 - closed out; every phase delivered.** · **Created:** 2026-12-04 · **Last updated:** 2026-12-06
 
 **Parent:** project root
 **Goals:** G3, G7
@@ -738,4 +738,38 @@ None at planning time.
 
 ## 8. Process lessons
 
+- **A claim inside an option put to the operator is measured over every place the option reaches,
+  not only the one that prompted the question.** W99.0's investigate question offered option A as
+  keeping the time zone on this machine. That was true of the issue bodies it was measured on, and
+  false of the public repo's committed progress and handoff files, 63 of 189 of which already held
+  the offset; plan review found it, and D14 was a second question put to the operator. (W99.0
+  friction 2.)
+- **Take a phase's baseline suite counts at ground, before the plan names them.** W99.2's and
+  W99.3's plans each quoted baseline figures not yet taken, and a plan-review round flagged it each
+  time. (W99.2 friction 1; W99.3 friction 1.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-06 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goals W99 claims, G3 (the system improves from friction that actually happened) and G7 (several
+people can work on one keel project without losing or overwriting each other's work); rung 1 is
+unavailable because the charter has no *Why this is worth doing* section, and this broader standard
+is the weaker test.
+
+**Did it achieve what it was for? Yes.** The twelve defects the triage confirmed were filed from
+friction in real sessions, and each is answered: ten by a change to the wrapper, the index or the
+session-start hook, and two (S0198, S0201) by corrected known limits in the changelog, as D5
+decided. Re-taken at close-out: `gh run list --workflow suites.yml` shows a successful run for each
+of the four phase pushes (47416811129, 47449126201, 47667681215, 47716945365), and `git ls-remote`
+shows `release` and `v0.99.0` at `411f560`, so the fixes have reached installed copies that update.
+For G7, a worktree now resolves as its main checkout's project and committed stamps are in UTC, which
+is what a second machine (W94) needs. The twelve signals are still open in the queue, and the work
+found two more defects (S0207, a verify report can commit a user path; S0208, PowerShell 7 rewrites
+stored stamps), filed at this close.
+
+**Is the order still right?** Yes: W94 (keel from a second machine) next, then W95 and W100, as
+placed; the header's *Related* line names W94 as where the worktree and stamp fixes matter most, and
+they have shipped before it. What changed: S0205 to S0208 are four repo or wrapper defects with no workstream, and the
+twelve W99 signals (and W98's nine) need resolving with their issues closed, an outward act for the
+operator to approve. Neither displaces W94. Nothing is proposed for dropping. G1 and G6 are still
+claimed by no workstream.

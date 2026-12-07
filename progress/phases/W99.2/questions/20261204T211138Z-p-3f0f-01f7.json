@@ -1,8 +1,0 @@
-{
-    "question":  "Does a workstream\u0027s own need count among a phase\u0027s \u0027needs\u0027 for D7\u0027s freed-prompt line?",
-    "answer":  "No. D7 speaks of a waiting phase whose needs the delivery completes; a phase held only by its workstream\u0027s need has no need of its own, and its first prompt comes from that workstream\u0027s planning. A phase freed from its own needs whose workstream is still held by a workstream need gets no line either. Read from Get-NeedState, Get-HeldPhases and Get-WsNeedHeld (investigation section 2).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T16:11:38-05:00"
-}

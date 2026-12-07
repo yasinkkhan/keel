@@ -1,8 +1,0 @@
-{
-    "question":  "Which status lines does the session-start hook forward and drop (S0178), and does a held phase whose need is met get a brief (S0192)?",
-    "answer":  "Advisor 2, from the status arm\u0027s code: 73 line forms, 72 under -Brief; the hook\u0027s pattern passes 30 and drops 43, among them actionable ones (git NOT FOUND, outward acts blocked, remote holds a commit not in this clone, a need naming nothing, brief MISSING, handoff STALE, items received); 16 dropped forms carry free text (scope, title, waitingOn, names) a token can ride in on. Re-taken: printf of a next: line whose scope holds WARNING, a STALE line and a waits-on line through the hook pattern matched 1 of 3. The brief line prints only inside if ($briefPath) (lines 6386-6399), so a phase with no promptPath gets next: and no brief.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T12:27:26-05:00"
-}

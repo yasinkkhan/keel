@@ -1,8 +1,0 @@
-{
-    "question":  "What does the wrapper do from a linked git worktree of this repo today?",
-    "answer":  "Probe at W99.0 (scratch worktree, detached at b59fc7a, removed after): resolve printed project \u0027wt-probe\u0027 at the worktree; status exited 0 because this project\u0027s state is in progress/ inside the copy, with the header \u0027wt-probe - keel - the tooling itself\u0027. git rev-parse --git-dir printed .git/worktrees/wt-probe and --git-common-dir the main .git. So in a shared project the defect is the slug (machine-local scratch, signal project name, items, codes), in a machine-local one status exits 91 (S0193\u0027s instance).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T12:27:06-05:00"
-}

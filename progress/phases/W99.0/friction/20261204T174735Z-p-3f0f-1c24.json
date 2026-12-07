@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "The question put at investigate said option A keeps the zone on this machine; the repo is public and 63 of 189 tracked progress and handoff files already carry the offset (git grep). The claim was true of issue bodies only and was not measured over committed files before it went into the option.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-04T12:47:35-05:00"
-}

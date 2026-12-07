@@ -35,6 +35,12 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
   `aXb`; `s/[\][|]/X/p` prints nothing on `a|b` and `aXb` on `a\|b`.
 - `git grep -c` prints nothing when nothing matches, where `grep -c` prints 0; assert its exit code (1
   absent, 0 present) or count with `git grep -o ... | wc -l`.
+- A search for the text a code path prints finds only the test rows that assert that text; a row that
+  provokes the path and asserts only its exit code is invisible to it. To find every row that reaches
+  a path, search for what provokes it as well (the input that triggers it, the switch a fake reads).
+  Example: a spec stated that no suite row reached a failed issue close, from a search for the warning
+  the close prints, and one row reached it through a fake that refused a marked input, asserting only
+  exit 0.
 - Documents here are hard-wrapped, so a phrase can span two lines and `grep` misses it; flatten the
   newlines (`tr '\n' ' '`) and put ` +` between the words, or search one word and read the context.
   Example: a two-word phrase split across a line ending returned zero, and the absence it supported was
