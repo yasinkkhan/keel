@@ -1,0 +1,19 @@
+{
+    "id":  "W101",
+    "role":  "workstream",
+    "title":  "The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first",
+    "parent":  "",
+    "goals":  [
+                  "G3"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-08T02:55:57Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T02:56:01Z"
+}
