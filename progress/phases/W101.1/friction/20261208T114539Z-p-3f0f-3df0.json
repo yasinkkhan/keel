@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Q2 named only two moved premises (issues 42 and 39); the plan reviewer found S0202\u0027s filed size figure moved (4028 to 4056), and a sweep found line numbers moved in six more filed texts; investigation reopened for a third question before the plan.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T11:45:39Z"
+}

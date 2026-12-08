@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 79aaba518d86c142
+Inputs hash: 08f8c13c7be289f5
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -40,7 +40,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 ## spec
 
 ### `plan/workstreams/W101_open-signals-triaged-again.md`
-W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first  (30868 bytes, modified 2026-12-08, sha 40a68cbcb58e)
+W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first  (31879 bytes, modified 2026-12-08, sha fe1ab69d0b3c)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -359,6 +359,21 @@ Handoff - run-w99-0-plan-w99-the-state-tool-its-hooks-and  (1199 bytes, modified
 - Why this is next
 
 ## record
+
+### `record/W101/W101.1-triage.md`
+W101.1 - the open signals triaged again  (40170 bytes, modified 2026-12-08, sha da55f694d35e)
+- How the measurements were taken
+- The dashboard request
+- Verdict table
+- Work to register
+- Questions put to the operator
+- Q1 - the dashboard (put 2026-12-08T05:54:01-05:00)
+- Q2 - where the other fixes go, and the order (put 2026-12-08T06:16:46-05:00)
+- Q3 - figures moved in the filed reports (put 2026-12-08T06:46:06-05:00, after plan review round 1 found the gap; the investigate gate is re-recorded after the answer)
+- Adoptions
+- Enact commands
+- Resolution texts
+- Counts
 
 ### `record/W93/W93.2-judgement.md`
 W93.2 - the first 15 open signals judged  (44735 bytes, modified 2026-12-02, sha 906ad883be12)

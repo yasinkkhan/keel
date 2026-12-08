@@ -1,0 +1,19 @@
+{
+    "id":  "E4",
+    "role":  "epic",
+    "title":  "keel has a local web dashboard",
+    "parent":  "",
+    "goals":  [
+                  "G1",
+                  "G7"
+              ],
+    "groups":  "the dashboard investigation and the build workstreams it decides: a read-only page of the plan, the session history and cost, sessions started from the page, and the items the copy never built",
+    "created":  "2026-12-08T13:09:26Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T13:09:26Z"
+}

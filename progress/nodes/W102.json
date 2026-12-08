@@ -1,0 +1,20 @@
+{
+    "id":  "W102",
+    "role":  "workstream",
+    "title":  "Six open defects fixed in the repo scripts and the state tool",
+    "parent":  "",
+    "goals":  [
+                  "G2",
+                  "G3"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-08T13:09:21Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.5,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T13:09:41Z"
+}

@@ -1,0 +1,20 @@
+{
+    "id":  "W103",
+    "role":  "workstream",
+    "title":  "The dashboard investigated and planned",
+    "parent":  "E4",
+    "goals":  [
+
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-08T13:09:31Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.75,
+    "kind":  "planning",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T13:09:46Z"
+}

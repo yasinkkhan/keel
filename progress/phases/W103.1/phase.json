@@ -1,0 +1,23 @@
+{
+    "id":  "W103.1",
+    "ws":  "W103",
+    "scope":  "Investigate the dashboard request (issue 48, with issue 40 re-filed into it): measure the keel state of one-person and shared projects, mark each feature of the copy keep, adapt or drop with a reason, put the open questions to the operator, then decompose epic E4 into its build workstreams",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-08T13:09:36Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T13:09:36Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Does issue 39\u0027s first suggested direction (a decision-brief slot carrying each option claim\u0027s command or UNMEASURED) already exist?",
+    "answer":  "Yes: DECISION_BRIEF.md line 156 holds that slot, present since the import ac343d1 (git log -S), so it was loaded when the three failures happened; the second direction (plan reviewer asked about claims inside options) is absent (grep -n -i option over PLAN_REVIEW_BRIEF.md exit 1).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T10:53:45Z"
+}

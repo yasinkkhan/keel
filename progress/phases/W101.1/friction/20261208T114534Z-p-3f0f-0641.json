@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 3 findings, 1 in a measured fact: S0202 filed size 4028 now 4056 (and other filed figures moved) with no question covering the departure; ids not re-measured at the human gate; no enact record, published-text comparison or delivery record in Changes.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T11:45:34Z"
+}

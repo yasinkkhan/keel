@@ -1,0 +1,8 @@
+{
+    "question":  "Which local ids will the six adopted issues receive?",
+    "answer":  "S0209 to S0214 in issue order (39,40,41,42,43,48): the store\u0027s highest id is S0208 (Python max over 208 files); re-measured again at the human gate (D2).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T10:53:40Z"
+}

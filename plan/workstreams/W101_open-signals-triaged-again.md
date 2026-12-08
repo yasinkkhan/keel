@@ -289,6 +289,20 @@ equals the section 4 row, scope compared character for character). The verifier'
 answered in `progress/phases/W101.0/artifacts/delivery-record.md`. Docs impact: none. Remaining
 phases: unchanged.
 
+#### Delivery record - W101.1 (delivered 2026-12-08)
+
+All 19 signals re-measured at `016ae64`, all live. Three questions at the investigate gate, the
+dashboard first (D5); the third, on filed figures that had moved, was added after plan review round 1
+found no question covered them, and the gate was re-recorded after its answer. Outcome: 18 CONFIRMED
+(11 into W100, the nine W97.1 placed there unchanged; 6 into the new W102; S0214 into epic E4), S0210
+(issue 40) REFILED into S0214 with issue 40 closed; issues 39 to 43 and 48 adopted as S0209 to S0214;
+W102, E4 and its planning workstream W103 (with W103.1) registered; order W101, W102, W103, W94, W95,
+W100. One plan review round (3 findings), verify round 1 FAIL (one control quoted without its path
+limit), round 2 INCONCLUSIVE (C8, C9, C11 post-enact, each then PASS on observation). Record:
+`record/W101/W101.1-triage.md`; delivery record
+`progress/phases/W101.1/artifacts/delivery-record.md`. Docs impact: none. Remaining phases: no phases
+remain.
+
 ## 6. Out of scope
 
 - **The dashboard and every fix**: the work W101.1 registers. **Decided by the operator** (D1).
