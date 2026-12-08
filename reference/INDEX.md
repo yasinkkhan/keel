@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: dc70ce696dc5f186
+Inputs hash: 79aaba518d86c142
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,6 +38,19 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ## spec
+
+### `plan/workstreams/W101_open-signals-triaged-again.md`
+W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first  (30868 bytes, modified 2026-12-08, sha 40a68cbcb58e)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W101.1 - the open signals triaged again
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
 
 ### `plan/workstreams/W92_keel-fresh-project-starts-in-the-product.md`
 W92 - Keel's fresh project starts in the product  (52977 bytes, modified 2026-12-01, sha fb9faa697838)
@@ -128,6 +141,17 @@ W99 - The state tool, its hooks and its hand-offs fixed  (69558 bytes, modified 
 - 9. Was it worth it
 
 ## prompt
+
+### `plan/prompts/W101.1-prompt.md`
+W101.1 - The open signals triaged again  (20203 bytes, modified 2026-12-08, sha 071c3d0378eb)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
 
 ### `plan/prompts/W92.3-prompt.md`
 W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, modified 2026-12-01, sha 4f85df04b0f1)

@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "Grounding quoted a positive control (grep -rli worktree plan/ prints three files) from a command piped through head -3; the real count is 7. Caught by the plan reviewer. The rule against quoting output through head was in context.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T03:24:39Z"
+}

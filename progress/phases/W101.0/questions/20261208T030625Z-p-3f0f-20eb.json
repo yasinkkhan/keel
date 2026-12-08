@@ -1,0 +1,8 @@
+{
+    "question":  "Can the six other-machine issues (#39-#43, #48) be adopted, given this store already holds records with those issue numbers?",
+    "answer":  "Yes: those records (S0035-S0039, S0044) are PROMOTED issues on yasinkkhan/keel-records; adopt-signal\u0027s refusal compares repo and number (wrapper lines 9212-9216). Control: issue 44 is held twice, once per repo.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T03:06:25Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "The handoff counts 18 open issues ending at #47; is that still the population?",
+    "answer":  "No: gh issue list shows 19; #48, the full dashboard brief from the same other-machine project as #40, was created 2026-12-08T02:54:11Z, two minutes before the handoff. W101 triages all 19.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T03:06:31Z"
+}

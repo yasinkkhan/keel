@@ -1,0 +1,50 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-08T03:35:31Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "act-log.md":  "3daf6888bc590f9c1c729e7b040f2ae41af0af312892bf45e03e88446aea557a",
+                                   "plan.md":  "8b83765c811cca10a9a2b4a1447974cd490e44768cdb4d245e7b6808eb17faaf",
+                                   "verify-report.md":  "42fdfbae1ae4922e26cd0fa635393687021c852326a614c40129a096cca5f20b",
+                                   "investigation.md":  "91b8c92e50c5fd1cdbee4f66a17dbe878ddf063f7cc3e118a24bd5adee3d6886",
+                                   "grounding.md":  "589f9dfdc5cba65830c92c2dff72c725137624dbeff2f31d80beac95bc0c11b7"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "05d2eaf05d2ba88934331cfc2010ebfb8c11e812",
+                                      "count":  16,
+                                      "digest":  "ce35162732c32e60c83e99e67ca416943404b171e16127fd3f6a394e36edada4",
+                                      "files":  {
+                                                    "progress/phases/W101.0/friction/20261208T032439Z-p-3f0f-7e54.json":  "d9c49e33dcefb03b7fd4ebd1492103af0a4a09af",
+                                                    "progress/phases/W101.0/gates/plan/20261208T032756Z-p-3f0f-533f.json":  "da8ac796bde26cc01e8b190f9b98c75595e0d2e7",
+                                                    "progress/phases/W101.0/artifacts/investigation.md":  "5dc4892c34f76d45a618e910a28992c66d8c608c",
+                                                    "progress/phases/W101.0/questions/20261208T030635Z-p-3f0f-17f2.json":  "e2fe2f00339c8b0d1296e21139e2fd6336e464f3",
+                                                    "progress/phases/W101.0/friction/20261208T032434Z-p-3f0f-373f.json":  "70926831d4cbd35bf262c0c65838d39e57d63d4b",
+                                                    "progress/phases/W101.0/artifacts/verify-report.md":  "63192c69c4b4a04606f2728d6ebaeff81d1a7a41",
+                                                    "progress/phases/W101.0/gates/implement/20261208T032842Z-p-3f0f-77de.json":  "4a092c266da76a619736f7d17d978758b3a14a12",
+                                                    "progress/phases/W101.0/gates/investigate/20261208T031243Z-p-3f0f-4985.json":  "ed8d0e642100c527633410477e68894def21aa08",
+                                                    "progress/phases/W101.0/questions/20261208T030631Z-p-3f0f-116a.json":  "53d3d2327f4ede5c0d4fd3e4150d538aed541ec1",
+                                                    "progress/phases/W101.0/artifacts/plan.md":  "2dd9fc81fd901dbcb5f1e903b19a16828adb3cfe",
+                                                    "progress/phases/W101.0/run.json":  "6234c46ac38ecfb75015fce1492b5d3515e3727f",
+                                                    "plan/workstreams/W101_open-signals-triaged-again.md":  "09c38b1018d206126725395afd1cff372438b0b6",
+                                                    "progress/phases/W101.0/gates/ground/20261208T030425Z-p-3f0f-7bca.json":  "738acd6408c1cded2d8260e3e71b6596a1037832",
+                                                    "progress/phases/W101.0/artifacts/grounding.md":  "41a3fbae391d93cf527c3a3b416336ca629a84fc",
+                                                    "progress/phases/W101.0/artifacts/act-log.md":  "067502d7ced4a7bcf2a69e903705abf4404f6cae",
+                                                    "progress/phases/W101.0/questions/20261208T030625Z-p-3f0f-20eb.json":  "0a41795a70911a3ab6d41ee1994a351fc106a670"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T03:35:31Z"
+}

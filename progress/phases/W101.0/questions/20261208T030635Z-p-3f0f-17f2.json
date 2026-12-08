@@ -1,0 +1,8 @@
+{
+    "question":  "What number does the first fix workstream W101.1 registers take?",
+    "answer":  "W102 at the time of measurement: tree holds W101 as highest; plan/workstreams has no W100/W101 files, so a filename listing would mislead. W101.1 re-measures at its human gate.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T03:06:35Z"
+}
