@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 165da945d36e72fc
+Inputs hash: 0b2e1a4d81b54126
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -53,7 +53,7 @@ W101 - The open signals triaged again: each judged against keel 0.99.0, the dash
 - 9. Was it worth it
 
 ### `plan/workstreams/W102_six-open-defects-fixed.md`
-W102 - Six open defects fixed in the repo scripts and the state tool  (43226 bytes, modified 2026-12-08, sha ab56fc70cd37)
+W102 - Six open defects fixed in the repo scripts and the state tool  (44920 bytes, modified 2026-12-08, sha 5f68ff937a80)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
