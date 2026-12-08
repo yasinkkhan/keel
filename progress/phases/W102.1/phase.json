@@ -1,0 +1,22 @@
+{
+    "id":  "W102.1",
+    "ws":  "W102",
+    "scope":  "The plugins gate refuses five more shapes of shell write into plugins/ and keeps its deliberate release of a flagless patch after an ordinary word; section 6 of the commit check takes parameter names from the PowerShell parser; the ten suites that move the user folder keep their module analysis cache inside their scratch root",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W102.1-prompt.md",
+    "created":  "2026-12-08T16:33:36Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T16:35:25Z"
+}

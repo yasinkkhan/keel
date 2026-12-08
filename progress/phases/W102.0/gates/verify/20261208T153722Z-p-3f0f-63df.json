@@ -1,0 +1,51 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-08T15:37:22Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "act-log.md":  "d8e1b9640b7aa32be0a246405bf8147f95a2b9d439517a71b8c0f1906fb13ab6",
+                                   "plan.md":  "b6925ea478c93d002367961fc05b631c3f6ac13233c5b4c500d941e6e05a80c8",
+                                   "verify-report.md":  "8229481d7c2814262c7d59691e148b527e31546ea917562f2d351982aa0054ab",
+                                   "investigation.md":  "c0b659803fa7e14b3beedd6760bb880addcb7ee9778d6684f01f10cb71a354a7",
+                                   "grounding.md":  "890c1f4e73e6500ad5b99a8f260e65bb4c2ed3abdf183e358be31da2b3b4dbc7"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "2cb800d9d4a508690610fc5988164ed841f09d1e",
+                                      "count":  17,
+                                      "digest":  "1b931c14c5f87d63674dc7870d9a34939e740fddb51f524422bd10cff8d85ca7",
+                                      "files":  {
+                                                    "progress/phases/W102.0/gates/implement/20261208T152836Z-p-3f0f-0283.json":  "889ac92dd12699643dc845f6fa52d45543dc32fb",
+                                                    "progress/phases/W102.0/questions/20261208T143937Z-p-3f0f-690b.json":  "6402a84c64080ba018194481098a862a638909aa",
+                                                    "progress/phases/W102.0/gates/investigate/20261208T144428Z-p-3f0f-56b9.json":  "0eadd3f77e78d7eff0d3a3b25157ced532d37cc9",
+                                                    "progress/phases/W102.0/friction/20261208T150016Z-p-3f0f-13dc.json":  "2d145848c2eee7070c69bb474046c302241036b0",
+                                                    "progress/phases/W102.0/artifacts/grounding.md":  "818b8272e7dc2edd012ff2cf64b6b18ff95ae83c",
+                                                    "progress/phases/W102.0/gates/plan/20261208T152754Z-p-3f0f-13be.json":  "56068072c33478c1b359ee06552053ae5cda9aac",
+                                                    "progress/phases/W102.0/questions/20261208T143942Z-p-3f0f-0c18.json":  "e0e927d02b30449106d5d2be0bbde57547e09253",
+                                                    "progress/phases/W102.0/artifacts/plan.md":  "ebb8249ed965529e4ce7ad4fc9c26bb63fe6ab68",
+                                                    "progress/phases/W102.0/friction/20261208T144508Z-p-3f0f-7d24.json":  "e4e6e5e550457417ca4aae7009c27a041eda8be6",
+                                                    "progress/phases/W102.0/artifacts/investigation.md":  "3a7c9dc8af46702e9bdd021e89f18f9359b56dd9",
+                                                    "progress/phases/W102.0/questions/20261208T143946Z-p-3f0f-5651.json":  "cd055568b14c9d2a699b67e20eaec00505394677",
+                                                    "progress/phases/W102.0/artifacts/verify-report.md":  "4afa6ba7de90be2a7c3b291f4411bfd58b19f118",
+                                                    "progress/phases/W102.0/gates/ground/20261208T143751Z-p-3f0f-3a56.json":  "e825179eeff47796146d66242b61d472e655dcad",
+                                                    "plan/workstreams/W102_six-open-defects-fixed.md":  "c407e1158855e26f5b6749176612921dd6cf6e2a",
+                                                    "progress/phases/W102.0/run.json":  "76aba9719880c609905f868d5f8b0b51cea93793",
+                                                    "progress/phases/W102.0/artifacts/act-log.md":  "e399b28f3639a8a06f5c48676aee52ef076d8129",
+                                                    "progress/phases/W102.0/friction/20261208T152424Z-p-3f0f-7ede.json":  "42ff1e870c3a0451128b3be9d21fdeea85df5125"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T15:37:22Z"
+}
