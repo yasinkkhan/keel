@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 13 findings, 3 in a measured fact (the worktree control said 3 files, read through head, where 7 exist; the VERIFIER_BRIEF reading omitted its absolute-path placeholder; an absence with no same-instrument control). The rest in checks and decisions: C3 timed against the wrong gate and dashboard-first tested by position; epic route missing its first planning phase; C9 goal clause unfailable; P25 applied to the dashboard only; W100 placements not shown; adoption before the human gate; C11 reading the wrong part of the issue; header lines missing. Two escalations answered by changing the plan, not by asking: P25 applied uniformly, adoption moved to enact.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T03:24:34Z"
-}

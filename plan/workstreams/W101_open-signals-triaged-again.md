@@ -1,6 +1,6 @@
 # W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-07 · **Last updated:** 2026-12-07
+**Status: DELIVERED 2026-12-08 - closed.** · **Created:** 2026-12-07 · **Last updated:** 2026-12-08
 
 **Parent:** project root
 **Goals:** G3
@@ -320,6 +320,35 @@ remain.
 
 None yet; written at close-out.
 
+Written at close-out, 2026-12-08:
+
+- **A re-triage re-takes every figure a filed report states, not only the ones expected to move.**
+  W101.1's investigation put a question on two moved premises (issues 42 and 39); the plan reviewer
+  then found S0202's filed size had moved (4028 to 4056), and a sweep found moved line numbers in six
+  more filed texts, so investigation reopened for a third question and the gate was re-recorded. A
+  triage that sweeps every number in each filed text once, at grounding, finds these before the
+  questions are put. (Friction on W101.1, entries 2 and 3.)
+- **A control carried from the plan into the triage is re-run with its pathspec, not quoted.**
+  Section 1 above records the W101.0 control `git grep -l 'function Split-Csv'` as printing the
+  wrapper's path alone; run without a limit to `plugins` and `scripts` it prints every record that
+  quotes the phrase as well (five paths at W101.1's verify round 1, which found it in the triage
+  document's S0212 row; nine at this close-out, this spec among them). Section 1 stays as written; the
+  figure there is wrong as stated. (Friction on W101.1, entry 4.)
+
 ## 9. Was it worth it
 
-Not yet judged; written at close-out.
+Judged at close-out, 2026-12-08, against rung 2: the charter's *What "done" means* and G3 ("The
+system improves from friction that actually happened, not from good intentions"), since the charter
+has no *Why this is worth doing* section. This is a broader standard than a value statement.
+
+**Did it achieve what it was for?** Yes. All 19 open reports were re-measured against 0.99.0 and
+each now carries a verdict naming the work that will fix it: six live defects went to a new fix
+workstream, W102, which the order runs first, and the dashboard request was weighed first, as asked,
+and registered as epic E4 with an investigation before any build. Nothing was fixed here, by design
+(D1); whether the friction actually improves keel is measured when W102 and W100 deliver, not now.
+
+**Is the declared order still right?** Order: W102, W103 (the dashboard investigation), W94, W95,
+W100. Nothing measured since the operator set it on 2026-12-08 argues for a change. One thing to
+weigh at the next re-plan: W100 holds 11 confirmed skill-text signals, the largest queue, and sits
+last; and E4 names G1 while `goal-coverage` still reports G1 unaddressed, because it counts
+workstreams and W103 is a planning workstream that claims no goal. Nothing is proposed for dropping.

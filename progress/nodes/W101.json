@@ -6,14 +6,21 @@
     "goals":  [
                   "G3"
               ],
-    "status":  "PLANNED",
+    "status":  "DELIVERED",
     "created":  "2026-12-08T02:55:57Z",
     "revisedAt":  null,
-    "closedAt":  null,
+    "closedAt":  "2026-12-08T14:28:00Z",
     "abandonedReason":  null,
     "abandonedAt":  null,
     "order":  2,
+    "phaseStages":  {
+                        "W101.0":  "delivered",
+                        "W101.1":  "delivered"
+                    },
+    "handedOver":  {
+
+                   },
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T02:56:01Z"
+    "at":  "2026-12-08T14:28:00Z"
 }

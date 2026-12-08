@@ -1,8 +1,0 @@
-{
-    "question":  "Is issue 42\u0027s count of suites that move USERPROFILE still 9?",
-    "answer":  "No, 10: git grep -l -E over scripts/test-*.ps1 adds scripts/test-commit-gate.ps1 (from W98.3); PSModuleAnalysisCachePath still appears in no product file (git grep over plugins scripts exit 1).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T10:53:49Z"
-}

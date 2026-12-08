@@ -1,0 +1,469 @@
+{
+    "ws":  "W101",
+    "phases":  [
+                   {
+                       "id":  "W101.0",
+                       "ws":  "W101",
+                       "scope":  "Plan W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first",
+                       "actor":  "agent",
+                       "runOrder":  0,
+                       "repos":  [
+
+                                 ],
+                       "due":  null,
+                       "promptPath":  null,
+                       "created":  "2026-12-08T02:55:57Z",
+                       "revisedAt":  null,
+                       "owner":  "p-3f0f",
+                       "needs":  [
+
+                                 ],
+                       "continues":  null,
+                       "kind":  "plan",
+                       "stage":  "delivered",
+                       "waitingOn":  null,
+                       "reviewOn":  null,
+                       "iterations":  1,
+                       "abandonedReason":  null,
+                       "declaredBy":  "p-3f0f",
+                       "declaredMachine":  "m-a1dfa0e0",
+                       "declaredAt":  "2026-12-08T02:55:57Z",
+                       "by":  "p-3f0f",
+                       "machine":  "m-a1dfa0e0",
+                       "at":  "2026-12-08T10:41:56Z",
+                       "gates":  [
+                                     {
+                                         "gate":  "ground",
+                                         "verdict":  "DONE",
+                                         "artifact":  "grounding.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T03:04:25Z"
+                                     },
+                                     {
+                                         "gate":  "investigate",
+                                         "verdict":  "DONE",
+                                         "artifact":  "investigation.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T03:12:43Z"
+                                     },
+                                     {
+                                         "gate":  "plan",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  "plan.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T03:27:56Z"
+                                     },
+                                     {
+                                         "gate":  "implement",
+                                         "verdict":  "DONE",
+                                         "artifact":  null,
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T03:28:42Z"
+                                     },
+                                     {
+                                         "gate":  "verify",
+                                         "verdict":  "INCONCLUSIVE",
+                                         "artifact":  "verify-report.md",
+                                         "binding":  {
+                                                         "takenAt":  "2026-12-08T03:35:31Z",
+                                                         "boundTo":  "INCONCLUSIVE",
+                                                         "folder":  {
+                                                                        "act-log.md":  "3daf6888bc590f9c1c729e7b040f2ae41af0af312892bf45e03e88446aea557a",
+                                                                        "plan.md":  "8b83765c811cca10a9a2b4a1447974cd490e44768cdb4d245e7b6808eb17faaf",
+                                                                        "verify-report.md":  "42fdfbae1ae4922e26cd0fa635393687021c852326a614c40129a096cca5f20b",
+                                                                        "investigation.md":  "91b8c92e50c5fd1cdbee4f66a17dbe878ddf063f7cc3e118a24bd5adee3d6886",
+                                                                        "grounding.md":  "589f9dfdc5cba65830c92c2dff72c725137624dbeff2f31d80beac95bc0c11b7"
+                                                                    },
+                                                         "trees":  [
+                                                                       {
+                                                                           "name":  "(project)",
+                                                                           "dir":  ".",
+                                                                           "base":  "05d2eaf05d2ba88934331cfc2010ebfb8c11e812",
+                                                                           "count":  16,
+                                                                           "digest":  "ce35162732c32e60c83e99e67ca416943404b171e16127fd3f6a394e36edada4",
+                                                                           "files":  {
+                                                                                         "progress/phases/W101.0/friction/20261208T032439Z-p-3f0f-7e54.json":  "d9c49e33dcefb03b7fd4ebd1492103af0a4a09af",
+                                                                                         "progress/phases/W101.0/gates/plan/20261208T032756Z-p-3f0f-533f.json":  "da8ac796bde26cc01e8b190f9b98c75595e0d2e7",
+                                                                                         "progress/phases/W101.0/artifacts/investigation.md":  "5dc4892c34f76d45a618e910a28992c66d8c608c",
+                                                                                         "progress/phases/W101.0/questions/20261208T030635Z-p-3f0f-17f2.json":  "e2fe2f00339c8b0d1296e21139e2fd6336e464f3",
+                                                                                         "progress/phases/W101.0/friction/20261208T032434Z-p-3f0f-373f.json":  "70926831d4cbd35bf262c0c65838d39e57d63d4b",
+                                                                                         "progress/phases/W101.0/artifacts/verify-report.md":  "63192c69c4b4a04606f2728d6ebaeff81d1a7a41",
+                                                                                         "progress/phases/W101.0/gates/implement/20261208T032842Z-p-3f0f-77de.json":  "4a092c266da76a619736f7d17d978758b3a14a12",
+                                                                                         "progress/phases/W101.0/gates/investigate/20261208T031243Z-p-3f0f-4985.json":  "ed8d0e642100c527633410477e68894def21aa08",
+                                                                                         "progress/phases/W101.0/questions/20261208T030631Z-p-3f0f-116a.json":  "53d3d2327f4ede5c0d4fd3e4150d538aed541ec1",
+                                                                                         "progress/phases/W101.0/artifacts/plan.md":  "2dd9fc81fd901dbcb5f1e903b19a16828adb3cfe",
+                                                                                         "progress/phases/W101.0/run.json":  "6234c46ac38ecfb75015fce1492b5d3515e3727f",
+                                                                                         "plan/workstreams/W101_open-signals-triaged-again.md":  "09c38b1018d206126725395afd1cff372438b0b6",
+                                                                                         "progress/phases/W101.0/gates/ground/20261208T030425Z-p-3f0f-7bca.json":  "738acd6408c1cded2d8260e3e71b6596a1037832",
+                                                                                         "progress/phases/W101.0/artifacts/grounding.md":  "41a3fbae391d93cf527c3a3b416336ca629a84fc",
+                                                                                         "progress/phases/W101.0/artifacts/act-log.md":  "067502d7ced4a7bcf2a69e903705abf4404f6cae",
+                                                                                         "progress/phases/W101.0/questions/20261208T030625Z-p-3f0f-20eb.json":  "0a41795a70911a3ab6d41ee1994a351fc106a670"
+                                                                                     }
+                                                                       }
+                                                                   ],
+                                                         "produced":  {
+
+                                                                      },
+                                                         "error":  null
+                                                     },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T03:35:31Z"
+                                     },
+                                     {
+                                         "gate":  "human",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  null,
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T10:39:13Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T10:39:12Z"
+                                     },
+                                     {
+                                         "gate":  "enact",
+                                         "verdict":  "DONE",
+                                         "artifact":  "enact-record.md",
+                                         "reversible":  "partial",
+                                         "observable":  "yes",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T10:40:02Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T10:40:01Z"
+                                     },
+                                     {
+                                         "gate":  "record",
+                                         "verdict":  "DONE",
+                                         "artifact":  "delivery-record.md",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T10:41:56Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T10:41:55Z"
+                                     }
+                                 ],
+                       "friction":  [
+                                        {
+                                            "kind":  "rework",
+                                            "detail":  "iteration 1 triggered by plan: Plan review round 1: 13 findings, 3 in a measured fact (the worktree control said 3 files, read through head, where 7 exist; the VERIFIER_BRIEF reading omitted its absolute-path placeholder; an absence with no same-instrument control). The rest in checks and decisions: C3 timed against the wrong gate and dashboard-first tested by position; epic route missing its first planning phase; C9 goal clause unfailable; P25 applied to the dashboard only; W100 placements not shown; adoption before the human gate; C11 reading the wrong part of the issue; header lines missing. Two escalations answered by changing the plan, not by asking: P25 applied uniformly, adoption moved to enact.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T03:24:34Z"
+                                        },
+                                        {
+                                            "kind":  "assertion",
+                                            "detail":  "Grounding quoted a positive control (grep -rli worktree plan/ prints three files) from a command piped through head -3; the real count is 7. Caught by the plan reviewer. The rule against quoting output through head was in context.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T03:24:39Z"
+                                        }
+                                    ],
+                       "questions":  [
+                                         {
+                                             "question":  "Can the six other-machine issues (#39-#43, #48) be adopted, given this store already holds records with those issue numbers?",
+                                             "answer":  "Yes: those records (S0035-S0039, S0044) are PROMOTED issues on yasinkkhan/keel-records; adopt-signal\u0027s refusal compares repo and number (wrapper lines 9212-9216). Control: issue 44 is held twice, once per repo.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T03:06:25Z"
+                                         },
+                                         {
+                                             "question":  "The handoff counts 18 open issues ending at #47; is that still the population?",
+                                             "answer":  "No: gh issue list shows 19; #48, the full dashboard brief from the same other-machine project as #40, was created 2026-12-08T02:54:11Z, two minutes before the handoff. W101 triages all 19.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T03:06:31Z"
+                                         },
+                                         {
+                                             "question":  "What number does the first fix workstream W101.1 registers take?",
+                                             "answer":  "W102 at the time of measurement: tree holds W101 as highest; plan/workstreams has no W100/W101 files, so a filename listing would mislead. W101.1 re-measures at its human gate.",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T03:06:35Z"
+                                         }
+                                     ],
+                       "corrections":  [
+
+                                       ],
+                       "capLifts":  [
+
+                                    ]
+                   },
+                   {
+                       "id":  "W101.1",
+                       "ws":  "W101",
+                       "scope":  "All 19 open signals re-checked against keel as it stands that day and triaged, the six filed from another machine (issues 39 to 43 and 48) included and brought into this store: the dashboard request (issues 40 and 48) put to the operator first, with the earlier rules it runs into, its size and the open defects worth fixing before it; each fixed, declined, re-filed or not reproducible one resolved with its reason and its issue closed; each live one judged confirmed, naming the work that will fix it, or deprioritised with a return date; the work the operator chooses registered and placed in the order the operator picks; each act previewed and confirmed",
+                       "actor":  "agent",
+                       "runOrder":  1,
+                       "repos":  [
+
+                                 ],
+                       "due":  null,
+                       "promptPath":  "plan/prompts/W101.1-prompt.md",
+                       "created":  "2026-12-08T10:39:31Z",
+                       "revisedAt":  null,
+                       "owner":  "p-3f0f",
+                       "needs":  [
+
+                                 ],
+                       "continues":  null,
+                       "stage":  "delivered",
+                       "waitingOn":  null,
+                       "reviewOn":  null,
+                       "iterations":  2,
+                       "abandonedReason":  null,
+                       "declaredBy":  "p-3f0f",
+                       "declaredMachine":  "m-a1dfa0e0",
+                       "declaredAt":  "2026-12-08T10:39:31Z",
+                       "by":  "p-3f0f",
+                       "machine":  "m-a1dfa0e0",
+                       "at":  "2026-12-08T13:13:23Z",
+                       "gates":  [
+                                     {
+                                         "gate":  "ground",
+                                         "verdict":  "DONE",
+                                         "artifact":  "grounding.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T10:51:15Z"
+                                     },
+                                     {
+                                         "gate":  "investigate",
+                                         "verdict":  "DONE",
+                                         "artifact":  "investigation.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T11:33:38Z"
+                                     },
+                                     {
+                                         "gate":  "investigate",
+                                         "verdict":  "DONE",
+                                         "artifact":  "investigation.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T11:55:58Z"
+                                     },
+                                     {
+                                         "gate":  "plan",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  "plan.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T11:56:37Z"
+                                     },
+                                     {
+                                         "gate":  "implement",
+                                         "verdict":  "DONE",
+                                         "artifact":  null,
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T11:59:20Z"
+                                     },
+                                     {
+                                         "gate":  "verify",
+                                         "verdict":  "FAIL",
+                                         "artifact":  "verify-report.md",
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T12:10:31Z"
+                                     },
+                                     {
+                                         "gate":  "verify",
+                                         "verdict":  "INCONCLUSIVE",
+                                         "artifact":  "verify-report.md",
+                                         "binding":  {
+                                                         "takenAt":  "2026-12-08T12:21:00Z",
+                                                         "boundTo":  "INCONCLUSIVE",
+                                                         "folder":  {
+                                                                        "verify-report-round1.md":  "62aad3339d70a5d3329cf2782f21a11171e4e696b4676dd39690ebd18b2410e6",
+                                                                        "grounding.md":  "dff246f499dfbba874a2701fdce5fd9ccda742a0fefc1650a449cedd73605531",
+                                                                        "act-log.md":  "c047e258031337fe8a291258dca847349213acc711a39f9afbfe7008e44ca20d",
+                                                                        "plan.md":  "abfdedd957ceddb8a4802fc950b2428708053b7d0f7b6fe162313ed25a284c6d",
+                                                                        "investigation.md":  "0b992ae2848234deac7a246745a4d164aabeab1ccee3d5f67e774848020623c7",
+                                                                        "verify-report.md":  "e8e3db23837bc5ea825ec4f4f3be3575759f19bf7a399093648432fc361e75ac"
+                                                                    },
+                                                         "trees":  [
+                                                                       {
+                                                                           "name":  "(project)",
+                                                                           "dir":  ".",
+                                                                           "base":  "016ae6412947f887a9b9e5e6130b7469994d4d21",
+                                                                           "count":  21,
+                                                                           "digest":  "25dcc9a76445fd450e1c8d4e766358f43769fb0b95b0d63167dc692676130e73",
+                                                                           "files":  {
+                                                                                         "progress/phases/W101.1/friction/20261208T121036Z-p-3f0f-79db.json":  "4e52dbd399217b1c17e0b8d20a5b5851e6c763c4",
+                                                                                         "progress/phases/W101.1/artifacts/verify-report.md":  "3b14ba10a926baf7b98199693fea5a1bee6dd7d2",
+                                                                                         "progress/phases/W101.1/gates/implement/20261208T115920Z-p-3f0f-1c43.json":  "558279613f2dcebe3c014275632cef7228873456",
+                                                                                         "progress/phases/W101.1/artifacts/plan.md":  "d6a5d2bc2886f6ba3514730651ccbdbcdfd04b59",
+                                                                                         "progress/phases/W101.1/gates/investigate/20261208T113338Z-p-3f0f-38eb.json":  "a78004cfe34bb4fdba41fc05ff93ef8d9f91cda0",
+                                                                                         "progress/phases/W101.1/friction/20261208T105354Z-p-3f0f-5581.json":  "4bdf890c7d395a23136d20d9220d71b27c93fdd4",
+                                                                                         "record/W101/W101.1-triage.md":  "c74c62719e42a6926be91791683ff22a4ae2a16f",
+                                                                                         "progress/phases/W101.1/run.json":  "21b207487301278699cc951bc7be07c7ef26d93a",
+                                                                                         "progress/phases/W101.1/questions/20261208T105349Z-p-3f0f-20c7.json":  "95b039ccb7971f993ec0dcc01eb1598110d0f586",
+                                                                                         "progress/phases/W101.1/gates/verify/20261208T121031Z-p-3f0f-6b72.json":  "3d3dce0f95d3a90e6054332264a14b262af8e2ae",
+                                                                                         "progress/phases/W101.1/friction/20261208T114539Z-p-3f0f-3df0.json":  "e5788ef85168633909c23b2b7318a80fc704fd02",
+                                                                                         "progress/phases/W101.1/gates/investigate/20261208T115558Z-p-3f0f-0bbd.json":  "03f1c69c30f02012e47e90a90259ed4fea5eb1e8",
+                                                                                         "progress/phases/W101.1/artifacts/investigation.md":  "201be04f2267b13c5cbe4a042de1c7287684250f",
+                                                                                         "progress/phases/W101.1/questions/20261208T105345Z-p-3f0f-0a53.json":  "854ce5195fff4f18c081ff05c22529eb5656e9f0",
+                                                                                         "progress/phases/W101.1/friction/20261208T114534Z-p-3f0f-0641.json":  "5390bab6ed8772727f0f72e7f78b736064067ae8",
+                                                                                         "progress/phases/W101.1/artifacts/grounding.md":  "9a97c83d0c25e2df1d1fe5161a8fa8ece4f77d97",
+                                                                                         "progress/phases/W101.1/artifacts/act-log.md":  "504b5459dbeba5308df7bc85b0303890664e0a22",
+                                                                                         "progress/phases/W101.1/gates/ground/20261208T105115Z-p-3f0f-50a6.json":  "38b91c0eb05f8e9adb6ce156a6c52c3b394825b9",
+                                                                                         "progress/phases/W101.1/artifacts/verify-report-round1.md":  "a75253be268b204ddbee6d67c46fbcaf8fae3fa6",
+                                                                                         "progress/phases/W101.1/gates/plan/20261208T115637Z-p-3f0f-4f62.json":  "1d9a7849347026faa70084217e53a7c6df35c5dc",
+                                                                                         "progress/phases/W101.1/questions/20261208T105340Z-p-3f0f-786e.json":  "ca3eef29a79470f7e240b82d2a567f51768e5bce"
+                                                                                     }
+                                                                       }
+                                                                   ],
+                                                         "produced":  {
+
+                                                                      },
+                                                         "error":  null
+                                                     },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T12:21:00Z"
+                                     },
+                                     {
+                                         "gate":  "human",
+                                         "verdict":  "APPROVED",
+                                         "artifact":  null,
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T13:08:38Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T13:08:37Z"
+                                     },
+                                     {
+                                         "gate":  "enact",
+                                         "verdict":  "DONE",
+                                         "artifact":  "enact-record.md",
+                                         "reversible":  "none",
+                                         "observable":  "yes",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T13:12:28Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T13:12:27Z"
+                                     },
+                                     {
+                                         "gate":  "record",
+                                         "verdict":  "DONE",
+                                         "artifact":  "delivery-record.md",
+                                         "bindingCheck":  {
+                                                              "at":  "2026-12-08T13:13:23Z",
+                                                              "count":  0,
+                                                              "moved":  [
+
+                                                                        ],
+                                                              "error":  null
+                                                          },
+                                         "by":  "p-3f0f",
+                                         "machine":  "m-a1dfa0e0",
+                                         "at":  "2026-12-08T13:13:22Z"
+                                     }
+                                 ],
+                       "friction":  [
+                                        {
+                                            "kind":  "stale-doc",
+                                            "detail":  "The W101.0 handoff is marked STALE by status (written at revision 2026-12-07T21:56:01); the phase prompt and spec were used instead and re-measured at grounding.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T10:53:54Z"
+                                        },
+                                        {
+                                            "kind":  "rework",
+                                            "detail":  "iteration 1 triggered by plan: Plan review round 1: 3 findings, 1 in a measured fact: S0202 filed size 4028 now 4056 (and other filed figures moved) with no question covering the departure; ids not re-measured at the human gate; no enact record, published-text comparison or delivery record in Changes.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T11:45:34Z"
+                                        },
+                                        {
+                                            "kind":  "rework",
+                                            "detail":  "Q2 named only two moved premises (issues 42 and 39); the plan reviewer found S0202\u0027s filed size figure moved (4028 to 4056), and a sweep found line numbers moved in six more filed texts; investigation reopened for a third question before the plan.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T11:45:39Z"
+                                        },
+                                        {
+                                            "kind":  "rework",
+                                            "detail":  "iteration 2 triggered by verify: Verify round 1: 1 finding, in a measured fact: the S0212 row quoted git grep -l \u0027function Split-Csv\u0027 as printing the wrapper alone; it prints five paths unless limited to plugins scripts. 1 note: Q1 says the design charter carries no decided-by label, true of P25 but some amendments are labelled.",
+                                            "by":  "p-3f0f",
+                                            "machine":  "m-a1dfa0e0",
+                                            "at":  "2026-12-08T12:10:36Z"
+                                        }
+                                    ],
+                       "questions":  [
+                                         {
+                                             "question":  "Which local ids will the six adopted issues receive?",
+                                             "answer":  "S0209 to S0214 in issue order (39,40,41,42,43,48): the store\u0027s highest id is S0208 (Python max over 208 files); re-measured again at the human gate (D2).",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T10:53:40Z"
+                                         },
+                                         {
+                                             "question":  "Does issue 39\u0027s first suggested direction (a decision-brief slot carrying each option claim\u0027s command or UNMEASURED) already exist?",
+                                             "answer":  "Yes: DECISION_BRIEF.md line 156 holds that slot, present since the import ac343d1 (git log -S), so it was loaded when the three failures happened; the second direction (plan reviewer asked about claims inside options) is absent (grep -n -i option over PLAN_REVIEW_BRIEF.md exit 1).",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T10:53:45Z"
+                                         },
+                                         {
+                                             "question":  "Is issue 42\u0027s count of suites that move USERPROFILE still 9?",
+                                             "answer":  "No, 10: git grep -l -E over scripts/test-*.ps1 adds scripts/test-commit-gate.ps1 (from W98.3); PSModuleAnalysisCachePath still appears in no product file (git grep over plugins scripts exit 1).",
+                                             "resolvedBy":  "agent",
+                                             "by":  "p-3f0f",
+                                             "machine":  "m-a1dfa0e0",
+                                             "at":  "2026-12-08T10:53:49Z"
+                                         }
+                                     ],
+                       "corrections":  [
+
+                                       ],
+                       "capLifts":  [
+
+                                    ]
+                   }
+               ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T14:28:00Z"
+}
