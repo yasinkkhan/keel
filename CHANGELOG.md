@@ -4,6 +4,44 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.100.0 - 2026-12-09
+
+- **`keel-workflow` 0.92.0: the state tool refuses to run under PowerShell 7; a signal resolved
+  without `-CloseIssue` no longer says its issue is still open; and `revise-phase -Repos none`
+  clears the repos a phase declares.** The state tool is written for Windows PowerShell 5.1, and
+  under PowerShell 7 a write rewrote a stamp already stored in a committed progress file into UTC:
+  PowerShell 7's JSON reader hands a stamp over as a date, which the tool then writes back in UTC,
+  where 5.1 keeps it as the text it read. `resolve-signal` without `-CloseIssue` printed that the
+  issue was still open on GitHub, though it never read the issue. And `revise-phase -Repos` could
+  replace a phase's repos but not clear them, so a phase planned with a repo that turned out to
+  produce no code could not take an act log at its implement gate.
+  - **`keel-state.ps1`, a run under PowerShell 7** (`$PSVersionTable.PSEdition` is `Core`) exits 90
+    before anything is read or written, whatever the verb, the no-argument help included, with a
+    message naming `powershell.exe` and the command to run instead. **This is a tightening**: a
+    call made from a PowerShell 7 prompt that exited 0 now exits 90. The cited failure is the
+    rewritten stamp above. The migration is to run the same command with `powershell.exe -NoProfile
+    -ExecutionPolicy Bypass -File <keel-state.ps1> ...`, which the message prints; keel's own hooks,
+    checks and suites already run it that way. Windows PowerShell 5.1 runs as before. The exit
+    table's line for 90 names a run under PowerShell 7. Stamps a PowerShell 7 run already rewrote
+    are not changed back.
+  - **`resolve-signal` without `-CloseIssue`**: the line naming the issue says this command did not
+    close it and did not read its state on GitHub, and keeps the advice to re-run with
+    `-CloseIssue` or close it by hand. It makes no GitHub call, as before.
+  - **`revise-phase -Repos none`** stores an empty list of repos, as `-Needs none` stores no needs,
+    wherever `revise-phase -Repos` is accepted; the phase then takes `act-log.md` at implement, as
+    one registered with no repos does. In a project that declares a repo named `none`, `-Repos
+    none` names that repo, as it did before. The no-argument help gains a line for `-Repos
+    <names|none>`.
+  - **`scripts/test-shared-progress.ps1`**, groups HOST and REPOS: under PowerShell 7 the tool exits
+    90 naming `powershell.exe` for `revise-phase`, `status` and no verb, and a committed phase file
+    keeps its bytes (a machine with no `pwsh` prints a SKIP line instead); the same write under
+    `powershell.exe` keeps a `-05:00` stamp as written; a parse finds the refusal as the script's
+    first statement; and in a shared project `-Repos none` clears the list and the implement gate
+    takes an act log. **`scripts/test-ordered-plan.ps1`**, group REPOS: the same in a project kept
+    on one machine, and a repo named `none` still named. **`scripts/test-signal-judgement.ps1`**,
+    group LINK: a resolution without `-CloseIssue` says it did not close the issue, prints no line
+    saying open and calls no `gh`.
+
 ## marketplace 0.99.0 - 2026-12-06
 
 - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,

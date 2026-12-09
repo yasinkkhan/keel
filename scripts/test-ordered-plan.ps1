@@ -60,6 +60,10 @@
                nothing on a clean project, no next: line for a scope holding the words an old
                token filter matched, and a stale handoff with its STALE line (control: nothing
                while it is current); the hook forwards exactly what it prints and holds no -cmatch.
+      REPOS    in a project kept on this machine, revise-phase -Repos none stores an empty list of
+               repos and the phase's implement gate takes an act log with no patch (control: a
+               phase still declaring the repo, with the same act log, is refused at 96 naming its
+               patch); in a project that declares a repo named none, -Repos none stores ['none'].
 
     Fixtures: a fixture's first add-workstream is made by the -OldRef keel unless it is made fresh, so
     that a project with no order exists to test (this wrapper orders a project at its first
@@ -1588,6 +1592,52 @@ try {
     $acTok = ([regex]::Matches($acHookText, '-cmatch')).Count
     $acAct = ([regex]::Matches($acHookText, 'status -Actionable')).Count
     Add-Case $rows[6] (($acTok -eq 0) -and ($acAct -gt 0)) "keel-session-start.ps1 holds -cmatch $acTok time(s), and runs status -Actionable: $($acAct -gt 0)"
+} catch { Set-RowsFailed $rows $_ }
+
+# =============================================================== REPOS ==
+# revise-phase -Repos none clears a phase's repos in a project kept on this machine, so its implement
+# gate takes an act log; a phase still declaring the repo needs its patch; and in a project that
+# declares a repo named none, -Repos none names that repo, as it did before.
+function Write-RqArtifacts {
+    # The artifacts up to implement, with an act log and no patch.
+    param($RqFx, [string]$RqPhase)
+    $rqDir = Join-Path $RqFx.Home ".keel\projects\$($RqFx.Slug)\phases\$RqPhase"
+    New-Item -ItemType Directory -Path $rqDir -Force | Out-Null
+    $rqEnc = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText((Join-Path $rqDir 'grounding.md'), "Measured: fixture$($nl)$($nl)Not read: nothing else$nl", $rqEnc)
+    [System.IO.File]::WriteAllText((Join-Path $rqDir 'investigation.md'), "Positive control: fixture$nl", $rqEnc)
+    [System.IO.File]::WriteAllText((Join-Path $rqDir 'plan.md'), "## Changes$($nl)$($nl)- the fixture file$nl", $rqEnc)
+    [System.IO.File]::WriteAllText((Join-Path $rqDir 'act-log.md'), "Done by: claude$($nl)Done on: 2026-01-01$($nl)Produced: the fixture file$nl", $rqEnc)
+    foreach ($rqG in @('ground', 'investigate', 'plan')) { Invoke-X $RqFx @('record-verdict', '-Phase', $RqPhase, '-Gate', $rqG, '-Verdict', $GateVerdict[$rqG]) -XMust | Out-Null }
+}
+$rows = @('REPOS-machine-none-clears', 'REPOS-machine-declared-CONTROL', 'REPOS-named-none-kept')
+try {
+    $rq = New-Fx 'rq' $hM
+    Invoke-X $rq @('add-repo', '-Name', 'side', '-RepoPath', '.') -XMust | Out-Null
+    Add-Ws $rq 'W1' 'Alpha'
+    foreach ($rqP in @('W1.1', 'W1.2')) {
+        $rqOrder = if ($rqP -eq 'W1.1') { '1' } else { '2' }
+        Invoke-X $rq @('add-phase', '-Phase', $rqP, '-Scope', "phase $rqP", '-Actor', 'agent', '-RunOrder', $rqOrder, '-Repos', 'side') -XMust | Out-Null
+    }
+    $rqRev = Invoke-X $rq @('revise-phase', '-Phase', 'W1.1', '-Repos', 'none')
+    $rqP1 = @((Read-StateObj $rq).phases | Where-Object { $_.id -eq 'W1.1' })[0]
+    $rqHasKey = $null -ne $rqP1.PSObject.Properties['repos']
+    # Wrapped whole: an if that yields an empty array assigns nothing, and .Count then throws.
+    $rqStored = @(if ($rqHasKey) { $rqP1.repos } else { '(no key)' })
+    Write-RqArtifacts $rq 'W1.1'
+    $rqImp = Invoke-X $rq @('record-verdict', '-Phase', 'W1.1', '-Gate', 'implement', '-Verdict', 'DONE')
+    Add-Case $rows[0] (($rqRev.Code -eq 0) -and $rqHasKey -and ($rqStored.Count -eq 0) -and ($rqImp.Code -eq 0)) "revise-phase -Repos none exit $($rqRev.Code); state.json repos key present: $rqHasKey, holding $($rqStored.Count) item(s)$(if ($rqStored.Count) { ': ' + ($rqStored -join ', ') }); implement with an act log and no patch exit $($rqImp.Code) $($rqImp.Err)"
+    Write-RqArtifacts $rq 'W1.2'
+    $rqCtl = Invoke-X $rq @('record-verdict', '-Phase', 'W1.2', '-Gate', 'implement', '-Verdict', 'DONE')
+    Add-Case $rows[1] (($rqCtl.Code -eq 96) -and ($rqCtl.Err -match 'changes-<repo>\.patch')) "a phase still declaring side, with the same act log and no patch: implement exit $($rqCtl.Code), message names the declared repo's patch: $($rqCtl.Err -match 'changes-<repo>\.patch')"
+
+    $rqn = New-Fx 'rqn' $hM
+    foreach ($rqName in @('side', 'none')) { Invoke-X $rqn @('add-repo', '-Name', $rqName, '-RepoPath', '.') -XMust | Out-Null }
+    Add-Ws $rqn 'W1' 'Alpha'
+    Invoke-X $rqn @('add-phase', '-Phase', 'W1.1', '-Scope', 'phase W1.1', '-Actor', 'agent', '-RunOrder', '1', '-Repos', 'side') -XMust | Out-Null
+    $rqnRev = Invoke-X $rqn @('revise-phase', '-Phase', 'W1.1', '-Repos', 'none')
+    $rqnStored = @(@((Read-StateObj $rqn).phases | Where-Object { $_.id -eq 'W1.1' })[0].repos)
+    Add-Case $rows[2] (($rqnRev.Code -eq 0) -and ($rqnStored.Count -eq 1) -and ([string]$rqnStored[0] -ceq 'none')) "a project declaring a repo named none: revise-phase -Repos none exit $($rqnRev.Code); repos now: [$($rqnStored -join ', ')]"
 } catch { Set-RowsFailed $rows $_ }
 
 Write-Output 'NOT RUN  -RealProjects - human-invoked, read only over the real state home.'

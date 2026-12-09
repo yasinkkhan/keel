@@ -27,7 +27,8 @@
       89  a concurrent write: another keel command held the write lock past the bounded
           wait ($LockWaitSeconds below), or a file changed after this command read it.
           Nothing more was written; re-running the command is the answer
-      90  bad argument, invalid id, or an attempt to change something immutable
+      90  bad argument, invalid id, an attempt to change something immutable, or a run under
+          PowerShell 7
       91  no project resolved, or no state for it
       92  duplicate run order
       93  role or nesting violation
@@ -147,6 +148,15 @@ param(
     [switch]$Actionable,
     [switch]$Json
 )
+
+# PowerShell 7 is refused here, before anything is read or written, whatever the verb. Its
+# ConvertFrom-Json hands a stored stamp over as a [datetime], so a write under it rewrote a
+# committed stamp in UTC. This stays the first statement of the script, so no verb runs
+# anything before it.
+if ($PSVersionTable.PSEdition -eq 'Core') {
+    [Console]::Error.WriteLine("KEEL-STATE: keel-state.ps1 does not run under PowerShell 7 (this is PowerShell $($PSVersionTable.PSVersion)); it is written for Windows PowerShell 5.1. Nothing was read or written. Run the same command with powershell.exe: powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" <verb> ...")
+    exit 90
+}
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -5762,6 +5772,8 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  Stamps: new ones carry the local offset; those written into a committed file, and the times a"
     Write-Output "  report publishes, are in UTC with a Z. They are compared as instants and shown in local time."
     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
+    Write-Output "  'revise-phase -Repos <names|none>' replaces the repos a phase declares; none clears them, as"
+    Write-Output "  -Needs none does, unless the project declares a repo named none, which it then names."
     Write-Output "  'signals-name' lists how a published report names each project: by a code kept on this"
     Write-Output "  machine, or by name once 'signals-name -Project <name> -Allow' allows it; -Clear withdraws it."
     Write-Output "  'revise-goal -Id G<n> -Text <new wording> -Detail <why>' rewords a goal and keeps the wording"
@@ -7889,6 +7901,14 @@ switch ($Command) {
     if ($Actor) { Assert-Enum $Actor $Actors 'Actor'; Set-Prop $p 'actor' $Actor }
     if ($Repos) {
         $revNames = @(Split-Csv $Repos)
+        # 'none' clears the list, as -Needs none does, so the phase takes act-log.md at implement.
+        # A project that declares a repo named none keeps naming it, as it did before.
+        if ($Repos.Trim() -eq 'none') {
+            $rpRepoReg = Get-Prop (Read-ProjectConfig $proj.ConfigPath) 'repos' $null
+            $rpRepoKnown = @()
+            if ($null -ne $rpRepoReg) { $rpRepoKnown = @($rpRepoReg.PSObject.Properties | ForEach-Object { $_.Name }) }
+            if ($rpRepoKnown -notcontains 'none') { $revNames = @() }
+        }
         Assert-ReposDeclared -Proj $proj -RepoNames $revNames
         Set-Prop $p 'repos' $revNames
     }
@@ -10320,7 +10340,7 @@ switch ($Command) {
             }
         }
         else {
-            Say "  Issue #$issueNum is still OPEN on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
+            Say "  This command did not close issue #$issueNum and did not read its state on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
         }
     }
     if ($rsCallFailed) { exit 99 }

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The new REPOS rows in test-shared-progress and test-ordered-plan assigned an if-expression yielding an empty array, which assigns nothing, so .Count threw under strict mode: the shared suite printed 246 cases, 0 failures, then \u0027The harness failed: The property Count cannot be found\u0027 and exited 6. Both wrapped in @(...) and the runs started again.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T20:53:38Z"
+}

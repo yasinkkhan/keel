@@ -1,0 +1,411 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 4b467a1..2e1d26b 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+   "name": "keel",
+-  "version": "0.99.0",
++  "version": "0.100.0",
+   "description": "Multi-project planning and delivery marketplace. Ships the keel-workflow pipeline (funnel, orchestrator, plan project/epic/workstream, run-phase, close) plus its keel-project grounding router and keel-surfaces tracker/document companions. One project per folder, siblings under a projects root of your choosing. Windows only (Windows PowerShell 5.1).",
+   "owner": {
+     "name": "Yasin Khan"
+@@ -11,7 +11,7 @@
+       "name": "keel-workflow",
+       "description": "End-to-end pipeline for any keel project, software or otherwise: one gate-enforced sequence (ground -> investigate -> plan -> implement -> verify -> human -> enact -> record) driven from a plan tree in the project folder. Owns the durable per-project state under %USERPROFILE%\\.keel. A phase's actor (agent / self / external) selects which evidence a check accepts, never which gates run. Windows only.",
+       "source": "./plugins/keel-workflow",
+-      "version": "0.91.0",
++      "version": "0.92.0",
+       "author": { "name": "Yasin Khan" },
+       "category": "productivity"
+     },
+diff --git a/ARCHITECTURE.html b/ARCHITECTURE.html
+index 2d88407..83a2c2e 100644
+--- a/ARCHITECTURE.html
++++ b/ARCHITECTURE.html
+@@ -335,7 +335,7 @@ github.com/&lt;your chosen repo&gt;     signals arrive as issues; fixes return t
+     <tbody>
+       <tr><td><code>keel-project</code></td><td>0.4.10</td><td><code>keel-project-context</code></td></tr>
+       <tr><td><code>keel-surfaces</code></td><td>0.4.0</td><td><code>keel-documents</code>, <code>keel-tracker</code></td></tr>
+-      <tr><td><code>keel-workflow</code></td><td>0.91.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
++      <tr><td><code>keel-workflow</code></td><td>0.92.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
+     </tbody>
+   </table>
+   </div>
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 295e420..fa2e3e4 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,44 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+ at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
+ changed and why.
+ 
++## marketplace 0.100.0 - 2026-12-09
++
++- **`keel-workflow` 0.92.0: the state tool refuses to run under PowerShell 7; a signal resolved
++  without `-CloseIssue` no longer says its issue is still open; and `revise-phase -Repos none`
++  clears the repos a phase declares.** The state tool is written for Windows PowerShell 5.1, and
++  under PowerShell 7 a write rewrote a stamp already stored in a committed progress file into UTC:
++  PowerShell 7's JSON reader hands a stamp over as a date, which the tool then writes back in UTC,
++  where 5.1 keeps it as the text it read. `resolve-signal` without `-CloseIssue` printed that the
++  issue was still open on GitHub, though it never read the issue. And `revise-phase -Repos` could
++  replace a phase's repos but not clear them, so a phase planned with a repo that turned out to
++  produce no code could not take an act log at its implement gate.
++  - **`keel-state.ps1`, a run under PowerShell 7** (`$PSVersionTable.PSEdition` is `Core`) exits 90
++    before anything is read or written, whatever the verb, the no-argument help included, with a
++    message naming `powershell.exe` and the command to run instead. **This is a tightening**: a
++    call made from a PowerShell 7 prompt that exited 0 now exits 90. The cited failure is the
++    rewritten stamp above. The migration is to run the same command with `powershell.exe -NoProfile
++    -ExecutionPolicy Bypass -File <keel-state.ps1> ...`, which the message prints; keel's own hooks,
++    checks and suites already run it that way. Windows PowerShell 5.1 runs as before. The exit
++    table's line for 90 names a run under PowerShell 7. Stamps a PowerShell 7 run already rewrote
++    are not changed back.
++  - **`resolve-signal` without `-CloseIssue`**: the line naming the issue says this command did not
++    close it and did not read its state on GitHub, and keeps the advice to re-run with
++    `-CloseIssue` or close it by hand. It makes no GitHub call, as before.
++  - **`revise-phase -Repos none`** stores an empty list of repos, as `-Needs none` stores no needs,
++    wherever `revise-phase -Repos` is accepted; the phase then takes `act-log.md` at implement, as
++    one registered with no repos does. In a project that declares a repo named `none`, `-Repos
++    none` names that repo, as it did before. The no-argument help gains a line for `-Repos
++    <names|none>`.
++  - **`scripts/test-shared-progress.ps1`**, groups HOST and REPOS: under PowerShell 7 the tool exits
++    90 naming `powershell.exe` for `revise-phase`, `status` and no verb, and a committed phase file
++    keeps its bytes (a machine with no `pwsh` prints a SKIP line instead); the same write under
++    `powershell.exe` keeps a `-05:00` stamp as written; a parse finds the refusal as the script's
++    first statement; and in a shared project `-Repos none` clears the list and the implement gate
++    takes an act log. **`scripts/test-ordered-plan.ps1`**, group REPOS: the same in a project kept
++    on one machine, and a repo named `none` still named. **`scripts/test-signal-judgement.ps1`**,
++    group LINK: a resolution without `-CloseIssue` says it did not close the issue, prints no line
++    saying open and calls no `gh`.
++
+ ## marketplace 0.99.0 - 2026-12-06
+ 
+ - **`keel-workflow` 0.91.0: a signal resolution whose GitHub call fails says so in its exit code,
+diff --git a/README.md b/README.md
+index ebeb877..9f720dd 100644
+--- a/README.md
++++ b/README.md
+@@ -186,7 +186,7 @@ updates the plugin, with no install step. Two consequences worth knowing:
+ |---|---|---|
+ | `keel-project` | 0.4.10 | `keel-project-context` |
+ | `keel-surfaces` | 0.4.0 | `keel-documents`, `keel-tracker` |
+-| `keel-workflow` | 0.91.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
++| `keel-workflow` | 0.92.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
+ <!-- END GENERATED INVENTORY -->
+ 
+ Generated by `scripts/gen-suite-docs.ps1 -Write` and checked by `scripts/check-suite-docs.ps1`.
+diff --git a/plugins/keel-workflow/.claude-plugin/plugin.json b/plugins/keel-workflow/.claude-plugin/plugin.json
+index 2d9e37e..ad1dc3b 100644
+--- a/plugins/keel-workflow/.claude-plugin/plugin.json
++++ b/plugins/keel-workflow/.claude-plugin/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "keel-workflow",
+-  "version": "0.91.0",
++  "version": "0.92.0",
+   "description": "The keel pipeline: one funnel, one dispatcher, seven skills covering project, epic, workstream and phase, eight gates per phase, and the state wrapper that is the only writer of project state. Windows only.",
+   "author": { "name": "Yasin Khan" }
+ }
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index 1d38dcc..2fcff08 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -27,7 +27,8 @@
+       89  a concurrent write: another keel command held the write lock past the bounded
+           wait ($LockWaitSeconds below), or a file changed after this command read it.
+           Nothing more was written; re-running the command is the answer
+-      90  bad argument, invalid id, or an attempt to change something immutable
++      90  bad argument, invalid id, an attempt to change something immutable, or a run under
++          PowerShell 7
+       91  no project resolved, or no state for it
+       92  duplicate run order
+       93  role or nesting violation
+@@ -148,6 +149,15 @@ param(
+     [switch]$Json
+ )
+ 
++# PowerShell 7 is refused here, before anything is read or written, whatever the verb. Its
++# ConvertFrom-Json hands a stored stamp over as a [datetime], so a write under it rewrote a
++# committed stamp in UTC. This stays the first statement of the script, so no verb runs
++# anything before it.
++if ($PSVersionTable.PSEdition -eq 'Core') {
++    [Console]::Error.WriteLine("KEEL-STATE: keel-state.ps1 does not run under PowerShell 7 (this is PowerShell $($PSVersionTable.PSVersion)); it is written for Windows PowerShell 5.1. Nothing was read or written. Run the same command with powershell.exe: powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" <verb> ...")
++    exit 90
++}
++
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
+ 
+@@ -5762,6 +5772,8 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "  Stamps: new ones carry the local offset; those written into a committed file, and the times a"
+     Write-Output "  report publishes, are in UTC with a Z. They are compared as instants and shown in local time."
+     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
++    Write-Output "  'revise-phase -Repos <names|none>' replaces the repos a phase declares; none clears them, as"
++    Write-Output "  -Needs none does, unless the project declares a repo named none, which it then names."
+     Write-Output "  'signals-name' lists how a published report names each project: by a code kept on this"
+     Write-Output "  machine, or by name once 'signals-name -Project <name> -Allow' allows it; -Clear withdraws it."
+     Write-Output "  'revise-goal -Id G<n> -Text <new wording> -Detail <why>' rewords a goal and keeps the wording"
+@@ -7889,6 +7901,14 @@ switch ($Command) {
+     if ($Actor) { Assert-Enum $Actor $Actors 'Actor'; Set-Prop $p 'actor' $Actor }
+     if ($Repos) {
+         $revNames = @(Split-Csv $Repos)
++        # 'none' clears the list, as -Needs none does, so the phase takes act-log.md at implement.
++        # A project that declares a repo named none keeps naming it, as it did before.
++        if ($Repos.Trim() -eq 'none') {
++            $rpRepoReg = Get-Prop (Read-ProjectConfig $proj.ConfigPath) 'repos' $null
++            $rpRepoKnown = @()
++            if ($null -ne $rpRepoReg) { $rpRepoKnown = @($rpRepoReg.PSObject.Properties | ForEach-Object { $_.Name }) }
++            if ($rpRepoKnown -notcontains 'none') { $revNames = @() }
++        }
+         Assert-ReposDeclared -Proj $proj -RepoNames $revNames
+         Set-Prop $p 'repos' $revNames
+     }
+@@ -10320,7 +10340,7 @@ switch ($Command) {
+             }
+         }
+         else {
+-            Say "  Issue #$issueNum is still OPEN on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
++            Say "  This command did not close issue #$issueNum and did not read its state on GitHub. Re-run with -CloseIssue to close it, or close it by hand."
+         }
+     }
+     if ($rsCallFailed) { exit 99 }
+diff --git a/scripts/test-ordered-plan.ps1 b/scripts/test-ordered-plan.ps1
+index e94c9bb..cb4e8cf 100644
+--- a/scripts/test-ordered-plan.ps1
++++ b/scripts/test-ordered-plan.ps1
+@@ -60,6 +60,10 @@
+                nothing on a clean project, no next: line for a scope holding the words an old
+                token filter matched, and a stale handoff with its STALE line (control: nothing
+                while it is current); the hook forwards exactly what it prints and holds no -cmatch.
++      REPOS    in a project kept on this machine, revise-phase -Repos none stores an empty list of
++               repos and the phase's implement gate takes an act log with no patch (control: a
++               phase still declaring the repo, with the same act log, is refused at 96 naming its
++               patch); in a project that declares a repo named none, -Repos none stores ['none'].
+ 
+     Fixtures: a fixture's first add-workstream is made by the -OldRef keel unless it is made fresh, so
+     that a project with no order exists to test (this wrapper orders a project at its first
+@@ -1590,6 +1594,52 @@ try {
+     Add-Case $rows[6] (($acTok -eq 0) -and ($acAct -gt 0)) "keel-session-start.ps1 holds -cmatch $acTok time(s), and runs status -Actionable: $($acAct -gt 0)"
+ } catch { Set-RowsFailed $rows $_ }
+ 
++# =============================================================== REPOS ==
++# revise-phase -Repos none clears a phase's repos in a project kept on this machine, so its implement
++# gate takes an act log; a phase still declaring the repo needs its patch; and in a project that
++# declares a repo named none, -Repos none names that repo, as it did before.
++function Write-RqArtifacts {
++    # The artifacts up to implement, with an act log and no patch.
++    param($RqFx, [string]$RqPhase)
++    $rqDir = Join-Path $RqFx.Home ".keel\projects\$($RqFx.Slug)\phases\$RqPhase"
++    New-Item -ItemType Directory -Path $rqDir -Force | Out-Null
++    $rqEnc = New-Object System.Text.UTF8Encoding($false)
++    [System.IO.File]::WriteAllText((Join-Path $rqDir 'grounding.md'), "Measured: fixture$($nl)$($nl)Not read: nothing else$nl", $rqEnc)
++    [System.IO.File]::WriteAllText((Join-Path $rqDir 'investigation.md'), "Positive control: fixture$nl", $rqEnc)
++    [System.IO.File]::WriteAllText((Join-Path $rqDir 'plan.md'), "## Changes$($nl)$($nl)- the fixture file$nl", $rqEnc)
++    [System.IO.File]::WriteAllText((Join-Path $rqDir 'act-log.md'), "Done by: claude$($nl)Done on: 2026-01-01$($nl)Produced: the fixture file$nl", $rqEnc)
++    foreach ($rqG in @('ground', 'investigate', 'plan')) { Invoke-X $RqFx @('record-verdict', '-Phase', $RqPhase, '-Gate', $rqG, '-Verdict', $GateVerdict[$rqG]) -XMust | Out-Null }
++}
++$rows = @('REPOS-machine-none-clears', 'REPOS-machine-declared-CONTROL', 'REPOS-named-none-kept')
++try {
++    $rq = New-Fx 'rq' $hM
++    Invoke-X $rq @('add-repo', '-Name', 'side', '-RepoPath', '.') -XMust | Out-Null
++    Add-Ws $rq 'W1' 'Alpha'
++    foreach ($rqP in @('W1.1', 'W1.2')) {
++        $rqOrder = if ($rqP -eq 'W1.1') { '1' } else { '2' }
++        Invoke-X $rq @('add-phase', '-Phase', $rqP, '-Scope', "phase $rqP", '-Actor', 'agent', '-RunOrder', $rqOrder, '-Repos', 'side') -XMust | Out-Null
++    }
++    $rqRev = Invoke-X $rq @('revise-phase', '-Phase', 'W1.1', '-Repos', 'none')
++    $rqP1 = @((Read-StateObj $rq).phases | Where-Object { $_.id -eq 'W1.1' })[0]
++    $rqHasKey = $null -ne $rqP1.PSObject.Properties['repos']
++    # Wrapped whole: an if that yields an empty array assigns nothing, and .Count then throws.
++    $rqStored = @(if ($rqHasKey) { $rqP1.repos } else { '(no key)' })
++    Write-RqArtifacts $rq 'W1.1'
++    $rqImp = Invoke-X $rq @('record-verdict', '-Phase', 'W1.1', '-Gate', 'implement', '-Verdict', 'DONE')
++    Add-Case $rows[0] (($rqRev.Code -eq 0) -and $rqHasKey -and ($rqStored.Count -eq 0) -and ($rqImp.Code -eq 0)) "revise-phase -Repos none exit $($rqRev.Code); state.json repos key present: $rqHasKey, holding $($rqStored.Count) item(s)$(if ($rqStored.Count) { ': ' + ($rqStored -join ', ') }); implement with an act log and no patch exit $($rqImp.Code) $($rqImp.Err)"
++    Write-RqArtifacts $rq 'W1.2'
++    $rqCtl = Invoke-X $rq @('record-verdict', '-Phase', 'W1.2', '-Gate', 'implement', '-Verdict', 'DONE')
++    Add-Case $rows[1] (($rqCtl.Code -eq 96) -and ($rqCtl.Err -match 'changes-<repo>\.patch')) "a phase still declaring side, with the same act log and no patch: implement exit $($rqCtl.Code), message names the declared repo's patch: $($rqCtl.Err -match 'changes-<repo>\.patch')"
++
++    $rqn = New-Fx 'rqn' $hM
++    foreach ($rqName in @('side', 'none')) { Invoke-X $rqn @('add-repo', '-Name', $rqName, '-RepoPath', '.') -XMust | Out-Null }
++    Add-Ws $rqn 'W1' 'Alpha'
++    Invoke-X $rqn @('add-phase', '-Phase', 'W1.1', '-Scope', 'phase W1.1', '-Actor', 'agent', '-RunOrder', '1', '-Repos', 'side') -XMust | Out-Null
++    $rqnRev = Invoke-X $rqn @('revise-phase', '-Phase', 'W1.1', '-Repos', 'none')
++    $rqnStored = @(@((Read-StateObj $rqn).phases | Where-Object { $_.id -eq 'W1.1' })[0].repos)
++    Add-Case $rows[2] (($rqnRev.Code -eq 0) -and ($rqnStored.Count -eq 1) -and ([string]$rqnStored[0] -ceq 'none')) "a project declaring a repo named none: revise-phase -Repos none exit $($rqnRev.Code); repos now: [$($rqnStored -join ', ')]"
++} catch { Set-RowsFailed $rows $_ }
++
+ Write-Output 'NOT RUN  -RealProjects - human-invoked, read only over the real state home.'
+ }
+ 
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index 5b4da44..f482ef8 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -164,6 +164,15 @@
+                  0 in repos with no rule). status in a shared project warns naming the rule with
+                  no .gitattributes and with '* text=auto' only (control: no warning with the rule
+                  or with '*.patch -text').
++      HOST       under PowerShell 7 (pwsh) the wrapper exits 90 naming powershell.exe, for
++                 revise-phase, status and no verb, and a committed phase file holding a -05:00 stamp
++                 keeps its bytes; with no pwsh on PATH the row prints a SKIP line and counts as
++                 inconclusive. Control: the fixture restored to its commit, the same revise-phase
++                 under powershell.exe exits 0 and keeps the stamp. A parse of the wrapper finds the
++                 refusal as the first statement after its param block.
++      REPOS      in a shared project, revise-phase -Repos none stores an empty list of repos and the
++                 phase's implement gate takes an act log with no patch. Control: a phase still
++                 declaring the repo, with the same act log, is refused at 96 naming its patch.
+ 
+     Fixtures: a fixture's first add-workstream is made by the keel of -SeedRef (default v0.85.0),
+     which predates the order: this wrapper orders a project at its first workstream and gives it a
+@@ -3126,6 +3135,93 @@ try {
+     $stTreeLine = [string](@(@($stTree.Lines) | Where-Object { $_ -match 'correction ' }) | Select-Object -First 1)
+     Add-Case 'STAMP-c15-tree-local' (($stTree.Code -eq 0) -and $stTreeLine.Contains($stTreeWant)) "tree shows a correction stamped 2026-12-05T03:00:00Z on its local date, '$stTreeWant': '$($stTreeLine.Trim())'"
+ 
++    # =============================================================== HOST ==
++    # The wrapper refuses PowerShell 7 before it reads or writes anything, whatever the verb: under
++    # PowerShell 7 a write rewrote a stamp already stored in a committed progress file into UTC.
++    # One committed shared fixture, its phase file holding a -05:00 stamp, meets both hosts.
++    $hxHome = New-Home 'HO'
++    $hxDir = Join-Path $scratch "host\hx$runTag"
++    New-Repo $hxDir 'Host Person'
++    foreach ($hxC in @(@('init-project', '-Title', 'hosts'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
++                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'host work', '-Actor', 'agent', '-RunOrder', '1'))) {
++        Assert-K $hxHome 'KSP-HO' (@($hxC[0]) + @('-Path', $hxDir) + @($hxC | Select-Object -Skip 1)) | Out-Null
++    }
++    Save-Commit $hxDir 'hosts, before sharing'
++    Assert-K $hxHome 'KSP-HO' @('share-progress', '-Path', $hxDir) | Out-Null
++    $hxPhase = Join-Path $hxDir 'progress\phases\W1.1\phase.json'
++    Set-FixtureJson $hxPhase { param($o) $o.created = '2026-03-04T05:06:07-05:00' }
++    Save-Commit $hxDir 'hosts shared, a stamp with an offset'
++    $hxCommitted = Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))
++    $hxRefusal = 'does not run under PowerShell 7'
++    $hxPwsh = @(Get-Command pwsh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)
++    if ($hxPwsh.Count -gt 0) {
++        function Invoke-Pwsh {
++            # One wrapper call under PowerShell 7, as Invoke-K makes one under powershell.exe, with a
++            # module analysis cache of its own, so PowerShell 7 never rewrites the file the 5.1
++            # children read.
++            param([string[]]$PwArgs)
++            $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache-pwsh'
++            $env:USERPROFILE = $hxHome
++            $env:COMPUTERNAME = 'KSP-HO'
++            $pwPrior = $ErrorActionPreference
++            $ErrorActionPreference = 'Continue'
++            $global:LASTEXITCODE = -1
++            $pwRaw = & $hxPwsh[0].Source -NoProfile -ExecutionPolicy Bypass -File $wtWrapper @PwArgs 2>&1
++            $pwCode = $LASTEXITCODE
++            $ErrorActionPreference = $pwPrior
++            $pwText = (@($pwRaw) | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } }) -join "`n"
++            return [pscustomobject]@{ Code = $pwCode; Text = $pwText }
++        }
++        $hxSnap = Get-WriteSnapshot $hxDir $hxHome
++        $hxRev = Invoke-Pwsh @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.1', '-Scope', 'host, revised under pwsh')
++        $hxRevSame = ((Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))) -eq $hxCommitted) -and ((Get-WriteSnapshot $hxDir $hxHome) -eq $hxSnap)
++        $hxSt = Invoke-Pwsh @('status', '-Path', $hxDir)
++        $hxBare = Invoke-Pwsh @()
++        $hxAll = @($hxRev, $hxSt, $hxBare)
++        $hxNamed = @($hxAll | Where-Object { $_.Text.Contains($hxRefusal) -and $_.Text.Contains('powershell.exe') }).Count
++        Add-Case 'HOST-pwsh-refused' (($hxRev.Code -eq 90) -and ($hxSt.Code -eq 90) -and ($hxBare.Code -eq 90) -and ($hxNamed -eq 3) -and $hxRevSame) "under pwsh $($hxPwsh[0].Version): revise-phase exit $($hxRev.Code), status exit $($hxSt.Code), no verb exit $($hxBare.Code); outputs naming the refusal and powershell.exe: $hxNamed of 3; phase.json and the rest of the project unchanged: $hxRevSame"
++    }
++    else {
++        Write-Output 'SKIP  HOST-pwsh-refused - pwsh was not found on PATH, so PowerShell 7 was not run'
++        $script:InconCount++
++    }
++    # The control, on the same fixture restored to its commit: the same write under powershell.exe
++    # lands and keeps the stamp as written.
++    Assert-G $hxDir @('checkout', '--', 'progress') | Out-Null
++    $hxRestored = (Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))) -eq $hxCommitted
++    $hxCtl = Invoke-K $hxHome 'KSP-HO' @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.1', '-Scope', 'host, revised under powershell.exe')
++    $hxAfter = Read-JsonFile $hxPhase
++    Add-Case 'HOST-powershell-CONTROL' ($hxRestored -and ($hxCtl.Code -eq 0) -and ([string](Get-Prop $hxAfter 'created' '') -ceq '2026-03-04T05:06:07-05:00') -and ([string](Get-Prop $hxAfter 'scope' '') -ceq 'host, revised under powershell.exe')) "restored to its commit: $hxRestored; under powershell.exe revise-phase exit $($hxCtl.Code): created '$(Get-Prop $hxAfter 'created' '')', scope '$(Get-Prop $hxAfter 'scope' '')'"
++    # Where the refusal stands: the first statement of the script, after its param block.
++    $hxTok = $null; $hxErr = $null
++    $hxAst = [System.Management.Automation.Language.Parser]::ParseFile($wtWrapper, [ref]$hxTok, [ref]$hxErr)
++    $hxFirst = $hxAst.EndBlock.Statements[0]
++    $hxIsIf = $hxFirst -is [System.Management.Automation.Language.IfStatementAst]
++    $hxCond = if ($hxIsIf) { $hxFirst.Clauses[0].Item1.Extent.Text } else { '' }
++    $hxBody = if ($hxIsIf) { $hxFirst.Clauses[0].Item2.Extent.Text } else { '' }
++    Add-Case 'HOST-refusal-first-statement' ((@($hxErr).Count -eq 0) -and $hxIsIf -and ($hxCond -match 'PSEdition') -and ($hxBody -match 'exit 90')) "parse errors $(@($hxErr).Count); the end block's first statement is an if: $hxIsIf; its condition '$hxCond'; its body exits 90: $($hxBody -match 'exit 90')"
++
++    # ============================================================== REPOS ==
++    # revise-phase -Repos none clears a phase's repos in a shared project, so its implement gate
++    # takes an act log; a phase still declaring the repo needs that repo's patch.
++    Assert-K $hxHome 'KSP-HO' @('add-repo', '-Path', $hxDir, '-Name', 'side', '-RepoPath', '.') | Out-Null
++    foreach ($rqP in @('W1.2', 'W1.3')) {
++        $rqOrder = if ($rqP -eq 'W1.2') { '2' } else { '3' }
++        Assert-K $hxHome 'KSP-HO' @('add-phase', '-Path', $hxDir, '-Phase', $rqP, '-Scope', "repos $rqP", '-Actor', 'agent', '-RunOrder', $rqOrder, '-Repos', 'side') | Out-Null
++        Write-Artifacts (Get-ArtDir $hxDir $hxHome $rqP -AShared) $rqP
++    }
++    Save-Commit $hxDir 'two phases declaring side'
++    $rqRev = Invoke-K $hxHome 'KSP-HO' @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.2', '-Repos', 'none')
++    $rqObj = Read-JsonFile (Join-Path $hxDir 'progress\phases\W1.2\phase.json')
++    $rqHasKey = $null -ne $rqObj.PSObject.Properties['repos']
++    # Wrapped whole: an if that yields an empty array assigns nothing, and .Count then throws.
++    $rqStored = @(if ($rqHasKey) { $rqObj.repos } else { '(no key)' })
++    foreach ($rqP in @('W1.2', 'W1.3')) { Invoke-Gates $hxHome 'KSP-HO' $hxDir $rqP @('ground', 'investigate', 'plan') | Out-Null }
++    $rqImp = Invoke-K $hxHome 'KSP-HO' @('record-verdict', '-Path', $hxDir, '-Phase', 'W1.2', '-Gate', 'implement', '-Verdict', 'DONE')
++    Add-Case 'REPOS-shared-none-clears' (($rqRev.Code -eq 0) -and $rqHasKey -and ($rqStored.Count -eq 0) -and ($rqImp.Code -eq 0)) "revise-phase -Repos none exit $($rqRev.Code); phase.json repos key present: $rqHasKey, holding $($rqStored.Count) item(s)$(if ($rqStored.Count) { ': ' + ($rqStored -join ', ') }); implement with an act log and no patch exit $($rqImp.Code) $($rqImp.Err)"
++    $rqCtl = Invoke-K $hxHome 'KSP-HO' @('record-verdict', '-Path', $hxDir, '-Phase', 'W1.3', '-Gate', 'implement', '-Verdict', 'DONE')
++    Add-Case 'REPOS-shared-declared-CONTROL' (($rqCtl.Code -eq 96) -and ($rqCtl.Err -match 'changes-<repo>\.patch')) "a phase still declaring side, with the same act log and no patch: implement exit $($rqCtl.Code), message names the declared repo's patch: $($rqCtl.Err -match 'changes-<repo>\.patch')"
++
+     # ============================================================== modes ==
+     if ($OldRef) {
+         $orText = (Invoke-G $repoRoot @('show', "${OldRef}:$wrapperRel"))
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index 3208e3a..dfcf73a 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -25,7 +25,9 @@
+ #                  same number from another repo and refuses it from the same one;
+ #                  resolve-signal -CloseIssue acts on the record's own repo and refuses a -Repo
+ #                  naming another, writing nothing; signals-relink previews, re-points only the
+-#                  records whose title matches or that are named, and takes the store lock. It
++#                  records whose title matches or that are named, and takes the store lock;
++#                  resolve-signal without -CloseIssue says it did not close the issue, prints no
++#                  line saying open and calls no gh. It
+ #                  runs with its OWN fake gh, one that ANSWERS - see that group's helpers.
+ #   publishing     group PUBLISH: signals-push and resolve-signal -CloseIssue check the exact
+ #                  text they would send for a private-names entry, this machine's name and a
+@@ -1635,6 +1637,41 @@ function Invoke-LinkCases {
+         "with the lock released, the same -Apply must exit 0 and re-point the record; exit $($SjL7Ctl.Code), url=$SjL7CtlUrl" `
+         ($SjL7Case.Code -ne $SjL7Ctl.Code) `
+         'a held and a free lock must be answered differently, or the arm is not taking the lock'
++
++    # --- LINK8: a resolution without -CloseIssue says it did not close the issue, and calls nothing --
++    # It reads nothing from GitHub, so it may assert no state of the issue: no line says open. The
++    # case counts the RAW log (every call, 'repo view' included); the control, with -CloseIssue,
++    # shows the fake records calls, and Get-NewLines (which drops 'repo view') gives its two.
++    $SjN8 = 81
++    $SjL8Id = New-Signal -SjRepo $SjLRepo -SjHome $SjLHome -SjDetail 'link resolved without a close'
++    Set-LinkedRecord -SjHome $SjLHome -SjId $SjL8Id -SjNum $SjN8 -SjLink ($SjNewBase + $SjN8)
++    $SjL8Raw = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjL8Case = Invoke-WrapperGh -SjHome $SjLHome -SjGhDir $SjGhDir -SjArgs @(
++        'resolve-signal', '-Id', $SjL8Id, '-As', 'REJECTED', '-Detail', 'resolved here only', '-Path', $SjLRepo)
++    $SjL8RawAfter = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjL8Lines = @($SjL8Case.Text -split "`n")
++    $SjL8Named = @($SjL8Lines | Where-Object { ($_ -like "*#$SjN8*") -and ($_ -match '(?i)(not closed|did not close)') }).Count
++    $SjL8Open = @($SjL8Lines | Where-Object { $_ -match '(?i)\bopen\b' })
++    $SjN8c = 82
++    $SjL8CtlId = New-Signal -SjRepo $SjLRepo -SjHome $SjLHome -SjDetail 'link resolved with a close'
++    Set-LinkedRecord -SjHome $SjLHome -SjId $SjL8CtlId -SjNum $SjN8c -SjLink ($SjNewBase + $SjN8c)
++    $SjL8CtlRaw = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjL8Ctl = Invoke-WrapperGh -SjHome $SjLHome -SjGhDir $SjGhDir -SjArgs @(
++        'resolve-signal', '-Id', $SjL8CtlId, '-As', 'REJECTED', '-Detail', 'resolved here only', '-CloseIssue', '-Path', $SjLRepo)
++    $SjL8CtlRawAfter = @(Get-GhLogLines -SjLog $SjLog).Count
++    $SjL8CtlNew = @(Get-NewLines -SjLog $SjLog -SjSince $SjL8CtlRaw)
++    $SjL8CtlOk = ($SjL8Ctl.Code -eq 0) -and ($SjL8CtlRawAfter -gt $SjL8CtlRaw) -and ($SjL8CtlNew.Count -eq 2)
++    if ($SjL8CtlOk) {
++        $SjL8CtlOk = ($SjL8CtlNew[0] -like "api --method POST repos/example/new/issues/$SjN8c/comments --input *") -and
++            ($SjL8CtlNew[1] -ceq "issue close $SjN8c --repo example/new")
++    }
++    Add-Pair 'LINK8-resolve-without-closeissue' `
++        (($SjL8Case.Code -eq 0) -and ($SjL8Named -eq 1) -and ($SjL8Open.Count -eq 0) -and ($SjL8RawAfter -eq $SjL8Raw)) `
++        "without -CloseIssue the resolution must exit 0, say on the line naming #$SjN8 that it did not close it, print no line saying open, and call no gh; exit $($SjL8Case.Code), lines naming it as not closed $SjL8Named, lines matching open [$($SjL8Open -join ' || ')], raw log $SjL8Raw->$SjL8RawAfter; output=[$($SjL8Case.Text)]" `
++        $SjL8CtlOk `
++        "with -CloseIssue the same resolution must exit 0 and the fake must record the comment and the close; exit $($SjL8Ctl.Code), raw log $SjL8CtlRaw->$SjL8CtlRawAfter, new calls=[$($SjL8CtlNew -join ' || ')]" `
++        (($SjL8RawAfter - $SjL8Raw) -ne ($SjL8CtlRawAfter - $SjL8CtlRaw)) `
++        'a resolution with and without -CloseIssue must leave different traces in the raw log, or the log is not recording calls'
+ }
+ 
+ # ---------------------------------------------------------------------------

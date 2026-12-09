@@ -25,7 +25,9 @@
 #                  same number from another repo and refuses it from the same one;
 #                  resolve-signal -CloseIssue acts on the record's own repo and refuses a -Repo
 #                  naming another, writing nothing; signals-relink previews, re-points only the
-#                  records whose title matches or that are named, and takes the store lock. It
+#                  records whose title matches or that are named, and takes the store lock;
+#                  resolve-signal without -CloseIssue says it did not close the issue, prints no
+#                  line saying open and calls no gh. It
 #                  runs with its OWN fake gh, one that ANSWERS - see that group's helpers.
 #   publishing     group PUBLISH: signals-push and resolve-signal -CloseIssue check the exact
 #                  text they would send for a private-names entry, this machine's name and a
@@ -1635,6 +1637,41 @@ function Invoke-LinkCases {
         "with the lock released, the same -Apply must exit 0 and re-point the record; exit $($SjL7Ctl.Code), url=$SjL7CtlUrl" `
         ($SjL7Case.Code -ne $SjL7Ctl.Code) `
         'a held and a free lock must be answered differently, or the arm is not taking the lock'
+
+    # --- LINK8: a resolution without -CloseIssue says it did not close the issue, and calls nothing --
+    # It reads nothing from GitHub, so it may assert no state of the issue: no line says open. The
+    # case counts the RAW log (every call, 'repo view' included); the control, with -CloseIssue,
+    # shows the fake records calls, and Get-NewLines (which drops 'repo view') gives its two.
+    $SjN8 = 81
+    $SjL8Id = New-Signal -SjRepo $SjLRepo -SjHome $SjLHome -SjDetail 'link resolved without a close'
+    Set-LinkedRecord -SjHome $SjLHome -SjId $SjL8Id -SjNum $SjN8 -SjLink ($SjNewBase + $SjN8)
+    $SjL8Raw = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjL8Case = Invoke-WrapperGh -SjHome $SjLHome -SjGhDir $SjGhDir -SjArgs @(
+        'resolve-signal', '-Id', $SjL8Id, '-As', 'REJECTED', '-Detail', 'resolved here only', '-Path', $SjLRepo)
+    $SjL8RawAfter = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjL8Lines = @($SjL8Case.Text -split "`n")
+    $SjL8Named = @($SjL8Lines | Where-Object { ($_ -like "*#$SjN8*") -and ($_ -match '(?i)(not closed|did not close)') }).Count
+    $SjL8Open = @($SjL8Lines | Where-Object { $_ -match '(?i)\bopen\b' })
+    $SjN8c = 82
+    $SjL8CtlId = New-Signal -SjRepo $SjLRepo -SjHome $SjLHome -SjDetail 'link resolved with a close'
+    Set-LinkedRecord -SjHome $SjLHome -SjId $SjL8CtlId -SjNum $SjN8c -SjLink ($SjNewBase + $SjN8c)
+    $SjL8CtlRaw = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjL8Ctl = Invoke-WrapperGh -SjHome $SjLHome -SjGhDir $SjGhDir -SjArgs @(
+        'resolve-signal', '-Id', $SjL8CtlId, '-As', 'REJECTED', '-Detail', 'resolved here only', '-CloseIssue', '-Path', $SjLRepo)
+    $SjL8CtlRawAfter = @(Get-GhLogLines -SjLog $SjLog).Count
+    $SjL8CtlNew = @(Get-NewLines -SjLog $SjLog -SjSince $SjL8CtlRaw)
+    $SjL8CtlOk = ($SjL8Ctl.Code -eq 0) -and ($SjL8CtlRawAfter -gt $SjL8CtlRaw) -and ($SjL8CtlNew.Count -eq 2)
+    if ($SjL8CtlOk) {
+        $SjL8CtlOk = ($SjL8CtlNew[0] -like "api --method POST repos/example/new/issues/$SjN8c/comments --input *") -and
+            ($SjL8CtlNew[1] -ceq "issue close $SjN8c --repo example/new")
+    }
+    Add-Pair 'LINK8-resolve-without-closeissue' `
+        (($SjL8Case.Code -eq 0) -and ($SjL8Named -eq 1) -and ($SjL8Open.Count -eq 0) -and ($SjL8RawAfter -eq $SjL8Raw)) `
+        "without -CloseIssue the resolution must exit 0, say on the line naming #$SjN8 that it did not close it, print no line saying open, and call no gh; exit $($SjL8Case.Code), lines naming it as not closed $SjL8Named, lines matching open [$($SjL8Open -join ' || ')], raw log $SjL8Raw->$SjL8RawAfter; output=[$($SjL8Case.Text)]" `
+        $SjL8CtlOk `
+        "with -CloseIssue the same resolution must exit 0 and the fake must record the comment and the close; exit $($SjL8Ctl.Code), raw log $SjL8CtlRaw->$SjL8CtlRawAfter, new calls=[$($SjL8CtlNew -join ' || ')]" `
+        (($SjL8RawAfter - $SjL8Raw) -ne ($SjL8CtlRawAfter - $SjL8CtlRaw)) `
+        'a resolution with and without -CloseIssue must leave different traces in the raw log, or the log is not recording calls'
 }
 
 # ---------------------------------------------------------------------------

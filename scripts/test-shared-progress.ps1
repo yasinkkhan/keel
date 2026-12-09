@@ -164,6 +164,15 @@
                  0 in repos with no rule). status in a shared project warns naming the rule with
                  no .gitattributes and with '* text=auto' only (control: no warning with the rule
                  or with '*.patch -text').
+      HOST       under PowerShell 7 (pwsh) the wrapper exits 90 naming powershell.exe, for
+                 revise-phase, status and no verb, and a committed phase file holding a -05:00 stamp
+                 keeps its bytes; with no pwsh on PATH the row prints a SKIP line and counts as
+                 inconclusive. Control: the fixture restored to its commit, the same revise-phase
+                 under powershell.exe exits 0 and keeps the stamp. A parse of the wrapper finds the
+                 refusal as the first statement after its param block.
+      REPOS      in a shared project, revise-phase -Repos none stores an empty list of repos and the
+                 phase's implement gate takes an act log with no patch. Control: a phase still
+                 declaring the repo, with the same act log, is refused at 96 naming its patch.
 
     Fixtures: a fixture's first add-workstream is made by the keel of -SeedRef (default v0.85.0),
     which predates the order: this wrapper orders a project at its first workstream and gives it a
@@ -3125,6 +3134,93 @@ try {
     $stTreeWant = "correction $((Get-LocalForm '2026-12-05T03:00:00Z').Substring(0, 10)): a fixture correction"
     $stTreeLine = [string](@(@($stTree.Lines) | Where-Object { $_ -match 'correction ' }) | Select-Object -First 1)
     Add-Case 'STAMP-c15-tree-local' (($stTree.Code -eq 0) -and $stTreeLine.Contains($stTreeWant)) "tree shows a correction stamped 2026-12-05T03:00:00Z on its local date, '$stTreeWant': '$($stTreeLine.Trim())'"
+
+    # =============================================================== HOST ==
+    # The wrapper refuses PowerShell 7 before it reads or writes anything, whatever the verb: under
+    # PowerShell 7 a write rewrote a stamp already stored in a committed progress file into UTC.
+    # One committed shared fixture, its phase file holding a -05:00 stamp, meets both hosts.
+    $hxHome = New-Home 'HO'
+    $hxDir = Join-Path $scratch "host\hx$runTag"
+    New-Repo $hxDir 'Host Person'
+    foreach ($hxC in @(@('init-project', '-Title', 'hosts'), @('add-goal', '-Id', 'G1', '-Text', 'goal'), @('add-workstream', '-Id', 'W1', '-Title', 'ws', '-Parent', 'root', '-Goals', 'G1'),
+                       @('add-phase', '-Phase', 'W1.1', '-Scope', 'host work', '-Actor', 'agent', '-RunOrder', '1'))) {
+        Assert-K $hxHome 'KSP-HO' (@($hxC[0]) + @('-Path', $hxDir) + @($hxC | Select-Object -Skip 1)) | Out-Null
+    }
+    Save-Commit $hxDir 'hosts, before sharing'
+    Assert-K $hxHome 'KSP-HO' @('share-progress', '-Path', $hxDir) | Out-Null
+    $hxPhase = Join-Path $hxDir 'progress\phases\W1.1\phase.json'
+    Set-FixtureJson $hxPhase { param($o) $o.created = '2026-03-04T05:06:07-05:00' }
+    Save-Commit $hxDir 'hosts shared, a stamp with an offset'
+    $hxCommitted = Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))
+    $hxRefusal = 'does not run under PowerShell 7'
+    $hxPwsh = @(Get-Command pwsh -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1)
+    if ($hxPwsh.Count -gt 0) {
+        function Invoke-Pwsh {
+            # One wrapper call under PowerShell 7, as Invoke-K makes one under powershell.exe, with a
+            # module analysis cache of its own, so PowerShell 7 never rewrites the file the 5.1
+            # children read.
+            param([string[]]$PwArgs)
+            $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache-pwsh'
+            $env:USERPROFILE = $hxHome
+            $env:COMPUTERNAME = 'KSP-HO'
+            $pwPrior = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $global:LASTEXITCODE = -1
+            $pwRaw = & $hxPwsh[0].Source -NoProfile -ExecutionPolicy Bypass -File $wtWrapper @PwArgs 2>&1
+            $pwCode = $LASTEXITCODE
+            $ErrorActionPreference = $pwPrior
+            $pwText = (@($pwRaw) | ForEach-Object { if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" } }) -join "`n"
+            return [pscustomobject]@{ Code = $pwCode; Text = $pwText }
+        }
+        $hxSnap = Get-WriteSnapshot $hxDir $hxHome
+        $hxRev = Invoke-Pwsh @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.1', '-Scope', 'host, revised under pwsh')
+        $hxRevSame = ((Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))) -eq $hxCommitted) -and ((Get-WriteSnapshot $hxDir $hxHome) -eq $hxSnap)
+        $hxSt = Invoke-Pwsh @('status', '-Path', $hxDir)
+        $hxBare = Invoke-Pwsh @()
+        $hxAll = @($hxRev, $hxSt, $hxBare)
+        $hxNamed = @($hxAll | Where-Object { $_.Text.Contains($hxRefusal) -and $_.Text.Contains('powershell.exe') }).Count
+        Add-Case 'HOST-pwsh-refused' (($hxRev.Code -eq 90) -and ($hxSt.Code -eq 90) -and ($hxBare.Code -eq 90) -and ($hxNamed -eq 3) -and $hxRevSame) "under pwsh $($hxPwsh[0].Version): revise-phase exit $($hxRev.Code), status exit $($hxSt.Code), no verb exit $($hxBare.Code); outputs naming the refusal and powershell.exe: $hxNamed of 3; phase.json and the rest of the project unchanged: $hxRevSame"
+    }
+    else {
+        Write-Output 'SKIP  HOST-pwsh-refused - pwsh was not found on PATH, so PowerShell 7 was not run'
+        $script:InconCount++
+    }
+    # The control, on the same fixture restored to its commit: the same write under powershell.exe
+    # lands and keeps the stamp as written.
+    Assert-G $hxDir @('checkout', '--', 'progress') | Out-Null
+    $hxRestored = (Get-Sha ([System.IO.File]::ReadAllBytes($hxPhase))) -eq $hxCommitted
+    $hxCtl = Invoke-K $hxHome 'KSP-HO' @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.1', '-Scope', 'host, revised under powershell.exe')
+    $hxAfter = Read-JsonFile $hxPhase
+    Add-Case 'HOST-powershell-CONTROL' ($hxRestored -and ($hxCtl.Code -eq 0) -and ([string](Get-Prop $hxAfter 'created' '') -ceq '2026-03-04T05:06:07-05:00') -and ([string](Get-Prop $hxAfter 'scope' '') -ceq 'host, revised under powershell.exe')) "restored to its commit: $hxRestored; under powershell.exe revise-phase exit $($hxCtl.Code): created '$(Get-Prop $hxAfter 'created' '')', scope '$(Get-Prop $hxAfter 'scope' '')'"
+    # Where the refusal stands: the first statement of the script, after its param block.
+    $hxTok = $null; $hxErr = $null
+    $hxAst = [System.Management.Automation.Language.Parser]::ParseFile($wtWrapper, [ref]$hxTok, [ref]$hxErr)
+    $hxFirst = $hxAst.EndBlock.Statements[0]
+    $hxIsIf = $hxFirst -is [System.Management.Automation.Language.IfStatementAst]
+    $hxCond = if ($hxIsIf) { $hxFirst.Clauses[0].Item1.Extent.Text } else { '' }
+    $hxBody = if ($hxIsIf) { $hxFirst.Clauses[0].Item2.Extent.Text } else { '' }
+    Add-Case 'HOST-refusal-first-statement' ((@($hxErr).Count -eq 0) -and $hxIsIf -and ($hxCond -match 'PSEdition') -and ($hxBody -match 'exit 90')) "parse errors $(@($hxErr).Count); the end block's first statement is an if: $hxIsIf; its condition '$hxCond'; its body exits 90: $($hxBody -match 'exit 90')"
+
+    # ============================================================== REPOS ==
+    # revise-phase -Repos none clears a phase's repos in a shared project, so its implement gate
+    # takes an act log; a phase still declaring the repo needs that repo's patch.
+    Assert-K $hxHome 'KSP-HO' @('add-repo', '-Path', $hxDir, '-Name', 'side', '-RepoPath', '.') | Out-Null
+    foreach ($rqP in @('W1.2', 'W1.3')) {
+        $rqOrder = if ($rqP -eq 'W1.2') { '2' } else { '3' }
+        Assert-K $hxHome 'KSP-HO' @('add-phase', '-Path', $hxDir, '-Phase', $rqP, '-Scope', "repos $rqP", '-Actor', 'agent', '-RunOrder', $rqOrder, '-Repos', 'side') | Out-Null
+        Write-Artifacts (Get-ArtDir $hxDir $hxHome $rqP -AShared) $rqP
+    }
+    Save-Commit $hxDir 'two phases declaring side'
+    $rqRev = Invoke-K $hxHome 'KSP-HO' @('revise-phase', '-Path', $hxDir, '-Phase', 'W1.2', '-Repos', 'none')
+    $rqObj = Read-JsonFile (Join-Path $hxDir 'progress\phases\W1.2\phase.json')
+    $rqHasKey = $null -ne $rqObj.PSObject.Properties['repos']
+    # Wrapped whole: an if that yields an empty array assigns nothing, and .Count then throws.
+    $rqStored = @(if ($rqHasKey) { $rqObj.repos } else { '(no key)' })
+    foreach ($rqP in @('W1.2', 'W1.3')) { Invoke-Gates $hxHome 'KSP-HO' $hxDir $rqP @('ground', 'investigate', 'plan') | Out-Null }
+    $rqImp = Invoke-K $hxHome 'KSP-HO' @('record-verdict', '-Path', $hxDir, '-Phase', 'W1.2', '-Gate', 'implement', '-Verdict', 'DONE')
+    Add-Case 'REPOS-shared-none-clears' (($rqRev.Code -eq 0) -and $rqHasKey -and ($rqStored.Count -eq 0) -and ($rqImp.Code -eq 0)) "revise-phase -Repos none exit $($rqRev.Code); phase.json repos key present: $rqHasKey, holding $($rqStored.Count) item(s)$(if ($rqStored.Count) { ': ' + ($rqStored -join ', ') }); implement with an act log and no patch exit $($rqImp.Code) $($rqImp.Err)"
+    $rqCtl = Invoke-K $hxHome 'KSP-HO' @('record-verdict', '-Path', $hxDir, '-Phase', 'W1.3', '-Gate', 'implement', '-Verdict', 'DONE')
+    Add-Case 'REPOS-shared-declared-CONTROL' (($rqCtl.Code -eq 96) -and ($rqCtl.Err -match 'changes-<repo>\.patch')) "a phase still declaring side, with the same act log and no patch: implement exit $($rqCtl.Code), message names the declared repo's patch: $($rqCtl.Err -match 'changes-<repo>\.patch')"
 
     # ============================================================== modes ==
     if ($OldRef) {
