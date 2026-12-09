@@ -440,6 +440,26 @@ compared character for character). The verifier's four notes are answered in
 `progress/phases/W102.0/artifacts/delivery-record.md`. Docs impact: none. Remaining phases:
 unchanged.
 
+#### Delivery record - W102.1 (the plugins gate, section 6 and the suites' cache, delivered 2026-12-09)
+
+Everything above this heading is the plan as written; nothing in it was rewritten. What follows is
+what happened.
+
+W102.1 committed `362760c` and pushed it to `main`: the plugins gate refuses the suffixed, bundled and
+long `sed` in-place flags, a bundled `perl -i` and `git` with options before `apply`, `checkout` or
+`restore` (Group 10 of `scripts/test-plugins-gate.ps1`, 220 cases); section 6 of
+`scripts/check-suite-docs.ps1` reads parameter names from the parser (`scripts/test-commit-gate.ps1`,
+38 cases) and its sentence in `.claude/rules/powershell-scripts.md` matches; the eleven suites set
+`$env:PSModuleAnalysisCachePath` in their scratch root (17 lines). One plan review and nine verify
+rounds, the cap lifted seven times on the operator's words; round 9 passed C1 to C7, C8 post-enact.
+**W102.1-C8 FAILED:** GitHub's run 48199308846 of `suites.yml` for `362760c` was cancelled at the
+150-minute limit twice, where the twelve runs before it took 39 to 63 minutes; the same strict run
+passed here in 3784 seconds. The suspected cause, unproven, is the cache lines: a child PowerShell
+pointed at the scratch cache writes none and re-analyses every module. The operator chose on
+2026-12-09 to record the failure and repair it in a phase of its own. Docs impact: none. Remaining
+phases: W102.2 cannot pass C9 while the run times out; re-plan W102.3 is registered to add a repair
+phase ahead of it. The full record is `progress/phases/W102.1/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **The flagless patch after an ordinary word**, kept allowed. **Decided by the operator** (D4).

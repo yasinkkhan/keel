@@ -1,0 +1,23 @@
+{
+    "id":  "W102.3",
+    "ws":  "W102",
+    "scope":  "Re-plan W102: add a phase that gets GitHub\u0027s suites run on main passing again (it times out since 362760c), ordered ahead of W102.2",
+    "actor":  "agent",
+    "runOrder":  3,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W102.3-prompt.md",
+    "created":  "2026-12-09T10:50:27Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "replan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T10:50:27Z"
+}
