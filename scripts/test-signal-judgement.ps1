@@ -110,6 +110,20 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+# A child powershell.exe analyses every module again when it starts unless the module analysis
+# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
+# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
+# per cache path, before any other child reads it, one child runs a few lookups and then waits
+# 15 seconds, which saves the cache whole. Call it just after pointing
+# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
+$script:SjModuleCacheWarmed = ''
+function Initialize-ScratchModuleCache {
+    if ($script:SjModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
+    $script:SjModuleCacheWarmed = $env:PSModuleAnalysisCachePath
+    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
+}
+
 $SjRepoRoot     = Split-Path -Parent $PSScriptRoot
 $SjStateWrapper = Join-Path $SjRepoRoot 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
 if ($AgainstWrapper -ne '') { $SjStateWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path }
@@ -180,6 +194,7 @@ function Invoke-Wrapper {
     try {
         # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         Set-EnvVar 'USERPROFILE' $SjHome
         $ErrorActionPreference = 'Continue'
         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjStateWrapper @SjArgs 2>&1 |
@@ -382,6 +397,7 @@ function Invoke-Hook {
     Push-Location -LiteralPath $SjRepoRoot
     try {
         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         Set-EnvVar 'USERPROFILE' $SjHome
         $ErrorActionPreference = 'Continue'
         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjHook 2>&1 |
@@ -1840,6 +1856,7 @@ function Get-Section16Lines {
         $SjCopy = Join-Path $SjRepoDir 'scripts\check-suite-docs.ps1'
         Copy-Item -LiteralPath (Join-Path $SjRepoRoot 'scripts\check-suite-docs.ps1') -Destination $SjCopy -Force
         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         $env:USERPROFILE = $SjHome
         $ErrorActionPreference = 'Continue'
         $SjOut = @(& $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjCopy -PrivateNamesOnly 2>&1 | ForEach-Object { $_.ToString() })
@@ -2522,6 +2539,7 @@ function Invoke-WrapperRec {
         Set-EnvVar 'PATH' ($SjGhDir + ';' + $SjPrev.PATH)
         Set-EnvVar 'KEEL_OUTWARD' 'allow'
         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         Set-EnvVar 'USERPROFILE' $SjHome
         if ($SjTemp -ne '') { Set-EnvVar 'TEMP' $SjTemp; Set-EnvVar 'TMP' $SjTemp }
         $ErrorActionPreference = 'Continue'

@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The spec and prompt (W102.3) framed the suspected cause as the scratch cache being slower than the default one. On GitHub the default, the old moved-folder shape and the scratch shape were all equally slow (about 24 s a child start) in the probe; what differs is whether any process saves the cache whole. The suspicion pointed at the right lines for a reason that was not quite right; measured in run 48301076043.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T12:53:51Z"
+}

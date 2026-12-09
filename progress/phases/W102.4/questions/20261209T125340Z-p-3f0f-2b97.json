@@ -1,0 +1,8 @@
+{
+    "question":  "Does the repair need the operator decision D17 reserves for removing the cache lines or moving the cache out of the scratch root?",
+    "answer":  "No. The repair warms the cache at the same scratch path (one child looks up a missing command and waits 15 s before the first real child), so the cache path, its scratch root and every line D14 describes stay as they are; D17 says a repair that keeps the cache in the scratch root leaves D14 and D6 standing. Evidence: run 48301076043 probe condition E, 0.55 s starts after warming, against about 24 s for A to D.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T12:53:40Z"
+}

@@ -1,0 +1,60 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-09T17:06:09Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "plan.md":  "929211f637b35bcda69f7b988e06984def38a703a791c5a0843ac456507bcdb3",
+                                   "changes-keel.patch":  "5330b2a1c3f62ccc3a8eb099f093b6f03161b22857cd6fca0328ef7958b2c853",
+                                   "investigation.md":  "b227e1e341aaf71c5883b2ffd7bc710ad41226775c78fc6403c68f512fde5a9f",
+                                   "grounding.md":  "b657eea3b5e7f1933ed6e51ce7cb77ff847de24745e7e28dbe676b13dc61293f",
+                                   "verify-report.md":  "f6dab3c32a0533aa0b7462ed85b760116d6e4d93ebbf174769af60d944fe64a0"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "672a098129e407bfc9446e8d746cba0a937db915",
+                                      "count":  26,
+                                      "digest":  "d5ed2703d372d160c9583d1c6c3c38a9d9f8a9b067d0488533b2a36b8b7b256a",
+                                      "files":  {
+                                                    "scripts/test-items.ps1":  "2c7fd2018e2d80f158a1a06756180435a068d4e2",
+                                                    "progress/phases/W102.4/artifacts/plan.md":  "ff4e087604f60d7d974b726a9d9e9b5b4e88c536",
+                                                    "progress/phases/W102.4/questions/20261209T125340Z-p-3f0f-2b97.json":  "97456bb5cd9e77c03fefc6d6ffa558fc8e19514d",
+                                                    "progress/phases/W102.4/artifacts/investigation.md":  "194379c5eb71eeacf0925c7956dedcc8c4fa574c",
+                                                    "scripts/test-quarantine.ps1":  "7c743737afd10606e4a6e2218152fc39a3bc927d",
+                                                    ".claude/rules/powershell-scripts.md":  "c334977fdccd1ce60707c478f12f836022063922",
+                                                    "progress/phases/W102.4/gates/investigate/20261209T125357Z-p-3f0f-248e.json":  "5ef0111ecc90e53484b324bbb106011db5abcbec",
+                                                    "scripts/test-shared-progress.ps1":  "5b4da440ba4d7f24da3d580f8e2a79f176bc7aae",
+                                                    "scripts/test-dispatch-check.ps1":  "5280da419f7e66751d7fe03122b92e3a9fbe0a53",
+                                                    "progress/phases/W102.4/run.json":  "9b2350d0a6d47ea82b0a4f934b94c0b12e6de34b",
+                                                    "progress/phases/W102.4/artifacts/changes-keel.patch":  "e9f1ab0118b8d6dbcd78a344c07be4f0a945e08a",
+                                                    "progress/phases/W102.4/artifacts/verify-report.md":  "2223f6f87b614fd84603da2cfc56aa1b6a01c873",
+                                                    "progress/phases/W102.4/gates/ground/20261209T121539Z-p-3f0f-71be.json":  "81169e994839ec6d570cc3d377436553a40ed52a",
+                                                    "progress/phases/W102.4/artifacts/grounding.md":  "5ff276a1952e18eee524f491d80313eb1863dbd1",
+                                                    "scripts/test-signal-judgement.ps1":  "3208e3ab1812f478475e49c79f0b7482f009ea9f",
+                                                    "progress/phases/W102.4/gates/plan/20261209T134350Z-p-3f0f-70bc.json":  "94942651cb2fdc0cf7b042609b2585b276b0150c",
+                                                    "scripts/test-ordered-plan.ps1":  "e94c9bbbd57d42f8114caa69192283120c572f2d",
+                                                    "progress/phases/W102.4/questions/20261209T125346Z-p-3f0f-1444.json":  "43bf70ecd188f19a911f64700a85372827c6aba2",
+                                                    "progress/phases/W102.4/gates/implement/20261209T154726Z-p-3f0f-4cdf.json":  "bf288ff77387ceb34aa8b370c687b573a3f4575e",
+                                                    "scripts/test-commit-gate.ps1":  "350d4c89d6b3ba4747deb6cc2c8ba54df322729a",
+                                                    "scripts/test-outward-guard.ps1":  "300b7def0ccea3de411af83b6531e15ce0cecd1a",
+                                                    "scripts/test-rule-hooks.ps1":  "1518af8df29d91b02ecafadac6aeec6b6d21e85b",
+                                                    "progress/phases/W102.4/friction/20261209T125351Z-p-3f0f-3723.json":  "6ef971a330521b12e39887019bb111d78ab76855",
+                                                    "progress/phases/W102.4/friction/20261209T130245Z-p-3f0f-1a12.json":  "2dbf5a6f0f620ab82805683bba42cc345d8c3fcc",
+                                                    "scripts/test-private-names.ps1":  "ce114f997f5b9f62de1b1c743abedd420c8e3c00",
+                                                    "scripts/test-concurrent-writes.ps1":  "98db6dcc2ac3c087a5bc8e2c30430b47fd5b3c4d"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T17:06:09Z"
+}

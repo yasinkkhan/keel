@@ -209,6 +209,20 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
+# A child powershell.exe analyses every module again when it starts unless the module analysis
+# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
+# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
+# per cache path, before any other child reads it, one child runs a few lookups and then waits
+# 15 seconds, which saves the cache whole. Call it just after pointing
+# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
+$script:ModuleCacheWarmed = ''
+function Initialize-ScratchModuleCache {
+    if ($script:ModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
+    $script:ModuleCacheWarmed = $env:PSModuleAnalysisCachePath
+    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
+}
+
 function Stop-Suite {
     param([int]$Code, [string]$Message)
     [Console]::Error.WriteLine("test-shared-progress: $Message")
@@ -406,6 +420,7 @@ function Invoke-K {
     $script:MachinesUsed[$KMachine] = $true
     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+    Initialize-ScratchModuleCache
     $env:USERPROFILE = $KHome
     $env:COMPUTERNAME = $KMachine
     if ($KOutward) { $env:KEEL_OUTWARD = $KOutward }
@@ -791,6 +806,7 @@ try {
     # A child must see the scratch home before the first wrapper call.
     $probeHome = New-Home 'probe'
     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+    Initialize-ScratchModuleCache
     $env:USERPROFILE = $probeHome
     $env:COMPUTERNAME = 'KSP-PROBE'
     $probeEnc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes('[Console]::Out.WriteLine($env:USERPROFILE + "|" + $env:COMPUTERNAME + "|" + $env:KEEL_OUTWARD)'))

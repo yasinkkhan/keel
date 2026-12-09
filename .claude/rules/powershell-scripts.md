@@ -121,3 +121,10 @@ adds the pattern; that hook never refuses.
   Example: every probe row returned -196608, a value no script emits, which read as a refusal.
 - `cmd` expands `%ERRORLEVEL%` when it parses the line, before anything on it runs; use `cmd /v:on`
   and `!ERRORLEVEL!`. Example: a fixture printed exit 0 beside refusal messages on every row.
+- A child `powershell.exe` analyses every module again when it starts unless the module analysis
+  cache it reads was saved whole, and a child that exits soon after its lookups saves none or only
+  part of it. On GitHub's runner, which lists 264 modules, that is about 24 seconds a start. Where
+  `PSModuleAnalysisCachePath` points at a fresh file, have one child look up a missing command and
+  wait 15 seconds before any other starts. Example: eleven suites pointed the cache into their
+  scratch roots, every child start then cost about 24 seconds on the runner, and the suites' run,
+  which had taken 39 to 63 minutes, was cancelled at 150.

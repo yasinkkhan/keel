@@ -137,6 +137,20 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
+# A child powershell.exe analyses every module again when it starts unless the module analysis
+# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
+# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
+# per cache path, before any other child reads it, one child runs a few lookups and then waits
+# 15 seconds, which saves the cache whole. Call it just after pointing
+# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
+$script:OgModuleCacheWarmed = ''
+function Initialize-ScratchModuleCache {
+    if ($script:OgModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
+    $script:OgModuleCacheWarmed = $env:PSModuleAnalysisCachePath
+    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
+    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
+}
+
 $OgRepoRoot     = Split-Path -Parent $PSScriptRoot
 $OgStateWrapper = Join-Path $OgRepoRoot 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
 if ($AgainstWrapper -ne '') { $OgStateWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path }
@@ -204,6 +218,7 @@ function Invoke-Wrapper {
     try {
         # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
         $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         Set-EnvVar 'USERPROFILE' $OgHome
         # Moving TEMP is how the override is tested in the BLOCK direction: it takes the
         # state home out of TEMP's subtree, so the automatic rule stays off and only
@@ -285,6 +300,7 @@ function Invoke-WrapperInProcess {
     $OgCode  = 0
     try {
         $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
+        Initialize-ScratchModuleCache
         Set-EnvVar 'USERPROFILE'  $OgHome
         Set-EnvVar 'KEEL_OUTWARD' $null
         $ErrorActionPreference = 'Continue'

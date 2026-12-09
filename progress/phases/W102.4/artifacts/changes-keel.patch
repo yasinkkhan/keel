@@ -1,0 +1,427 @@
+diff --git a/.claude/rules/powershell-scripts.md b/.claude/rules/powershell-scripts.md
+index 9f2cc43..c334977 100644
+--- a/.claude/rules/powershell-scripts.md
++++ b/.claude/rules/powershell-scripts.md
+@@ -121,3 +121,10 @@ adds the pattern; that hook never refuses.
+   Example: every probe row returned -196608, a value no script emits, which read as a refusal.
+ - `cmd` expands `%ERRORLEVEL%` when it parses the line, before anything on it runs; use `cmd /v:on`
+   and `!ERRORLEVEL!`. Example: a fixture printed exit 0 beside refusal messages on every row.
++- A child `powershell.exe` analyses every module again when it starts unless the module analysis
++  cache it reads was saved whole, and a child that exits soon after its lookups saves none or only
++  part of it. On GitHub's runner, which lists 264 modules, that is about 24 seconds a start. Where
++  `PSModuleAnalysisCachePath` points at a fresh file, have one child look up a missing command and
++  wait 15 seconds before any other starts. Example: eleven suites pointed the cache into their
++  scratch roots, every child start then cost about 24 seconds on the runner, and the suites' run,
++  which had taken 39 to 63 minutes, was cancelled at 150.
+diff --git a/scripts/test-commit-gate.ps1 b/scripts/test-commit-gate.ps1
+index c5b71e2..350d4c8 100644
+--- a/scripts/test-commit-gate.ps1
++++ b/scripts/test-commit-gate.ps1
+@@ -119,6 +119,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:CgModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:CgModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:CgModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ # Every local in this file is Cg-prefixed, so none can collide with a parameter name.
+ $CgRepoRoot  = Split-Path -Parent $PSScriptRoot
+ $CgValidator = Join-Path $CgRepoRoot 'scripts\check-suite-docs.ps1'
+@@ -585,6 +599,7 @@ try {
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch
+     # root; set before the move, so every child started after it inherits it.
+     $env:PSModuleAnalysisCachePath = Join-Path $script:CgRootFull 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $CgHome
+     $env:HOME = $CgHome
+     $env:GIT_CONFIG_GLOBAL = $CgGitConfig
+diff --git a/scripts/test-concurrent-writes.ps1 b/scripts/test-concurrent-writes.ps1
+index 416c664..98db6dc 100644
+--- a/scripts/test-concurrent-writes.ps1
++++ b/scripts/test-concurrent-writes.ps1
+@@ -84,6 +84,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:ModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:ModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:ModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ $LockPrefix = 'Global\keel-write-'
+ $LockWaitMs = 10000
+ 
+@@ -563,6 +577,7 @@ $exitCode = 0
+ try {
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $scratchFull 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $scratchFull
+     $env:KEEL_OUTWARD = 'block'
+     New-Item -ItemType Directory -Path $scratchFull -Force | Out-Null
+diff --git a/scripts/test-dispatch-check.ps1 b/scripts/test-dispatch-check.ps1
+index c2f178a..5280da4 100644
+--- a/scripts/test-dispatch-check.ps1
++++ b/scripts/test-dispatch-check.ps1
+@@ -75,6 +75,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:DcModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:DcModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:DcModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ # Every local in this file is Dc-prefixed: PowerShell variable names are case-insensitive, and a
+ # local whose name matches a param() name IS that parameter.
+ $DcRepoRoot = Split-Path -Parent $PSScriptRoot
+@@ -107,6 +121,7 @@ function Invoke-DcK {
+     $dcPrevPref = $ErrorActionPreference
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $DcRoot 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $DcHome
+     $env:COMPUTERNAME = $DcMachine
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-items.ps1 b/scripts/test-items.ps1
+index ff9de00..2c7fd20 100644
+--- a/scripts/test-items.ps1
++++ b/scripts/test-items.ps1
+@@ -66,6 +66,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:ItModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:ItModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:ItModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ # Every local in this file is It-prefixed: PowerShell variable names are case-insensitive, and a
+ # local whose name matches a param() name IS that parameter.
+ $ItRepoRoot = Split-Path -Parent $PSScriptRoot
+@@ -99,6 +113,7 @@ function Invoke-ItK {
+     $itPrevPref = $ErrorActionPreference
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $ItRoot 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $ItHome
+     $env:COMPUTERNAME = $ItMachine
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-ordered-plan.ps1 b/scripts/test-ordered-plan.ps1
+index 17a8daa..e94c9bb 100644
+--- a/scripts/test-ordered-plan.ps1
++++ b/scripts/test-ordered-plan.ps1
+@@ -97,6 +97,21 @@ param(
+ 
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
++
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:ModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:ModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:ModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ $nl = [string][char]10
+ 
+ function Stop-Suite {
+@@ -177,6 +192,7 @@ function Invoke-K {
+     if (-not $KWrapper) { $KWrapper = $utWrapper }
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $KHome
+     $env:COMPUTERNAME = $KMachine
+     $kPrior = $ErrorActionPreference
+@@ -1506,6 +1522,7 @@ function Invoke-Hook {
+     if (-not (Test-Path -LiteralPath $utHook)) { throw 'no keel-session-start.ps1 beside the wrapper under test' }
+     $ihHpBefore = Get-HooksPathSetting $utRoot
+     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $IhFx.Home
+     $env:COMPUTERNAME = Get-HomeCode $IhFx.Home
+     $ihPrior = $ErrorActionPreference
+diff --git a/scripts/test-outward-guard.ps1 b/scripts/test-outward-guard.ps1
+index f94b461..300b7de 100644
+--- a/scripts/test-outward-guard.ps1
++++ b/scripts/test-outward-guard.ps1
+@@ -137,6 +137,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:OgModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:OgModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:OgModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ $OgRepoRoot     = Split-Path -Parent $PSScriptRoot
+ $OgStateWrapper = Join-Path $OgRepoRoot 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
+ if ($AgainstWrapper -ne '') { $OgStateWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path }
+@@ -204,6 +218,7 @@ function Invoke-Wrapper {
+     try {
+         # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+         $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         Set-EnvVar 'USERPROFILE' $OgHome
+         # Moving TEMP is how the override is tested in the BLOCK direction: it takes the
+         # state home out of TEMP's subtree, so the automatic rule stays off and only
+@@ -285,6 +300,7 @@ function Invoke-WrapperInProcess {
+     $OgCode  = 0
+     try {
+         $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         Set-EnvVar 'USERPROFILE'  $OgHome
+         Set-EnvVar 'KEEL_OUTWARD' $null
+         $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-private-names.ps1 b/scripts/test-private-names.ps1
+index 7e1e7cf..ce114f9 100644
+--- a/scripts/test-private-names.ps1
++++ b/scripts/test-private-names.ps1
+@@ -86,6 +86,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:PnModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:PnModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:PnModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ # Every local in this file is Pn-prefixed, so none can collide with a parameter name.
+ $PnRepoRoot  = Split-Path -Parent $PSScriptRoot
+ $PnValidator = Join-Path $PnRepoRoot 'scripts\check-suite-docs.ps1'
+@@ -121,6 +135,7 @@ function Invoke-PnCheck {
+     $PnPrevProfile = $env:USERPROFILE
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $PnTempRootFull 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $script:PnHome
+     $PnPrev = $ErrorActionPreference
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-quarantine.ps1 b/scripts/test-quarantine.ps1
+index d6ccc18..7c74373 100644
+--- a/scripts/test-quarantine.ps1
++++ b/scripts/test-quarantine.ps1
+@@ -61,6 +61,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:TqModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:TqModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:TqModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ # Every local in this file is Tq-prefixed. PowerShell variable names are case-insensitive:
+ # a local whose name matches a param() name IS that parameter, and a type constraint
+ # follows the name - and two ordinary locals collide the same way.
+@@ -91,6 +105,7 @@ function Invoke-Wrapper {
+     if (-not [string]::IsNullOrEmpty($TqHome)) {
+         # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+         $env:PSModuleAnalysisCachePath = Join-Path $TqTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         $env:USERPROFILE = $TqHome
+     }
+     $TqPrevPref = $ErrorActionPreference
+diff --git a/scripts/test-rule-hooks.ps1 b/scripts/test-rule-hooks.ps1
+index b924714..1518af8 100644
+--- a/scripts/test-rule-hooks.ps1
++++ b/scripts/test-rule-hooks.ps1
+@@ -55,6 +55,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:ModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:ModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:ModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ $RepoRoot   = Split-Path -Parent $PSScriptRoot
+ $TempRoot   = [System.IO.Path]::GetFullPath($env:TEMP).TrimEnd('\')
+ $Scratch    = Join-Path $TempRoot ('keel-rule-hooks-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
+@@ -265,6 +279,7 @@ try {
+ 
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $Scratch 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $FakeHome
+ 
+     # --- harness: what each copy wires ---------------------------------------------------------
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index b936d23..5b4da44 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -209,6 +209,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:ModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:ModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:ModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ function Stop-Suite {
+     param([int]$Code, [string]$Message)
+     [Console]::Error.WriteLine("test-shared-progress: $Message")
+@@ -406,6 +420,7 @@ function Invoke-K {
+     $script:MachinesUsed[$KMachine] = $true
+     # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $KHome
+     $env:COMPUTERNAME = $KMachine
+     if ($KOutward) { $env:KEEL_OUTWARD = $KOutward }
+@@ -791,6 +806,7 @@ try {
+     # A child must see the scratch home before the first wrapper call.
+     $probeHome = New-Home 'probe'
+     $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
++    Initialize-ScratchModuleCache
+     $env:USERPROFILE = $probeHome
+     $env:COMPUTERNAME = 'KSP-PROBE'
+     $probeEnc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes('[Console]::Out.WriteLine($env:USERPROFILE + "|" + $env:COMPUTERNAME + "|" + $env:KEEL_OUTWARD)'))
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index e1b3e24..3208e3a 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -110,6 +110,20 @@ param(
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version Latest
+ 
++# A child powershell.exe analyses every module again when it starts unless the module analysis
++# cache it reads was saved whole, and a child that exits soon after its lookups saves none or
++# only part of it: about 24 seconds a start on GitHub's runner, which lists 264 modules. So once
++# per cache path, before any other child reads it, one child runs a few lookups and then waits
++# 15 seconds, which saves the cache whole. Call it just after pointing
++# $env:PSModuleAnalysisCachePath into the scratch root; it creates the cache file's folder first.
++$script:SjModuleCacheWarmed = ''
++function Initialize-ScratchModuleCache {
++    if ($script:SjModuleCacheWarmed -eq $env:PSModuleAnalysisCachePath) { return }
++    $script:SjModuleCacheWarmed = $env:PSModuleAnalysisCachePath
++    New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCachePath) -Force | Out-Null
++    & (Join-Path $PSHOME 'powershell.exe') -NoProfile -Command 'Get-Command Missing-CommandXyz -ErrorAction SilentlyContinue | Out-Null; ConvertTo-Json @{a=1} | Out-Null; Get-FileHash -Path $PSHOME\powershell.exe | Out-Null; Start-Sleep -Seconds 15' | Out-Null
++}
++
+ $SjRepoRoot     = Split-Path -Parent $PSScriptRoot
+ $SjStateWrapper = Join-Path $SjRepoRoot 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
+ if ($AgainstWrapper -ne '') { $SjStateWrapper = (Resolve-Path -LiteralPath $AgainstWrapper).Path }
+@@ -180,6 +194,7 @@ function Invoke-Wrapper {
+     try {
+         # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         Set-EnvVar 'USERPROFILE' $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjStateWrapper @SjArgs 2>&1 |
+@@ -382,6 +397,7 @@ function Invoke-Hook {
+     Push-Location -LiteralPath $SjRepoRoot
+     try {
+         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         Set-EnvVar 'USERPROFILE' $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjHook 2>&1 |
+@@ -1840,6 +1856,7 @@ function Get-Section16Lines {
+         $SjCopy = Join-Path $SjRepoDir 'scripts\check-suite-docs.ps1'
+         Copy-Item -LiteralPath (Join-Path $SjRepoRoot 'scripts\check-suite-docs.ps1') -Destination $SjCopy -Force
+         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         $env:USERPROFILE = $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjOut = @(& $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjCopy -PrivateNamesOnly 2>&1 | ForEach-Object { $_.ToString() })
+@@ -2522,6 +2539,7 @@ function Invoke-WrapperRec {
+         Set-EnvVar 'PATH' ($SjGhDir + ';' + $SjPrev.PATH)
+         Set-EnvVar 'KEEL_OUTWARD' 'allow'
+         $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
++        Initialize-ScratchModuleCache
+         Set-EnvVar 'USERPROFILE' $SjHome
+         if ($SjTemp -ne '') { Set-EnvVar 'TEMP' $SjTemp; Set-EnvVar 'TMP' $SjTemp }
+         $ErrorActionPreference = 'Continue'
