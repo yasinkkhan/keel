@@ -105,6 +105,8 @@ function Invoke-DcK {
     $dcPrevProfile = $env:USERPROFILE
     $dcPrevMachine = $env:COMPUTERNAME
     $dcPrevPref = $ErrorActionPreference
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $DcRoot 'ModuleAnalysisCache'
     $env:USERPROFILE = $DcHome
     $env:COMPUTERNAME = $DcMachine
     $ErrorActionPreference = 'Continue'

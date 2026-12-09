@@ -404,6 +404,8 @@ function Invoke-K {
     }
     if (-not $KWrapper) { $KWrapper = $wtWrapper }
     $script:MachinesUsed[$KMachine] = $true
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
     $env:USERPROFILE = $KHome
     $env:COMPUTERNAME = $KMachine
     if ($KOutward) { $env:KEEL_OUTWARD = $KOutward }
@@ -788,6 +790,7 @@ try {
 
     # A child must see the scratch home before the first wrapper call.
     $probeHome = New-Home 'probe'
+    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
     $env:USERPROFILE = $probeHome
     $env:COMPUTERNAME = 'KSP-PROBE'
     $probeEnc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes('[Console]::Out.WriteLine($env:USERPROFILE + "|" + $env:COMPUTERNAME + "|" + $env:KEEL_OUTWARD)'))

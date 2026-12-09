@@ -178,6 +178,8 @@ function Invoke-Wrapper {
     $SjLines = @()
     $SjCode  = 0
     try {
+        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
         Set-EnvVar 'USERPROFILE' $SjHome
         $ErrorActionPreference = 'Continue'
         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjStateWrapper @SjArgs 2>&1 |
@@ -379,6 +381,7 @@ function Invoke-Hook {
     $SjCode  = 0
     Push-Location -LiteralPath $SjRepoRoot
     try {
+        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
         Set-EnvVar 'USERPROFILE' $SjHome
         $ErrorActionPreference = 'Continue'
         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjHook 2>&1 |
@@ -1836,6 +1839,7 @@ function Get-Section16Lines {
         Invoke-PubGit $SjRepoDir @('commit', '-q', '-m', 'fixture')
         $SjCopy = Join-Path $SjRepoDir 'scripts\check-suite-docs.ps1'
         Copy-Item -LiteralPath (Join-Path $SjRepoRoot 'scripts\check-suite-docs.ps1') -Destination $SjCopy -Force
+        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
         $env:USERPROFILE = $SjHome
         $ErrorActionPreference = 'Continue'
         $SjOut = @(& $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjCopy -PrivateNamesOnly 2>&1 | ForEach-Object { $_.ToString() })
@@ -2517,6 +2521,7 @@ function Invoke-WrapperRec {
     try {
         Set-EnvVar 'PATH' ($SjGhDir + ';' + $SjPrev.PATH)
         Set-EnvVar 'KEEL_OUTWARD' 'allow'
+        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
         Set-EnvVar 'USERPROFILE' $SjHome
         if ($SjTemp -ne '') { Set-EnvVar 'TEMP' $SjTemp; Set-EnvVar 'TMP' $SjTemp }
         $ErrorActionPreference = 'Continue'

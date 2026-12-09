@@ -1,7 +1,7 @@
 <#
-    test-commit-gate.ps1 - the verification suite for two limbs of check-suite-docs.ps1: section 7's
-    staged limb (a plugin change carries CHANGELOG.md and a version bump) and section 13 (line
-    terminators match the pin git resolves).
+    test-commit-gate.ps1 - the verification suite for three limbs of check-suite-docs.ps1: section
+    7's staged limb (a plugin change carries CHANGELOG.md and a version bump), section 13 (line
+    terminators match the pin git resolves) and section 6 (no local is named like a parameter).
 
     WHAT IT COVERS. Each row stages or writes one change in a scratch repository and runs a copy of
     the validator on it, asserting the exit code and whole printed lines of the section's own text:
@@ -16,10 +16,17 @@
       - a staged file under plugins/ whose name holds an accented letter is seen as a plugin file
       - section 13 checks a file whose name holds an accented letter, staged at -CommitGate and
         tracked without it, and names it as written; the same with an ASCII name is the name control
+      - section 6 reads a one-line param block as itself, so a later array whose closing
+        parenthesis stands at column 0 does not make the lines above it parameters; still refuses
+        a shadowing assignment after a one-line or a multi-line block, and one whose value starts
+        on the next line; refuses a script git tracks that does not parse, while counting and
+        skipping the same script untracked; and does not read a tracked .ps1xml
 
     HOW ITS ROWS ARE NAMED. "The old rules" are section 7's staged limb and section 13 as they
-    stood before the release rule and the name handling, reached through the same switches. The
-    validator from before those two switches existed does not refuse them: its param block declares
+    stood before the release rule and the name handling, and section 6 as it stood before it read
+    parameters from the parser (a pattern from a line-leading param( to the next line starting
+    with a closing parenthesis), reached through the same switches. The validator from before
+    -VersionBumpOnly and -LineEndingsOnly existed does not refuse them: its param block declares
     neither and takes an unknown switch without complaint, so it runs every one of its sections,
     which in the scratch repository refuse on problems no row is about. Against it, when this suite
     was written, 18 of the 26 rows failed and 8 passed - the harness scratch-home row, four KEEP-
@@ -50,6 +57,16 @@
                                          line)
     The four name and baseline limbs undone together, with the version-bump ran line removed, are
     the old rules: every CASE- row failed, and every KEEP-, NAME- and HARNESS- row passed.
+      section 6's body put back as it   the CASE-, CONTROL- and DIFFER- rows of oneline-param and
+      stood before the parser           of tracked-unparsable, and the CASE- and DIFFER- rows of
+                                        value-next-line; HARNESS-param-shadow-copy-runs,
+                                        KEEP-multiline-param-shadow-refused and
+                                        CONTROL-value-next-line-other-passes passed
+      section 6's line pattern alone    CASE-value-next-line-shadow-refused and its DIFFER- row
+      put back, needing a character
+      after the =
+      section 6's .ps1 extension test   KEEP-tracked-ps1xml-not-read
+      removed
 
     WHAT IT DOES NOT COVER. An annotated tag (the fixture's tags are lightweight); a v* tag that is
     not on HEAD's history; a name git still quotes with core.quotePath=false (one holding a quote, a
@@ -58,11 +75,13 @@
 
     HOW IT REACHES THE SECTIONS ALONE. The suite copies the validator into <scratch>\repo\scripts\
     (untracked, so neither list holds it) and runs that copy with -VersionBumpOnly (always with
-    -CommitGate) or -LineEndingsOnly, each of which runs its section and the verdict only.
+    -CommitGate), -LineEndingsOnly or -ParamShadowOnly, each of which runs its section and the
+    verdict only.
     -AgainstValidator <path> runs the same rows against another copy.
 
-    A DECLARED COUPLING to the validator's wording: every row matches a whole line the validator
-    prints, "  FAIL  " or "  ran   " and the section's own text, built here word for word. A change
+    A DECLARED COUPLING to the validator's wording: every row matches whole lines the validator
+    prints, "  FAIL  " or "  ran   " and the section's own text, built here word for word, or the
+    problem count; HARNESS-param-shadow-copy-runs matches the start of section 6's ran line. A change
     to that wording fails the rows that read it, which is the point: it is found, not read as clean.
 
     ISOLATION, VERIFIED BEFORE ANYTHING IS WRITTEN. The scratch root must resolve inside the system
@@ -154,6 +173,16 @@ function Test-CgHas {
     param($CgR, [string]$CgLine)
     foreach ($CgEach in @($CgR.Lines)) {
         if ([string]$CgEach -ceq $CgLine) { return $true }
+    }
+    return $false
+}
+
+# True when a line the validator printed starts with the given text, compared case-sensitively.
+# For a row that must hold under the old rules too, where the rest of the line differs.
+function Test-CgHasPrefix {
+    param($CgR, [string]$CgPrefix)
+    foreach ($CgEach in @($CgR.Lines)) {
+        if (([string]$CgEach).StartsWith($CgPrefix, [System.StringComparison]::Ordinal)) { return $true }
     }
     return $false
 }
@@ -440,6 +469,76 @@ function Invoke-Cases {
     $CgRow = Measure-CgRow (Invoke-CgCheck @($CgEol)) $false @((& $CgEolLine $CgAscii)) @((& $CgEolLine $CgAcc))
     Add-Result 'NAME-tracked-ascii-crlf-refused' $CgRow.Ok $CgRow.Why
     Reset-CgRepo 'cg-released'
+
+    # --- section 6: parameter names from the parser ---------------------------------
+    # Each fixture is scripts/x.ps1, which section 6 names with a backslash. The untracked
+    # validator copy is the one other script it scans.
+    $CgShadow = '-ParamShadowOnly'
+    $CgShadowFile = 'scripts/x.ps1'
+    $CgShadowRan  = { param($n, $s) "  ran   param shadowing: $n .ps1 file(s) with a param() block scanned, 0 records path(s) left alone, $s untracked file(s) that do not parse skipped" }
+    $CgShadowLine = "  FAIL  scripts\x.ps1 line 7: assigns to `$repos, which is also the name of the parameter `$Repos. PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
+    $CgParseLine  = "  FAIL  scripts\x.ps1 does not parse: the PowerShell parser reports 1 error(s), the first at line 1. Section 6 reads a script's parameters from the parser, so it cannot check this one; a script git tracks must parse."
+    $CgOneProblem = '  1 problem(s).'
+
+    # The copy reaches section 6. The start of the ran line only, so the row holds under the old
+    # rules too: their ran line ends after the records count, and their pattern finds no param
+    # block in the validator copy, in which no line starts with a closing parenthesis.
+    $CgShadowRun = Invoke-CgCheck @($CgShadow)
+    $CgRow = Measure-CgRow $CgShadowRun $true @() @()
+    $CgPrefixOk = Test-CgHasPrefix $CgShadowRun '  ran   param shadowing: '
+    Add-Result 'HARNESS-param-shadow-copy-runs' ($CgRow.Ok -and $CgPrefixOk) ($CgRow.Why + "; ran line printed: $CgPrefixOk")
+
+    # A one-line param block followed by an array whose closing parenthesis stands at column 0.
+    # Read as text, the block ran to that parenthesis and took $a and $list for parameters.
+    $CgOneLine = "param([string]`$Repos)`n`$a = 1`n`$list = @(`n    'x'`n)`n`$list = 2`n"
+    Set-CgFile $CgShadowFile $CgOneLine
+    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @((& $CgShadowRan 2 0)) @()
+    Set-CgFile $CgShadowFile ($CgOneLine + "`$repos = 1`n")
+    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgShadowLine, $CgOneProblem) @()
+    Add-CgPair 'CASE-oneline-param-no-shadow-passes' $CgCase 'CONTROL-oneline-param-shadow-refused' $CgCtl
+    Remove-CgFile $CgShadowFile
+
+    # A multi-line block and a shadowing assignment: refused under the old rules and the new. The
+    # problem count only, since the FAIL line's wording differs between them.
+    Set-CgFile $CgShadowFile "param(`n    [string]`$Repos`n)`n`$repos = 1`n"
+    $CgRow = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgOneProblem) @()
+    Add-Result 'KEEP-multiline-param-shadow-refused' $CgRow.Ok $CgRow.Why
+    Remove-CgFile $CgShadowFile
+
+    # A shadowing assignment whose value starts on the next line, after a multi-line block, so
+    # only the line pattern differs under the old rules, which needed a character after the =.
+    # The control assigns another name; it asserts the exit code and the clean line only, so it
+    # holds under the old rules too, whose ran line differs.
+    $CgNextLine = "param(`n    [string]`$Repos`n)`n`$NAME =`n    1`n"
+    Set-CgFile $CgShadowFile $CgNextLine.Replace('NAME', 'repos')
+    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgShadowLine.Replace(' line 7: ', ' line 4: '), $CgOneProblem) @()
+    Set-CgFile $CgShadowFile $CgNextLine.Replace('NAME', 'other')
+    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @() @()
+    Add-CgPair 'CASE-value-next-line-shadow-refused' $CgCase 'CONTROL-value-next-line-other-passes' $CgCtl
+    Remove-CgFile $CgShadowFile
+
+    # A script that does not parse: refused when git tracks it, counted and skipped when not.
+    Set-CgFile $CgShadowFile "param([string]`$Repos`n"
+    Invoke-CgGit @('add', '--', $CgShadowFile)
+    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgParseLine, $CgOneProblem) @()
+    Reset-CgRepo 'cg-released'
+    Set-CgFile $CgShadowFile "param([string]`$Repos`n"
+    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @((& $CgShadowRan 1 1)) @()
+    Add-CgPair 'CASE-tracked-unparsable-refused' $CgCase 'CONTROL-untracked-unparsable-skipped' $CgCtl
+    Remove-CgFile $CgShadowFile
+
+    # A tracked .ps1xml, which the *.ps1 filter can match through its short 8.3 name: it is not a
+    # script, so section 6 must not read it. Its XML holds a script block left open, which the
+    # parser reports as errors, so a section 6 that read it would refuse it as a script that does
+    # not parse. The exit code and the clean line only, so the row holds under the old rules too,
+    # which read it as text and found no param block.
+    $CgXmlFile = 'scripts/x.ps1xml'
+    Set-CgFile $CgXmlFile "<?xml version=`"1.0`"?>`n<Types><Type><Name>x</Name><Script>{ `$this.Name</Script></Type></Types>`n"
+    Invoke-CgGit @('add', '--', $CgXmlFile)
+    $CgRow = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @() @()
+    Add-Result 'KEEP-tracked-ps1xml-not-read' $CgRow.Ok $CgRow.Why
+    Reset-CgRepo 'cg-released'
+    Remove-CgFile $CgXmlFile
 }
 
 # ---------------------------------------------------------------------------
@@ -483,6 +582,9 @@ try {
     # The real home, global and system git configuration stay out of every row.
     $CgGitConfig = Join-Path $CgHome '.gitconfig'
     [System.IO.File]::WriteAllText($CgGitConfig, '', (New-Object System.Text.UTF8Encoding($false)))
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch
+    # root; set before the move, so every child started after it inherits it.
+    $env:PSModuleAnalysisCachePath = Join-Path $script:CgRootFull 'ModuleAnalysisCache'
     $env:USERPROFILE = $CgHome
     $env:HOME = $CgHome
     $env:GIT_CONFIG_GLOBAL = $CgGitConfig

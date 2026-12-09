@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Verifier round 1: C6 FAIL. Two comments added to keel-plugins-gate.ps1 say the added sed and perl patterns stop at an unescaped line break; the \\s before the flag matches the line feed, so a flag that starts the next line is refused (measured exit 2 on four payloads). Other rows PASS, C8 INCONCLUSIVE by declaration.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T19:21:27Z"
+}

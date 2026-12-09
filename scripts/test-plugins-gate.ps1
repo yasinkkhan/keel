@@ -806,6 +806,94 @@ $Cases += New-Case -Name 'write-scan-survives-bad-cwd' -Group '9-cwd' -Tool 'Bas
 $Cases += New-Case -Name 'write-scan-survives-no-cwd' -Group '9-cwd' -Tool 'Bash' -ToolInput @{ command = 'rm -rf plugins/keel-workflow' } `
     -OmitCwd -ExpectExit 2 -ExpectArm $false
 
+# ---------------------------------------------------------------------------
+# GROUP 10 - in-place sed and perl in their other spellings, and git with options
+# before its verb.
+#
+# The gate's original sed and perl patterns need ` -i` with no letter, digit or underscore
+# after it (`-i`, `-i.bak`), and its original git half needs the verb straight after `git`, so the
+# gate let through a suffix
+# (`sed -ibak`), a bundle (`sed -Ei`, `perl -pi`), the long form (`sed --in-place`) and
+# `git -C <dir> checkout`. Every row in $tenBlocked but the two KEEP- rows expects 2 and
+# returns 0 under -AgainstGate given the gate as it stood before this group was added. The
+# KEEP- rows, last, pin what that gate refused and must still refuse: the original sed
+# pattern refusing `grep -i` on a later line, and the git verb ending at a word boundary,
+# so `git checkout-index` is not released. The three
+# COST- rows refuse no write: they pin the over-blocks the gate's comment names, a flag
+# starting the line after a sed read, a flag cluster inside a sed script's own text, and
+# the word sed before PowerShell's -in, so a repair that removes any of them is seen and
+# its comment moved with it.
+#
+# $tenAllowed holds the reads that must stay allowed, and then the over-block rows: each a
+# read on a later line of a command that starts with a sed or perl read. They guard
+# against two ways a repair of this kind over-blocks: a flag class loose enough to read
+# `-File`, `-NoProfile`, `-Include` or `-is` as an in-place cluster, and a cluster pattern
+# that crosses a line break and reads `grep -iE`, `grep -in` or `grep -ri` on a later line
+# as one.
+$tenBlocked = @(
+    @{ n = 'sed-suffix-ibak';           c = "sed -ibak 's/a/b/' plugins/a" },
+    @{ n = 'sed-bundle-Ei';             c = "sed -Ei 's/a/b/' plugins/a" },
+    @{ n = 'sed-bundle-ni';             c = "sed -ni 's/a/b/' plugins/a" },
+    @{ n = 'sed-bundle-zi';             c = "sed -zi 's/a/b/' plugins/a" },
+    @{ n = 'sed-bundle-ui';             c = "sed -ui 's/a/b/' plugins/a" },
+    @{ n = 'sed-bundle-nri';            c = "sed -nri 's/a/b/' plugins/a" },
+    @{ n = 'sed-long-in-place';         c = "sed --in-place 's/a/b/' plugins/a" },
+    @{ n = 'sed-long-in-place-suffix';  c = "sed --in-place=.bak 's/a/b/' plugins/a" },
+    @{ n = 'sed-long-prefix-in';        c = "sed --in 's/a/b/' plugins/a" },
+    @{ n = 'sed-continued-line-ibak';   c = "sed \`n  -ibak 's/a/b/' plugins/a" },
+    @{ n = 'sed-continued-unindented-ibak'; c = "sed \`n-ibak 's/a/b/' plugins/a" },
+    @{ n = 'sed-continued-crlf-unindented-ibak'; c = "sed \`r`n-ibak 's/a/b/' plugins/a" },
+    @{ n = 'COST-flag-starts-next-line'; c = "sed -n 1p a`n-ibak 's/a/b/' plugins/a" },
+    @{ n = 'COST-cluster-in-sed-script'; c = "sed -n 's/x -in y//p' plugins/a" },
+    @{ n = 'COST-word-sed-then-in';     c = "if ('sed' -in `$list) { Get-Content plugins/a }" },
+    @{ n = 'git-C-checkout';            c = 'git -C . checkout plugins/a' },
+    @{ n = 'git-c-config-checkout';     c = 'git -c core.x=y checkout plugins/a' },
+    @{ n = 'git-C-apply';               c = 'git -C . apply plugins/a' },
+    @{ n = 'git-C-restore';             c = 'git -C . restore plugins/a' },
+    @{ n = 'git-no-pager-restore';      c = 'git --no-pager restore plugins/a' },
+    @{ n = 'perl-bundle-pi';            c = "perl -pi -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-pi-suffix';     c = "perl -pi.bak -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-spi';           c = "perl -spi -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-api';           c = "perl -api -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-fpi';           c = "perl -fpi -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-Spi';           c = "perl -Spi -e 's/a/b/' plugins/a" },
+    @{ n = 'perl-bundle-gpi';           c = "perl -gpi -e 's/a/b/' plugins/a" },
+    @{ n = 'git-C-checkout-index';      c = 'git -C . checkout-index -f plugins/a' },
+    @{ n = 'KEEP-sed-read-then-grep-i'; c = "sed -n 1,20p plan.md`ngrep -i foo plugins/" },
+    @{ n = 'KEEP-git-checkout-index';   c = 'git checkout-index -f plugins/a' }
+)
+foreach ($item in $tenBlocked) {
+    $Cases += New-Case -Name $item.n -Group '10-inplace' -Tool 'Bash' -ToolInput @{ command = $item.c } -ExpectExit 2
+}
+$tenWrapper = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1" status'
+$tenAllowed = @(
+    @{ n = 'read-sed-n';                c = 'sed -n 1,50p plugins/a' },
+    @{ n = 'read-sed-E';                c = "sed -E 's/a/b/' plugins/a" },
+    @{ n = 'read-git-C-diff';           c = 'git -C . diff plugins/a' },
+    @{ n = 'read-git-C-log';            c = 'git -C . log plugins/a' },
+    @{ n = 'read-perl-ne';              c = "perl -ne 'print' plugins/a" },
+    @{ n = 'read-perl-M';               c = "perl -MList::Util -ne 'print' plugins/a" },
+    @{ n = 'read-perl-I';               c = "perl -Ilib -ne 'print' plugins/a" },
+    @{ n = 'read-git-no-pager-log-S';   c = 'git --no-pager log -S checkout -- plugins/a' },
+    @{ n = 'read-git-no-pager-grep';    c = 'git --no-pager log --grep restore -- plugins/a' },
+    @{ n = 'read-git-c-key-names-apply';    c = 'git -c apply.whitespace=fix diff plugins/a' },
+    @{ n = 'read-git-c-key-names-checkout'; c = 'git -c checkout.defaultRemote=origin log plugins/a' },
+    @{ n = 'read-git-C-dir-named-checkout'; c = 'git -C checkout diff plugins/a' },
+    @{ n = 'OVER-sed-then-wrapper';     c = ("sed -n 1,20p plan.md`n" + $tenWrapper) },
+    @{ n = 'OVER-perl-then-wrapper';    c = ("perl -ne 'print' plan.md`n" + $tenWrapper) },
+    @{ n = 'OVER-sed-then-grep-include'; c = "sed -n 1p a.md`ngrep -rn --include='*.md' foo plugins/" },
+    @{ n = 'OVER-sed-then-git-diff-ignore'; c = "sed -n 1p a.md`ngit diff --ignore-all-space plugins/a" },
+    @{ n = 'OVER-perl-then-tail';       c = "perl -ne 'print' a`nGet-Content -Tail 5 plugins/a" },
+    @{ n = 'OVER-sed-then-include';     c = "sed -n 1p a`nGet-ChildItem -Include *.md plugins/a" },
+    @{ n = 'OVER-sed-then-grep-iE';     c = "sed -n 1,20p plan.md`ngrep -iE foo plugins/keel-workflow/a.md" },
+    @{ n = 'OVER-sed-then-grep-in';     c = "sed -n 1,20p plan.md`ngrep -in foo plugins/keel-workflow/a.md" },
+    @{ n = 'OVER-sed-then-grep-ri';     c = "sed -n 1,20p plan.md`ngrep -ri foo plugins/" },
+    @{ n = 'OVER-sed-then-is';          c = "sed -n 1p a.md`nif (`$x -is [string]) { Get-Content plugins/a }" }
+)
+foreach ($item in $tenAllowed) {
+    $Cases += New-Case -Name $item.n -Group '10-inplace' -Tool 'Bash' -ToolInput @{ command = $item.c } -ExpectExit 0
+}
+
 # Every row that stated no folder runs in the root of the gate under test, so what it asserted
 # before this group still holds, and a comparison gate is judged at its own root.
 foreach ($stamped in $Cases) {

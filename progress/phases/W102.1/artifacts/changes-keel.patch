@@ -1,0 +1,793 @@
+diff --git a/.claude/rules/powershell-scripts.md b/.claude/rules/powershell-scripts.md
+index 9506979..9f2cc43 100644
+--- a/.claude/rules/powershell-scripts.md
++++ b/.claude/rules/powershell-scripts.md
+@@ -23,9 +23,14 @@ adds the pattern; that hook never refuses.
+ - Variable names ignore case, and a parameter's type constraint follows the name, so a local spelt like
+   a parameter in another case is that parameter; rename the local. Example: a local holding an object,
+   named like a string parameter, became a string and lost every property. **Check:** in this
+-  repository only, `scripts/check-suite-docs.ps1` section 6 refuses a line that starts with a plain
+-  assignment, `$name = ...`, to a local named like a parameter of the script's top-level `param(`
+-  block; it does not see typed, compound or `foreach` assignments, or function parameters.
++  repository only, `scripts/check-suite-docs.ps1` section 6 sets aside the records paths and
++  passes over hidden files and folders, and in every other `.ps1` it refuses a script git tracks
++  that does not parse (an untracked one is skipped, and none is refused when git cannot list what it
++  tracks) and, in a script that parses, a line that starts with a plain assignment, `$name =`,
++  whatever follows the `=` other than a second `=`, to a local named like a parameter of the
++  script's top-level `param(` block; it does not see typed, compound, scope-qualified (`$script:`),
++  braced (`${name}`), multiple (`$a, $name =`) or `foreach` assignments, an assignment after the
++  start of a line, or function parameters.
+ - Two locals differing only in case are one variable too, and the parameter check does not see it;
+   before adding a variable, search the script for its name without regard to case. Example: a new
+   pattern variable named like a boolean three lines below was overwritten before its first use, and the
+diff --git a/scripts/check-suite-docs.ps1 b/scripts/check-suite-docs.ps1
+index b91b433..0455669 100644
+--- a/scripts/check-suite-docs.ps1
++++ b/scripts/check-suite-docs.ps1
+@@ -25,10 +25,12 @@
+       -LineEndingsOnly   run section 13 and the verdict only, with or without -CommitGate; used by
+                          scripts/test-commit-gate.ps1 against a scratch repository. The hooks never
+                          pass it.
++      -ParamShadowOnly   run section 6 and the verdict only; used by scripts/test-commit-gate.ps1
++                         against a scratch repository. The hooks never pass it.
+ #>
+ 
+ param([switch]$CommitGate, [switch]$PushGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly,
+-      [switch]$VersionBumpOnly, [switch]$LineEndingsOnly)
++      [switch]$VersionBumpOnly, [switch]$LineEndingsOnly, [switch]$ParamShadowOnly)
+ 
+ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
+@@ -157,8 +159,8 @@ function Get-IgnoredPathSet {
+ }
+ 
+ # One git call, its output read as UTF-8 with paths written as they are. The records helper,
+-# the staged list and the eol pins above, and sections 7, 13, 16, 18 and 25 list, search and
+-# match paths through it.
++# the staged list and the eol pins above, and sections 6, 7, 13, 16, 18 and 25 list, search
++# and match paths through it.
+ #
+ # WHY. By default git prints a path holding a character outside ASCII in quotes, with that
+ # character as octal escapes, and Windows PowerShell 5.1 decodes a native command's output
+@@ -1071,6 +1073,79 @@ function Invoke-LineEndingCheck {
+     }
+ }
+ 
++# Section 6's body. Its reasoning is written where section 6 stands, below. Defined here,
++# ahead of section 1, so -ParamShadowOnly can run it alone; on an ordinary run it is called
++# where section 6 stands, at every gate.
++#
++# The parameter names come from the PowerShell parser: the top-level param block of the
++# script's syntax tree, and the variable name of each parameter in it. For a file the
++# parser reports errors in, the tree it returns may be partial, so its parameters are not
++# read from it and the file is never read as clean. One git tracks is a
++# problem; one git does not track is counted and skipped, since a scratch or half-written
++# file is not the repository's. When git cannot list what it tracks, no file is refused for
++# not parsing, and the ran line says so. The tracked set is a hashtable, whose keys ignore
++# case, as Windows paths do.
++#
++# Only a file whose extension is .ps1 is read: under Windows PowerShell the *.ps1 filter can
++# also match a longer extension such as .ps1xml, since Windows matches it against a file's
++# short 8.3 name too, and such a file is not a script, so it is neither parsed nor refused.
++# Without -Force, Get-ChildItem passes over a hidden file and anything in a hidden folder,
++# so neither is read.
++function Invoke-ParamShadowCheck {
++    $shTracked = $null
++    $shTrackedList = @(Invoke-GitText @('ls-files'))
++    if ($script:GitTextCode -eq 0) {
++        $shTracked = @{}
++        foreach ($shT in $shTrackedList) { $shTracked[$shT] = $true }
++    }
++    $shScanned = 0
++    $shSetAside = 0
++    $shUnparsed = 0
++    foreach ($shFile in @(Get-ChildItem -LiteralPath $RepoRoot -Filter '*.ps1' -Recurse -File -ErrorAction SilentlyContinue)) {
++        if ($shFile.Extension -ne '.ps1') { continue }
++        $shRel = $shFile.FullName.Substring($RepoRoot.Length + 1)
++        if (Test-RecordsPath $shRel) { $shSetAside++; continue }
++        $shTokens = $null
++        $shErrors = $null
++        $shAst = [System.Management.Automation.Language.Parser]::ParseFile($shFile.FullName, [ref]$shTokens, [ref]$shErrors)
++        if (@($shErrors).Count -gt 0) {
++            if ($null -ne $shTracked -and $shTracked.ContainsKey($shRel.Replace('\', '/'))) {
++                Problem ("$shRel does not parse: the PowerShell parser reports {0} error(s), the first at line {1}. Section 6 reads a script's parameters from the parser, so it cannot check this one; a script git tracks must parse." -f @($shErrors).Count, $shErrors[0].Extent.StartLineNumber)
++            }
++            else { $shUnparsed++ }
++            continue
++        }
++        if ($null -eq $shAst -or $null -eq $shAst.ParamBlock) { continue }
++        $shScanned++
++        $shParams = @{}
++        foreach ($shP in @($shAst.ParamBlock.Parameters)) {
++            $shName = $shP.Name.VariablePath.UserPath
++            $shParams[$shName.ToLower()] = $shName
++        }
++        if ($shParams.Count -eq 0) { continue }
++
++        $shLines = @(Get-Content -LiteralPath $shFile.FullName -Encoding UTF8)
++        for ($shI = 0; $shI -lt $shLines.Count; $shI++) {
++            $shLn = $shLines[$shI]
++            if ($shLn.TrimStart().StartsWith('#')) { continue }
++            # The = may end the line, so an assignment whose value starts on the next line is
++            # seen too; only a second = straight after it is not an assignment.
++            if ($shLn -match '^\s*\$(\w+)\s*=(?!=)') {
++                $shLocal = $Matches[1]
++                if ($shParams.ContainsKey($shLocal.ToLower())) {
++                    Problem "$shRel line $($shI + 1): assigns to `$$shLocal, which is also the name of the parameter `$$($shParams[$shLocal.ToLower()]). PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
++                }
++            }
++        }
++    }
++    if ($null -eq $shTracked) {
++        Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone, {2} file(s) that do not parse skipped (git could not list tracked files, so none was refused for not parsing)" -f $shScanned, $shSetAside, $shUnparsed)
++    }
++    else {
++        Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone, {2} untracked file(s) that do not parse skipped" -f $shScanned, $shSetAside, $shUnparsed)
++    }
++}
++
+ # The ran ledger prints on EVERY run, before the verdict and whether or not anything
+ # failed. A gate that reports only its verdict cannot be told apart from a gate that did
+ # not run. A function so the -PrivateNamesOnly exit below and the end of the script share
+@@ -1115,6 +1190,11 @@ if ($LineEndingsOnly) {
+     Write-Verdict
+ }
+ 
++if ($ParamShadowOnly) {
++    Invoke-ParamShadowCheck
++    Write-Verdict
++}
++
+ # --- 1. the charter exists and is non-trivial -------------------------------
+ if (-not (Test-Path -LiteralPath $CharterPath)) {
+     Problem 'DESIGN-CHARTER.md is missing. It is the thing every plugin change is checked against.'
+@@ -1270,32 +1350,13 @@ else {
+ #
+ # The records paths (above section 16) are left alone, as in section 4: a record script is
+ # kept as it ran, and renaming its locals would edit the evidence.
+-$shadowScanned = 0
+-$shadowSetAside = 0
+-foreach ($f in @(Get-ChildItem -LiteralPath $RepoRoot -Filter '*.ps1' -Recurse -File -ErrorAction SilentlyContinue)) {
+-    if (Test-RecordsPath ($f.FullName.Substring($RepoRoot.Length + 1))) { $shadowSetAside++; continue }
+-    $lines = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8)
+-    $joined = ($lines -join "`n")
+-    if ($joined -notmatch '(?ms)^param\((.*?)^\)') { continue }
+-    $shadowScanned++
+-    $paramNames = @()
+-    foreach ($pm in ([regex]::Matches($Matches[1], '\$(\w+)'))) { $paramNames += $pm.Groups[1].Value.ToLower() }
+-    $paramNames = @($paramNames | Sort-Object -Unique)
+-    if ($paramNames.Count -eq 0) { continue }
+-
+-    $rel = $f.FullName.Substring($RepoRoot.Length + 1)
+-    for ($i = 0; $i -lt $lines.Count; $i++) {
+-        $ln = $lines[$i]
+-        if ($ln.TrimStart().StartsWith('#')) { continue }
+-        if ($ln -match '^\s*\$(\w+)\s*=[^=]') {
+-            $vn = $Matches[1].ToLower()
+-            if ($paramNames -contains $vn) {
+-                Problem "$rel line $($i + 1): assigns to `$$($Matches[1]), which is also a parameter name. PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
+-            }
+-        }
+-    }
+-}
+-Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone" -f $shadowScanned, $shadowSetAside)
++#
++# The parameter names come from the PowerShell parser, not from a pattern over the text,
++# so a one-line param block is read as itself and a script's later lines are never read as
++# parameters; a tracked script that does not parse is refused rather than read as clean.
++# The body is Invoke-ParamShadowCheck, above section 1; its suite rows are in
++# scripts/test-commit-gate.ps1, which section 28 runs.
++Invoke-ParamShadowCheck
+ 
+ # --- 7. docs move with the change (staged only) -----------------------------
+ #
+@@ -1433,9 +1494,10 @@ if ((Test-Path -LiteralPath $MarketPath) -and (Test-Path -LiteralPath $Changelog
+ # script. A checker carrying its own parser is a second thing that can be wrong,
+ # in the file that gates every commit.
+ #
+-# The array's closing parenthesis stays off column 0: section 6 finds a script's
+-# param block as the text from a line-leading `param(` to the next line that starts
+-# with `)`, so a `)` at column 0 here would make every assignment above it read as
++# The array's closing parenthesis sits at the end of its last line. Where it stands no
++# longer matters to section 6, which reads a script's parameters from the PowerShell
++# parser; it once read them as the text from a line-leading `param(` to the next line
++# starting with `)`, and a `)` at column 0 here made every assignment above it read as
+ # a parameter of this script.
+ $SettingsPath = Join-Path $RepoRoot '.claude\settings.json'
+ $GateWiring   = @(
+@@ -2484,17 +2546,19 @@ if ($Strict) {
+ #
+ # The thirteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24 and 26.
+ # scripts/test-commit-gate.ps1 runs a copy of this script in a scratch repository with tags,
+-# under -VersionBumpOnly and -LineEndingsOnly, and checks that section 7's staged limb measures a
+-# plugin's bump from the last release and sees a staged plugin file whose name is not ASCII, and
+-# that section 13 checks and names such a file, staged and tracked. A checker that is not wired to
+-# anything is a violation of charter P11.
++# under -VersionBumpOnly, -LineEndingsOnly and -ParamShadowOnly, and checks that section 7's
++# staged limb measures a plugin's bump from the last release and sees a staged plugin file whose
++# name is not ASCII, that section 13 checks and names such a file, staged and tracked, and that
++# section 6 reads a one-line param block as itself, still refuses a shadowing assignment, and
++# refuses a tracked script that does not parse. A checker that is not wired to anything is a
++# violation of charter P11.
+ #
+ # It starts a validator process for each run a row needs. -Strict ONLY, like the other suites, so
+ # the commit gate stays fast.
+ if ($Strict) {
+     $cgSuitePath = Join-Path $RepoRoot 'scripts\test-commit-gate.ps1'
+     if (-not (Test-Path -LiteralPath $cgSuitePath)) {
+-        Problem 'scripts/test-commit-gate.ps1 is missing. Sections 7 and 13 ship with the suite that re-checks them (charter P11).'
++        Problem 'scripts/test-commit-gate.ps1 is missing. Sections 6, 7 and 13 ship with the suite that re-checks them (charter P11).'
+     }
+     else {
+         # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+@@ -2506,7 +2570,7 @@ if ($Strict) {
+         $ErrorActionPreference = $cgSuitePrior
+ 
+         if ($cgSuiteCode -ne 0) {
+-            Problem "scripts/test-commit-gate.ps1 reported failures (exit $cgSuiteCode). Section 7's staged limb or section 13 does not behave as specified."
++            Problem "scripts/test-commit-gate.ps1 reported failures (exit $cgSuiteCode). Section 6, section 7's staged limb or section 13 does not behave as specified."
+             foreach ($cgSuiteLine in @($cgSuiteOutput)) {
+                 if (-not [string]::IsNullOrWhiteSpace($cgSuiteLine)) { Note $cgSuiteLine }
+             }
+diff --git a/scripts/keel-plugins-gate.ps1 b/scripts/keel-plugins-gate.ps1
+index 01f5210..549176e 100644
+--- a/scripts/keel-plugins-gate.ps1
++++ b/scripts/keel-plugins-gate.ps1
+@@ -101,9 +101,14 @@ if ($null -eq $hook) { exit 0 }
+ # Known gaps, each a write this scan lets through, and not a complete list: a
+ # relative `plugins/x` file_path is not caught while `./plugins/x` is, the `ni` and
+ # `sc` aliases are absent, `mkdir -p plugins/new` is unblocked, and so are
+-# `dd of=plugins/x`, `sed -ibak`, `sed -Ei` and `sed --in-place` on a plugins/ file,
+-# `git -C <dir> checkout plugins/x`, and a flagless `sudo patch plugins/x` (Group 6
+-# of the suite pins that last one as a deliberate release).
++# `dd of=plugins/x`, a `sed` or `perl` whose in-place flag is bundled, long, or suffixed
++# with a letter, digit or underscore (`-ni`, `-pi`, `--in-place`, `-ibak`) and sits on a
++# later line than the tool's name with no backslash continuation between, unless it is
++# the very first thing on the next line (so: indented on the next line, two or more lines
++# below, or after another word; a PowerShell backtick continuation counts as none, so a
++# flag indented on the line after one passes too), `perl -Vpi`, and a flagless
++# `sudo patch plugins/x` (Group 6 of the suite pins that last one as a deliberate
++# release).
+ #
+ # WHY `patch` CARRIES A LOOKBEHIND AND THE OTHER VERBS DO NOT. As a bare alternative,
+ # `\b(...|patch)\b`, the \b-delimited word `patch` inside the FILENAME
+@@ -129,12 +134,17 @@ if ($null -eq $hook) { exit 0 }
+ # the whitelist is the last person who will think of the character they forgot. Do not
+ # re-invert this.
+ #
+-# The three git alternatives are two-token forms, cannot occur inside a filename, and
+-# keep their original \b-delimited shape. Group 6 of test-plugins-gate.ps1 pins all of
+-# this, including one control per preceding character.
++# The git half needs whitespace after `git` and before its verb, so it does not match
++# `git` inside a longer word (`my-git-checkout`, `a.gitcheckout`). It does match `git`
++# ending a name when whitespace and a guarded verb follow, so `ls repo.git checkout
++# plugins/x` is refused, as the original git alternatives refused it too. It allows git's
++# options between `git` and the verb, as described with the added patterns below. Group 6
++# of test-plugins-gate.ps1 pins the patch rules, including one control per preceding
++# character, and Group 10 pins the git half.
+ #
+-# THE BARE WORD IS ALSO NARROWED, and only that alternative; the git branch and the
+-# character class are untouched. The (?<!\.) lookbehind stops the artifact FILENAME. It
++# THE BARE WORD IS ALSO NARROWED, by the noun rule below, which changes only that
++# alternative; the character class stays as it was. The (?<!\.) lookbehind stops the
++# artifact FILENAME. It
+ # does nothing about the same word as an ordinary English NOUN, and since every
+ # keel-state.ps1 call here names the guarded directory on its own line, any command
+ # mentioning a diff in prose would be refused for a reason that was false.
+@@ -149,13 +159,61 @@ if ($null -eq $hook) { exit 0 }
+ # real invocation whose first token trails an ordinary word - sudo, env, xargs, time.
+ # A flag or an input redirect after the word means a command whatever preceded it.
+ # Three controls in Group 6 pin this limb; a repair that drops it must fail them.
++#
++# THE TWO ADDED sed AND perl PATTERNS sit beside the original ones, which stay exactly
++# as they were, so no sed or perl command refused before is released. The added sed
++# pattern refuses a cluster of the short flags b n r s u z E ending in a lower-case i,
++# with any suffix (-ibak, -Ei, -ni, -nri), and --in-place or any prefix of it down to
++# --i. Those seven letters are GNU sed's short options that take no argument; -e, -f and
++# -l take one. The added perl pattern refuses a cluster of the switches a c f g h l n p
++# s S t T u U v w W X and the digits, ending in a lower-case i (-pi, -pi.bak, -spi,
++# -api, -0777 -pi). Those are perl's switches that take no argument or only attached
++# digits; the ones that take an argument or other attached text are left out (-e -E -F
++# -I -m -M -d -D -x -V), so `perl -Ilib -ne` stays a read, and so is -C, whose own letter
++# list includes i. Any letter outside these two lists is not in either pattern. The flags
++# are matched case-sensitively, with (?-i:...), because every pattern here is applied
++# with case-insensitive -match, and restricted to argument-free flags because a looser
++# class read `-File` and `-NoProfile` as sed flags.
++#
++# Unlike the original patterns, the span between the tool's name and the flag in the added
++# ones does not cross a line break unless a backslash continues the line: a later line of
++# one command often holds an unrelated `grep -iE`, `grep -in` or `$x -is [string]`, and a
++# cluster pattern that crossed the break refused those. What the flag must follow is a
++# line break (LF or CRLF) or other whitespace, so a flag that is the very first thing on
++# the next line is matched; one indented on the next line is not. That is deliberate: it
++# is how `sed \` followed by `-ibak ...` unindented on the next line is caught, with either
++# line ending. Its cost is that a flag starting the line after a sed or perl read, as its
++# own command, is refused too. The original patterns keep crossing every break, so `grep -i` on
++# a later line is refused exactly as before and no more. A second cost: a `-i<suffix>`
++# cluster inside a sed script's own text on the sed line (`sed -n 's/x -in y//p'
++# plugins/a`) is refused. A third: the name is matched as a word anywhere, quoted or not,
++# so `sed` or `perl` as any word before an operator or flag such as `-in`, `-is` or
++# `-ilike` on the same line is read as the tool and its flag (`if ('sed' -in $list) {
++# Get-Content plugins/a }` is refused). Group 10 of the suite pins the three costs.
++#
++# In the git half, the global options listed as taking a separate argument (-C, -c,
++# --git-dir, --work-tree, --namespace, --config-env, --attr-source, and --super-prefix,
++# which older git versions accept and newer ones reject) consume the token after them,
++# and only they do: written alone they are excluded from the one-token option
++# alternative, and any other option, such as --no-pager or --git-dir=x, is one token. An
++# argument starting with a hyphen is not taken, so then the git half does not match at
++# all: `git -C -x checkout plugins/x` passes, as the original git alternatives let it
++# pass. So the verb is the first token that is neither an option nor
++# such an argument: `git --no-pager log -S checkout`, `git -C checkout diff` and `git -c
++# checkout.defaultRemote=x log` stay reads. The verb ends at a word boundary, as in the
++# original git alternatives, so with no option before the verb the git half is the
++# original one and refuses every command it refused, `git checkout-index` and
++# `git checkout.sh` among them. Do not end the verb at whitespace instead: that releases
++# `git checkout-index`, which writes.
+ $WriteIntoPlugins = @(
+     '>>?\s*[''"]?[^\s''"|;&]*plugins[\\/]',
+     '\bsed\b[^|;&]*?\s-i\b[^|;&]*?plugins[\\/]',
++    '\bsed\b(?:[^|;&\r\n]|\\\r?\n)*?(?:\r?\n|\s)(?-i:-[bnrsuzE]*i|--i(?:n(?:-(?:p(?:l(?:a(?:c(?:e)?)?)?)?)?)?)?(?![\w-]))[^|;&]*?plugins[\\/]',
+     '\bperl\b[^|;&]*?\s-i\b[^|;&]*?plugins[\\/]',
++    '\bperl\b(?:[^|;&\r\n]|\\\r?\n)*?(?:\r?\n|\s)-(?-i:[acfghlnpsStTuUvwWX0-9]*i)[^|;&]*?plugins[\\/]',
+     '\b(cp|mv|rm|tee|install|touch|truncate|ln)\b[^|;&]*?plugins[\\/]',
+     '\b(Set-Content|Add-Content|Out-File|New-Item|Remove-Item|Copy-Item|Move-Item|Clear-Content|Rename-Item)\b[^|;&]*?plugins[\\/]',
+-    '(?:\b(?:git\s+apply|git\s+checkout|git\s+restore)\b|(?<!\.)(?:(?<!\w[ \t]+)\bpatch\b|\bpatch\b(?=[ \t]+(?:-+\w|<))))[^|;&]*?plugins[\\/]'
++    '(?:\bgit(?:\s+(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))\s+(?:"[^"]*"|''[^'']*''|[^\s"''|;&-][^\s|;&]*)|\s+-(?!(?:[Cc]|-(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))(?=[\s|;&]|$))[^\s|;&]+)*\s+(?:apply|checkout|restore)\b|(?<!\.)(?:(?<!\w[ \t]+)\bpatch\b|\bpatch\b(?=[ \t]+(?:-+\w|<))))[^|;&]*?plugins[\\/]'
+ )
+ 
+ try {
+diff --git a/scripts/test-commit-gate.ps1 b/scripts/test-commit-gate.ps1
+index 2e72d94..c5b71e2 100644
+--- a/scripts/test-commit-gate.ps1
++++ b/scripts/test-commit-gate.ps1
+@@ -1,7 +1,7 @@
+ <#
+-    test-commit-gate.ps1 - the verification suite for two limbs of check-suite-docs.ps1: section 7's
+-    staged limb (a plugin change carries CHANGELOG.md and a version bump) and section 13 (line
+-    terminators match the pin git resolves).
++    test-commit-gate.ps1 - the verification suite for three limbs of check-suite-docs.ps1: section
++    7's staged limb (a plugin change carries CHANGELOG.md and a version bump), section 13 (line
++    terminators match the pin git resolves) and section 6 (no local is named like a parameter).
+ 
+     WHAT IT COVERS. Each row stages or writes one change in a scratch repository and runs a copy of
+     the validator on it, asserting the exit code and whole printed lines of the section's own text:
+@@ -16,10 +16,17 @@
+       - a staged file under plugins/ whose name holds an accented letter is seen as a plugin file
+       - section 13 checks a file whose name holds an accented letter, staged at -CommitGate and
+         tracked without it, and names it as written; the same with an ASCII name is the name control
++      - section 6 reads a one-line param block as itself, so a later array whose closing
++        parenthesis stands at column 0 does not make the lines above it parameters; still refuses
++        a shadowing assignment after a one-line or a multi-line block, and one whose value starts
++        on the next line; refuses a script git tracks that does not parse, while counting and
++        skipping the same script untracked; and does not read a tracked .ps1xml
+ 
+     HOW ITS ROWS ARE NAMED. "The old rules" are section 7's staged limb and section 13 as they
+-    stood before the release rule and the name handling, reached through the same switches. The
+-    validator from before those two switches existed does not refuse them: its param block declares
++    stood before the release rule and the name handling, and section 6 as it stood before it read
++    parameters from the parser (a pattern from a line-leading param( to the next line starting
++    with a closing parenthesis), reached through the same switches. The validator from before
++    -VersionBumpOnly and -LineEndingsOnly existed does not refuse them: its param block declares
+     neither and takes an unknown switch without complaint, so it runs every one of its sections,
+     which in the scratch repository refuse on problems no row is about. Against it, when this suite
+     was written, 18 of the 26 rows failed and 8 passed - the harness scratch-home row, four KEEP-
+@@ -50,6 +57,16 @@
+                                          line)
+     The four name and baseline limbs undone together, with the version-bump ran line removed, are
+     the old rules: every CASE- row failed, and every KEEP-, NAME- and HARNESS- row passed.
++      section 6's body put back as it   the CASE-, CONTROL- and DIFFER- rows of oneline-param and
++      stood before the parser           of tracked-unparsable, and the CASE- and DIFFER- rows of
++                                        value-next-line; HARNESS-param-shadow-copy-runs,
++                                        KEEP-multiline-param-shadow-refused and
++                                        CONTROL-value-next-line-other-passes passed
++      section 6's line pattern alone    CASE-value-next-line-shadow-refused and its DIFFER- row
++      put back, needing a character
++      after the =
++      section 6's .ps1 extension test   KEEP-tracked-ps1xml-not-read
++      removed
+ 
+     WHAT IT DOES NOT COVER. An annotated tag (the fixture's tags are lightweight); a v* tag that is
+     not on HEAD's history; a name git still quotes with core.quotePath=false (one holding a quote, a
+@@ -58,11 +75,13 @@
+ 
+     HOW IT REACHES THE SECTIONS ALONE. The suite copies the validator into <scratch>\repo\scripts\
+     (untracked, so neither list holds it) and runs that copy with -VersionBumpOnly (always with
+-    -CommitGate) or -LineEndingsOnly, each of which runs its section and the verdict only.
++    -CommitGate), -LineEndingsOnly or -ParamShadowOnly, each of which runs its section and the
++    verdict only.
+     -AgainstValidator <path> runs the same rows against another copy.
+ 
+-    A DECLARED COUPLING to the validator's wording: every row matches a whole line the validator
+-    prints, "  FAIL  " or "  ran   " and the section's own text, built here word for word. A change
++    A DECLARED COUPLING to the validator's wording: every row matches whole lines the validator
++    prints, "  FAIL  " or "  ran   " and the section's own text, built here word for word, or the
++    problem count; HARNESS-param-shadow-copy-runs matches the start of section 6's ran line. A change
+     to that wording fails the rows that read it, which is the point: it is found, not read as clean.
+ 
+     ISOLATION, VERIFIED BEFORE ANYTHING IS WRITTEN. The scratch root must resolve inside the system
+@@ -158,6 +177,16 @@ function Test-CgHas {
+     return $false
+ }
+ 
++# True when a line the validator printed starts with the given text, compared case-sensitively.
++# For a row that must hold under the old rules too, where the rest of the line differs.
++function Test-CgHasPrefix {
++    param($CgR, [string]$CgPrefix)
++    foreach ($CgEach in @($CgR.Lines)) {
++        if (([string]$CgEach).StartsWith($CgPrefix, [System.StringComparison]::Ordinal)) { return $true }
++    }
++    return $false
++}
++
+ # One row's verdict: the exit code (0, or the validator's 1 for problems found), every wanted line
+ # present and every unwanted line absent. A zero exit also wants the validator's 'clean' line.
+ function Measure-CgRow {
+@@ -440,6 +469,76 @@ function Invoke-Cases {
+     $CgRow = Measure-CgRow (Invoke-CgCheck @($CgEol)) $false @((& $CgEolLine $CgAscii)) @((& $CgEolLine $CgAcc))
+     Add-Result 'NAME-tracked-ascii-crlf-refused' $CgRow.Ok $CgRow.Why
+     Reset-CgRepo 'cg-released'
++
++    # --- section 6: parameter names from the parser ---------------------------------
++    # Each fixture is scripts/x.ps1, which section 6 names with a backslash. The untracked
++    # validator copy is the one other script it scans.
++    $CgShadow = '-ParamShadowOnly'
++    $CgShadowFile = 'scripts/x.ps1'
++    $CgShadowRan  = { param($n, $s) "  ran   param shadowing: $n .ps1 file(s) with a param() block scanned, 0 records path(s) left alone, $s untracked file(s) that do not parse skipped" }
++    $CgShadowLine = "  FAIL  scripts\x.ps1 line 7: assigns to `$repos, which is also the name of the parameter `$Repos. PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
++    $CgParseLine  = "  FAIL  scripts\x.ps1 does not parse: the PowerShell parser reports 1 error(s), the first at line 1. Section 6 reads a script's parameters from the parser, so it cannot check this one; a script git tracks must parse."
++    $CgOneProblem = '  1 problem(s).'
++
++    # The copy reaches section 6. The start of the ran line only, so the row holds under the old
++    # rules too: their ran line ends after the records count, and their pattern finds no param
++    # block in the validator copy, in which no line starts with a closing parenthesis.
++    $CgShadowRun = Invoke-CgCheck @($CgShadow)
++    $CgRow = Measure-CgRow $CgShadowRun $true @() @()
++    $CgPrefixOk = Test-CgHasPrefix $CgShadowRun '  ran   param shadowing: '
++    Add-Result 'HARNESS-param-shadow-copy-runs' ($CgRow.Ok -and $CgPrefixOk) ($CgRow.Why + "; ran line printed: $CgPrefixOk")
++
++    # A one-line param block followed by an array whose closing parenthesis stands at column 0.
++    # Read as text, the block ran to that parenthesis and took $a and $list for parameters.
++    $CgOneLine = "param([string]`$Repos)`n`$a = 1`n`$list = @(`n    'x'`n)`n`$list = 2`n"
++    Set-CgFile $CgShadowFile $CgOneLine
++    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @((& $CgShadowRan 2 0)) @()
++    Set-CgFile $CgShadowFile ($CgOneLine + "`$repos = 1`n")
++    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgShadowLine, $CgOneProblem) @()
++    Add-CgPair 'CASE-oneline-param-no-shadow-passes' $CgCase 'CONTROL-oneline-param-shadow-refused' $CgCtl
++    Remove-CgFile $CgShadowFile
++
++    # A multi-line block and a shadowing assignment: refused under the old rules and the new. The
++    # problem count only, since the FAIL line's wording differs between them.
++    Set-CgFile $CgShadowFile "param(`n    [string]`$Repos`n)`n`$repos = 1`n"
++    $CgRow = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgOneProblem) @()
++    Add-Result 'KEEP-multiline-param-shadow-refused' $CgRow.Ok $CgRow.Why
++    Remove-CgFile $CgShadowFile
++
++    # A shadowing assignment whose value starts on the next line, after a multi-line block, so
++    # only the line pattern differs under the old rules, which needed a character after the =.
++    # The control assigns another name; it asserts the exit code and the clean line only, so it
++    # holds under the old rules too, whose ran line differs.
++    $CgNextLine = "param(`n    [string]`$Repos`n)`n`$NAME =`n    1`n"
++    Set-CgFile $CgShadowFile $CgNextLine.Replace('NAME', 'repos')
++    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgShadowLine.Replace(' line 7: ', ' line 4: '), $CgOneProblem) @()
++    Set-CgFile $CgShadowFile $CgNextLine.Replace('NAME', 'other')
++    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @() @()
++    Add-CgPair 'CASE-value-next-line-shadow-refused' $CgCase 'CONTROL-value-next-line-other-passes' $CgCtl
++    Remove-CgFile $CgShadowFile
++
++    # A script that does not parse: refused when git tracks it, counted and skipped when not.
++    Set-CgFile $CgShadowFile "param([string]`$Repos`n"
++    Invoke-CgGit @('add', '--', $CgShadowFile)
++    $CgCase = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $false @($CgParseLine, $CgOneProblem) @()
++    Reset-CgRepo 'cg-released'
++    Set-CgFile $CgShadowFile "param([string]`$Repos`n"
++    $CgCtl = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @((& $CgShadowRan 1 1)) @()
++    Add-CgPair 'CASE-tracked-unparsable-refused' $CgCase 'CONTROL-untracked-unparsable-skipped' $CgCtl
++    Remove-CgFile $CgShadowFile
++
++    # A tracked .ps1xml, which the *.ps1 filter can match through its short 8.3 name: it is not a
++    # script, so section 6 must not read it. Its XML holds a script block left open, which the
++    # parser reports as errors, so a section 6 that read it would refuse it as a script that does
++    # not parse. The exit code and the clean line only, so the row holds under the old rules too,
++    # which read it as text and found no param block.
++    $CgXmlFile = 'scripts/x.ps1xml'
++    Set-CgFile $CgXmlFile "<?xml version=`"1.0`"?>`n<Types><Type><Name>x</Name><Script>{ `$this.Name</Script></Type></Types>`n"
++    Invoke-CgGit @('add', '--', $CgXmlFile)
++    $CgRow = Measure-CgRow (Invoke-CgCheck @($CgShadow)) $true @() @()
++    Add-Result 'KEEP-tracked-ps1xml-not-read' $CgRow.Ok $CgRow.Why
++    Reset-CgRepo 'cg-released'
++    Remove-CgFile $CgXmlFile
+ }
+ 
+ # ---------------------------------------------------------------------------
+@@ -483,6 +582,9 @@ try {
+     # The real home, global and system git configuration stay out of every row.
+     $CgGitConfig = Join-Path $CgHome '.gitconfig'
+     [System.IO.File]::WriteAllText($CgGitConfig, '', (New-Object System.Text.UTF8Encoding($false)))
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch
++    # root; set before the move, so every child started after it inherits it.
++    $env:PSModuleAnalysisCachePath = Join-Path $script:CgRootFull 'ModuleAnalysisCache'
+     $env:USERPROFILE = $CgHome
+     $env:HOME = $CgHome
+     $env:GIT_CONFIG_GLOBAL = $CgGitConfig
+diff --git a/scripts/test-concurrent-writes.ps1 b/scripts/test-concurrent-writes.ps1
+index 7b392fd..416c664 100644
+--- a/scripts/test-concurrent-writes.ps1
++++ b/scripts/test-concurrent-writes.ps1
+@@ -561,6 +561,8 @@ function Get-HeadWrapper {
+ # ------------------------------------------------------------- the run --
+ $exitCode = 0
+ try {
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $scratchFull 'ModuleAnalysisCache'
+     $env:USERPROFILE = $scratchFull
+     $env:KEEL_OUTWARD = 'block'
+     New-Item -ItemType Directory -Path $scratchFull -Force | Out-Null
+diff --git a/scripts/test-dispatch-check.ps1 b/scripts/test-dispatch-check.ps1
+index a3fdce9..c2f178a 100644
+--- a/scripts/test-dispatch-check.ps1
++++ b/scripts/test-dispatch-check.ps1
+@@ -105,6 +105,8 @@ function Invoke-DcK {
+     $dcPrevProfile = $env:USERPROFILE
+     $dcPrevMachine = $env:COMPUTERNAME
+     $dcPrevPref = $ErrorActionPreference
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $DcRoot 'ModuleAnalysisCache'
+     $env:USERPROFILE = $DcHome
+     $env:COMPUTERNAME = $DcMachine
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-items.ps1 b/scripts/test-items.ps1
+index 0d6af33..ff9de00 100644
+--- a/scripts/test-items.ps1
++++ b/scripts/test-items.ps1
+@@ -97,6 +97,8 @@ function Invoke-ItK {
+     $itPrevProfile = $env:USERPROFILE
+     $itPrevMachine = $env:COMPUTERNAME
+     $itPrevPref = $ErrorActionPreference
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $ItRoot 'ModuleAnalysisCache'
+     $env:USERPROFILE = $ItHome
+     $env:COMPUTERNAME = $ItMachine
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-ordered-plan.ps1 b/scripts/test-ordered-plan.ps1
+index cc52887..17a8daa 100644
+--- a/scripts/test-ordered-plan.ps1
++++ b/scripts/test-ordered-plan.ps1
+@@ -175,6 +175,8 @@ function Invoke-K {
+     # One wrapper call in its own powershell.exe, as one machine.
+     param([string]$KHome, [string]$KMachine, [string[]]$KArgs, [string]$KWrapper = '')
+     if (-not $KWrapper) { $KWrapper = $utWrapper }
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+     $env:USERPROFILE = $KHome
+     $env:COMPUTERNAME = $KMachine
+     $kPrior = $ErrorActionPreference
+@@ -1503,6 +1505,7 @@ function Invoke-Hook {
+     param($IhFx)
+     if (-not (Test-Path -LiteralPath $utHook)) { throw 'no keel-session-start.ps1 beside the wrapper under test' }
+     $ihHpBefore = Get-HooksPathSetting $utRoot
++    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+     $env:USERPROFILE = $IhFx.Home
+     $env:COMPUTERNAME = Get-HomeCode $IhFx.Home
+     $ihPrior = $ErrorActionPreference
+diff --git a/scripts/test-outward-guard.ps1 b/scripts/test-outward-guard.ps1
+index 7943282..f94b461 100644
+--- a/scripts/test-outward-guard.ps1
++++ b/scripts/test-outward-guard.ps1
+@@ -202,6 +202,8 @@ function Invoke-Wrapper {
+     $OgLines = @()
+     $OgCode  = 0
+     try {
++        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++        $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
+         Set-EnvVar 'USERPROFILE' $OgHome
+         # Moving TEMP is how the override is tested in the BLOCK direction: it takes the
+         # state home out of TEMP's subtree, so the automatic rule stays off and only
+@@ -282,6 +284,7 @@ function Invoke-WrapperInProcess {
+     $OgLines = @()
+     $OgCode  = 0
+     try {
++        $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
+         Set-EnvVar 'USERPROFILE'  $OgHome
+         Set-EnvVar 'KEEL_OUTWARD' $null
+         $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-plugins-gate.ps1 b/scripts/test-plugins-gate.ps1
+index 5b2d8a1..1e08795 100644
+--- a/scripts/test-plugins-gate.ps1
++++ b/scripts/test-plugins-gate.ps1
+@@ -806,6 +806,94 @@ $Cases += New-Case -Name 'write-scan-survives-bad-cwd' -Group '9-cwd' -Tool 'Bas
+ $Cases += New-Case -Name 'write-scan-survives-no-cwd' -Group '9-cwd' -Tool 'Bash' -ToolInput @{ command = 'rm -rf plugins/keel-workflow' } `
+     -OmitCwd -ExpectExit 2 -ExpectArm $false
+ 
++# ---------------------------------------------------------------------------
++# GROUP 10 - in-place sed and perl in their other spellings, and git with options
++# before its verb.
++#
++# The gate's original sed and perl patterns need ` -i` with no letter, digit or underscore
++# after it (`-i`, `-i.bak`), and its original git half needs the verb straight after `git`, so the
++# gate let through a suffix
++# (`sed -ibak`), a bundle (`sed -Ei`, `perl -pi`), the long form (`sed --in-place`) and
++# `git -C <dir> checkout`. Every row in $tenBlocked but the two KEEP- rows expects 2 and
++# returns 0 under -AgainstGate given the gate as it stood before this group was added. The
++# KEEP- rows, last, pin what that gate refused and must still refuse: the original sed
++# pattern refusing `grep -i` on a later line, and the git verb ending at a word boundary,
++# so `git checkout-index` is not released. The three
++# COST- rows refuse no write: they pin the over-blocks the gate's comment names, a flag
++# starting the line after a sed read, a flag cluster inside a sed script's own text, and
++# the word sed before PowerShell's -in, so a repair that removes any of them is seen and
++# its comment moved with it.
++#
++# $tenAllowed holds the reads that must stay allowed, and then the over-block rows: each a
++# read on a later line of a command that starts with a sed or perl read. They guard
++# against two ways a repair of this kind over-blocks: a flag class loose enough to read
++# `-File`, `-NoProfile`, `-Include` or `-is` as an in-place cluster, and a cluster pattern
++# that crosses a line break and reads `grep -iE`, `grep -in` or `grep -ri` on a later line
++# as one.
++$tenBlocked = @(
++    @{ n = 'sed-suffix-ibak';           c = "sed -ibak 's/a/b/' plugins/a" },
++    @{ n = 'sed-bundle-Ei';             c = "sed -Ei 's/a/b/' plugins/a" },
++    @{ n = 'sed-bundle-ni';             c = "sed -ni 's/a/b/' plugins/a" },
++    @{ n = 'sed-bundle-zi';             c = "sed -zi 's/a/b/' plugins/a" },
++    @{ n = 'sed-bundle-ui';             c = "sed -ui 's/a/b/' plugins/a" },
++    @{ n = 'sed-bundle-nri';            c = "sed -nri 's/a/b/' plugins/a" },
++    @{ n = 'sed-long-in-place';         c = "sed --in-place 's/a/b/' plugins/a" },
++    @{ n = 'sed-long-in-place-suffix';  c = "sed --in-place=.bak 's/a/b/' plugins/a" },
++    @{ n = 'sed-long-prefix-in';        c = "sed --in 's/a/b/' plugins/a" },
++    @{ n = 'sed-continued-line-ibak';   c = "sed \`n  -ibak 's/a/b/' plugins/a" },
++    @{ n = 'sed-continued-unindented-ibak'; c = "sed \`n-ibak 's/a/b/' plugins/a" },
++    @{ n = 'sed-continued-crlf-unindented-ibak'; c = "sed \`r`n-ibak 's/a/b/' plugins/a" },
++    @{ n = 'COST-flag-starts-next-line'; c = "sed -n 1p a`n-ibak 's/a/b/' plugins/a" },
++    @{ n = 'COST-cluster-in-sed-script'; c = "sed -n 's/x -in y//p' plugins/a" },
++    @{ n = 'COST-word-sed-then-in';     c = "if ('sed' -in `$list) { Get-Content plugins/a }" },
++    @{ n = 'git-C-checkout';            c = 'git -C . checkout plugins/a' },
++    @{ n = 'git-c-config-checkout';     c = 'git -c core.x=y checkout plugins/a' },
++    @{ n = 'git-C-apply';               c = 'git -C . apply plugins/a' },
++    @{ n = 'git-C-restore';             c = 'git -C . restore plugins/a' },
++    @{ n = 'git-no-pager-restore';      c = 'git --no-pager restore plugins/a' },
++    @{ n = 'perl-bundle-pi';            c = "perl -pi -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-pi-suffix';     c = "perl -pi.bak -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-spi';           c = "perl -spi -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-api';           c = "perl -api -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-fpi';           c = "perl -fpi -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-Spi';           c = "perl -Spi -e 's/a/b/' plugins/a" },
++    @{ n = 'perl-bundle-gpi';           c = "perl -gpi -e 's/a/b/' plugins/a" },
++    @{ n = 'git-C-checkout-index';      c = 'git -C . checkout-index -f plugins/a' },
++    @{ n = 'KEEP-sed-read-then-grep-i'; c = "sed -n 1,20p plan.md`ngrep -i foo plugins/" },
++    @{ n = 'KEEP-git-checkout-index';   c = 'git checkout-index -f plugins/a' }
++)
++foreach ($item in $tenBlocked) {
++    $Cases += New-Case -Name $item.n -Group '10-inplace' -Tool 'Bash' -ToolInput @{ command = $item.c } -ExpectExit 2
++}
++$tenWrapper = 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1" status'
++$tenAllowed = @(
++    @{ n = 'read-sed-n';                c = 'sed -n 1,50p plugins/a' },
++    @{ n = 'read-sed-E';                c = "sed -E 's/a/b/' plugins/a" },
++    @{ n = 'read-git-C-diff';           c = 'git -C . diff plugins/a' },
++    @{ n = 'read-git-C-log';            c = 'git -C . log plugins/a' },
++    @{ n = 'read-perl-ne';              c = "perl -ne 'print' plugins/a" },
++    @{ n = 'read-perl-M';               c = "perl -MList::Util -ne 'print' plugins/a" },
++    @{ n = 'read-perl-I';               c = "perl -Ilib -ne 'print' plugins/a" },
++    @{ n = 'read-git-no-pager-log-S';   c = 'git --no-pager log -S checkout -- plugins/a' },
++    @{ n = 'read-git-no-pager-grep';    c = 'git --no-pager log --grep restore -- plugins/a' },
++    @{ n = 'read-git-c-key-names-apply';    c = 'git -c apply.whitespace=fix diff plugins/a' },
++    @{ n = 'read-git-c-key-names-checkout'; c = 'git -c checkout.defaultRemote=origin log plugins/a' },
++    @{ n = 'read-git-C-dir-named-checkout'; c = 'git -C checkout diff plugins/a' },
++    @{ n = 'OVER-sed-then-wrapper';     c = ("sed -n 1,20p plan.md`n" + $tenWrapper) },
++    @{ n = 'OVER-perl-then-wrapper';    c = ("perl -ne 'print' plan.md`n" + $tenWrapper) },
++    @{ n = 'OVER-sed-then-grep-include'; c = "sed -n 1p a.md`ngrep -rn --include='*.md' foo plugins/" },
++    @{ n = 'OVER-sed-then-git-diff-ignore'; c = "sed -n 1p a.md`ngit diff --ignore-all-space plugins/a" },
++    @{ n = 'OVER-perl-then-tail';       c = "perl -ne 'print' a`nGet-Content -Tail 5 plugins/a" },
++    @{ n = 'OVER-sed-then-include';     c = "sed -n 1p a`nGet-ChildItem -Include *.md plugins/a" },
++    @{ n = 'OVER-sed-then-grep-iE';     c = "sed -n 1,20p plan.md`ngrep -iE foo plugins/keel-workflow/a.md" },
++    @{ n = 'OVER-sed-then-grep-in';     c = "sed -n 1,20p plan.md`ngrep -in foo plugins/keel-workflow/a.md" },
++    @{ n = 'OVER-sed-then-grep-ri';     c = "sed -n 1,20p plan.md`ngrep -ri foo plugins/" },
++    @{ n = 'OVER-sed-then-is';          c = "sed -n 1p a.md`nif (`$x -is [string]) { Get-Content plugins/a }" }
++)
++foreach ($item in $tenAllowed) {
++    $Cases += New-Case -Name $item.n -Group '10-inplace' -Tool 'Bash' -ToolInput @{ command = $item.c } -ExpectExit 0
++}
++
+ # Every row that stated no folder runs in the root of the gate under test, so what it asserted
+ # before this group still holds, and a comparison gate is judged at its own root.
+ foreach ($stamped in $Cases) {
+diff --git a/scripts/test-private-names.ps1 b/scripts/test-private-names.ps1
+index ff83833..7e1e7cf 100644
+--- a/scripts/test-private-names.ps1
++++ b/scripts/test-private-names.ps1
+@@ -119,6 +119,8 @@ function Invoke-PnGit {
+ function Invoke-PnCheck {
+     param([string]$PnMode, [string]$PnOnly = '-PrivateNamesOnly')
+     $PnPrevProfile = $env:USERPROFILE
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $PnTempRootFull 'ModuleAnalysisCache'
+     $env:USERPROFILE = $script:PnHome
+     $PnPrev = $ErrorActionPreference
+     $ErrorActionPreference = 'Continue'
+diff --git a/scripts/test-quarantine.ps1 b/scripts/test-quarantine.ps1
+index 60865d6..d6ccc18 100644
+--- a/scripts/test-quarantine.ps1
++++ b/scripts/test-quarantine.ps1
+@@ -88,7 +88,11 @@ function Invoke-Wrapper {
+     param([string]$TqScript, [string[]]$TqArgs, [string]$TqHome)
+ 
+     $TqPrevProfile = $env:USERPROFILE
+-    if (-not [string]::IsNullOrEmpty($TqHome)) { $env:USERPROFILE = $TqHome }
++    if (-not [string]::IsNullOrEmpty($TqHome)) {
++        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++        $env:PSModuleAnalysisCachePath = Join-Path $TqTempRoot 'ModuleAnalysisCache'
++        $env:USERPROFILE = $TqHome
++    }
+     $TqPrevPref = $ErrorActionPreference
+     $ErrorActionPreference = 'Continue'
+ 
+diff --git a/scripts/test-rule-hooks.ps1 b/scripts/test-rule-hooks.ps1
+index ce7196c..b924714 100644
+--- a/scripts/test-rule-hooks.ps1
++++ b/scripts/test-rule-hooks.ps1
+@@ -263,6 +263,8 @@ try {
+     & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $tarPath -C $BaseRoot
+     if ($LASTEXITCODE -ne 0) { throw "tar could not unpack the archive of $BaseRef (exit $LASTEXITCODE)." }
+ 
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $Scratch 'ModuleAnalysisCache'
+     $env:USERPROFILE = $FakeHome
+ 
+     # --- harness: what each copy wires ---------------------------------------------------------
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index 1b74e48..b936d23 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -404,6 +404,8 @@ function Invoke-K {
+     }
+     if (-not $KWrapper) { $KWrapper = $wtWrapper }
+     $script:MachinesUsed[$KMachine] = $true
++    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+     $env:USERPROFILE = $KHome
+     $env:COMPUTERNAME = $KMachine
+     if ($KOutward) { $env:KEEL_OUTWARD = $KOutward }
+@@ -788,6 +790,7 @@ try {
+ 
+     # A child must see the scratch home before the first wrapper call.
+     $probeHome = New-Home 'probe'
++    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
+     $env:USERPROFILE = $probeHome
+     $env:COMPUTERNAME = 'KSP-PROBE'
+     $probeEnc = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes('[Console]::Out.WriteLine($env:USERPROFILE + "|" + $env:COMPUTERNAME + "|" + $env:KEEL_OUTWARD)'))
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index 6d3242f..e1b3e24 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -178,6 +178,8 @@ function Invoke-Wrapper {
+     $SjLines = @()
+     $SjCode  = 0
+     try {
++        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
++        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+         Set-EnvVar 'USERPROFILE' $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjStateWrapper @SjArgs 2>&1 |
+@@ -379,6 +381,7 @@ function Invoke-Hook {
+     $SjCode  = 0
+     Push-Location -LiteralPath $SjRepoRoot
+     try {
++        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+         Set-EnvVar 'USERPROFILE' $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjLines = & $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjHook 2>&1 |
+@@ -1836,6 +1839,7 @@ function Get-Section16Lines {
+         Invoke-PubGit $SjRepoDir @('commit', '-q', '-m', 'fixture')
+         $SjCopy = Join-Path $SjRepoDir 'scripts\check-suite-docs.ps1'
+         Copy-Item -LiteralPath (Join-Path $SjRepoRoot 'scripts\check-suite-docs.ps1') -Destination $SjCopy -Force
++        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+         $env:USERPROFILE = $SjHome
+         $ErrorActionPreference = 'Continue'
+         $SjOut = @(& $SjPwsh -NoProfile -ExecutionPolicy Bypass -File $SjCopy -PrivateNamesOnly 2>&1 | ForEach-Object { $_.ToString() })
+@@ -2517,6 +2521,7 @@ function Invoke-WrapperRec {
+     try {
+         Set-EnvVar 'PATH' ($SjGhDir + ';' + $SjPrev.PATH)
+         Set-EnvVar 'KEEL_OUTWARD' 'allow'
++        $env:PSModuleAnalysisCachePath = Join-Path $SjTempRoot 'ModuleAnalysisCache'
+         Set-EnvVar 'USERPROFILE' $SjHome
+         if ($SjTemp -ne '') { Set-EnvVar 'TEMP' $SjTemp; Set-EnvVar 'TMP' $SjTemp }
+         $ErrorActionPreference = 'Continue'

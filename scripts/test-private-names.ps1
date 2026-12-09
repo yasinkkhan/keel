@@ -119,6 +119,8 @@ function Invoke-PnGit {
 function Invoke-PnCheck {
     param([string]$PnMode, [string]$PnOnly = '-PrivateNamesOnly')
     $PnPrevProfile = $env:USERPROFILE
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $PnTempRootFull 'ModuleAnalysisCache'
     $env:USERPROFILE = $script:PnHome
     $PnPrev = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'

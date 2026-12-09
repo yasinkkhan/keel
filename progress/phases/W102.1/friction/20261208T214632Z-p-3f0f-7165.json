@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 6 triggered by verify: Verifier round 4: C6 FAIL. The gate comment says the git half cannot match inside a filename; ls repo.git checkout plugins/a and cat bare.git restore plugins/a are refused (exit 2, as at 2cb800d). Minor: the comment says --super-prefix takes the next token; git 2.48.1 rejects the option. Noted, not counted: perl -Vpi passes and is not in the known gaps; a PowerShell backtick continuation is not caught.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T21:46:32Z"
+}

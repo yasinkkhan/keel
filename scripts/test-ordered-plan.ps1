@@ -175,6 +175,8 @@ function Invoke-K {
     # One wrapper call in its own powershell.exe, as one machine.
     param([string]$KHome, [string]$KMachine, [string[]]$KArgs, [string]$KWrapper = '')
     if (-not $KWrapper) { $KWrapper = $utWrapper }
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
     $env:USERPROFILE = $KHome
     $env:COMPUTERNAME = $KMachine
     $kPrior = $ErrorActionPreference
@@ -1503,6 +1505,7 @@ function Invoke-Hook {
     param($IhFx)
     if (-not (Test-Path -LiteralPath $utHook)) { throw 'no keel-session-start.ps1 beside the wrapper under test' }
     $ihHpBefore = Get-HooksPathSetting $utRoot
+    $env:PSModuleAnalysisCachePath = Join-Path $scratch 'ModuleAnalysisCache'
     $env:USERPROFILE = $IhFx.Home
     $env:COMPUTERNAME = Get-HomeCode $IhFx.Home
     $ihPrior = $ErrorActionPreference

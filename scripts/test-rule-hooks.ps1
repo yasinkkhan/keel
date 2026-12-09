@@ -263,6 +263,8 @@ try {
     & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $tarPath -C $BaseRoot
     if ($LASTEXITCODE -ne 0) { throw "tar could not unpack the archive of $BaseRef (exit $LASTEXITCODE)." }
 
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $Scratch 'ModuleAnalysisCache'
     $env:USERPROFILE = $FakeHome
 
     # --- harness: what each copy wires ---------------------------------------------------------

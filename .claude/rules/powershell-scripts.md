@@ -23,9 +23,14 @@ adds the pattern; that hook never refuses.
 - Variable names ignore case, and a parameter's type constraint follows the name, so a local spelt like
   a parameter in another case is that parameter; rename the local. Example: a local holding an object,
   named like a string parameter, became a string and lost every property. **Check:** in this
-  repository only, `scripts/check-suite-docs.ps1` section 6 refuses a line that starts with a plain
-  assignment, `$name = ...`, to a local named like a parameter of the script's top-level `param(`
-  block; it does not see typed, compound or `foreach` assignments, or function parameters.
+  repository only, `scripts/check-suite-docs.ps1` section 6 sets aside the records paths and
+  passes over hidden files and folders, and in every other `.ps1` it refuses a script git tracks
+  that does not parse (an untracked one is skipped, and none is refused when git cannot list what it
+  tracks) and, in a script that parses, a line that starts with a plain assignment, `$name =`,
+  whatever follows the `=` other than a second `=`, to a local named like a parameter of the
+  script's top-level `param(` block; it does not see typed, compound, scope-qualified (`$script:`),
+  braced (`${name}`), multiple (`$a, $name =`) or `foreach` assignments, an assignment after the
+  start of a line, or function parameters.
 - Two locals differing only in case are one variable too, and the parameter check does not see it;
   before adding a variable, search the script for its name without regard to case. Example: a new
   pattern variable named like a boolean three lines below was overwritten before its first use, and the

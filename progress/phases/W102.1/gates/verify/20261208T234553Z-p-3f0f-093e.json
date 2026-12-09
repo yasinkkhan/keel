@@ -1,0 +1,8 @@
+{
+    "gate":  "verify",
+    "verdict":  "FAIL",
+    "artifact":  "verify-report.md",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T23:45:53Z"
+}

@@ -25,10 +25,12 @@
       -LineEndingsOnly   run section 13 and the verdict only, with or without -CommitGate; used by
                          scripts/test-commit-gate.ps1 against a scratch repository. The hooks never
                          pass it.
+      -ParamShadowOnly   run section 6 and the verdict only; used by scripts/test-commit-gate.ps1
+                         against a scratch repository. The hooks never pass it.
 #>
 
 param([switch]$CommitGate, [switch]$PushGate, [switch]$Strict, [switch]$PrivateNamesOnly, [switch]$HistoryOnly, [switch]$UserPathsOnly,
-      [switch]$VersionBumpOnly, [switch]$LineEndingsOnly)
+      [switch]$VersionBumpOnly, [switch]$LineEndingsOnly, [switch]$ParamShadowOnly)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -157,8 +159,8 @@ function Get-IgnoredPathSet {
 }
 
 # One git call, its output read as UTF-8 with paths written as they are. The records helper,
-# the staged list and the eol pins above, and sections 7, 13, 16, 18 and 25 list, search and
-# match paths through it.
+# the staged list and the eol pins above, and sections 6, 7, 13, 16, 18 and 25 list, search
+# and match paths through it.
 #
 # WHY. By default git prints a path holding a character outside ASCII in quotes, with that
 # character as octal escapes, and Windows PowerShell 5.1 decodes a native command's output
@@ -1071,6 +1073,79 @@ function Invoke-LineEndingCheck {
     }
 }
 
+# Section 6's body. Its reasoning is written where section 6 stands, below. Defined here,
+# ahead of section 1, so -ParamShadowOnly can run it alone; on an ordinary run it is called
+# where section 6 stands, at every gate.
+#
+# The parameter names come from the PowerShell parser: the top-level param block of the
+# script's syntax tree, and the variable name of each parameter in it. For a file the
+# parser reports errors in, the tree it returns may be partial, so its parameters are not
+# read from it and the file is never read as clean. One git tracks is a
+# problem; one git does not track is counted and skipped, since a scratch or half-written
+# file is not the repository's. When git cannot list what it tracks, no file is refused for
+# not parsing, and the ran line says so. The tracked set is a hashtable, whose keys ignore
+# case, as Windows paths do.
+#
+# Only a file whose extension is .ps1 is read: under Windows PowerShell the *.ps1 filter can
+# also match a longer extension such as .ps1xml, since Windows matches it against a file's
+# short 8.3 name too, and such a file is not a script, so it is neither parsed nor refused.
+# Without -Force, Get-ChildItem passes over a hidden file and anything in a hidden folder,
+# so neither is read.
+function Invoke-ParamShadowCheck {
+    $shTracked = $null
+    $shTrackedList = @(Invoke-GitText @('ls-files'))
+    if ($script:GitTextCode -eq 0) {
+        $shTracked = @{}
+        foreach ($shT in $shTrackedList) { $shTracked[$shT] = $true }
+    }
+    $shScanned = 0
+    $shSetAside = 0
+    $shUnparsed = 0
+    foreach ($shFile in @(Get-ChildItem -LiteralPath $RepoRoot -Filter '*.ps1' -Recurse -File -ErrorAction SilentlyContinue)) {
+        if ($shFile.Extension -ne '.ps1') { continue }
+        $shRel = $shFile.FullName.Substring($RepoRoot.Length + 1)
+        if (Test-RecordsPath $shRel) { $shSetAside++; continue }
+        $shTokens = $null
+        $shErrors = $null
+        $shAst = [System.Management.Automation.Language.Parser]::ParseFile($shFile.FullName, [ref]$shTokens, [ref]$shErrors)
+        if (@($shErrors).Count -gt 0) {
+            if ($null -ne $shTracked -and $shTracked.ContainsKey($shRel.Replace('\', '/'))) {
+                Problem ("$shRel does not parse: the PowerShell parser reports {0} error(s), the first at line {1}. Section 6 reads a script's parameters from the parser, so it cannot check this one; a script git tracks must parse." -f @($shErrors).Count, $shErrors[0].Extent.StartLineNumber)
+            }
+            else { $shUnparsed++ }
+            continue
+        }
+        if ($null -eq $shAst -or $null -eq $shAst.ParamBlock) { continue }
+        $shScanned++
+        $shParams = @{}
+        foreach ($shP in @($shAst.ParamBlock.Parameters)) {
+            $shName = $shP.Name.VariablePath.UserPath
+            $shParams[$shName.ToLower()] = $shName
+        }
+        if ($shParams.Count -eq 0) { continue }
+
+        $shLines = @(Get-Content -LiteralPath $shFile.FullName -Encoding UTF8)
+        for ($shI = 0; $shI -lt $shLines.Count; $shI++) {
+            $shLn = $shLines[$shI]
+            if ($shLn.TrimStart().StartsWith('#')) { continue }
+            # The = may end the line, so an assignment whose value starts on the next line is
+            # seen too; only a second = straight after it is not an assignment.
+            if ($shLn -match '^\s*\$(\w+)\s*=(?!=)') {
+                $shLocal = $Matches[1]
+                if ($shParams.ContainsKey($shLocal.ToLower())) {
+                    Problem "$shRel line $($shI + 1): assigns to `$$shLocal, which is also the name of the parameter `$$($shParams[$shLocal.ToLower()]). PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
+                }
+            }
+        }
+    }
+    if ($null -eq $shTracked) {
+        Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone, {2} file(s) that do not parse skipped (git could not list tracked files, so none was refused for not parsing)" -f $shScanned, $shSetAside, $shUnparsed)
+    }
+    else {
+        Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone, {2} untracked file(s) that do not parse skipped" -f $shScanned, $shSetAside, $shUnparsed)
+    }
+}
+
 # The ran ledger prints on EVERY run, before the verdict and whether or not anything
 # failed. A gate that reports only its verdict cannot be told apart from a gate that did
 # not run. A function so the -PrivateNamesOnly exit below and the end of the script share
@@ -1112,6 +1187,11 @@ if ($VersionBumpOnly) {
 
 if ($LineEndingsOnly) {
     Invoke-LineEndingCheck
+    Write-Verdict
+}
+
+if ($ParamShadowOnly) {
+    Invoke-ParamShadowCheck
     Write-Verdict
 }
 
@@ -1270,32 +1350,13 @@ else {
 #
 # The records paths (above section 16) are left alone, as in section 4: a record script is
 # kept as it ran, and renaming its locals would edit the evidence.
-$shadowScanned = 0
-$shadowSetAside = 0
-foreach ($f in @(Get-ChildItem -LiteralPath $RepoRoot -Filter '*.ps1' -Recurse -File -ErrorAction SilentlyContinue)) {
-    if (Test-RecordsPath ($f.FullName.Substring($RepoRoot.Length + 1))) { $shadowSetAside++; continue }
-    $lines = @(Get-Content -LiteralPath $f.FullName -Encoding UTF8)
-    $joined = ($lines -join "`n")
-    if ($joined -notmatch '(?ms)^param\((.*?)^\)') { continue }
-    $shadowScanned++
-    $paramNames = @()
-    foreach ($pm in ([regex]::Matches($Matches[1], '\$(\w+)'))) { $paramNames += $pm.Groups[1].Value.ToLower() }
-    $paramNames = @($paramNames | Sort-Object -Unique)
-    if ($paramNames.Count -eq 0) { continue }
-
-    $rel = $f.FullName.Substring($RepoRoot.Length + 1)
-    for ($i = 0; $i -lt $lines.Count; $i++) {
-        $ln = $lines[$i]
-        if ($ln.TrimStart().StartsWith('#')) { continue }
-        if ($ln -match '^\s*\$(\w+)\s*=[^=]') {
-            $vn = $Matches[1].ToLower()
-            if ($paramNames -contains $vn) {
-                Problem "$rel line $($i + 1): assigns to `$$($Matches[1]), which is also a parameter name. PowerShell variable names are case-insensitive, so this IS the parameter and its type constraint applies - an object assigned here is silently stringified. Rename the local."
-            }
-        }
-    }
-}
-Ran ("param shadowing: {0} .ps1 file(s) with a param() block scanned, {1} records path(s) left alone" -f $shadowScanned, $shadowSetAside)
+#
+# The parameter names come from the PowerShell parser, not from a pattern over the text,
+# so a one-line param block is read as itself and a script's later lines are never read as
+# parameters; a tracked script that does not parse is refused rather than read as clean.
+# The body is Invoke-ParamShadowCheck, above section 1; its suite rows are in
+# scripts/test-commit-gate.ps1, which section 28 runs.
+Invoke-ParamShadowCheck
 
 # --- 7. docs move with the change (staged only) -----------------------------
 #
@@ -1433,9 +1494,10 @@ if ((Test-Path -LiteralPath $MarketPath) -and (Test-Path -LiteralPath $Changelog
 # script. A checker carrying its own parser is a second thing that can be wrong,
 # in the file that gates every commit.
 #
-# The array's closing parenthesis stays off column 0: section 6 finds a script's
-# param block as the text from a line-leading `param(` to the next line that starts
-# with `)`, so a `)` at column 0 here would make every assignment above it read as
+# The array's closing parenthesis sits at the end of its last line. Where it stands no
+# longer matters to section 6, which reads a script's parameters from the PowerShell
+# parser; it once read them as the text from a line-leading `param(` to the next line
+# starting with `)`, and a `)` at column 0 here made every assignment above it read as
 # a parameter of this script.
 $SettingsPath = Join-Path $RepoRoot '.claude\settings.json'
 $GateWiring   = @(
@@ -2484,17 +2546,19 @@ if ($Strict) {
 #
 # The thirteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24 and 26.
 # scripts/test-commit-gate.ps1 runs a copy of this script in a scratch repository with tags,
-# under -VersionBumpOnly and -LineEndingsOnly, and checks that section 7's staged limb measures a
-# plugin's bump from the last release and sees a staged plugin file whose name is not ASCII, and
-# that section 13 checks and names such a file, staged and tracked. A checker that is not wired to
-# anything is a violation of charter P11.
+# under -VersionBumpOnly, -LineEndingsOnly and -ParamShadowOnly, and checks that section 7's
+# staged limb measures a plugin's bump from the last release and sees a staged plugin file whose
+# name is not ASCII, that section 13 checks and names such a file, staged and tracked, and that
+# section 6 reads a one-line param block as itself, still refuses a shadowing assignment, and
+# refuses a tracked script that does not parse. A checker that is not wired to anything is a
+# violation of charter P11.
 #
 # It starts a validator process for each run a row needs. -Strict ONLY, like the other suites, so
 # the commit gate stays fast.
 if ($Strict) {
     $cgSuitePath = Join-Path $RepoRoot 'scripts\test-commit-gate.ps1'
     if (-not (Test-Path -LiteralPath $cgSuitePath)) {
-        Problem 'scripts/test-commit-gate.ps1 is missing. Sections 7 and 13 ship with the suite that re-checks them (charter P11).'
+        Problem 'scripts/test-commit-gate.ps1 is missing. Sections 6, 7 and 13 ship with the suite that re-checks them (charter P11).'
     }
     else {
         # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
@@ -2506,7 +2570,7 @@ if ($Strict) {
         $ErrorActionPreference = $cgSuitePrior
 
         if ($cgSuiteCode -ne 0) {
-            Problem "scripts/test-commit-gate.ps1 reported failures (exit $cgSuiteCode). Section 7's staged limb or section 13 does not behave as specified."
+            Problem "scripts/test-commit-gate.ps1 reported failures (exit $cgSuiteCode). Section 6, section 7's staged limb or section 13 does not behave as specified."
             foreach ($cgSuiteLine in @($cgSuiteOutput)) {
                 if (-not [string]::IsNullOrWhiteSpace($cgSuiteLine)) { Note $cgSuiteLine }
             }

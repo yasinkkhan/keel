@@ -101,9 +101,14 @@ if ($null -eq $hook) { exit 0 }
 # Known gaps, each a write this scan lets through, and not a complete list: a
 # relative `plugins/x` file_path is not caught while `./plugins/x` is, the `ni` and
 # `sc` aliases are absent, `mkdir -p plugins/new` is unblocked, and so are
-# `dd of=plugins/x`, `sed -ibak`, `sed -Ei` and `sed --in-place` on a plugins/ file,
-# `git -C <dir> checkout plugins/x`, and a flagless `sudo patch plugins/x` (Group 6
-# of the suite pins that last one as a deliberate release).
+# `dd of=plugins/x`, a `sed` or `perl` whose in-place flag is bundled, long, or suffixed
+# with a letter, digit or underscore (`-ni`, `-pi`, `--in-place`, `-ibak`) and sits on a
+# later line than the tool's name with no backslash continuation between, unless it is
+# the very first thing on the next line (so: indented on the next line, two or more lines
+# below, or after another word; a PowerShell backtick continuation counts as none, so a
+# flag indented on the line after one passes too), `perl -Vpi`, and a flagless
+# `sudo patch plugins/x` (Group 6 of the suite pins that last one as a deliberate
+# release).
 #
 # WHY `patch` CARRIES A LOOKBEHIND AND THE OTHER VERBS DO NOT. As a bare alternative,
 # `\b(...|patch)\b`, the \b-delimited word `patch` inside the FILENAME
@@ -129,12 +134,17 @@ if ($null -eq $hook) { exit 0 }
 # the whitelist is the last person who will think of the character they forgot. Do not
 # re-invert this.
 #
-# The three git alternatives are two-token forms, cannot occur inside a filename, and
-# keep their original \b-delimited shape. Group 6 of test-plugins-gate.ps1 pins all of
-# this, including one control per preceding character.
+# The git half needs whitespace after `git` and before its verb, so it does not match
+# `git` inside a longer word (`my-git-checkout`, `a.gitcheckout`). It does match `git`
+# ending a name when whitespace and a guarded verb follow, so `ls repo.git checkout
+# plugins/x` is refused, as the original git alternatives refused it too. It allows git's
+# options between `git` and the verb, as described with the added patterns below. Group 6
+# of test-plugins-gate.ps1 pins the patch rules, including one control per preceding
+# character, and Group 10 pins the git half.
 #
-# THE BARE WORD IS ALSO NARROWED, and only that alternative; the git branch and the
-# character class are untouched. The (?<!\.) lookbehind stops the artifact FILENAME. It
+# THE BARE WORD IS ALSO NARROWED, by the noun rule below, which changes only that
+# alternative; the character class stays as it was. The (?<!\.) lookbehind stops the
+# artifact FILENAME. It
 # does nothing about the same word as an ordinary English NOUN, and since every
 # keel-state.ps1 call here names the guarded directory on its own line, any command
 # mentioning a diff in prose would be refused for a reason that was false.
@@ -149,13 +159,61 @@ if ($null -eq $hook) { exit 0 }
 # real invocation whose first token trails an ordinary word - sudo, env, xargs, time.
 # A flag or an input redirect after the word means a command whatever preceded it.
 # Three controls in Group 6 pin this limb; a repair that drops it must fail them.
+#
+# THE TWO ADDED sed AND perl PATTERNS sit beside the original ones, which stay exactly
+# as they were, so no sed or perl command refused before is released. The added sed
+# pattern refuses a cluster of the short flags b n r s u z E ending in a lower-case i,
+# with any suffix (-ibak, -Ei, -ni, -nri), and --in-place or any prefix of it down to
+# --i. Those seven letters are GNU sed's short options that take no argument; -e, -f and
+# -l take one. The added perl pattern refuses a cluster of the switches a c f g h l n p
+# s S t T u U v w W X and the digits, ending in a lower-case i (-pi, -pi.bak, -spi,
+# -api, -0777 -pi). Those are perl's switches that take no argument or only attached
+# digits; the ones that take an argument or other attached text are left out (-e -E -F
+# -I -m -M -d -D -x -V), so `perl -Ilib -ne` stays a read, and so is -C, whose own letter
+# list includes i. Any letter outside these two lists is not in either pattern. The flags
+# are matched case-sensitively, with (?-i:...), because every pattern here is applied
+# with case-insensitive -match, and restricted to argument-free flags because a looser
+# class read `-File` and `-NoProfile` as sed flags.
+#
+# Unlike the original patterns, the span between the tool's name and the flag in the added
+# ones does not cross a line break unless a backslash continues the line: a later line of
+# one command often holds an unrelated `grep -iE`, `grep -in` or `$x -is [string]`, and a
+# cluster pattern that crossed the break refused those. What the flag must follow is a
+# line break (LF or CRLF) or other whitespace, so a flag that is the very first thing on
+# the next line is matched; one indented on the next line is not. That is deliberate: it
+# is how `sed \` followed by `-ibak ...` unindented on the next line is caught, with either
+# line ending. Its cost is that a flag starting the line after a sed or perl read, as its
+# own command, is refused too. The original patterns keep crossing every break, so `grep -i` on
+# a later line is refused exactly as before and no more. A second cost: a `-i<suffix>`
+# cluster inside a sed script's own text on the sed line (`sed -n 's/x -in y//p'
+# plugins/a`) is refused. A third: the name is matched as a word anywhere, quoted or not,
+# so `sed` or `perl` as any word before an operator or flag such as `-in`, `-is` or
+# `-ilike` on the same line is read as the tool and its flag (`if ('sed' -in $list) {
+# Get-Content plugins/a }` is refused). Group 10 of the suite pins the three costs.
+#
+# In the git half, the global options listed as taking a separate argument (-C, -c,
+# --git-dir, --work-tree, --namespace, --config-env, --attr-source, and --super-prefix,
+# which older git versions accept and newer ones reject) consume the token after them,
+# and only they do: written alone they are excluded from the one-token option
+# alternative, and any other option, such as --no-pager or --git-dir=x, is one token. An
+# argument starting with a hyphen is not taken, so then the git half does not match at
+# all: `git -C -x checkout plugins/x` passes, as the original git alternatives let it
+# pass. So the verb is the first token that is neither an option nor
+# such an argument: `git --no-pager log -S checkout`, `git -C checkout diff` and `git -c
+# checkout.defaultRemote=x log` stay reads. The verb ends at a word boundary, as in the
+# original git alternatives, so with no option before the verb the git half is the
+# original one and refuses every command it refused, `git checkout-index` and
+# `git checkout.sh` among them. Do not end the verb at whitespace instead: that releases
+# `git checkout-index`, which writes.
 $WriteIntoPlugins = @(
     '>>?\s*[''"]?[^\s''"|;&]*plugins[\\/]',
     '\bsed\b[^|;&]*?\s-i\b[^|;&]*?plugins[\\/]',
+    '\bsed\b(?:[^|;&\r\n]|\\\r?\n)*?(?:\r?\n|\s)(?-i:-[bnrsuzE]*i|--i(?:n(?:-(?:p(?:l(?:a(?:c(?:e)?)?)?)?)?)?)?(?![\w-]))[^|;&]*?plugins[\\/]',
     '\bperl\b[^|;&]*?\s-i\b[^|;&]*?plugins[\\/]',
+    '\bperl\b(?:[^|;&\r\n]|\\\r?\n)*?(?:\r?\n|\s)-(?-i:[acfghlnpsStTuUvwWX0-9]*i)[^|;&]*?plugins[\\/]',
     '\b(cp|mv|rm|tee|install|touch|truncate|ln)\b[^|;&]*?plugins[\\/]',
     '\b(Set-Content|Add-Content|Out-File|New-Item|Remove-Item|Copy-Item|Move-Item|Clear-Content|Rename-Item)\b[^|;&]*?plugins[\\/]',
-    '(?:\b(?:git\s+apply|git\s+checkout|git\s+restore)\b|(?<!\.)(?:(?<!\w[ \t]+)\bpatch\b|\bpatch\b(?=[ \t]+(?:-+\w|<))))[^|;&]*?plugins[\\/]'
+    '(?:\bgit(?:\s+(?:-[Cc]|--(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))\s+(?:"[^"]*"|''[^'']*''|[^\s"''|;&-][^\s|;&]*)|\s+-(?!(?:[Cc]|-(?:git-dir|work-tree|namespace|config-env|super-prefix|attr-source))(?=[\s|;&]|$))[^\s|;&]+)*\s+(?:apply|checkout|restore)\b|(?<!\.)(?:(?<!\w[ \t]+)\bpatch\b|\bpatch\b(?=[ \t]+(?:-+\w|<))))[^|;&]*?plugins[\\/]'
 )
 
 try {

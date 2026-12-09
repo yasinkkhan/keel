@@ -88,7 +88,11 @@ function Invoke-Wrapper {
     param([string]$TqScript, [string[]]$TqArgs, [string]$TqHome)
 
     $TqPrevProfile = $env:USERPROFILE
-    if (-not [string]::IsNullOrEmpty($TqHome)) { $env:USERPROFILE = $TqHome }
+    if (-not [string]::IsNullOrEmpty($TqHome)) {
+        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+        $env:PSModuleAnalysisCachePath = Join-Path $TqTempRoot 'ModuleAnalysisCache'
+        $env:USERPROFILE = $TqHome
+    }
     $TqPrevPref = $ErrorActionPreference
     $ErrorActionPreference = 'Continue'
 

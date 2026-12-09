@@ -561,6 +561,8 @@ function Get-HeadWrapper {
 # ------------------------------------------------------------- the run --
 $exitCode = 0
 try {
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $scratchFull 'ModuleAnalysisCache'
     $env:USERPROFILE = $scratchFull
     $env:KEEL_OUTWARD = 'block'
     New-Item -ItemType Directory -Path $scratchFull -Force | Out-Null

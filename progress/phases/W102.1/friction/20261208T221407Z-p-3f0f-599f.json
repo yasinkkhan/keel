@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 7 triggered by verify: Verifier round 5: FAIL. Regression: git checkout-index -f plugins/a is refused at 2cb800d and passes the live gate, because the verb ends with (?=\\s) where \\b matched before the hyphen. C6: the known-gaps paragraph says a suffixed flag on a later line passes (-i.bak indented on the next line is refused) and that a PowerShell backtick continuation passes (only the indented form does).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T22:14:07Z"
+}

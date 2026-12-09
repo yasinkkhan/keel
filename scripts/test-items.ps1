@@ -97,6 +97,8 @@ function Invoke-ItK {
     $itPrevProfile = $env:USERPROFILE
     $itPrevMachine = $env:COMPUTERNAME
     $itPrevPref = $ErrorActionPreference
+    # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+    $env:PSModuleAnalysisCachePath = Join-Path $ItRoot 'ModuleAnalysisCache'
     $env:USERPROFILE = $ItHome
     $env:COMPUTERNAME = $ItMachine
     $ErrorActionPreference = 'Continue'

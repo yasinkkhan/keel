@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by plan: Plan review round 2: 6 findings, 3 in measured facts through the hook (the revised sed and perl limbs refuse a later line\u0027s grep -iE; the git option pattern lets --no-pager absorb the subcommand, refusing git log -S checkout; sed -zi, sed -ui, perl -spi and perl -api still pass), plus KEEP and HARNESS rows that fail under the old rules, the uncommitted spec amendment missing from the commit list, and an escalate on the git-failure fallback against D5.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T17:26:26Z"
+}

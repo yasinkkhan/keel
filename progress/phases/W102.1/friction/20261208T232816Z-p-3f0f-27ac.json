@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 9 triggered by verify: Verifier round 7: FAIL on C6. The rewritten rules sentence says section 6 refuses a tracked script that does not parse, unqualified; a tracked script under a records path is skipped before it is parsed, so a tracked progress/bad.ps1 that does not parse passes.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T23:28:16Z"
+}

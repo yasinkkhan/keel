@@ -1,0 +1,8 @@
+{
+    "question":  "Where in each suite is the module analysis cache variable set?",
+    "answer":  "On the line before every move of USERPROFILE into a scratch home in the suite own process, twelve sites in ten files, so it is both first in file order and first in execution; the value is a file directly under the suite script-scope scratch root. The test-items writer child here-string is a separate process and inherits it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T16:56:18Z"
+}

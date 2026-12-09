@@ -202,6 +202,8 @@ function Invoke-Wrapper {
     $OgLines = @()
     $OgCode  = 0
     try {
+        # With the user folder moved, a child's module analysis cache goes to this file in the scratch root.
+        $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
         Set-EnvVar 'USERPROFILE' $OgHome
         # Moving TEMP is how the override is tested in the BLOCK direction: it takes the
         # state home out of TEMP's subtree, so the automatic rule stays off and only
@@ -282,6 +284,7 @@ function Invoke-WrapperInProcess {
     $OgLines = @()
     $OgCode  = 0
     try {
+        $env:PSModuleAnalysisCachePath = Join-Path $OgTempRoot 'ModuleAnalysisCache'
         Set-EnvVar 'USERPROFILE'  $OgHome
         Set-EnvVar 'KEEL_OUTWARD' $null
         $ErrorActionPreference = 'Continue'

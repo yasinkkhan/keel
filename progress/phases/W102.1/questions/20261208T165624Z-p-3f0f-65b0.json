@@ -1,0 +1,8 @@
+{
+    "question":  "May section 6 Ran line gain a count?",
+    "answer":  "Yes. git grep -n -i on param shadowing finds only records files and the line itself, so nothing parses it; it gains the count of untracked files that do not parse, as D5 requires.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-08T16:56:24Z"
+}
