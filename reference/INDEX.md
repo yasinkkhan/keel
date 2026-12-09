@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 2fddf59f393352db
+Inputs hash: 9ce1fdaf62e1e794
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -53,7 +53,7 @@ W101 - The open signals triaged again: each judged against keel 0.99.0, the dash
 - 9. Was it worth it
 
 ### `plan/workstreams/W102_six-open-defects-fixed.md`
-W102 - Six open defects fixed in the repo scripts and the state tool  (62309 bytes, modified 2026-12-09, sha 3d691589c822)
+W102 - Six open defects fixed in the repo scripts and the state tool  (63785 bytes, modified 2026-12-09, sha 5160e79bc81d)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -170,6 +170,17 @@ W101.1 - The open signals triaged again  (20203 bytes, modified 2026-12-08, sha 
 
 ### `plan/prompts/W102.1-prompt.md`
 W102.1 - the plugins gate, section 6 and the suites' cache  (13918 bytes, modified 2026-12-08, sha 85ebb06fad86)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W102.2-prompt.md`
+W102.2 - the state tool under PowerShell 7, the resolve message and clearing repos; the release  (14916 bytes, modified 2026-12-09, sha 251feba405c0)
 - Start here
 - What this phase changes
 - What is already true

@@ -604,6 +604,25 @@ at planned. Three wording notes from round 2 are answered in
 `progress/phases/W102.3/artifacts/delivery-record.md` and stated correctly in W102.4's prompt. Docs
 impact: none. Remaining phases: W102.4 next, then W102.2.
 
+#### Delivery record - W102.4 (GitHub's run of the suites passing again, delivered 2026-12-09)
+
+Everything above this heading is the plan as written; nothing in it was rewritten. What follows is
+what happened.
+
+A timing run on the temporary branch `ci-timing` (run 48301076043) found the cause: on GitHub's
+runner, with 264 modules, a child `powershell.exe` start takes about 24 s unless its module analysis
+cache was saved whole, and the eleven suites' scratch cache (D6, D14) was a fresh file no child saved
+whole; one child that runs its lookups and waits 15 s saves it whole, after which starts took 0.55 s.
+The repair, commit `27a085a`: each of the eleven suites defines `Initialize-ScratchModuleCache` and
+calls it after each of its 17 cache lines, warming the cache once per path at the same scratch path,
+so D14 and D6 stand; a rule in `.claude/rules/powershell-scripts.md` records the trap. The repaired
+tree passed on the branch in 49 minutes (run 48330164867); the branch was deleted on the operator's
+word. One plan review round (5 findings) and one verify round (C1 to C6 PASS, C7 post-enact);
+approved at the human gate on 2026-12-09. **W102.4-C7 PASS:** `main` at `27a085a`, run 48359107599
+`success` in 72 minutes, three under D18's 75; the margin is noted as friction for close-out. Docs
+impact: none. Remaining phases: unchanged; W102.2 next, prompt `plan/prompts/W102.2-prompt.md`. The
+full record is `progress/phases/W102.4/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **The flagless patch after an ordinary word**, kept allowed. **Decided by the operator** (D4).
