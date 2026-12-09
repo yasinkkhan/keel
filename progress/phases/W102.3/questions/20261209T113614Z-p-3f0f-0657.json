@@ -1,0 +1,8 @@
+{
+    "question":  "Do the checks written from D1 need amended text now that W102 has a third delivery phase?",
+    "answer":  "No: W102.2-C6 names versions and the changelog entry, W102.2-C8 the paths W102.2 may touch; neither depends on the number of phases. W102.1-C7 is delivered and frozen. Recorded by check id as unchanged.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T11:36:14Z"
+}

@@ -12,6 +12,7 @@ D1). W99 - the state tool's last fixes and release 0.99.0, whose stamp change S0
 PowerShell 7. E4 and W103 - the dashboard, next in the order; its suite would inherit S0212.
 
 <!-- keel:phases W102.1,W102.2 run=W102.1,W102.2 -->
+<!-- keel:phases W102.1,W102.4,W102.2 run=W102.1,W102.4,W102.2 - amended 2026-12-09 by re-plan W102.3 (D15 to D19); the line above is the plan as first written -->
 
 This spec is written for the public repo: it names no user folder, no machine and no other project
 on this machine. A path under the user folder is written from `~`.
@@ -178,6 +179,11 @@ installed copy. Re-measured at W102.0 before planning; the full records are
 | **D12** | 2026-12-08 | The release keeps the minor numbers of D1 (`keel-workflow` 0.92.0, marketplace 0.100.0), and the PowerShell 7 refusal ships with charter P24's two parts: the `CHANGELOG.md` entry names it as a tightening, cites the measured failure (a write under PowerShell 7 rewrote a committed stamp in UTC, measured in the W99.4 verify report; the entry states it in general terms, since section 18 of `check-suite-docs.ps1` refuses a workstream or phase id in `CHANGELOG.md`), and gives the migration, running the same command with `powershell.exe`, which the refusal's message also prints. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-08, approving option A of the question put at W102.0's plan gate after plan review round 1 ("proceed with recommendation"; the question as put is in `progress/phases/W102.0/artifacts/plan.md`, "Put to the operator at the plan gate"). Rejected there: B, numbering it 1.0.0 as a breaking change; C, dropping the refusal for a repair. |
 | **D13** | 2026-12-08 | The plugins gate also refuses `perl` with `-i` bundled after other short flags (`-pi`, `-pi.bak`), the same hole D4 closes for `sed`. Reads stay allowed: `perl` without an in-place flag. | **Proposed by the planning session**, under the operator's standing rule that a related one-line defect is fixed in the workstream that finds it rather than queued. Found at plan review round 2 (section 1); S0205 names only `sed`, `git` and `patch`. Rejected: leaving it to a new signal, which would ship a gate whose rows read as closing the bundled flag while its most common `perl` form stays open. |
 | **D14** | 2026-12-08 | Amends D6. The cache variable is set before every move of the user folder in a suite's own process, whether written `$env:USERPROFILE = ...` or `Set-EnvVar 'USERPROFILE' ...`, and `scripts/test-outward-guard.ps1`, which moves it only through `Set-EnvVar`, is an eleventh suite. **W102.1-C5 amended** to: `git grep -l PSModuleAnalysisCachePath -- 'scripts/test-*.ps1'` lists exactly the ten files `git grep -l -E '\$env:USERPROFILE\s*=' -- 'scripts/test-*.ps1'` lists plus `scripts/test-outward-guard.ps1`, compared as sets; and, as a second instrument of another kind, the verifier reads each of the eleven and confirms the cache path is set at or before every line that moves `USERPROFILE` into a scratch home (`$env:USERPROFILE =` or `Set-EnvVar 'USERPROFILE'`), as an environment variable of the suite's own process, to a path under that suite's scratch root. Broken-instrument output, measured at W102.0: at `2cb800d` the first `git grep` exits 1 and prints nothing. Whether the stray folder stops appearing is not checked (section 2). **W102.1-C7's list of paths** gains `scripts/test-outward-guard.ps1`, which follows from the same amendment; nothing else in C7 changes. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-08, approving option A of the question put at W102.1's plan gate after plan review round 1 ("proceed with recommendation"). The planning instrument, `\$env:USERPROFILE\s*=`, cannot see a `Set-EnvVar` move; the plan reviewer found test-signal-judgement's three such moves (lines 181, 382, 2520 at `2cb800d`) and test-outward-guard's two (205, 285). Rejected there: keeping the ten and leaving test-outward-guard to a later triage. |
+| **D15** | 2026-12-09 | Amends D1. W102.1 is delivered with W102.1-C8 recorded as failed, and the timeout of GitHub's run of `suites.yml` is repaired in a delivery phase of its own, W102.4, which runs the same eight gates as any phase, with a fresh plan reviewer and a fresh verifier; W102.2 runs after it. W102 now has three delivery phases. Checks written from D1: W102.1-C7 is delivered and unchanged; **W102.2-C6** and **W102.2-C8** keep their text, since neither depends on the number of phases (C6 names the versions and the changelog entry; C8 the paths W102.2 may touch, measured against W102.2's own HEAD, after W102.4's commit). | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-09, approving option A of the question put while recording W102.1 ("proceed with recommendation"). Rejected there: B, removing the cache lines at once outside the process; C, running W102.2 first, whose own W102.2-C9 needs a passing run. |
+| **D16** | 2026-12-09 | W102.4 measures before it repairs, on GitHub's runner: from a temporary branch whose `suites.yml` is changed to print timings, dispatched with `gh workflow run suites.yml --ref <branch>`. The repaired tree is then run the same way, with `main`'s `suites.yml` unchanged, before anything reaches `main`. The temporary branch is deleted before W102.4's verify. Each push of that branch, and each dispatch, is shown to the operator as the exact commit, branch and command and made on their word at the time: it comes before W102.4's own human gate, so no earlier approval covers it. A push starts no run on `main` and the branch can be deleted, but a run's log stays public after it is. | **Proposed by the planning session.** The cause is suspected, not proven: this machine does not reproduce the slowdown (a suite took 138.9 seconds before the cache lines and 139.2 after), and the cancelled logs name no slow suite: attempt 1 of run 48199308846 printed nothing in its 150 minutes, and attempt 2 printed, 88 minutes in, the output of `test-concurrent-writes` ending `27 case(s), 1 failure(s)` (its row `PAUSED-KILLED-within-the-wait`, 17177 ms against a 10000 ms wait), then nothing for 61 minutes until the cancellation. W102.1's delivery record says neither log names a suite, which holds for attempt 1 only. Precedent: run 46886633676, dispatched on a temporary branch on 2026-12-02 and since deleted. |
+| **D17** | 2026-12-09 | A repair that removes the module analysis cache lines from the suites, or moves the cache out of each suite's scratch root, amends D14 and is put to the operator, with W102.4's measurement from GitHub, before it is made. A repair that keeps the cache in the scratch root leaves D14 and D6 standing. A cause found in plugin code, or one whose repair needs a path outside `scripts/` and `.claude/rules/` (the workflow file included), stops W102.4 for a re-plan; D10 stands. So does a diagnosis that finds no cause in the repository, for example the `362760c` tree passing on the runner within 75 minutes when dispatched: W102.4 then records what it measured and hands back, since with no change outside the records paths a push to `main` starts no run for W102.4-C7 to read. A suite row that fails on the runner, as `test-concurrent-writes`' timing row did in attempt 2 of run 48199308846, is inside W102.4 where its repair lies under `scripts/`; a row's bound or expected result is not loosened to make it pass without putting that to the operator first. | **Proposed by the planning session.** D14 was decided by the operator on 2026-12-08 as the repair for the stray cache folder S0212 reported; whether the lines stop that folder was never reproduced (section 2), so removing them gives up a repair whose effect is unmeasured, and whether that trade is worth it is theirs. Raising `timeout-minutes` or changing the workflow would hide the slowdown rather than repair it. |
+| **D18** | 2026-12-09 | "Its usual time" is a `suites.yml` run that concludes `success` with no more than 75 minutes from its creation to its last update, as `gh run view <id> --json createdAt,updatedAt` reports them. | **Proposed by the planning session.** The twelve successful `push` runs on `main` before `362760c` took 39 to 63 minutes; 75 leaves twelve minutes over the slowest and is half the 150-minute limit. |
+| **D19** | 2026-12-09 | Run order: W102.4 at 4, W102.2 moved from 2 to 5; W102.3, the re-plan, holds 3. No phase declares a need on another: W102.2 could start before W102.4 delivers, and only its W102.2-C9 waits on a passing run, so the order alone puts it after. | **Proposed by the planning session.** Run orders are unique per workstream, and 2 sits below the re-plan's 3. |
 
 ## 4. Phase table
 
@@ -191,6 +197,21 @@ because it cuts the release. The next runnable phase is **W102.1**.
 
 The scope cells hold no backtick and no apostrophe, so each is registered verbatim, in single quotes,
 by `add-phase -Scope`.
+
+#### Phase table as amended by re-plan W102.3, 2026-12-09 (D15 to D19)
+
+The table above is the plan as first written and is not rewritten. From 2026-12-09 the phases are:
+
+| Phase | Scope | Actor | Repos | Due | Answer lands | Enact step |
+|---|---|---|---|---|---|---|
+| **W102.1** | Delivered 2026-12-09, with W102.1-C8 failed; scope as in the table above | agent | keel | - | as above | done |
+| **W102.3** | Re-plan W102: add a phase that gets GitHub's suites run on main passing again (it times out since 362760c), ordered ahead of W102.2 | agent | keel | - | this spec, by inserted and appended lines only; the phase's records | register W102.4 and move W102.2 in the state; push `main` |
+| **W102.4** | GitHub runs of suites.yml on main conclude success within 75 minutes again: what is slow on the GitHub runner found by timing there, from a temporary branch run by workflow_dispatch; the cause repaired and the repaired tree run there first; then pushed to main and the run read; the temporary branch deleted | agent | keel | - | the suites and scripts the cause lies in, under `scripts/` (and `.claude/rules/` if a rule describes them); the phase's investigation, act log and delivery record | push `main`; GitHub's run of the suites read |
+| **W102.2** | Unchanged; scope as in the table above | agent | keel | - | as above | as above |
+
+**Run order as amended: W102.1 (1, delivered), W102.3 (3, this re-plan), W102.4 (4), W102.2 (5)** -
+not numeric: W102.4 runs before W102.2 because W102.2-C9 needs GitHub's run to pass (D15, D19). The
+next runnable phase after W102.3 is **W102.4**.
 
 ## 5. Phases in detail
 
@@ -459,6 +480,129 @@ pointed at the scratch cache writes none and re-analyses every module. The opera
 2026-12-09 to record the failure and repair it in a phase of its own. Docs impact: none. Remaining
 phases: W102.2 cannot pass C9 while the run times out; re-plan W102.3 is registered to add a repair
 phase ahead of it. The full record is `progress/phases/W102.1/artifacts/delivery-record.md`.
+
+### Phase W102.4 - GitHub's run of the suites passing again (added by re-plan W102.3, 2026-12-09)
+
+Since `362760c`, GitHub's run of `suites.yml` on `main` is cancelled at its 150-minute limit
+(W102.1's delivery record above). The suspected cause, unproven, is the line each of the eleven
+suites gained in W102.1 (D6, D14): with `PSModuleAnalysisCachePath` pointed into the scratch root, a
+child `powershell.exe` writes no cache there and analyses the modules again each time it starts
+(measured here at 2.00 to 3.96 seconds a start, against 0.69 to 0.91 with the default cache). This
+machine lists 92 modules and runs the strict suites in 3784 seconds; what GitHub's image holds was
+not measured. On GitHub, attempt 1 of the cancelled run 48199308846 printed nothing; attempt 2 printed,
+88 minutes in, `test-concurrent-writes` failing its timing row `PAUSED-KILLED-within-the-wait` (17177 ms
+against a 10000 ms wait), then nothing for 61 minutes until it was cancelled.
+
+W102.4 first measures on GitHub's runner (D16): a temporary branch whose `suites.yml` prints timings,
+dispatched with `gh workflow run suites.yml --ref <branch>`. What it times is the phase's choice; the
+least that settles the cause is a child `powershell.exe` start with and without the scratch cache and
+the runner's module count, and, if that does not explain the time, each suite's start and end. Then
+it repairs the cause where it lies under `scripts/`. If the repair removes the cache lines or moves
+the cache out of the scratch root, it is put to the operator first (D17). A cause outside `scripts/`
+and `.claude/rules/`, or no cause in the repository at all, stops the phase for a re-plan with what
+it measured (D17). The repaired tree is run on
+the branch with `main`'s `suites.yml` unchanged and must pass within 75 minutes (D18) before it is
+pushed to `main`; the branch is deleted before verify. No file under `plugins/` changes, so no
+release (D10).
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | What is slow or stuck on GitHub's runner, found by timing there | W102.4-C1 |
+| R2 | The timing done from a temporary branch run by workflow_dispatch | W102.4-C1 |
+| R3 | The cause repaired | W102.4-C2, W102.4-C3 |
+| R4 | The repaired tree run on GitHub's runner before `main` | W102.4-C2 |
+| R5 | Pushed to `main`, and GitHub's run read concluding `success` within 75 minutes | W102.4-C7 |
+| R6 | The temporary branch deleted | W102.4-C5 |
+| R7 | The prose the phase ships is true | W102.4-C6 |
+
+W102.4-C4 and W102.4-C5's path bound constrain the phase.
+
+**Actor:** agent
+
+**Checks - each must be able to fail:**
+
+- **W102.4-C1** - `progress/phases/W102.4/artifacts/investigation.md` names the id of each
+  `workflow_dispatch` run of `suites.yml` the diagnosis used and quotes, from each run's log, the
+  timing lines the conclusion rests on. The verifier runs `gh run view <id> --json
+  event,headBranch,conclusion` for each id and confirms `event` is `workflow_dispatch` and the head
+  branch is not `main`, then runs `gh run view <id> --log`, finds every quoted line in it, and finds
+  a line naming a Windows runner image (`Image: windows-`), under whatever step name the log gives
+  it. Read at W102.3: run 47955005147's log (2026-12-08) prints one such line, `Image:
+  windows-2025-vs2026`, under the step name `UNKNOWN STEP`; run 46886633676's (2026-12-02) prints
+  it under `Set up job`. A quotation from a local run, or from a run on `main`,
+  fails it. Broken-instrument output: `gh run view` of an id that does not exist exits non-zero, and
+  a line absent from the log is not found by a search over it. (from D16)
+- **W102.4-C2** - A `workflow_dispatch` run of `suites.yml` on the temporary branch concludes
+  `success` within 75 minutes (D18), read with `gh run view <id> --json
+  event,headSha,conclusion,createdAt,updatedAt`, and its head commit is the working tree the verifier
+  is given: `git diff <headSha> --name-only` (that commit against the working tree, run in the
+  project folder, with `git status --porcelain` listing no untracked path outside the records paths)
+  lists records paths only, so nothing under `scripts/`, `.claude/rules/` or `.github/` differs
+  between what ran on GitHub and what W102.4 will commit. Broken-instrument output: run 48199308846,
+  for `362760c`, reads `cancelled` after 150 minutes per attempt, which fails it; a run dispatched on
+  a branch whose `suites.yml` still carries the timing edit, or before a later repair, makes `git
+  diff <headSha> --name-only` list that file, which fails it. (from D16, D18)
+- **W102.4-C3** - Either D14 stands or it is amended on the record, read from the working tree. The
+  verifier lists the suites holding the cache line (`grep -l PSModuleAnalysisCachePath
+  scripts/test-*.ps1`). If that list contains all eleven files that hold it at `362760c` (more is
+  allowed), the verifier reads every listed suite and confirms D14 as it states it: the cache path
+  is set, as an environment variable of the suite's own process and under its scratch root, at or
+  before every line that moves `USERPROFILE`. Otherwise, or if any listed suite's cache path leaves
+  its scratch root, the spec carries a Decision row below D19, dated 2026-12-09 or later, that amends
+  D14 and is labelled decided by the operator. Broken-instrument output: a suite with its line
+  removed and no such row fails it; at `2cb800d` the `grep -l` lists no file. (from D14, D17)
+- **W102.4-C4** - Every suite the phase changes exits 0 with 0 failures here, with a case count at
+  least its count at W102.4's grounding; `check-suite-docs.ps1 -CommitGate` with the phase's files
+  staged exits 0. Broken instrument: a suite that skips rows also reports 0 failures, so the case
+  counts are compared. Unmeasured today: the change does not exist.
+- **W102.4-C5** - Bounds the phase: `git diff HEAD --name-only` and `git status --porcelain` in the
+  project folder at verify list no path outside `scripts/`, `.claude/rules/` and the records paths,
+  and none under `plugins/` or `.github/`; and, at verify, `git ls-remote origin 'refs/heads/*'` lists no
+  branch but `main` and `release`. Broken-instrument output: at `be35e0c` the `ls-remote` lists
+  exactly `main` and `release`, so a left temporary branch adds a line and fails it. (from D10, D16,
+  D17)
+- **W102.4-C6** - Closed-world over a named list: every comment line the phase adds or changes in
+  `scripts/` and every line it changes in `.claude/rules/` (`git diff -U0`), and each timing, run id
+  and cause the delivery record states. Each is true of the shipped code, or matches the run log or
+  command cited beside it. A miss a reader finds outside that list is noted and answered in the
+  delivery record. Broken instrument: a list built from memory misses a changed line `git diff -U0`
+  shows. Unmeasured today: the prose does not exist.
+- **W102.4-C7** - `post-enact`, because nothing reaches `main` before the push: `git ls-remote origin
+  refs/heads/main` equals the pushed commit, and GitHub's run of `suites.yml` for it concludes
+  `success` within 75 minutes (D18), read with `gh run view <id> --json
+  headSha,conclusion,createdAt,updatedAt`. Control, run at W102.3: `gh run list --workflow
+  suites.yml` printed the twelve successful runs and the cancelled 48199308846, so the instrument
+  reads runs and their times; a commit with no run prints no row for it.
+
+**Repos:** keel
+**Due:** -
+**Enact:** commit and push `main`; read GitHub's run of `suites.yml` for the commit.
+  **Reversible:** partial · **Observable:** yes
+**Waiting risk:** a GitHub run takes up to an hour each time; three runs (diagnosis, the repaired
+tree, `main`) is the least.
+**Risk:** low to medium. A repair that removes the cache lines gives up S0212's repair, whose effect
+on the stray folder was never reproduced, which is why D17 puts it to the operator. A diagnosis that times only the suspected cause can miss
+a second one; C2's run of the whole repaired tree on GitHub bounds it.
+**Out of scope for this phase:** changing `suites.yml` on `main` or its `timeout-minutes` (D17);
+per-suite timing in `main`'s run; any file under `plugins/` (D10); W102.2's work.
+
+#### Delivery record - W102.3 (re-plan: the repair of GitHub's suites run added, delivered 2026-12-09)
+
+Everything above this heading is the plan as written; nothing in it was rewritten. What follows is
+what happened.
+
+W102.3 added D15 to D19, the amended phase table at the end of section 4, a second `keel:phases`
+comment and W102.4's block above, by inserted lines only. At enact it registered W102.4 (run order 4)
+and moved W102.2 from 2 to 5, and wrote W102.4's prompt `plan/prompts/W102.4-prompt.md`. One plan
+review round (8 findings) and two verify rounds: round 1 passed the seven fixed checks and failed on a
+false claim in D16, repaired (attempt 2 of run 48199308846 does name a suite, `test-concurrent-writes`,
+failing a timing row); round 2 passed. Approved by the operator at the human gate on 2026-12-09,
+with D18's 75-minute bound and D16's temporary branch, each push previewed. W102.4 and W102.2 resume
+at planned. Three wording notes from round 2 are answered in
+`progress/phases/W102.3/artifacts/delivery-record.md` and stated correctly in W102.4's prompt. Docs
+impact: none. Remaining phases: W102.4 next, then W102.2.
 
 ## 6. Out of scope
 

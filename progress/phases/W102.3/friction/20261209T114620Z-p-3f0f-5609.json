@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 8 findings, 2 in a measured fact (current GitHub logs print the image line under UNKNOWN STEP, not Set up job; W102.4-C2, C3, C5 named a commit that exists only after enact). Others: same-day date bound and uncovered case in C3, an unmeasured S0212 premise in D17, table mismatch for C5, no exit when no repo cause is found, stale keel:phases marker, and blanket pre-approval of branch pushes (escalate; answered by previewing each push instead).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T11:46:20Z"
+}

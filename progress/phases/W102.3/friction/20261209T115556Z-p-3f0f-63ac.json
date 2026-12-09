@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Verify round 1: checks C1-C7 passed (C5 post-enact half declared); overall FAIL on 1 finding in a measured fact plus 1 minor: D16 said neither cancelled log names a suite, but attempt 2\u0027s log prints test-concurrent-writes failing PAUSED-KILLED-within-the-wait (17177 ms vs 10000) 88 minutes in, then 61 silent minutes; scope for a suite failing on the runner unstated; D17 said no change under scripts/ starts no run, where any non-records path does.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T11:55:56Z"
+}

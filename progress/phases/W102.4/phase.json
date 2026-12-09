@@ -1,0 +1,22 @@
+{
+    "id":  "W102.4",
+    "ws":  "W102",
+    "scope":  "GitHub runs of suites.yml on main conclude success within 75 minutes again: what is slow on the GitHub runner found by timing there, from a temporary branch run by workflow_dispatch; the cause repaired and the repaired tree run there first; then pushed to main and the run read; the temporary branch deleted",
+    "actor":  "agent",
+    "runOrder":  4,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W102.4-prompt.md",
+    "created":  "2026-12-09T12:07:08Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T12:08:43Z"
+}

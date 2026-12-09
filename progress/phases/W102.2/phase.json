@@ -3,14 +3,14 @@
     "ws":  "W102",
     "scope":  "The state tool refuses to run under PowerShell 7 and names powershell.exe; resolve-signal without -CloseIssue no longer says an issue is still open; revise-phase -Repos none clears the repos a phase declares; the release cut, keel-workflow 0.92.0 and marketplace 0.100.0",
     "actor":  "agent",
-    "runOrder":  2,
+    "runOrder":  5,
     "repos":  [
                   "keel"
               ],
     "due":  null,
     "promptPath":  null,
     "created":  "2026-12-08T16:33:42Z",
-    "revisedAt":  null,
+    "revisedAt":  "2026-12-09T12:07:03Z",
     "owner":  "p-3f0f",
     "needs":  [
 
@@ -18,5 +18,5 @@
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T16:33:42Z"
+    "at":  "2026-12-09T12:07:03Z"
 }

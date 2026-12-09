@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: eca39d3bca4d8c48
+Inputs hash: 2fddf59f393352db
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -53,7 +53,7 @@ W101 - The open signals triaged again: each judged against keel 0.99.0, the dash
 - 9. Was it worth it
 
 ### `plan/workstreams/W102_six-open-defects-fixed.md`
-W102 - Six open defects fixed in the repo scripts and the state tool  (46506 bytes, modified 2026-12-09, sha 1574de1ba4d6)
+W102 - Six open defects fixed in the repo scripts and the state tool  (62309 bytes, modified 2026-12-09, sha 3d691589c822)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -61,6 +61,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (46506 byt
 - 5. Phases in detail
 - Phase W102.1 - the plugins gate, section 6 and the suites' cache
 - Phase W102.2 - the state tool under PowerShell 7, the resolve message and clearing repos; the release
+- Phase W102.4 - GitHub's run of the suites passing again (added by re-plan W102.3, 2026-12-09)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -187,6 +188,17 @@ W102.3 - re-plan W102: add a phase that gets GitHub's suites run passing again, 
 - Out of scope for this phase
 - The enact step
 - The delivery record
+
+### `plan/prompts/W102.4-prompt.md`
+W102.4 - GitHub's run of the suites passing again  (13636 bytes, modified 2026-12-09, sha c5bbf4873f93)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
 
 ### `plan/prompts/W92.3-prompt.md`
 W92.3 - the old folder switched off, run in the fresh project  (11982 bytes, modified 2026-12-01, sha 4f85df04b0f1)

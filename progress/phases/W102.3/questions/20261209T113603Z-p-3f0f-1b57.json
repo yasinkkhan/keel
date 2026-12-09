@@ -1,0 +1,8 @@
+{
+    "question":  "Can the new phase time the suites on GitHub\u0027s runner without pushing to main?",
+    "answer":  "Yes: suites.yml has workflow_dispatch; run 46886633676 was dispatched on a temporary branch ci-trial on 2026-12-02 and succeeded, and ls-remote shows that branch deleted since. The pre-push hook runs -PushGate only, not the suites.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T11:36:03Z"
+}
