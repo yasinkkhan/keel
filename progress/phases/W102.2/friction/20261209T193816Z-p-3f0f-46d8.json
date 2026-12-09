@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 6 findings, 1 in a measured fact (LINK7 is already a pair name, and -CloseIssue logs a third \u0027repo view\u0027 line). 1 escalate (refusal on -ne Desktop widens D2\u0027s -eq Core) put to the operator; the rest repaired in plan.md: control restores phase.json first with its own scope; C9 reads the run log for the pwsh row; no records written between the push and the release cut; messages asserted beside exit codes; LINK8 with raw and filtered log counts named.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T19:38:16Z"
+}

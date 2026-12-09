@@ -1,0 +1,8 @@
+{
+    "question":  "Refuse on PSEdition -eq \u0027Core\u0027 (D2\u0027s words) or -ne \u0027Desktop\u0027?",
+    "answer":  "-ne \u0027Desktop\u0027: PSEdition is Desktop only on Windows PowerShell 5.1 and absent before it, so the condition is exactly \u0027a host other than Windows PowerShell 5.1\u0027, the text D3 gives the exit table; PowerShell 7 (Core) is refused as D2 decides. Measured: pwsh prints Core, powershell.exe Desktop.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T19:28:45Z"
+}

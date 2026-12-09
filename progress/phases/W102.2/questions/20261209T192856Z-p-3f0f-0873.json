@@ -1,0 +1,8 @@
+{
+    "question":  "How does the PowerShell 7 row report a machine with no pwsh?",
+    "answer":  "A SKIP line naming pwsh as not found, the suite\u0027s inconclusive count incremented, no case counted: check-suite-docs.ps1 reads only \u0027\u003cn\u003e case(s), \u003cn\u003e failure(s)\u0027, so -Strict keeps passing under 5.1 alone, as CONTRIBUTING.md \u0027Writing a suite\u0027 requires; C1 needs the pass lines, so a skip fails C1.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T19:28:56Z"
+}

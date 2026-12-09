@@ -1,0 +1,8 @@
+{
+    "question":  "Can the pwsh calls in the suite share the 5.1 children\u0027s module analysis cache file?",
+    "answer":  "Not safely: PowerShell 7 reads the same PSModuleAnalysisCachePath, whether it rewrites the file in a form 5.1 re-analyses is unmeasured, and a re-analysis costs about 24 s per child on GitHub\u0027s runner (W102.4). The pwsh calls get their own cache file in the scratch root.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-09T19:28:50Z"
+}
