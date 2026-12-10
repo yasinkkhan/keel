@@ -1,0 +1,25 @@
+{
+    "id":  "W107",
+    "role":  "workstream",
+    "title":  "The dashboard\u0027s unbuilt items: project order, archive, a session with no phase, colour schemes",
+    "parent":  "E4",
+    "goals":  [
+                  "G1"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-10T01:40:31Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.97265625,
+    "needs":  [
+                  {
+                      "id":  "W106",
+                      "at":  "2026-12-10T01:40:31Z"
+                  }
+              ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:41:01Z"
+}

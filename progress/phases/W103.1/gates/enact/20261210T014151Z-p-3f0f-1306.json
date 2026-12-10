@@ -1,0 +1,18 @@
+{
+    "gate":  "enact",
+    "verdict":  "DONE",
+    "artifact":  "enact-record.md",
+    "reversible":  "partial",
+    "observable":  "yes",
+    "bindingCheck":  {
+                         "at":  "2026-12-10T01:41:52Z",
+                         "count":  0,
+                         "moved":  [
+
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:41:51Z"
+}

@@ -1,0 +1,23 @@
+{
+    "id":  "W105.0",
+    "ws":  "W105",
+    "scope":  "Plan W105 - The dashboard shows each workstream\u0027s session history and each phase\u0027s cost at list price",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-10T01:40:20Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:40:20Z"
+}

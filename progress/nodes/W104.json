@@ -1,0 +1,20 @@
+{
+    "id":  "W104",
+    "role":  "workstream",
+    "title":  "A read-only local web dashboard of every project\u0027s plan and what needs attention, read through the state tool",
+    "parent":  "E4",
+    "goals":  [
+                  "G1",
+                  "G7"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-10T01:40:14Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.84375,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:40:44Z"
+}

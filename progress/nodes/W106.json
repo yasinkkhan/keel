@@ -1,0 +1,26 @@
+{
+    "id":  "W106",
+    "role":  "workstream",
+    "title":  "Phase sessions started, answered and reopened from the dashboard",
+    "parent":  "E4",
+    "goals":  [
+                  "G1",
+                  "G7"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-10T01:40:26Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.9453125,
+    "needs":  [
+                  {
+                      "id":  "W104",
+                      "at":  "2026-12-10T01:40:26Z"
+                  }
+              ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:40:55Z"
+}

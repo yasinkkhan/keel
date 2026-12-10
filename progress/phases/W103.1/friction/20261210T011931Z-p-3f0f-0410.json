@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "keel-plan-epic/templates/FIXED_CHECKS_PLANNING_WORKSTREAM.md declares no post-enact half for C2, C3 or C4, though each reads the state the enact step writes after verify; FIXED_CHECKS_PLAN.md C8 and FIXED_CHECKS_REPLAN.md C5 do declare one. W103.1 adds a dated note beneath each in plan.md splitting it into a pre-enact half (the commands against the ledger) and a post-enact half answered at record. Found while repairing plan review round 1 finding 5.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:19:31Z"
+}

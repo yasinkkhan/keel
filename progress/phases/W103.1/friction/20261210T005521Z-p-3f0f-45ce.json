@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "grounding.md said no verb prints state as JSON, read from the verb list printed with no arguments; advisor 1 found status -Json (keel-state.ps1, the status arm) printing the whole assembled state, and a re-run measured it: exit 0, 5517 lines, the twelve top-level keys, 30 phases, 4.95 s on keel. The verb list does not mention -Json. Corrected in investigation.md.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T00:55:21Z"
+}

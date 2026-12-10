@@ -1,0 +1,25 @@
+{
+    "id":  "W105",
+    "role":  "workstream",
+    "title":  "The dashboard shows each workstream\u0027s session history and each phase\u0027s cost at list price",
+    "parent":  "E4",
+    "goals":  [
+                  "G1"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-10T01:40:20Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  2.90625,
+    "needs":  [
+                  {
+                      "id":  "W104",
+                      "at":  "2026-12-10T01:40:20Z"
+                  }
+              ],
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:40:50Z"
+}

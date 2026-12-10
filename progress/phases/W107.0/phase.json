@@ -1,0 +1,23 @@
+{
+    "id":  "W107.0",
+    "ws":  "W107",
+    "scope":  "Plan W107 - The dashboard\u0027s unbuilt items: project order, archive, a session with no phase, colour schemes",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-10T01:40:32Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T01:40:32Z"
+}

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 2544b73aa14e25f3
+Inputs hash: 2bdf1447aafe519c
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -28,6 +28,17 @@ keel - the tooling itself  (5741 bytes, modified 2026-12-01, sha 5bb30ce46173)
 
 ### `plan/epics/E3_one-public-repo.md`
 E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12-02, sha 9c38229b139b)
+- 1. What "done" means for this epic
+- 2. Scope boundary
+- 3. Inventory - what exists that this must account for
+- 4. Decomposition ledger
+- 5. Workstream manifest
+- 6. Decisions
+- 7. Open questions
+- 8. Session log
+
+### `plan/epics/E4_local-web-dashboard.md`
+E4 - keel has a local web dashboard  (16728 bytes, modified 2026-12-09, sha d94c727fe43e)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
