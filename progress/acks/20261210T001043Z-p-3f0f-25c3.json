@@ -1,0 +1,8 @@
+{
+    "from":  "0.91.0",
+    "to":  "0.92.0",
+    "detail":  "The 0.91.0 to 0.92.0 move is this project\u0027s own release, W102.2: CHANGELOG marketplace 0.100.0 tightens keel-state.ps1 to refuse PowerShell 7 at exit 90, and every call this project makes runs through powershell.exe (5.1); the resolve wording and -Repos none are widenings. Nothing here needs migrating.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T00:10:43Z"
+}

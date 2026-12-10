@@ -624,6 +624,25 @@ approved at the human gate on 2026-12-09. **W102.4-C7 PASS:** `main` at `27a085a
 impact: none. Remaining phases: unchanged; W102.2 next, prompt `plan/prompts/W102.2-prompt.md`. The
 full record is `progress/phases/W102.4/artifacts/delivery-record.md`.
 
+#### Delivery record - W102.2 (the state tool under PowerShell 7, the resolve message and clearing repos; the release, delivered 2026-12-09)
+
+Everything above this heading is the plan as written; nothing in it was rewritten. What follows is
+what happened.
+
+Commit `5af246f` on `main`, released as `v0.100.0` (keel-workflow 0.92.0, marketplace 0.100.0):
+`keel-state.ps1` exits 90 under PowerShell 7 as the first statement after its `param` block, on
+`$PSVersionTable.PSEdition -eq 'Core'` (D20, the operator's answer at the plan gate, amending D3's
+wording and W102.2-C6); `resolve-signal` without `-CloseIssue` says it did not close the issue and
+did not read its state; `revise-phase -Repos none` stores an empty list unless the project declares
+a repo named `none`; the help offers it. Eleven new rows across three suites: 249, 148 and 364
+cases, 0 failures. One plan review round (6 findings, one escalated and answered as D20) and one
+verify round (C1 to C8 PASS, C9 post-enact); a harness bug in the new REPOS rows was fixed before
+verify. **W102.2-C9 PASS:** `main` at `5af246f`; GitHub's run 48422626316 `success` in 72 minutes,
+its shared progress count of 249 showing the runner has `pwsh` (a skip counts 248); the release
+preview named `v0.100.0`; after the cut `main`, `release` and `v0.100.0` read one sha. Docs impact:
+none. Remaining phases: no phases remain. The full record is
+`progress/phases/W102.2/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - **The flagless patch after an ordinary word**, kept allowed. **Decided by the operator** (D4).
