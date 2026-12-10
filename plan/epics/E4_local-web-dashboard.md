@@ -124,6 +124,10 @@ marketplace 0.100.0):
 **Decomposed 4 of 4 build areas.** Nothing is left `NOT-DECOMPOSED`. The next item is closing W103,
 then W104's planning phase, W104.0.
 
+**Ledger amendments:**
+
+- 2026-12-09: W103.1 delivered; record `progress/phases/W103.1/artifacts/delivery-record.md`.
+
 ## 5. Workstream manifest
 
 | Workstream | Goals | Finishes independently? | Blocked by | Mostly which actor? |

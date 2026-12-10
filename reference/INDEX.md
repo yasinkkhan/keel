@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 2bdf1447aafe519c
+Inputs hash: 2e122bd0aa2af221
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (16728 bytes, modified 2026-12-09, sha d94c727fe43e)
+E4 - keel has a local web dashboard  (16847 bytes, modified 2026-12-09, sha 824c7b523ce5)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -381,6 +381,11 @@ W99.4 - worktrees, stamps and the session hook; the release  (19315 bytes, modif
 - Do not
 
 ## plan
+
+### `plan/handoffs/p-3f0f-close-w103-first-status-lists-it-as-unowned-clos.md`
+Handoff - close-w103-first-status-lists-it-as-unowned-clos  (1329 bytes, modified 2026-12-09, sha 6e0bacd1f430)
+- Next
+- Why this is next
 
 ### `plan/handoffs/p-3f0f-close-w92-unowned-in-status-reads-the-frozen-fri.md`
 Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modified 2026-12-01, sha 3c1a3a6c0853)
