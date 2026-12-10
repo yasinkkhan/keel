@@ -1,0 +1,16 @@
+{
+    "gate":  "record",
+    "verdict":  "DONE",
+    "artifact":  "delivery-record.md",
+    "bindingCheck":  {
+                         "at":  "2026-12-10T19:01:38Z",
+                         "count":  0,
+                         "moved":  [
+
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:01:38Z"
+}
