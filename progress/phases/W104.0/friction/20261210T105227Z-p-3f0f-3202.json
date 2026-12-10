@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 4 triggered by verify: verifier round 2: 1 failing check (C1), in a measured fact: the repaired item said all 6 state.json occurrences are in recorded questions and answers; 2 of the 6 are in a friction note\u0027s detail. Noted: Get-StatePath has no storage-shape branch (only Get-PhaseDir does); the advisor gh sweep control is not recorded in its notes",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T10:52:27Z"
+}

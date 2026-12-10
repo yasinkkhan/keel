@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Both verify rounds failed on a sentence the planning session wrote, not on the planned checks: round 1 on an absence claim about status -Json measured by one grep, round 2 on the repair itself, which classed six matches by reading two of them in context rather than all six; the cap was reached on prose about a measurement",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T10:50:15Z"
+}

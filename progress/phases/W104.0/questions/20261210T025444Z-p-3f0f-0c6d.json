@@ -1,0 +1,8 @@
+{
+    "question":  "Can the actionable lines and the next reasons be produced as data from where status already decides them?",
+    "answer":  "Yes, with changes at the print sites. Advisor 1 (re-taken here): 52 code lines hold -Act, 53 Say calls (line 4906 holds two), 37 kinds; the arm decides and prints in the same statements, so a data form must be captured at each Say -Act call; the hold tables (Get-HeldPhases, Get-WsNeedHeld, Get-ReplanHolds, Get-ReplanLater, Get-SpMergeProblems, Get-OrderWalk) are kept in variables, but the combined hold table and the walk flags lose the per-phase reason. Only kinds from Get-UnpushedReading and Write-SpRemoteLines need the network, through one git ls-remote; status calls no gh.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T02:54:44Z"
+}

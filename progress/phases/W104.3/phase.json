@@ -1,0 +1,22 @@
+{
+    "id":  "W104.3",
+    "ws":  "W104",
+    "scope":  "The project page: the tree, the lanes, the side panel with the scope, prompt and plan of a phase, owners, the next items of each person, and the reasons of each phase from `status -Report`; suite rows; the release cut",
+    "actor":  "agent",
+    "runOrder":  3,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-10T11:04:26Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:04:26Z"
+}

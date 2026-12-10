@@ -1,0 +1,659 @@
+# W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool
+
+**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-10
+
+**Parent:** E4 (`plan/epics/E4_local-web-dashboard.md`)
+**Goals:** G1, G7
+**Repos:** keel (this repository's own top folder)
+**Source:** epic E4's ledger row "Read-only dashboard" and its done-means for W104; planned at W104.0,
+whose `progress/phases/W104.0/artifacts/grounding.md` and `investigation.md` hold the measurements
+**Related:** W105 and W106 need W104 (the server and page they extend); W107 needs W106; S0218
+(issue 52, the verb list never names `status -Json`) is folded into W104.1 (D5)
+
+<!-- keel:phases W104.1,W104.2,W104.3,W104.4 run=W104.1,W104.2,W104.3,W104.4 -->
+
+---
+
+## 1. The finding
+
+Epic E4 decided that keel gets a local web page showing every project's plan and one list of what
+needs the operator, everything read through the state tool (E4 D1), with this workstream as the first,
+read-only build. What the state tool, this machine and the repository offer for that today was
+re-measured at W104.0. Other projects are numbered, not named: several names are on this machine's
+private-names list. "Wrapper" is `plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1`.
+
+**Measured 2026-12-09, at keel commit `9410ff1`:**
+
+- **`status -Json` prints stored state, nothing computed.** The `status` arm's line `if ($Json) {
+  $state | ConvertTo-Json -Depth 14; exit 0 }` comes before every computed line (wrapper, `'status'
+  {` arm, read with `sed -n`), so it carries no next item, hold, warning or reason.
+- **`status -Report` does not exist.** `keel-state.ps1 status -Report` exits 1 printing `A parameter
+  cannot be found that matches parameter name 'Report'.`
+- **What needs the operator is decided and printed in one step.** `grep -n -o -E -- '-Act\b'
+  keel-state.ps1 | cut -d: -f1 | sort -u | wc -l` prints 55; three are comments (lines 146, 305,
+  6551) and `uniq -c` shows one line, 4906, holding two, so 52 code lines make 53 `Say -Act` calls. A
+  fresh advisor at W104.0 grouped them into 37 kinds and found the arm interleaved: for example the
+  unclaimed goals are counted and printed on consecutive lines, and `Write-OrderWarnings` computes
+  orphaned phases and prints them inside itself (the advisor's notes:
+  `%USERPROFILE%\.keel\projects\keel\phases\W104.0\scratch\advisor1-notes.md`, re-taken counts in
+  `investigation.md` section 1). No call can carry a kind today: `Say`'s parameter block reads
+  `param([string]$Message, [switch]$Act)` (`sed -n 309,311p`), with no third parameter.
+- **Holds are kept, but not per phase.** The same advisor, by function: `Get-HeldPhases`,
+  `Get-WsNeedHeld`, `Get-ReplanHolds`, `Get-ReplanLater`, `Get-SpMergeProblems` and `Get-OrderWalk`
+  return tables the arm keeps in variables; the combined hold table stores workstream-need and re-plan
+  entries as empty arrays, the walk's held and waiting flags are for the whole walk, and phases left
+  out as another person's are dropped with no reason. `grep -n -E "^function
+  (Get-SpMergeProblems|Get-HeldPhases|Get-ReplanHolds|Get-WsNeedHeld|Get-OrderWalk)\b"` prints lines
+  1535, 3521, 3697, 3852 and 4014, one per name.
+- **Only the remote reading needs the network.** `grep -n ls-remote keel-state.ps1` prints 17 lines:
+  comments, strings and one call, `Invoke-Native -Exe 'git' -Arguments @('-C', $upRoot, 'ls-remote',
+  'origin', $upRef)` at line 4709 in `Get-UnpushedReading`; `grep -n Invoke-Native | grep -c
+  ls-remote` prints 1. The wrapper's own comment at the line reading "An AST parse of this whole file
+  finds EIGHT" (line 4938, read with `sed -n`) lists the eight process calls that leave the machine:
+  the `gh` calls of `signals-push`, `adopt-signal`, `signals-relink` and `resolve-signal -CloseIssue`,
+  the `gh repo view` in `Get-DestinationVisibility`, and the `git ls-remote` in `Get-UnpushedReading`,
+  the only one it names as reached from `status`.
+- **`list` has no data form.** `keel-state.ps1 list -Json` (exit 0) prints the same text table as
+  `list`: 11 projects, 5 `[PATH MISSING]`, keel's row reading "shared: its progress is in its repo".
+- **The verb list never names `-Json`.** `keel-state.ps1` with no arguments (exit 0, 117 lines, saved
+  to scratch `verbs.txt`): `grep -i json` over it, 0 lines; `grep -o -i -E` for `status -Json`,
+  `status -Report` and `list -Json`, 0 each; the control, the same grep for `status -Actionable`, 1.
+- **Cost of asking the wrapper.** `ground-probe.ps1` (scratch, output `ground-out.txt`), over the 6
+  folders under `%USERPROFILE%\Projects` holding a `keel.json`: `status -Json` exit 0 each, 0.90 to
+  1.18 s on the five one-person projects (0 to 126 phases) and 4.33 s on keel (34 phases);
+  `status -Actionable` 1.12 to 3.28 s on the one-person projects and 9.59 s on keel.
+  `time-probe.ps1` (scratch, output `time-out.txt`), three runs in keel: plain `status` 9.05, 8.67 and
+  8.64 s; `status -Json` 4.13, 4.36 and 4.39 s; `git ls-remote origin refs/heads/main` alone 0.56,
+  0.49 and 0.52 s. So on keel the remote reading is about half a second of `status`, and about 4 s
+  goes to the computed lines `status -Json` skips.
+- **A non-admin 5.1 process can serve on loopback.** Same probe, `IsInRole(Administrator)` False:
+  `HttpListener` on `http://127.0.0.1:47811/` started and answered a `WebClient` request with `pong`.
+- **Headless Edge can be driven with no library.** `edge-probe.ps1` (scratch, output `edge-out.txt`):
+  `msedge.exe --headless=new` with a scratch profile served `/json/version` after 1.39 s
+  (Edg/158.0.4370.61); `PUT /json/new` opened a tab; `Runtime.evaluate` of `1+2` over
+  `System.Net.WebSockets.ClientWebSocket` returned `"value":3`; stopping the 15 processes holding the
+  scratch profile by id left 0. `msedge.exe` is under `C:\Program Files (x86)\` and not under
+  `C:\Program Files\`.
+- **Where it ships.** `ls -a plugins/keel-surfaces` prints `.claude-plugin` and `skills`;
+  `ls -R plugins/keel-surfaces/skills` prints `keel-documents` and `keel-tracker`, each holding only
+  `SKILL.md`, so no script and no web file; `.claude-plugin/plugin.json` reads version 0.4.0.
+  `keel-workflow` 0.92.0 and marketplace 0.100.0 (`grep '"version"'` over the manifests);
+  `CHANGELOG.md` newest heading `## marketplace 0.100.0 - 2026-12-09`.
+- **Line endings.** `git check-attr eol -- x.js x.css` prints `unspecified` for both and `lf` for
+  `x.html`; `git ls-files '*.js' '*.css' | wc -l` prints 0. In a scratch repo with this repo's
+  `.gitattributes` and `core.autocrlf` true, a CRLF `.js` and `.css` were stored with 0 CRLF pairs
+  (`git cat-file -p :a.js | xxd -p | tr -d '\n' | grep -o 0d0a | wc -l`, the same for `:a.css`), the
+  working copies keeping 2 (`a.js`) and 1 (`a.css`).
+- **A project can have nothing to report.** The `status` arm exits early at
+  `if ($phases.Count -eq 0 -and -not $stOrdered) { Say '  No phases declared yet.'; ...; exit 0 }`
+  (wrapper line 6641), and `ground-out.txt` shows a project on this machine with 0 phases.
+- **The wrapper alone builds where a project's files are.** `Get-StatePath` (line 788) builds the
+  machine-local state file's path, `%USERPROFILE%\.keel\projects\<slug>\state.json`, with no branch
+  on the storage shape; `Get-PhaseDir` (line 791) branches on `Test-SharedProgress` (line 890) and
+  builds a phase's folder for each shape, under `progress\phases\<id>\artifacts\` from
+  `Get-ProgressDir` (line 891) in a shared project and as
+  `%USERPROFILE%\.keel\projects\<slug>\phases\<id>\` otherwise (`$ProjectsHome`, line 167). `status -Json` in keel (exit 0, re-taken 2026-12-10 at the same commit, frozen in scratch
+  `status-json-2026-12-10.txt`, since every later verify verdict of PASS or INCONCLUSIVE adds to it)
+  prints the project's `root` (line 4) and relative paths of artifacts: `grep -o -E
+  'progress/phases/[^/"]+/artifacts/' | sort -u | wc -l` prints 28 folders: 27 on lines outside the
+  text of recorded questions, answers and notes (the path lists of recorded verify bindings; the same
+  count after `grep -v -E '"(answer|question|detail|text|note)"'` prints 27) and one (`W1.1`) inside
+  the text of a recorded answer; W104.0's own folder is not among them though it held artifacts. The
+  same file's 6 occurrences of `state.json` (`grep -o`) are all free text, none a path field: 2 in
+  recorded questions (lines 548 and 3913), 2 in recorded answers (lines 549 and 2679) and 2 in one
+  friction note's `detail` (line 2272). So it names no state file, and no folder for a phase with no recorded verify binding,
+  which includes every phase not yet past its verify gate; `list`'s text table names none of these.
+- **Suites.** `ls scripts/test-*.ps1 | wc -l` prints 13; `scripts/check-suite-docs.ps1`'s help names
+  "the thirteen suites"; `.github/workflows/suites.yml` runs on `windows-latest` with
+  `timeout-minutes: 150`.
+
+**Not read:**
+
+- Whether GitHub's `windows-latest` image has `msedge.exe` at the path above: W104.2 learns it from
+  GitHub's suites run after its push (W104.2-C10, post-enact).
+- How long a `status -Report` takes: it does not exist yet. From the timings above it should cost
+  about what plain `status` costs less its half-second remote reading, about 8 s on keel and 1 to 3 s
+  on the one-person projects; unmeasured until W104.1 builds it and times it (W104.1-C11).
+- Whether Edge keeps a copy of a response sent with `Cache-Control: no-store`, and how long a change
+  takes to reach the page end to end: the epic's two open questions for W104, answered by W104.2's
+  checks C6 and C7.
+- Claude Code transcripts and session flags: W105 and W106 read them.
+
+## 2. Scope decision - what this workstream does not repair
+
+- **No session control.** No Start, Resume, Stop or answer button: that is W106. A shared project's
+  phase owned by someone else shows "owned by <name>" (E4 D2), and nothing shows Start.
+- **No story and no cost**: W105. **No project order, archive, colour schemes or session without a
+  phase**: W107.
+- **No change to what the state tool decides.** `status`, `status -Actionable` and `list` print
+  exactly what they print today; W104.1 adds data forms beside them and changes no text.
+- **No pin for `.js` or `.css`** (D6).
+- **The server writes nothing in W104.** Folding state is kept by the browser; the settings file E4
+  D11 allows is not needed until a later workstream.
+- **S0217** (issue 51, a planning template's checks) touches nothing W104 builds and is not folded.
+- **Unverified here:** that the page renders well at every width and in browsers other than Edge. The
+  suite drives Edge only; W104.4's real use is where other looks would be noticed.
+
+## 3. Decisions
+
+| ID | Date | Decision | Reasoning |
+|---|---|---|---|
+| **D1** | 2026-12-09 | Four phases, run in order: W104.1 the state tool's data forms; W104.2 the server, its guard, the menu, the home list and the browser suite; W104.3 the project page (tree, lanes, side panel) and the release; W104.4 real use. | **Proposed by the planning session.** E4's done-means for W104 names these four parts; the data forms come first because the page reads nothing else (E4 D1), and the release comes once, at the last build phase (D7). Rejected: one build phase, which would put the wrapper change, a server, a page and a new suite in one review. |
+| **D2** | 2026-12-09 | `status -Report` prints, as one JSON document, every line `status -Actionable` would print, each with a kind and the ids it names, and for every unfinished phase the reasons it is or is not named next, with the next item, `others` and `unowned` as `status` names them. Each actionable entry is captured at the `Say -Act` call that prints the text, so the text and the data come from one place. The report also carries the stored state `status -Json` prints, so the page makes one call per change, and the paths the page needs, built by the wrapper's own path functions: the file or folder whose write time marks a change (a one-person project's `state.json`, a shared project's `progress\` folder) and each phase's folder of artifacts. A project with no phases still gets a report. | **Proposed by the planning session**, from E4 D1 and D4, and charter P10: the storage layout keeps one home, the wrapper, rather than a second copy in the server. The arm decides and prints in one step (section 1), so capturing at the call is the only way to keep one home per rule (charter P10) rather than re-deriving the lines. Rejected: changing `status -Json`'s output, which prints stored state and is read as such. |
+| **D3** | 2026-12-09 | `status -Report` leaves the remote reading out unless `-Remote` is passed, and says which it did. | **Proposed by the planning session**, from E4 D4 (the two GitHub readings at most once a minute and on a button). The remote reading is the one network call (`git ls-remote`, about 0.5 s on keel by section 1); leaving it out keeps the network off every change the page reads. |
+| **D4** | 2026-12-09 | `list -Json` prints, per known project, its name, root, whether the root exists, whether it shares its progress, whether it is concluded, whether quarantine is on, and the phase counts `list` already prints. | **Proposed by the planning session**, from E4 D1 and D3 (the menu and the quarantine badge read through the state tool). |
+| **D5** | 2026-12-09 | S0218 is folded into W104.1: the verb list names `status -Json`, `status -Report [-Remote]` and `list -Json`. | **Proposed by the planning session**, following the operator's standing preference that a related one-line defect is fixed in the workstream that touches it. W104.1 changes the same verb list. |
+| **D6** | 2026-12-09 | `.js` and `.css` get no line-ending pin in `.gitattributes`. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-09, approving option A put to them at W104.0's investigate gate ("A, proceed with recommendation"; the question as put is in `progress/phases/W104.0/artifacts/investigation.md`, "Questions put to the operator"). `* text=auto` already stores them LF (section 1); charter P13 climbs enforcement only on a cited failure. Rejected: B, a pin like `*.html`'s. |
+| **D7** | 2026-12-09 | One release for the workstream, cut at W104.3's enact: `keel-workflow` 0.93.0 (minor: new switches widen `status` and `list`), `keel-surfaces` 0.5.0 (minor: a new skill), marketplace 0.101.0. W104.1 and W104.2 bump their plugin's manifests and the marketplace once, folded per `CONTRIBUTING.md` "Fold, don't stack", and push to `main` with no tag. | **Proposed by the planning session**, from E4 D7 (each build workstream ships as its own release) and `CONTRIBUTING.md` "Versioning". |
+| **D8** | 2026-12-09 | The dashboard is `plugins/keel-surfaces/skills/keel-dashboard/`: `SKILL.md` (how a session starts and stops it), `wrappers/keel-dashboard.ps1` (the server, Windows PowerShell 5.1, ASCII) and `web/` (plain HTML, CSS and JavaScript, no library, no build step). | **Proposed by the planning session**, from E4 D5 (a third skill in keel-surfaces) and the layout the other skills with scripts use (`keel-orchestrator/wrappers/`, `keel-project-context/wrappers/`). |
+| **D9** | 2026-12-09 | A fourteenth suite, `scripts/test-dashboard.ps1`, starts the server under a scratch `USERPROFILE` holding fixture projects and drives headless Edge in a new tab over the DevTools protocol with `ClientWebSocket`; it is run by a section of its own in `scripts/check-suite-docs.ps1`. It passes locally before W104.2's verify, and on GitHub's runner before W104.3 starts: W104.2's delivery record answers the GitHub run, and a failed run is repaired by a phase registered then, which W104.3 needs. A row found flaky is repaired only once its failure rate is measured before and after the repair. | **Proposed by the planning session**, from E4 D9, E4 D10's lessons (no raw sockets; a new headless tab, not the first; a flaky row repaired only on a failure rate measured before and after; the server stopped by its process) and the edge probe (section 1). The GitHub run exists only after the push, so it cannot hold W104.2's own delivery. |
+| **D10** | 2026-12-09 | Gate status, holds, next items and what needs the operator come to the page only from `status -Report` (which carries the stored state) and `list -Json`. The page reads documents (a phase's prompt and plan) from disk, read-only, at paths those outputs name: the prompt at its stored `promptPath`, the plan in the phase folder the report names. A request for a document names a phase id and which document, never a path, and anything else is refused. | **Proposed by the planning session**, from E4 D1 and charter P3, whose violation is reading gate status from anywhere but the wrapper; a prompt or a plan is a document, not gate status. |
+| **D11** | 2026-12-09 | The server checks every 2 s the write time of the path each project's report names (D2) and calls `status -Report` only when it moved; the remote reading (`status -Report -Remote`) is taken once a minute per project and when the page asks, never more often; it is a whole fresh report, and the page replaces every line of that project with it (E4 D12). Its remote lines (behind the remote, commits not pushed) stay on the page with the time they were read until the next remote reading replaces them. | **Proposed by the planning session**, from E4 D1, D4 and D12 (D12 decided by the operator at this planning phase's plan gate, 2026-12-10) and the timings in section 1. E4 D4 puts every line `status -Actionable` prints on the home list, so the remote lines must not drop out at the next local change, and E4 D12 bounds how stale a line that changes with no progress write can get. |
+| **D12** | 2026-12-09 | Every response the server sends carries `Cache-Control: no-store`, apart from the static script and style files; projects with quarantine on are shown with a badge and the server never opens `%USERPROFILE%\.keel\quarantine\`. | **Proposed by the planning session**, from E4 D3 (decided by the operator at W103.1's Q3). The static files carry no project data, which is what lets W104.2-C6 run a control. |
+| **D13** | 2026-12-09 | The page puts every text it shows from state or a document (titles, scopes, actionable lines, prompts, plans) into the page as text, never parsed as HTML. | **Proposed by the planning session**, from E4 D8 ("message text never parsed as HTML"), which keeps the copy's guard whole; scopes and documents hold `<` and `>`. |
+
+## 4. Phase table
+
+| Phase | Scope | Actor | Repos | Due | Answer lands | Enact step |
+|---|---|---|---|---|---|---|
+| **W104.1** | The state tool reports as data: `status -Report [-Remote]` (each actionable line with a kind and ids, captured where it is printed; the reasons each unfinished phase is or is not next; next, others, unowned; the stored state), `list -Json`, and the verb list naming both and `status -Json` (S0218); suite rows; keel-workflow and marketplace bumped, inventories rebuilt, no release | agent | keel | - | `plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1`, `scripts/test-ordered-plan.ps1`, `scripts/test-shared-progress.ps1`, `CHANGELOG.md`, the two manifests, `README.md` and `ARCHITECTURE.html` regenerated | push to `main` |
+| **W104.2** | The dashboard skill in keel-surfaces: the server with its guard, change detection and the once-a-minute remote reading; the page menu and home "needs you" list with the quarantine badge, all text shown as text; the fourteenth suite driving headless Edge, passing locally and on the GitHub runner | agent | keel | - | `plugins/keel-surfaces/skills/keel-dashboard/`, `scripts/test-dashboard.ps1`, `scripts/check-suite-docs.ps1`, `.github/workflows/suites.yml` if it needs a change, `CHANGELOG.md`, the manifests, `README.md` and `ARCHITECTURE.html` regenerated | push to `main` |
+| **W104.3** | The project page: the tree, the lanes, the side panel with the scope, prompt and plan of a phase, owners, the next items of each person, and the reasons of each phase from `status -Report`; suite rows; the release cut | agent | keel | - | `plugins/keel-surfaces/skills/keel-dashboard/web/`, `scripts/test-dashboard.ps1`, `CHANGELOG.md`, the tag `v0.101.0` and the `release` branch | push to `main`, the tag and `release`; read GitHub's suites run |
+| **W104.4** | Real use: the operator runs the released dashboard from an installed copy over their own projects and records what it showed wrong, missed or got right | self | - | - | `progress/phases/W104.4/artifacts/act-log.md`; each defect found filed as a signal | none |
+
+**Run order: W104.1, W104.2, W104.3, W104.4**, numeric order, because each builds on the one before:
+the page reads the data forms, the project page extends the server and the suite, and real use needs
+the release.
+
+The next runnable phase is **W104.1**.
+
+## 5. Phases in detail
+
+A check below marked "unmeasured at W104.0" carries that word because what it runs against - a
+switch, a server, a page or a suite row - does not exist until the phase writes it; the phase runs its
+control and states what it printed. Each reason is given where it differs.
+
+### Phase W104.1 - the state tool reports as data
+
+Add `-Report` and `-Remote` to the wrapper's `status`, and `-Json` to `list`. `Say` gains a kind and
+the ids its line names; in report mode a call with `-Act` records the entry instead of printing it.
+Every one of the 53 `Say -Act` calls (section 1) passes a kind, written as `Say -Act -Kind <name>` (or
+`Say -Act:$var -Kind <name>`) so one search can count them. A function built from the source hold
+tables (`Get-HeldPhases`, `Get-WsNeedHeld`, `Get-ReplanHolds`, `Get-ReplanLater`,
+`Get-SpMergeProblems`, the order walk, the waiting stage, ownership) gives every unfinished phase its
+reasons. The report carries the stored state as `status -Json` prints it, and the change path and
+each phase's folder from `Get-StatePath`, `Get-ProgressDir` and `Get-PhaseDir` (D2); the arm's early exit for a project
+with no phases and no order emits a report too. The remote reading runs
+only under `-Remote` (D3). The verb list gains the three forms (D5). Suite rows go into
+`scripts/test-ordered-plan.ps1` and `scripts/test-shared-progress.ps1`, whose fixtures already hold
+ordered, held, shared and merged projects. `CHANGELOG.md` gets an entry; `keel-workflow` goes to
+0.93.0 and the marketplace to 0.101.0 in both manifests (D7); `scripts/gen-suite-docs.ps1 -Write`
+rebuilds `README.md` and `ARCHITECTURE.html`, which print the plugin versions. Pushed to `main`, with
+no tag.
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | `status -Report` prints one JSON document | W104.1-C1 |
+| R2 | it carries the stored state `status -Json` prints | W104.1-C1 |
+| R3 | each line `status -Actionable` prints appears in it, with a kind and the ids it names | W104.1-C2 |
+| R4 | each entry captured where its line is printed | W104.1-C3 |
+| R5 | every unfinished phase's reasons for being or not being named next | W104.1-C4 |
+| R6 | the next item, `others` and `unowned`, as `status` names them | W104.1-C5 |
+| R7 | the remote reading left out unless `-Remote` is passed, and the report says which | W104.1-C6 |
+| R8 | `list -Json` with the fields D4 names | W104.1-C7 |
+| R9 | the verb list names `status -Json`, `status -Report [-Remote]` and `list -Json` | W104.1-C8 |
+| R10 | suite rows | W104.1-C2, C4, C5, C6, C7, C12 (each is decided by rows the phase adds) |
+| R11 | `CHANGELOG.md` entry, the two version bumps and the rebuilt inventories | W104.1-C9 |
+| R12 | the time `status -Report` takes, known | W104.1-C11 |
+| R13 | the change path and each phase's folder, from the wrapper's own path functions | W104.1-C12 |
+| R14 | a report for a project with no phases and no order | W104.1-C1 |
+
+W104.1-C10 bounds the phase: it covers no requirement.
+
+**Actor:** agent
+
+**Checks - each must be able to fail:**
+
+- **W104.1-C1** - `keel-state.ps1 status -Report` run in keel and in each fixture project of the new
+  suite rows exits 0, its whole output parses with `ConvertFrom-Json`, and the parsed object holds the
+  stored state, its phase ids equal to those of `status -Json` for the same project. The fixtures
+  include one with no phases and no order, which takes the arm's early exit (section 1): its report
+  parses and holds an empty phase list. Broken
+  instrument, measured at W104.0: at `9410ff1` the command exits 1 printing `A parameter cannot be
+  found that matches parameter name 'Report'.` (from D2)
+- **W104.1-C2** - For each fixture the new rows use, and for keel, the text of `status -Report
+  -Remote`'s actionable entries, in order, each entry's lines included, equals the output of `status
+  -Actionable` run on the same state with each line's `KEEL: ` prefix removed, line for line; each
+  entry has a non-empty kind; and each entry's ids are exactly the plan ids its text names (goal,
+  epic, workstream, phase, signal and item ids, as written in the text), compared over every entry.
+  A suite row asserts it per fixture; the verifier re-runs it on keel. The fixtures include, named in
+  the rows, at least one producing a merge problem, a held need, a stale handoff and an open dispatch.
+  Controls: the same comparison with one entry dropped from the report must report a difference, and
+  with one entry's ids emptied must report a difference; unmeasured at W104.0. (from D2)
+- **W104.1-C3** - Every `Say -Act` call outside a comment passes a kind: over the wrapper's lines that
+  do not start with `#`, `grep -o -E 'Say -Act(:\$[A-Za-z]+)?'` counted with `wc -l` equals `grep -o
+  -E 'Say -Act(:\$[A-Za-z]+)? -Kind [A-Za-z-]+'` counted the same way. Broken instrument, measured at
+  W104.0: 53 against 0 (`grep -v -E '^\s*#'` then the first grep prints 53; `Say`'s parameter block has
+  no kind parameter). The phase also lists the distinct kind names with the count of each, and the
+  verifier compares that list with the 37 kinds in `advisor1-notes.md`; a difference is explained in
+  the delivery record rather than failing. (from D2)
+- **W104.1-C4** - For each fixture, the set of phase ids the report lists as unfinished equals the set
+  of phases in `status -Json` whose stage is not `delivered`, `abandoned` or `handed-over`, compared
+  by a suite row; and each of them carries either `next: true` or at least one reason, each reason
+  one of a closed list of kinds the CHANGELOG entry states (at least: no run order, phase need,
+  workstream need, re-plan hold, waiting, another person's, merge clash, tie, a lower phase first,
+  unplaced, concluded). A suite row asserts the expected reason for one phase per kind the fixtures
+  can produce, naming the fixture. Control: a fixture phase whose need is then delivered loses its
+  need reason in the next report; unmeasured at W104.0.
+- **W104.1-C5** - For each fixture, the report's next item equals the id on `status`'s `next:` line,
+  and its `others` and `unowned` equal the ids on those lines, compared by a suite row, including a
+  fixture whose next is `plan W<n>` and one whose next is `close W<n>`. Control: the row for the `close
+  W<n>` fixture fails against a report that names only phases; unmeasured at W104.0.
+- **W104.1-C6** - In a fixture with an `origin`, `status -Report` takes no `git ls-remote` and reports
+  the remote reading as not taken, and `status -Report -Remote` takes it once and reports it; decided
+  by a suite row with `git` replaced by a stand-in first on `PATH` that records each call and passes
+  it on, or an equivalent the phase states. Control: the stand-in records the `ls-remote` that plain
+  `status` takes; unmeasured at W104.0. (from D3)
+- **W104.1-C7** - `list -Json` exits 0, parses, and carries for each project the fields D4 names; a
+  suite row with fixtures holding a missing root, a concluded project and a quarantined project
+  asserts each field. Broken instrument, measured at W104.0: `list -Json` prints the text table, which
+  does not parse as JSON. (from D4)
+- **W104.1-C8** - The verb list printed with no arguments names each form: `grep -o -i -E` for
+  `status -Json`, for `status -Report` and for `list -Json` over its output prints at least 1 each,
+  quoted in the verify report. Broken instrument, measured at W104.0: 0 each, while the same grep for
+  `status -Actionable` prints 1 (scratch `verbs.txt`). (from D5)
+- **W104.1-C9** - `CHANGELOG.md` has a new top entry naming the three forms; `keel-workflow` reads
+  0.93.0 in its `plugin.json` and in `.claude-plugin/marketplace.json`, and the marketplace 0.101.0;
+  `scripts/gen-suite-docs.ps1` reports no drift and `scripts/check-suite-docs.ps1` exits 0 at commit;
+  each quantity and command the entry states matches what the verifier re-takes. Broken instrument,
+  measured at W104.0: the versions read 0.92.0 and 0.100.0. (from D7)
+- **W104.1-C10** - The text forms are unchanged: the thirteen suites pass under
+  `scripts/check-suite-docs.ps1 -Strict` locally, which includes `scripts/test-signal-judgement.ps1`'s
+  rows for `scripts/keel-session-start.ps1`; and GitHub's suites run for the pushed commit concludes
+  `success`. For each of the thirteen suites the phase names one existing row asserting `status` or
+  `status -Actionable` text, or writes that the suite has none; the verifier reads each named row, and
+  a named row asserting no such text fails. At W104.0, `grep -o -i -w 'status' <suite> | wc -l`
+  prints 0 for `test-concurrent-writes.ps1`, `test-history-ids.ps1` and `test-private-names.ps1`, so
+  those three are expected to read "none", and 1 to 172 for the other ten (commit-gate 1,
+  dispatch-check 14, items 25, ordered-plan 128, outward-guard 13, plugins-gate 2, quarantine 2,
+  rule-hooks 10, shared-progress 172, signal-judgement 1). Bounds the phase. The GitHub half is
+  `post-enact`: the run exists only once the enact push has landed; the delivery record answers it,
+  and a failed run is repaired by a phase registered then, which W104.2 needs. Unmeasured at W104.0
+  for the local half.
+- **W104.1-C11** - The phase times `status -Report` and `status -Report -Remote` in keel and in the
+  largest one-person project, three runs each, and records the figures in the delivery record, not in
+  the CHANGELOG entry (E4 D10: no figure a release does not need in its prose); a figure the verifier
+  re-takes and finds more than twice as long fails. Unmeasured at W104.0: the switch does not exist
+  (section 1 expects about 8 s on keel).
+- **W104.1-C12** - For a one-person fixture and a shared fixture, the report's change path exists and
+  is the state file (one-person) or the `progress` folder (shared), and for one phase per fixture the
+  phase folder the report names holds the `grounding.md` the row wrote before `record-verdict -Gate
+  ground` accepted it (the verb refuses at exit 96 unless the file is where the wrapper looks). Control:
+  the row fails against a report naming the other storage shape's folder; unmeasured at W104.0. (from
+  D2)
+
+**Repos:** keel
+**Due:** -
+**Enact:** push to `main`.
+  **Reversible:** partial · **Observable:** yes (`git ls-remote origin refs/heads/main`)
+**Waiting risk:** none
+**Risk:** medium - the wrapper is every project's only writer of state; a `Say` change that alters a
+text breaks the session-start hook and every suite asserting it, which is what C10 is for. If the
+report takes about 8 s on keel, a change reaches the page in about that time (W104.2-C7 records it).
+**Out of scope for this phase:** any page, server or skill; changing any text `status` prints.
+
+### Phase W104.2 - the server, its guard, the menu, the home list and the suite
+
+Create `plugins/keel-surfaces/skills/keel-dashboard/` (D8). `keel-dashboard.ps1` serves on
+`http://127.0.0.1:<port>/` (default 47800, `-Port`, `-NoBrowser`), makes a key at each start and
+opens the page with it in the URL fragment, and enforces E4 D8's guard: loopback only, the key on
+every API request, `Origin` and a token header and `application/json` on every POST, body caps (413),
+405 on other methods, no CORS header. It reads projects with `list -Json` and each project with
+`status -Report` (D10), on change (D11), and the remote reading at most once a minute per project and
+on the page's refresh button (D3, D11). It never opens the quarantine folder (D12). The page shows the
+menu (every project, open or concluded, `[PATH MISSING]`, a quarantine badge, its count of actionable
+entries) and the home list (every project's actionable entries, as E4 D4 decided, plus phases at the
+human gate), every text as text (D13). Responses carry `Cache-Control: no-store` (D12). `SKILL.md`
+tells a session how to start it, find its URL and stop it by process. `scripts/test-dashboard.ps1`
+(D9) is added and wired into `scripts/check-suite-docs.ps1` as the fourteenth suite, with every prose
+count of the suites updated. `CHANGELOG.md`, `keel-surfaces` 0.5.0 in both manifests,
+`scripts/gen-suite-docs.ps1 -Write`.
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | the dashboard skill, server script and web folder at D8's paths | W104.2-C1 |
+| R2 | the server bound to loopback with a per-start key in the URL fragment | W104.2-C2 |
+| R3 | the guard: key, `Origin`, token header, `application/json`, body caps, 405, no CORS | W104.2-C3 |
+| R4 | projects read only through `list -Json` and `status -Report` | W104.2-C4 |
+| R5 | the quarantine folder never opened | W104.2-C4 |
+| R6 | change detection every 2 s and the wrapper called only on change | W104.2-C7 |
+| R7 | the remote reading once a minute and on the button, its lines kept until the next reading | W104.2-C8 |
+| R8 | the menu: open or concluded, path missing, quarantine badge | W104.2-C5 |
+| R9 | the menu: each project's count of actionable entries | W104.2-C5 |
+| R10 | the home list: every actionable entry plus phases at the human gate | W104.2-C5 |
+| R11 | every text shown as text, never parsed as HTML | W104.2-C13 |
+| R12 | `Cache-Control: no-store` on responses | W104.2-C6 |
+| R13 | `SKILL.md` with start, URL and stop | W104.2-C9 |
+| R14 | the fourteenth suite, wired and passing locally and on the GitHub runner | W104.2-C10 |
+| R15 | CHANGELOG, `keel-surfaces` 0.5.0, inventories regenerated | W104.2-C11 |
+
+W104.2-C12 bounds the phase: it covers no requirement.
+
+**Actor:** agent
+
+**Checks - each must be able to fail:**
+
+- **W104.2-C1** - `git ls-files plugins/keel-surfaces/skills/keel-dashboard` lists `SKILL.md`,
+  `wrappers/keel-dashboard.ps1` and at least an `.html`, a `.js` and a `.css` file under `web/`;
+  `keel-dashboard.ps1` parses under `powershell.exe` 5.1 and passes section 4's ASCII rule. Broken
+  instrument, measured at W104.0: at `9410ff1` the listing prints nothing. (from D8)
+- **W104.2-C2** - A suite row starts the server and finds it listening on `127.0.0.1` only
+  (`Get-NetTCPConnection -LocalPort <port> -State Listen` shows local address `127.0.0.1` and no
+  other), and an API request with no key or a wrong key gets 403. The row starts the server twice and
+  finds two different keys in the two printed URLs, each URL carrying its key after `#` and holding no
+  `?`; an API request carrying the right key in the query string instead of where the page sends it
+  gets 403. Control: the same request with the right key where the page sends it gets 200; unmeasured
+  at W104.0. (from E4 D8)
+- **W104.2-C3** - Suite rows, each with a control row that differs in the one header or size and gets
+  200: a POST without the token header, with a foreign `Origin`, or with another content type gets
+  403; a body over the cap gets 413; `PUT` and `DELETE` get 405; no response carries an
+  `Access-Control-Allow-Origin` header. Unmeasured at W104.0. (from E4 D8)
+- **W104.2-C4** - Gate status reaches the server only through the wrapper, and the quarantine folder
+  is never opened: a search of `keel-dashboard.ps1` and every file under `web/` for `state.json`,
+  `phase.json`, `run.json`, `gates`, `progress\phases` (either slash) and `quarantine` finds, per file,
+  only the change-detection write-time check (which reads `LastWriteTime` alone, quoted) and the
+  quarantine badge field from `list -Json`, each hit quoted with its file. Control: the same search
+  over the wrapper finds its own `state.json` reads and its quarantine path, so the pattern matches
+  where such reads exist; the phase states the per-file counts of both runs. Unmeasured at W104.0.
+  (from D10, D12)
+- **W104.2-C5** - Over a scratch `USERPROFILE` with fixtures of a one-person project, a shared
+  project, a concluded project, a quarantined project and a registered project whose root is missing,
+  the page driven in headless Edge shows each project in the menu with the right open or concluded
+  mark, path-missing mark, quarantine badge and count of actionable entries (equal to the count in
+  its `status -Report`), and the home list shows exactly the union of every fixture's actionable
+  texts plus each phase at `awaiting-human`, compared by a suite row. Control: a fixture given one more
+  actionable entry (an overdue due date) shows one more line and a count one higher; unmeasured at
+  W104.0. (from E4 D3 and D4)
+- **W104.2-C6** - Every API and page response carries `Cache-Control: no-store`, and after a page
+  visit a search of the scratch Edge profile's cache folder for a marker string served only in an API
+  response finds nothing, while the same search finds a marker served in the static `.js` file (the
+  control, D12); both counts are recorded in the delivery record. Answers E4's open question on whether the browser keeps a
+  copy. Unmeasured at W104.0.
+- **W104.2-C7** - A suite row: with the page open on a fixture, a wrapper write to that fixture (a
+  `note-friction` or `set-stage`) shows on the page within 10 s, and the time is recorded in the
+  delivery record, with the same measurement taken once by hand on keel and recorded beside it
+  (keel's figure decides nothing); between writes the server calls `status -Report` no more than once
+  per project per change, counted by a log or stand-in the phase states. Answers E4's open question on
+  how long a change takes to reach the page. Control: with no write, the call count stays where it was
+  over 10 s; unmeasured at W104.0. (from D11)
+- **W104.2-C8** - A suite row: over 130 s with the page open, `status -Report -Remote` runs at least
+  twice and at most three times per project, and pressing the page's refresh button runs it once more
+  at once, counted as in C7. In a fixture with an `origin` and a commit not pushed, the home list shows
+  the not-pushed line with the time it was read, and still shows it after a wrapper write to that
+  fixture is picked up by a local `status -Report`. In a shared fixture holding an uncommitted progress
+  file, the home list shows the not-committed warning; the row commits that file with `git` (no
+  progress write) and the warning leaves the home list within 70 s. Controls: the count after the
+  press is one higher than before it; a count of zero automatic readings fails the row; the warning is
+  shown before the commit; unmeasured at W104.0. (from D3, D11, E4 D4, E4 D12)
+- **W104.2-C9** - `SKILL.md` names the command that starts the server, how the URL with its key is
+  found, and how to stop it by process; the verifier runs each command it gives and each does what the
+  file says. Unmeasured at W104.0: the file does not exist.
+- **W104.2-C10** - `scripts/check-suite-docs.ps1 -Strict` runs `scripts/test-dashboard.ps1` in a
+  section of its own and passes locally; every prose count of the suites in
+  `scripts/check-suite-docs.ps1` reads fourteen; and GitHub's suites run for the pushed commit
+  concludes `success` with the new suite run, not skipped. Broken instrument, measured at W104.0:
+  `git grep -n -i -E 'thirteen|fourteen' -- scripts/check-suite-docs.ps1` prints lines 13, 14, 2605
+  and 2609, four counts reading "thirteen", and line 2547, "The thirteenth sibling of sections ...",
+  an ordinal naming the existing thirteenth suite section, which stays; the four counts must read
+  fourteen and no "thirteen" count may remain (the verify report quotes the whole grep output). The
+  same grep over `CONTRIBUTING.md` and `.github/workflows/suites.yml` exits 1 at W104.0, so they hold
+  no count and nothing is asked of them. The GitHub half is `post-enact`: the run exists only once the
+  enact push has landed, and whether the runner has Edge is learned there; if it fails, the delivery
+  record says so and a phase to repair it is registered then, which W104.3 needs (D9). (from D9)
+- **W104.2-C11** - `CHANGELOG.md`'s top entry names the dashboard skill; `keel-surfaces` reads 0.5.0
+  in its `plugin.json` and in the marketplace manifest; `scripts/gen-suite-docs.ps1` reports no drift;
+  each quantity the entry states matches what the verifier re-takes. Broken instrument, measured at
+  W104.0: `keel-surfaces` reads 0.4.0. (from D7)
+- **W104.2-C12** - The server writes nothing: a suite row records the scratch `USERPROFILE` and the
+  fixture project folders before and after a run with the page open and finds no file the server
+  created or changed (the wrapper's own writes, made by the row, set aside by name). Bounds the phase.
+  Control: a file the row writes on purpose is found; unmeasured at W104.0.
+- **W104.2-C13** - A fixture whose workstream title and one actionable line hold the marker
+  `<b id="dashprobe">x</b>` shows the literal text in the menu and home list, and a DOM query for
+  `#dashprobe` returns nothing (the marker sits in `scripts/test-dashboard.ps1`, which section 18's
+  history check reads, and that check's pattern matches nothing in it; measured at W104.0: the pattern
+  finds `w104` in `<b id="w104probe">x</b>` and nothing in `<b id="dashprobe">x</b>`); a search of `web/` for `innerHTML`, `outerHTML`,
+  `insertAdjacentHTML` and `document.write` finds no use that receives state or document text, each
+  hit quoted. Control: the same search over `plugins/` and `scripts/` at `9410ff1` prints 0 for
+  `innerHTML`, so a hit in `web/` is new; the DOM query finds an element the page itself creates with
+  an id. Unmeasured at W104.0. (from D13)
+
+**Repos:** keel
+**Due:** -
+**Enact:** push to `main`.
+  **Reversible:** partial · **Observable:** yes (`git ls-remote`)
+**Waiting risk:** none
+**Risk:** high - a local server that a later workstream lets start processes; the guard rows (C2,
+C3) are the protection, and the GitHub runner may lack Edge, which would need the workflow changed.
+**Out of scope for this phase:** the project page (W104.3); any POST beyond the remote refresh.
+
+### Phase W104.3 - the project page and the release
+
+The page gains a project view: its actionable entries above the plan; the tree (goals with the
+workstreams claiming them, nodes by parent, phases in run order with kind badges for plan and re-plan,
+handed-over chains shown finished, unplaced phases apart, each phase line with id, short name, stage,
+eight gate marks and owner); the lanes (per workstream, one block per phase, arrows for phase and
+workstream needs, actor marks for agent, self and external, re-plan holds marked); and a side panel
+with a phase's scope, prompt and plan, read from the paths the report names, for either storage shape
+(D10), with a deep link; the route that serves a document takes a phase id and which document, and
+refuses anything else. Each phase shows its reasons from `status -Report`. In a shared project this
+person's next item is marked and each other person's next is named (E4 D2); a phase someone else owns
+shows "owned by <name>"; nothing offers Start. Every text is put in as text (D13). Suite rows extend
+`scripts/test-dashboard.ps1`. Then the release: `CHANGELOG.md` finished for marketplace 0.101.0, the
+tag `v0.101.0` and the `release` branch as `CONTRIBUTING.md` "Releasing" says, and GitHub's suites run
+for the release commit read.
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | the project's actionable entries above its plan | W104.3-C1 |
+| R2 | the tree: goals with claiming workstreams, nodes by parent, phases in run order | W104.3-C2 |
+| R3 | the tree: kind badges, handed-over finished, unplaced apart | W104.3-C2 |
+| R4 | each phase line: id, short name, stage, gate marks, owner | W104.3-C2 |
+| R5 | the lanes: one block per phase, phase and workstream need arrows, actor marks, re-plan holds | W104.3-C3 |
+| R6 | the side panel: scope, prompt and plan for either storage shape, with a deep link | W104.3-C4 |
+| R7 | each phase's reasons from `status -Report` | W104.3-C5 |
+| R8 | "owned by <name>" and no Start | W104.3-C6 |
+| R9 | this person's next marked, each other person's next named | W104.3-C9 |
+| R10 | every text put in as text | W104.3-C10 |
+| R11 | suite rows | W104.3-C1 to C6, C9, C10, C12 (each is decided by rows the phase adds) |
+| R12 | the release: CHANGELOG, versions | W104.3-C7 |
+| R13 | the release: tag, `release` branch, GitHub's run read | W104.3-C8 |
+| R14 | the document route takes a phase id and a document name only, and refuses anything else | W104.3-C12 |
+
+W104.3-C11 bounds the phase: it covers no requirement.
+
+**Actor:** agent
+
+**Checks - each must be able to fail:**
+
+- **W104.3-C1** - For each fixture, the project view's attention list equals that project's `status
+  -Report` actionable texts, compared by a suite row. Control: a fixture given one more actionable
+  entry shows one more line; unmeasured at W104.0.
+- **W104.3-C2** - For a fixture holding a planning workstream, a re-plan, a handed-over phase, an
+  unplaced phase and two goals (one unclaimed), the tree's goals, workstreams and phases, read from
+  the DOM in headless Edge, equal those of the report's stored state for that fixture, in run order,
+  each phase line carrying its id, a short name taken from its scope, its stage, its kind badge where
+  it has one, gate marks equal to its recorded verdicts and its owner; a suite row compares them.
+  Control: a phase added to the fixture appears; unmeasured at W104.0.
+- **W104.3-C3** - For the same fixture, the lanes hold one block per phase of each workstream and one
+  arrow per declared phase need and per workstream need (read from the stored state), each phase's
+  actor mark matches its actor, and a phase held by a re-plan is marked; a suite row compares counts
+  and ids. Control: a need removed from the fixture removes its arrow; unmeasured at W104.0.
+- **W104.3-C4** - The side panel shows a phase's scope, the text of its prompt file and the text of
+  its `plan.md`, for a one-person fixture (artifacts under the scratch `USERPROFILE`) and a shared
+  fixture (`progress\phases\<id>\artifacts\`); a deep link opens the panel on that phase; a suite row
+  matches a marker string from each file. Control: a phase with no `plan.md` shows that it has none
+  rather than another phase's; unmeasured at W104.0. (from D10)
+- **W104.3-C5** - Each unfinished phase in the view shows the reason kinds `status -Report` gives it,
+  compared by a suite row over fixtures holding at least the reason kinds W104.1-C4's rows produce.
+  Control: the delivered-need fixture of W104.1-C4 drops its need reason on the page too; unmeasured at
+  W104.0.
+- **W104.3-C6** - In a shared fixture with two persons and this machine registered as one, the other
+  person's phases show "owned by <their name>"; on a fixture machine registered as no one, the page
+  says that it is not registered; no element anywhere offers Start (a DOM search for a start control,
+  by the selector the phase states, returns nothing). Control: the owner text search finds this
+  machine's person's name on their own phases' owner field; unmeasured at W104.0. (from E4 D2)
+- **W104.3-C7** - `CHANGELOG.md` has the `## marketplace 0.101.0 - <date>` entry covering W104.1 to
+  W104.3's changes; versions read `keel-workflow` 0.93.0, `keel-surfaces` 0.5.0, marketplace 0.101.0;
+  every quantity and command the entry states matches what the verifier re-takes. Broken instrument,
+  measured at W104.0: the newest heading is `## marketplace 0.100.0 - 2026-12-09`. (from D7)
+- **W104.3-C8** - After enact: `git ls-remote origin refs/tags/v0.101.0 refs/heads/release
+  refs/heads/main` shows the tag and both branches at the release commit, and GitHub's suites run for
+  that commit concluded `success`. `post-enact`: the tag, the branch and the run exist only once the
+  push has happened. Broken instrument, measured at W104.0: `git ls-remote origin refs/tags/v0.101.0
+  refs/heads/release` prints only `release` (at the `v0.100.0` commit `5af246f`) and no `v0.101.0`.
+- **W104.3-C9** - In the two-person shared fixture, this machine's person's next item (from the
+  report's `next`) carries a "your next" mark and each other person's next (from `others`) is named
+  with that person; a suite row compares the marked ids with the report. Control: moving the fixture's
+  next (delivering it) moves the mark; unmeasured at W104.0. (from E4 D2)
+- **W104.3-C10** - A fixture whose phase scope, prompt and `plan.md` each hold the marker
+  `<b id="dashprobe">x</b>` shows the literal text in the tree, lanes and side panel, and a DOM query
+  for `#dashprobe` returns nothing; W104.2-C13's search of `web/` is re-run over the phase's final
+  files. Control: as W104.2-C13's; unmeasured at W104.0. (from D13)
+- **W104.3-C11** - W104.2-C4's search is re-run over the final `keel-dashboard.ps1` and `web/`: the
+  only new reads are of a phase's prompt file at its `promptPath` and of `plan.md` in the phase folder
+  the report names, each quoted, and none of `phase.json`, `run.json`, a gate entry or the quarantine
+  folder. Bounds the phase. Control: as W104.2-C4's; unmeasured at W104.0. (from D10, D12)
+- **W104.3-C12** - Suite rows send the document route a request naming a path instead of a phase id:
+  one with `..\`, one with an absolute path, one naming a file under the scratch
+  `%USERPROFILE%\.keel\quarantine\` (which the row creates, holding a marker), and one with an unknown
+  phase id; each gets 400 or 404, and no response body holds the quarantine marker or any fixture
+  file's marker. Control: the same route with a known phase id and `plan` returns that phase's
+  `plan.md` marker; unmeasured at W104.0. (from D10, D12)
+
+**Repos:** keel
+**Due:** -
+**Enact:** push to `main`, the tag `v0.101.0` and the `release` branch.
+  **Reversible:** partial (a tag can be deleted, but an installed copy may already have updated) ·
+  **Observable:** yes (`git ls-remote`, GitHub's run)
+**Waiting risk:** none
+**Risk:** medium - the lanes and tree are the most complex page code; the release reaches every
+installed copy that updates.
+**Out of scope for this phase:** sessions, story, cost and the W107 items.
+
+### Phase W104.4 - real use
+
+The operator updates an installed copy of keel to the release (`claude plugin marketplace update
+keel`, then `claude plugin update keel-surfaces@keel` and `keel-workflow@keel`), starts the dashboard
+in a new session and uses it over their own projects across at least two separate sittings, noting
+what it shows wrong, what it misses that the terminal shows, and what was useful. The session records
+what they report in `act-log.md`; each defect is filed as a signal, which is triaged in keel.
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | the released dashboard run from an installed copy | W104.4-C1 |
+| R2 | use over the operator's own projects in at least two sittings | W104.4-C2 |
+| R3 | what it showed wrong, missed or got right, recorded | W104.4-C3 |
+| R4 | each defect found filed as a signal | W104.4-C4 |
+
+**Actor:** self
+
+**Checks - each must be able to fail:**
+
+- **W104.4-C1** - `act-log.md` carries `Done by:` and `Done on:` and names the keel-surfaces version
+  the installed copy ran, read by the operator from `claude plugin list` or the dashboard's own page;
+  a version older than 0.5.0 fails. The human runs it. Unmeasured at W104.0: the release does not
+  exist yet.
+- **W104.4-C2** - `act-log.md` names at least two sittings by date, as the operator reports them;
+  fewer than two fails. Unmeasured at W104.0: the sittings have not happened.
+- **W104.4-C3** - `act-log.md` has, for each sitting, what the page showed wrong, what it missed and
+  what was useful, each possibly "nothing", in the operator's words or approved by them; a sitting
+  missing one of the three fails. Unmeasured at W104.0: nothing has been reported yet.
+- **W104.4-C4** - Each defect `act-log.md` names has a signal id beside it, and `keel-state.ps1
+  signals` lists each id as filed from W104.4; a defect with no id fails. Broken instrument, measured
+  at W104.0: over `signals`, the rows matching `^[ *]S0[0-9]+ ` holding `W104.4` number 0, while those
+  holding `W103.1` number 2 (S0217 and S0218, the control).
+
+**Repos:** -
+**Due:** -
+**Enact:** none.
+  **Reversible:** full · **Observable:** yes
+**Waiting risk:** the operator's time; the phase waits on them with a review date if they cannot
+start it at once.
+**Risk:** low.
+**Out of scope for this phase:** fixing what is found: that is triage's.
+
+### Delivery record - W104.0 (appended 2026-12-10, from `progress/phases/W104.0/artifacts/delivery-record.md`)
+
+**Phase:** W104.0, planning workstream W104 (a read-only local web dashboard of every project's plan
+and what needs attention, read through the state tool), kind plan. Delivered 2026-12-10.
+
+**Evidence:** the phase declares no repos, so the evidence is `act-log.md` and the files it names:
+`plan/workstreams/W104_read-only-local-web-dashboard.md` (the spec), decision D12 appended to
+`plan/epics/E4_local-web-dashboard.md`, `plan/prompts/W104.1-prompt.md`, and this phase's artifacts
+under `progress/phases/W104.0/artifacts/`. The commit that carries them is pushed to `main` after
+this record is written; its hash is in the session's hand-back.
+
+**What it produced:** a spec with four phases in numeric run order - W104.1 the state tool's data
+forms (`status -Report [-Remote]`, `list -Json`, the verb list), W104.2 the server, its guard, the
+menu, the home list and a fourteenth suite driving headless Edge, W104.3 the project page and the
+release (marketplace 0.101.0), W104.4 the operator's real use - with decisions D1 to D13 and 41
+checks. Two decisions are the operator's: D6 (no line-ending pin for `.js` and `.css`, Q1 at
+investigate) and E4 D12 (the once-a-minute remote reading is a whole fresh report, Q2 at plan,
+carried into the spec's D11).
+
+**How it went:** plan review round 1 returned 16 findings and round 2 returned 13; each was answered
+in the draft (plan.md, revisions 2 and 3). Verify round 1 failed C1 on one section 1 item (an absence
+claim about `status -Json`), and round 2 failed C1 on the repair of that same item (six matches
+classed from two read in context). That reached the iteration cap of 3; the operator lifted it by one
+round in their words, "A, allow one more round and fix both sentences" (2026-12-10). Verify round 3
+returned INCONCLUSIVE with no failing row: C1 to C7 PASS, C8 INCONCLUSIVE for its declared
+post-enact half, and nothing under "Anything else I noticed". The human gate approved on 2026-12-10
+("A, proceed with recommendation"), and the rows were registered at enact.
+
+**W104.0-C8, the post-enact half:** answered - the registered rows equal the spec's phase table, both
+ways. `tree` lists exactly W104.1, W104.2, W104.3 and W104.4 under W104 besides W104.0 itself, and
+section 4 lists exactly those four. Read back from each `progress/phases/W104.<p>/phase.json`: each
+stored scope equals its section 4 cell (case-sensitive, True for all four), actors agent, agent,
+agent, self, run orders 1, 2, 3, 4, repos `keel` for the first three and none for W104.4, as section
+4 says.
+
+**Items the verify reports noted rather than failed:** round 3 noted none. Round 1 noted the spec's
+"Last updated" date (fixed to 2026-12-10) and a misdescription of a scratch repo in the brief (the
+brief was corrected; the spec was not affected). Round 2 noted that `Get-StatePath` has no
+storage-shape branch and that a `gh` sentence cited an unrecorded control; both section 1 items were
+rewritten and round 3 re-took them.
+
+**Next phase's prompt:** `plan/prompts/W104.1-prompt.md`, written from the phase prompt template and
+registered with `revise-phase -Phase W104.1 -PromptPath plan/prompts/W104.1-prompt.md`. No prompt is
+written for W104.2 to W104.4; each is written at the record gate of the phase before it.
+
+Docs impact: none
+
+Remaining phases: unchanged
+
+## 6. Out of scope
+
+- Sessions from the page, the story and cost, and the W107 items: their own workstreams under E4
+  (E4 D6, decided by the operator).
+- A pin for `.js` and `.css`: D6, decided by the operator.
+
+## 7. Open questions
+
+- Whether GitHub's `windows-latest` runner has Edge at `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`:
+  W104.2.
+- How long `status -Report` takes on keel and on the largest one-person project: W104.1 times it
+  (W104.1-C11); if keel's figure makes the page slow to follow a change, real use (W104.4) is where it
+  is judged.
+
+## 8. Process lessons
+
+## 9. Was it worth it

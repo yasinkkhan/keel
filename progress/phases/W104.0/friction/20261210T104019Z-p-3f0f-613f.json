@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: verifier round 1: 1 failing check (C1), in a measured fact: section 1 said status -Json prints no phase folder, and it prints the project root and the artifact paths of recorded verify bindings (28 folders in keel); C8 second half inconclusive by declaration; 2 noted items (header date, a scratch-repo remark in the brief)",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T10:40:19Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Can a 5.1 suite drive headless Edge without a third-party library?",
+    "answer":  "Yes. msedge.exe --headless=new with a scratch user-data-dir served /json/version after 1.39 s (Edg/158.0.4370.61); PUT /json/new opened a tab; Runtime.evaluate 1+2 over System.Net.WebSockets.ClientWebSocket returned value 3; stopping the 15 processes holding the scratch profile by id left 0 (edge-probe.ps1, edge-out.txt). Whether GitHub runner has Edge is unmeasured; the suite phase measures it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T02:54:38Z"
+}

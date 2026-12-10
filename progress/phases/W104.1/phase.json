@@ -1,0 +1,22 @@
+{
+    "id":  "W104.1",
+    "ws":  "W104",
+    "scope":  "The state tool reports as data: `status -Report [-Remote]` (each actionable line with a kind and ids, captured where it is printed; the reasons each unfinished phase is or is not next; next, others, unowned; the stored state), `list -Json`, and the verb list naming both and `status -Json` (S0218); suite rows; keel-workflow and marketplace bumped, inventories rebuilt, no release",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W104.1-prompt.md",
+    "created":  "2026-12-10T11:04:17Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:06:31Z"
+}

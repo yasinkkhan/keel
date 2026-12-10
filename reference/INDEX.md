@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: d1758e694d1b09ec
+Inputs hash: 10c37a348a576601
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (16847 bytes, modified 2026-12-09, sha 824c7b523ce5)
+E4 - keel has a local web dashboard  (17689 bytes, modified 2026-12-10, sha 11aad5f84135)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -73,6 +73,23 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - Phase W102.1 - the plugins gate, section 6 and the suites' cache
 - Phase W102.2 - the state tool under PowerShell 7, the resolve message and clearing repos; the release
 - Phase W102.4 - GitHub's run of the suites passing again (added by re-plan W102.3, 2026-12-09)
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W104_read-only-local-web-dashboard.md`
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (57396 bytes, modified 2026-12-10, sha 87a302737baf)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W104.1 - the state tool reports as data
+- Phase W104.2 - the server, its guard, the menu, the home list and the suite
+- Phase W104.3 - the project page and the release
+- Phase W104.4 - real use
+- Delivery record - W104.0 (appended 2026-12-10, from `progress/phases/W104.0/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -213,6 +230,17 @@ W102.3 - re-plan W102: add a phase that gets GitHub's suites run passing again, 
 
 ### `plan/prompts/W102.4-prompt.md`
 W102.4 - GitHub's run of the suites passing again  (13636 bytes, modified 2026-12-09, sha c5bbf4873f93)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W104.1-prompt.md`
+W104.1 - the state tool reports as data  (16296 bytes, modified 2026-12-10, sha 1bb751cdd5a5)
 - Start here
 - What this phase changes
 - What is already true

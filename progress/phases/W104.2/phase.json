@@ -1,0 +1,22 @@
+{
+    "id":  "W104.2",
+    "ws":  "W104",
+    "scope":  "The dashboard skill in keel-surfaces: the server with its guard, change detection and the once-a-minute remote reading; the page menu and home \"needs you\" list with the quarantine badge, all text shown as text; the fourteenth suite driving headless Edge, passing locally and on the GitHub runner",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-10T11:04:22Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:04:22Z"
+}

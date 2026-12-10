@@ -1,0 +1,22 @@
+{
+    "id":  "W104.4",
+    "ws":  "W104",
+    "scope":  "Real use: the operator runs the released dashboard from an installed copy over their own projects and records what it showed wrong, missed or got right",
+    "actor":  "self",
+    "runOrder":  4,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-10T11:04:31Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:04:31Z"
+}

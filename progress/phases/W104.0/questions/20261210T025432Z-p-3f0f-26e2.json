@@ -1,0 +1,8 @@
+{
+    "question":  "Can a non-admin Windows PowerShell 5.1 process serve the page on the loopback address?",
+    "answer":  "Yes. HttpListener with prefix http://127.0.0.1:47811/ started as a non-admin user and answered a WebClient request with pong; http://localhost:47812/ too (scratch ground-probe.ps1, ground-out.txt).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T02:54:32Z"
+}

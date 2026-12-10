@@ -1,0 +1,8 @@
+{
+    "question":  "Do .js and .css files committed without an eol pin keep Windows line endings in git?",
+    "answer":  "No. In a scratch repo with this repo .gitattributes and core.autocrlf true, a CRLF a.js and a.css were stored with 0 CRLF pairs (git cat-file of the index blob through xxd); the working a.js kept 2, the control that the count sees CRLF. Whether to pin them anyway is put to the operator.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T02:54:51Z"
+}

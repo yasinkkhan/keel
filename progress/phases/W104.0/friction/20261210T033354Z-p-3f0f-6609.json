@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by plan: plan review round 2: 13 findings, 3 in a measured fact (the css line-ending count, the per-suite status rows C10 assumed, the history-pattern match of the test marker); 2 escalate (refresh trigger misses commits and date changes; two epic lessons not carried)",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T03:33:54Z"
+}
