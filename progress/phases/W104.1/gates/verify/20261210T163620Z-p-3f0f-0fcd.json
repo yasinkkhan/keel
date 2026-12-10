@@ -1,0 +1,59 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-10T16:36:20Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "verify-report-round1.md":  "a81f17f11255c080180a58f54a34dc35c9963a7686a7ee9392af867d6230b93e",
+                                   "grounding.md":  "5a11fb5e764ac7dac6a6d52e99c9867d70a55439e11678995c7bf0f62f1573a1",
+                                   "changes-keel.patch":  "11c44f01437597a5dd3231e2ce2c834fd57552d8acbf305ceeb7c93e86428888",
+                                   "plan.md":  "62793f21d753e3b26273778d0b07a3742a672fef68bf8f7719b0618b7641bf5b",
+                                   "investigation.md":  "ddde06090a59b4b03e9e06321f121d57061a1b9c2c07673e073ed995df1b5d66",
+                                   "verify-report.md":  "95394a04119ca3ed379bfc2225d09a5e52bdb788576f044a716bf35cbd89f68b"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "49ee1c36b80c14aba96b116b77fee65a734db0a4",
+                                      "count":  24,
+                                      "digest":  "4548071890c308561b07426702d31235a00e47884bdc41f7158fe2d466e0925d",
+                                      "files":  {
+                                                    "progress/phases/W104.1/questions/20261210T113532Z-p-3f0f-57e7.json":  "85e6c77ea89faac8a6e5cbe021ba2c1bbb3f7843",
+                                                    "plugins/keel-workflow/.claude-plugin/plugin.json":  "0f99811c89c7f098685231aade5d943fae377283",
+                                                    "ARCHITECTURE.html":  "c10cd3b525eba5c6cc02154e4307660396c93069",
+                                                    "progress/phases/W104.1/artifacts/investigation.md":  "27fc8343c8a09d47deaa31830217b26b0148d057",
+                                                    "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1":  "ead870277db230a872d2e80951b398bbbaa4467c",
+                                                    "README.md":  "0dcfa8ad3a3005cbe5865f6e313622d75348dff2",
+                                                    "progress/phases/W104.1/questions/20261210T113526Z-p-3f0f-0a99.json":  "ebdf062f557ccf683a24dc938b3be3c68937a33d",
+                                                    "scripts/test-shared-progress.ps1":  "5f2d84da4e45a0fa5ed57edd5fa73c8f775b4b07",
+                                                    "progress/phases/W104.1/artifacts/verify-report.md":  "0bda422234d7603e368f0a8a209adf3197740d0d",
+                                                    "progress/phases/W104.1/gates/ground/20261210T113021Z-p-3f0f-1bcc.json":  "a308c5a7478db77ab16e43f68a8b357faeae2cfa",
+                                                    "progress/phases/W104.1/gates/investigate/20261210T113544Z-p-3f0f-1c32.json":  "50113443634258b462b8bbb53e9470c09aee42d1",
+                                                    "progress/phases/W104.1/friction/20261210T114947Z-p-3f0f-35e2.json":  "08649289cc4d81ed111d66e191f271c36a77fb7a",
+                                                    "progress/phases/W104.1/gates/plan/20261210T115426Z-p-3f0f-1441.json":  "6c5804ef05e654aedb7de0550f0199c5415c167c",
+                                                    "progress/phases/W104.1/run.json":  "8546920bfadbfde096baf64318d9fa2c32333eb3",
+                                                    "scripts/test-ordered-plan.ps1":  "9a1fc9b92a9895cd1d7797a4ff813e727b4ce2f1",
+                                                    "progress/phases/W104.1/questions/20261210T113538Z-p-3f0f-28b5.json":  "28cc333b17b3c3b022baf18befd8429366cff4d7",
+                                                    "progress/phases/W104.1/artifacts/grounding.md":  "e938768270258ee172bf66e6ceb2f11724a2bc9d",
+                                                    "progress/phases/W104.1/gates/implement/20261210T141311Z-p-3f0f-27a1.json":  "0cc50396d70ae847a3ea903a214a2f6b52377058",
+                                                    "progress/phases/W104.1/artifacts/verify-report-round1.md":  "13d5b94e519a9b31dde66d7761d02015bb7b2de8",
+                                                    "progress/phases/W104.1/artifacts/plan.md":  "dca1bcb368ce60bfe56be257e04a00ee114cbca9",
+                                                    ".claude-plugin/marketplace.json":  "87efb062b1c8590379b22ae43e54dd44018a826d",
+                                                    "CHANGELOG.md":  "532364d7ac34f0ea01cbf1ceb54c90886f5f80c9",
+                                                    "progress/phases/W104.1/artifacts/changes-keel.patch":  "64ee320932b7c67bb4f375bfd421c82c44f41eed",
+                                                    "progress/phases/W104.1/friction/20261210T145058Z-p-3f0f-383c.json":  "3f9337c9e7307421bf8c73ebffbe6cb2f767a9ff"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T16:36:20Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Where do a report entry\u0027s ids come from: passed at each call, or read from the entry\u0027s text?",
+    "answer":  "From the entry\u0027s own text, by one wrapper function (Get-PlanIds), so the ids cannot disagree with the line (charter P10); the suite compares them with its own pattern and C2\u0027s second control empties an entry\u0027s ids.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:35:32Z"
+}

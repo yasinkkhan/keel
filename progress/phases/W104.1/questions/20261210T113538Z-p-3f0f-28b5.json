@@ -1,0 +1,8 @@
+{
+    "question":  "What should status -Report do with -Json or -Actionable, and status with -Remote but no -Report?",
+    "answer":  "Refuse each at exit 90 with nothing printed, since each would otherwise be silently ignored (the status arm\u0027s own comment on -Phase gives that reason).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:35:38Z"
+}

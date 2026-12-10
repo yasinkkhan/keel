@@ -1,0 +1,8 @@
+{
+    "from":  "0.92.0",
+    "to":  "0.93.0",
+    "detail":  "The 0.92.0 to 0.93.0 move is W104.1\u0027s own bump of keel-workflow in this working tree; the CHANGELOG entry marketplace 0.101.0 describes it: new switches only (status -Report [-Remote], list -Json), every text form unchanged, nothing tightened, so nothing in keel\u0027s own project needs migrating.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T16:36:58Z"
+}

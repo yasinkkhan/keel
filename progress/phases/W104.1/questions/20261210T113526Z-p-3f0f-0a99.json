@@ -1,0 +1,8 @@
+{
+    "question":  "Where does a report entry made of several lines end, when the status arm prints its continuation lines with no marker?",
+    "answer":  "Each continuation call passes a new -More switch on Say; the continuation sites are listed in investigation.md section 1 (CONCLUDED, version drift, no run order, ambiguity, STOP, STALE, items).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T11:35:26Z"
+}

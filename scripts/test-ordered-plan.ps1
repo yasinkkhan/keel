@@ -11,7 +11,9 @@
 
     Runs in a scratch home ONLY. USERPROFILE and COMPUTERNAME are set for every wrapper call; HOME
     and GIT_CONFIG_GLOBAL point at an empty scratch file and GIT_CONFIG_NOSYSTEM is set, so no real
-    git identity is read; KEEL_OUTWARD is 'block' throughout. The suite refuses to start (exit 90)
+    git identity is read; KEEL_OUTWARD is 'block' throughout, except for the three REPORT-remote
+    calls, which set it to 'allow' for their own call alone once the fixture's origin is shown to be
+    a bare repository inside the scratch home. The suite refuses to start (exit 90)
     unless its scratch home resolves inside %TEMP%, and after the run the real state home must hold
     no project of this run.
 
@@ -64,6 +66,21 @@
                repos and the phase's implement gate takes an act log with no patch (control: a
                phase still declaring the repo, with the same act log, is refused at 96 naming its
                patch); in a project that declares a repo named none, -Repos none stores ['none'].
+      REPORT   status -Report agrees with status -Actionable, plain status and status -Json on
+               eleven fixtures (no phases, unordered with every hold, ordered with an unplaced
+               workstream, a tie, git with an origin, and five fixtures of the groups above, the
+               shared one among them): entries and their kinds and ids (read here by tokens, not by
+               the wrapper's pattern), the state, every unfinished phase's next or reasons, and next,
+               others and unowned. Each reason kind on a phase built to carry it; the fallback reason
+               never fires; the three refusals; the remote read once by plain status, never by
+               -Report and once by -Report -Remote, by GIT_TRACE; a gate artifact accepted in the
+               reported folder of a project kept here. Controls: a report altered in one part (an
+               entry, its ids, an unfinished phase, next, others, unowned) is caught by name, and an
+               unaltered one re-serialised is not; a need met clears its reason. Not covered: a
+               merge clash on next and the shared folders, which test-shared-progress.ps1 covers.
+      LIST     list -Json carries five projects (kept here, quarantined, concluded, shared, root
+               deleted) with each field as set up, and status -Report agrees on each whose root
+               exists. Control: plain list on the same home is not JSON and names the same five.
 
     Fixtures: a fixture's first add-workstream is made by the -OldRef keel unless it is made fresh, so
     that a project with no order exists to test (this wrapper orders a project at its first
@@ -1640,13 +1657,381 @@ try {
     Add-Case $rows[2] (($rqnRev.Code -eq 0) -and ($rqnStored.Count -eq 1) -and ([string]$rqnStored[0] -ceq 'none')) "a project declaring a repo named none: revise-phase -Repos none exit $($rqnRev.Code); repos now: [$($rqnStored -join ', ')]"
 } catch { Set-RowsFailed $rows $_ }
 
+# ============================================================== REPORT ==
+# 'status -Report' is one JSON document that agrees with the text forms: its actionable entries are
+# status -Actionable's lines, in order, each with one of the 37 kinds and the ids its text names; its
+# state is status -Json's; every unfinished phase carries next or a reason from the closed list; its
+# next, others and unowned are what plain status names. The ids are read here by tokens, not by the
+# wrapper's pattern. Each comparison has a control that alters one part of a report and must differ.
+$ZrKinds = @('concluded', 'worktree', 'keel-version-drift', 'merge-problem', 'order-key-dropped', 'patch-rule-missing',
+    'person-computer-name', 'goals-unclaimed', 'phases-no-run-order', 'next-merge-clash', 'next-ambiguous', 'brief-missing',
+    'phase-need-revised', 'phase-need-abandoned', 'phase-need-missing', 'escalated', 'overdue', 'chase', 'signals-open',
+    'binding-uncomparable', 'binding-moved', 'dispatch-unreadable', 'dispatch-unclosed', 'dispatch-list-failed',
+    'order-ws-unplaced', 'order-phase-orphaned', 'ws-need-revised', 'ws-need-abandoned', 'ws-need-missing',
+    'unpushed-reading', 'remote-not-pulled', 'remote-behind', 'remote-not-checked', 'progress-uncommitted-unchecked',
+    'progress-uncommitted', 'handoff-stale', 'items-received')
+$ZrReasons = @('concluded', 'another-person', 'no-run-order', 'waiting', 'phase-need', 'workstream-need', 'replan-hold',
+    'merge-clash', 'unplaced', 'tie', 'lower-first', 'unexplained')
+$script:ZrReports = New-Object System.Collections.ArrayList
+function Get-ZrTokens {
+    # The plan ids a text names: split on every character outside letters, digits and the dot, a
+    # trailing dot trimmed, each token matched whole; repeats dropped, first appearance kept.
+    param([string]$GtText)
+    $gtOut = New-Object System.Collections.Generic.List[string]
+    foreach ($gtT in ($GtText -split '[^A-Za-z0-9.]+')) {
+        $gtU = $gtT.TrimEnd('.')
+        if ($gtU -cmatch '^(G[0-9]+|E[0-9]+|W[0-9]+(\.[0-9]+[a-z]?)?|S[0-9]{4}|I[0-9]{4})$' -and -not $gtOut.Contains($gtU)) { $gtOut.Add($gtU) }
+    }
+    return @($gtOut.ToArray())
+}
+function Compare-ZrReport {
+    # Every way one report differs from the text forms printed beside it; none when it agrees.
+    param([string]$CzRep, [string]$CzAct, [string]$CzPlain, [string]$CzJson)
+    $czBad = New-Object System.Collections.Generic.List[string]
+    $czR = $null
+    try { $czR = $CzRep | ConvertFrom-Json } catch { $czR = $null }
+    if ($null -eq $czR) { $czBad.Add('C1: the report does not parse'); return @($czBad.ToArray()) }
+    $czJ = $CzJson | ConvertFrom-Json
+    if ([string]$czR.state.project -cne [string]$czJ.project) { $czBad.Add("C1: state.project '$($czR.state.project)' is not '$($czJ.project)'") }
+    if (((@($czR.state.phases) | ForEach-Object { [string]$_.id }) -join ',') -cne ((@($czJ.phases) | ForEach-Object { [string]$_.id }) -join ',')) { $czBad.Add("C1: the state's phase ids differ from status -Json's") }
+    $czWant = @(($CzAct -split "`r?`n") | Where-Object { $_ -match '^KEEL: ' } | ForEach-Object { $_.Substring(6) })
+    $czGot = @(@($czR.actionable) | ForEach-Object { @($_.lines) })
+    if (($czWant -join "`n") -cne ($czGot -join "`n")) { $czBad.Add("C2: the entries' lines ($($czGot.Count)) are not status -Actionable's ($($czWant.Count))") }
+    foreach ($czE in @($czR.actionable)) {
+        if ($ZrKinds -cnotcontains [string]$czE.kind) { $czBad.Add("C2: kind '$($czE.kind)' is not one of the 37") }
+        $czIds = @(Get-ZrTokens (@($czE.lines) -join "`n")) -join ','
+        if ((@($czE.ids) -join ',') -cne $czIds) { $czBad.Add("C2: entry '$($czE.kind)' ids [$(@($czE.ids) -join ',')] are not [$czIds]") }
+    }
+    $czOpen = @(@($czJ.phases) | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains [string]$_.stage } | ForEach-Object { [string]$_.id } | Sort-Object)
+    $czUnf = @(@($czR.unfinished) | ForEach-Object { [string]$_.id } | Sort-Object)
+    if (($czOpen -join ',') -cne ($czUnf -join ',')) { $czBad.Add("C4: unfinished [$($czUnf -join ',')] is not [$($czOpen -join ',')]") }
+    if (@(@($czR.unfinished) | Where-Object { $_.next -eq $true }).Count -gt 1) { $czBad.Add('C4: more than one phase carries next') }
+    foreach ($czP in @($czR.unfinished)) {
+        if ($czP.next -eq $true) {
+            if ($null -eq $czR.next -or [string]$czR.next.id -cne [string]$czP.id) { $czBad.Add("C4: $($czP.id) carries next, and next is not it") }
+            continue
+        }
+        if (@($czP.reasons).Count -eq 0) { $czBad.Add("C4: $($czP.id) carries neither next nor a reason") }
+        foreach ($czX in @($czP.reasons)) { if ($ZrReasons -cnotcontains [string]$czX.kind) { $czBad.Add("C4: $($czP.id) reason '$($czX.kind)' is not in the closed list") } }
+    }
+    $czLines = @($CzPlain -split "`r?`n")
+    $czNl = @($czLines | Where-Object { $_ -match '^KEEL:   next: ' })
+    if ($czNl.Count -eq 0 -or $czNl[0] -match '^KEEL:   next: (none named|nothing)') {
+        if ($null -ne $czR.next) { $czBad.Add("C5: status names no next item, and the report's next is $($czR.next.id)") }
+    }
+    else {
+        $czNid = @(Get-ZrTokens ($czNl[0] -replace '^KEEL:   next: ', ''))
+        $czWantId = if ($czNid.Count -gt 0) { $czNid[0] } else { '' }
+        $czGotId = if ($null -ne $czR.next) { [string]$czR.next.id } else { '(null)' }
+        if ($czGotId -cne $czWantId) { $czBad.Add("C5: status names next '$czWantId', and the report's next is '$czGotId'") }
+    }
+    $czOl = @($czLines | Where-Object { $_ -match '^KEEL:   others: ' })
+    $czOLine = if ($czOl.Count -gt 0) { @(Get-ZrTokens ($czOl[0] -replace '^KEEL:   others: ', '')) -join ',' } else { '' }
+    $czOSeen = New-Object System.Collections.Generic.List[string]
+    foreach ($czO in @($czR.others)) { foreach ($czI in @($czO.ids)) { if (-not $czOSeen.Contains([string]$czI)) { $czOSeen.Add([string]$czI) } } }
+    if ($czOLine -cne ($czOSeen.ToArray() -join ',')) { $czBad.Add("C5: others ids [$($czOSeen.ToArray() -join ',')] are not the line's [$czOLine]") }
+    if (($czOl.Count -gt 0) -ne (@($czR.others).Count -gt 0)) { $czBad.Add("C5: an others line: $($czOl.Count -gt 0); others in the report: $(@($czR.others).Count)") }
+    $czUl = @($czLines | Where-Object { $_ -match '^KEEL:   unowned: ' })
+    $czULine = if ($czUl.Count -gt 0) { @(Get-ZrTokens ($czUl[0] -replace '^KEEL:   unowned: ', '')) -join ',' } else { '' }
+    $czURep = @(Get-ZrTokens ((@($czR.unowned) | ForEach-Object { [string]$_.text }) -join '; ')) -join ','
+    if ($czULine -cne $czURep) { $czBad.Add("C5: unowned ids [$czURep] are not the line's [$czULine]") }
+    foreach ($czU in @($czR.unowned)) { if (@(Get-ZrTokens ([string]$czU.text))[0] -cne [string]$czU.id) { $czBad.Add("C5: unowned item $($czU.id) does not lead its text") } }
+    return @($czBad.ToArray())
+}
+function Test-ReportAgrees {
+    # Runs status -Report -Remote (or takes -TaReport, for a control) beside status -Actionable,
+    # plain status and status -Json on one fixture; every difference, none when they agree.
+    param($TaFx, [string]$TaReport = '')
+    $taRep = $TaReport
+    if (-not $taRep) {
+        $taRes = Invoke-X $TaFx @('status', '-Report', '-Remote')
+        if ($taRes.Code -ne 0) { return @("C1: status -Report exited $($taRes.Code): $($taRes.Err)") }
+        $taRep = $taRes.Out
+        [void]$script:ZrReports.Add($taRep)
+    }
+    $taAct = (Invoke-X $TaFx @('status', '-Actionable')).Out
+    $taPlain = (Invoke-X $TaFx @('status')).Out
+    $taJson = (Invoke-X $TaFx @('status', '-Json')).Out
+    return @(Compare-ZrReport $taRep $taAct $taPlain $taJson)
+}
+function Get-ZrReport {
+    # One fixture's report, parsed, kept for the unexplained row.
+    param($GzFx)
+    $gzRes = Invoke-X $GzFx @('status', '-Report')
+    if ($gzRes.Code -ne 0) { throw "status -Report exited $($gzRes.Code): $($gzRes.Err)" }
+    [void]$script:ZrReports.Add($gzRes.Out)
+    return ($gzRes.Out | ConvertFrom-Json)
+}
+function Test-ZrReason {
+    # Whether one unfinished phase of a parsed report carries this reason, with exactly these ids.
+    param($TzRep, [string]$TzId, [string]$TzKind, [string[]]$TzIds = @())
+    $tzP = @(@($TzRep.unfinished) | Where-Object { [string]$_.id -ceq $TzId })
+    if ($tzP.Count -ne 1) { return $false }
+    foreach ($tzR in @($tzP[0].reasons)) {
+        if ([string]$tzR.kind -ceq $TzKind -and ((@($tzR.ids) -join ',') -ceq ($TzIds -join ','))) { return $true }
+    }
+    return $false
+}
+function Get-ZrReasonText {
+    param($GrRep, [string]$GrId)
+    $grP = @(@($GrRep.unfinished) | Where-Object { [string]$_.id -ceq $GrId })
+    if ($grP.Count -ne 1) { return "$GrId (not in unfinished)" }
+    return "$GrId next=$($grP[0].next) " + ((@($grP[0].reasons) | ForEach-Object { "$($_.kind)[$(@($_.ids) -join ',')]" }) -join ' ')
+}
+function Edit-ZrReport {
+    # A report's text with one part altered by the script block, re-serialised, for a control.
+    param([string]$EzText, [scriptblock]$EzEdit)
+    $ezObj = $EzText | ConvertFrom-Json
+    & $EzEdit $ezObj
+    return [string](ConvertTo-Json -InputObject $ezObj -Depth 40)
+}
+
+$rows = @('REPORT-agree-rpn', 'REPORT-agree-rpu', 'REPORT-agree-rpo', 'REPORT-agree-rpt', 'REPORT-agree-rpg', 'REPORT-agree-fa', 'REPORT-agree-fb',
+    'REPORT-agree-fcc', 'REPORT-agree-fe', 'REPORT-agree-ach', 'REPORT-agree-sA', 'REPORT-shared-lines-present',
+    'REPORT-agree-CONTROL-roundtrip', 'REPORT-agree-CONTROL-dropped', 'REPORT-agree-CONTROL-ids', 'REPORT-unfinished-CONTROL',
+    'REPORT-next-CONTROL-close', 'REPORT-others-CONTROL', 'REPORT-unowned-CONTROL',
+    'REPORT-reason-no-run-order', 'REPORT-reason-phase-need', 'REPORT-reason-replan-hold', 'REPORT-reason-waiting',
+    'REPORT-reason-lower-first', 'REPORT-reason-workstream-need', 'REPORT-reason-unplaced', 'REPORT-reason-lower-first-ordered',
+    'REPORT-reason-tie', 'REPORT-reason-lower-first-tie', 'REPORT-reason-another-person',
+    'REPORT-refusals', 'REPORT-reason-CONTROL-need-met', 'REPORT-reason-concluded', 'REPORT-agree-rpo-concluded',
+    'REPORT-reason-none-unexplained')
+try {
+    # rpn: no phases and no order, the early exit.
+    $zrN = New-Fx 'rpn' $hM
+    # rpu: unordered. A re-plan holding W1, a need, a phase with no run order, a wait, a need on
+    # revised work, a dispatch left open and a stale handoff.
+    $zrU = New-Fx 'rpu' $hM; Add-Ws $zrU 'W1' 'Alpha'; Add-Ws $zrU 'W2' 'Beta'
+    Add-Ph $zrU 'W1.1' 1; Add-Ph $zrU 'W1.2' 2
+    Invoke-X $zrU @('set-stage', '-Phase', 'W1.1', '-Stage', 'grounding') -XMust | Out-Null
+    Invoke-X $zrU @('add-phase', '-Phase', 'W1.3', '-Kind', 'replan', '-Scope', 'phase W1.3', '-Actor', 'agent', '-RunOrder', '3') -XMust | Out-Null
+    Add-Ph $zrU 'W2.1' 5
+    Invoke-X $zrU @('add-phase', '-Phase', 'W2.2', '-Scope', 'phase W2.2', '-Actor', 'agent', '-RunOrder', '6', '-Needs', 'W2.1') -XMust | Out-Null
+    Invoke-X $zrU @('add-phase', '-Phase', 'W2.3', '-Scope', 'phase W2.3', '-Actor', 'agent') -XMust | Out-Null
+    Add-Ph $zrU 'W2.4' 8
+    Invoke-X $zrU @('set-waiting', '-Phase', 'W2.4', '-WaitingOn', 'Fixture Person', '-ReviewOn', '2099-01-01') -XMust | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Invoke-X $zrU @('revise-phase', '-Phase', 'W2.1', '-Scope', 'phase W2.1 revised') -XMust | Out-Null
+    Invoke-X $zrU @('dispatch-open', '-Phase', 'W2.3', '-Name', 'left open') -XMust | Out-Null
+    Invoke-X $zrU @('handoff', '-Next', 'fixture next', '-Detail', 'fixture detail') -XMust | Out-Null
+    Start-Sleep -Milliseconds 1200
+    Invoke-X $zrU @('add-goal', '-Id', 'G2', '-Text', 'a later goal') -XMust | Out-Null
+    # rpo: built unordered (no W<n>.0 for W2 or W3), then W1 and W3 placed, W2 left unplaced.
+    $zrO = New-Fx 'rpo' $hM; Add-Ws $zrO 'W1' 'Alpha'; Add-Ws $zrO 'W2' 'Beta'; Add-Ws $zrO 'W3' 'Gamma' 'root' @('-Needs', 'W1')
+    Add-Ph $zrO 'W1.1' 1; Add-Ph $zrO 'W1.2' 2; Add-Ph $zrO 'W2.1' 1; Add-Ph $zrO 'W3.1' 1
+    Invoke-X $zrO @('order', '-Set', 'W1,W3') -XMust | Out-Null
+    # rpt: unordered, a tie on order 1 and a phase behind it.
+    $zrT = New-Fx 'rpt' $hM; Add-Ws $zrT 'W1' 'Alpha'; Add-Ws $zrT 'W2' 'Beta'
+    Add-Ph $zrT 'W1.1' 1; Add-Ph $zrT 'W1.2' 2; Add-Ph $zrT 'W2.1' 1
+    # rpg: git, one commit pushed to a bare origin inside the scratch home.
+    $zrG = New-Fx 'rpg' $hM -FxGit; Add-Ws $zrG 'W1' 'Alpha'; Add-Ph $zrG 'W1.1' 1
+    $zrBare = Join-Path $scratch 'rpg-origin.git'
+    New-Item -ItemType Directory -Path $zrBare -Force | Out-Null
+    Assert-G $zrBare @('init', '-q', '--bare', '-b', 'main') | Out-Null
+    Assert-G $zrG.Dir @('remote', 'add', 'origin', $zrBare) | Out-Null
+    Save-Commit $zrG.Dir 'rpg'
+    Assert-G $zrG.Dir @('push', '-q', '-u', 'origin', 'main') | Out-Null
+
+    $zrAgree = @(@($zrN, 0), @($zrU, 1), @($zrO, 2), @($zrT, 3), @($zrG, 4), @($fa, 5), @($fb, 6), @($fcc, 7), @($fe, 8), @($ach, 9), @($sA, 10))
+    foreach ($zrPair in $zrAgree) {
+        $zrDiff = @(Test-ReportAgrees $zrPair[0])
+        Add-Case $rows[$zrPair[1]] ($zrDiff.Count -eq 0) "$($zrPair[0].Slug): $(if ($zrDiff.Count -eq 0) { 'the report agrees with status, status -Actionable and status -Json' } else { $zrDiff -join ' | ' })"
+    }
+    $zrSPlain = Invoke-X $sA @('status')
+    $zrSO = Test-LineRe $zrSPlain '^KEEL:   others: .+'
+    $zrSU = Test-LineRe $zrSPlain '^KEEL:   unowned: .+'
+    Add-Case $rows[11] ($zrSO -and $zrSU) "the shared fixture's plain status prints an others: line ($zrSO) and an unowned: line ($zrSU), so REPORT-agree-sA compared both"
+
+    # Controls: one part of a report altered, and the comparison must name that part.
+    $zrURep = (Invoke-X $zrU @('status', '-Report', '-Remote')).Out
+    $zrRound = @(Test-ReportAgrees $zrU (Edit-ZrReport $zrURep { param($o) }))
+    Add-Case $rows[12] ($zrRound.Count -eq 0) "rpu's report re-serialised unaltered still agrees, so the controls below differ by their alteration alone: $(if ($zrRound.Count) { $zrRound -join ' | ' } else { 'agrees' })"
+    $zrDrop = @(Test-ReportAgrees $zrU (Edit-ZrReport $zrURep { param($o) $o.actionable = @(@($o.actionable) | Select-Object -Skip 1) }))
+    Add-Case $rows[13] (@($zrDrop | Where-Object { $_ -like "C2: the entries' lines*" }).Count -eq 1) "rpu's report with its first entry removed: $($zrDrop -join ' | ')"
+    $zrIdsEd = @(Test-ReportAgrees $zrU (Edit-ZrReport $zrURep { param($o) foreach ($e in @($o.actionable)) { if (@($e.ids).Count -gt 0) { $e.ids = @(); break } } }))
+    Add-Case $rows[14] (@($zrIdsEd | Where-Object { $_ -like 'C2: entry *' }).Count -eq 1) "rpu's report with one entry's ids emptied: $($zrIdsEd -join ' | ')"
+    $zrUnfEd = @(Test-ReportAgrees $zrU (Edit-ZrReport $zrURep { param($o) $o.unfinished = @(@($o.unfinished) | Select-Object -Skip 1) }))
+    Add-Case $rows[15] (@($zrUnfEd | Where-Object { $_ -like 'C4: unfinished *' }).Count -eq 1) "rpu's report with one unfinished phase removed: $($zrUnfEd -join ' | ')"
+    $zrBRep = (Invoke-X $fb @('status', '-Report', '-Remote')).Out
+    $zrNextEd = @(Test-ReportAgrees $fb (Edit-ZrReport $zrBRep { param($o) $o.next = $null }))
+    Add-Case $rows[16] (@($zrNextEd | Where-Object { $_ -like 'C5: status names next *' }).Count -eq 1) "the close fixture's report with next set to null: $($zrNextEd -join ' | ')"
+    $zrSRep = (Invoke-X $sA @('status', '-Report', '-Remote')).Out
+    $zrOEd = @(Test-ReportAgrees $sA (Edit-ZrReport $zrSRep { param($o) $o.others = @() }))
+    Add-Case $rows[17] (@($zrOEd | Where-Object { $_ -like 'C5: others ids *' }).Count -eq 1) "the shared fixture's report with others emptied: $($zrOEd -join ' | ')"
+    $zrUEd = @(Test-ReportAgrees $sA (Edit-ZrReport $zrSRep { param($o) $o.unowned = @() }))
+    Add-Case $rows[18] (@($zrUEd | Where-Object { $_ -like 'C5: unowned ids *' }).Count -eq 1) "the shared fixture's report with unowned emptied: $($zrUEd -join ' | ')"
+
+    # Reasons, one per kind.
+    $zrUR = Get-ZrReport $zrU
+    Add-Case $rows[19] (Test-ZrReason $zrUR 'W2.3' 'no-run-order') (Get-ZrReasonText $zrUR 'W2.3')
+    Add-Case $rows[20] (Test-ZrReason $zrUR 'W2.2' 'phase-need' @('W2.1')) (Get-ZrReasonText $zrUR 'W2.2')
+    Add-Case $rows[21] ((Test-ZrReason $zrUR 'W1.1' 'replan-hold' @('W1.3')) -and (Test-ZrReason $zrUR 'W1.2' 'replan-hold' @('W1.3'))) "$(Get-ZrReasonText $zrUR 'W1.1'); $(Get-ZrReasonText $zrUR 'W1.2')"
+    Add-Case $rows[22] (Test-ZrReason $zrUR 'W2.4' 'waiting') (Get-ZrReasonText $zrUR 'W2.4')
+    Add-Case $rows[23] ((Test-ZrReason $zrUR 'W2.1' 'lower-first' @('W1.3')) -and ([string]$zrUR.next.id -ceq 'W1.3')) "next $($zrUR.next.id); $(Get-ZrReasonText $zrUR 'W2.1')"
+    $zrOR = Get-ZrReport $zrO
+    Add-Case $rows[24] (Test-ZrReason $zrOR 'W3.1' 'workstream-need' @('W3', 'W1')) (Get-ZrReasonText $zrOR 'W3.1')
+    Add-Case $rows[25] (Test-ZrReason $zrOR 'W2.1' 'unplaced' @('W2')) (Get-ZrReasonText $zrOR 'W2.1')
+    Add-Case $rows[26] ((Test-ZrReason $zrOR 'W1.2' 'lower-first' @('W1.1')) -and ([string]$zrOR.next.id -ceq 'W1.1')) "next $($zrOR.next.id); $(Get-ZrReasonText $zrOR 'W1.2')"
+    $zrTR = Get-ZrReport $zrT
+    Add-Case $rows[27] ((Test-ZrReason $zrTR 'W1.1' 'tie' @('W2.1')) -and (Test-ZrReason $zrTR 'W2.1' 'tie' @('W1.1')) -and ($null -eq $zrTR.next)) "next null: $($null -eq $zrTR.next); $(Get-ZrReasonText $zrTR 'W1.1'); $(Get-ZrReasonText $zrTR 'W2.1')"
+    Add-Case $rows[28] (Test-ZrReason $zrTR 'W1.2' 'lower-first' @('W1.1', 'W2.1')) (Get-ZrReasonText $zrTR 'W1.2')
+    $zrSR = Get-ZrReport $sA
+    $zrMine = [string](@(Get-ChildItem -LiteralPath (Join-Path $sA.Dir 'progress\people') -Filter '*.json' | ForEach-Object { [System.IO.File]::ReadAllText($_.FullName) | ConvertFrom-Json } | Where-Object { @($_.machines) -contains (Get-HomeCode $sA.Home) })[0].id)
+    $zrTheirs = @(@($zrSR.unfinished) | Where-Object { [string]$_.owner -cne $zrMine })
+    $zrNoAp = @($zrTheirs | Where-Object { -not (Test-ZrReason $zrSR ([string]$_.id) 'another-person') } | ForEach-Object { [string]$_.id })
+    Add-Case $rows[29] (($zrTheirs.Count -gt 0) -and ($zrNoAp.Count -eq 0)) "$($zrTheirs.Count) unfinished phase(s) another person owns, $($zrNoAp.Count) without another-person$(if ($zrNoAp.Count) { ': ' + ($zrNoAp -join ', ') })"
+
+    # The refusals: exit 90, nothing on stdout, the message on stderr; control: -Report alone.
+    $zrRef = @(
+        @(@('status', '-Report', '-Json'), 'status -Report cannot be combined with -Json'),
+        @(@('status', '-Report', '-Actionable'), 'status -Report cannot be combined with -Actionable'),
+        @(@('status', '-Remote'), '-Remote applies only to status -Report'))
+    $zrRefOk = $true; $zrRefWhy = New-Object System.Collections.Generic.List[string]
+    foreach ($zrRf in $zrRef) {
+        $zrRfRes = Invoke-X $zrU $zrRf[0]
+        $zrRfGood = ($zrRfRes.Code -eq 90) -and ([string]::IsNullOrWhiteSpace($zrRfRes.Out)) -and ($zrRfRes.Err.Contains($zrRf[1]))
+        if (-not $zrRfGood) { $zrRefOk = $false }
+        $zrRefWhy.Add("$($zrRf[0] -join ' '): exit $($zrRfRes.Code), stdout $($zrRfRes.Out.Length) char(s), message named: $($zrRfRes.Err.Contains($zrRf[1]))")
+    }
+    $zrRefCtl = Invoke-X $zrU @('status', '-Report')
+    Add-Case $rows[30] ($zrRefOk -and ($zrRefCtl.Code -eq 0)) "$($zrRefWhy -join '; '); control status -Report exit $($zrRefCtl.Code)"
+
+    # Control for the reasons: once W2.1 is delivered, W2.2 no longer carries phase-need.
+    Invoke-X $zrU @('dispatch-close', '-Phase', 'W2.3', '-Name', 'left open') -XMust | Out-Null
+    Complete-Phase $zrU 'W2.1'
+    $zrUR2 = Get-ZrReport $zrU
+    Add-Case $rows[31] ((Test-ZrReason $zrUR 'W2.2' 'phase-need' @('W2.1')) -and -not (Test-ZrReason $zrUR2 'W2.2' 'phase-need' @('W2.1'))) "after W2.1 is delivered: $(Get-ZrReasonText $zrUR2 'W2.2')"
+
+    # A concluded project names no next item, and every unfinished phase says so.
+    Invoke-X $zrO @('conclude-project', '-Detail', 'fixture') -XMust | Out-Null
+    $zrOC = Get-ZrReport $zrO
+    $zrNoCc = @(@($zrOC.unfinished) | Where-Object { -not (Test-ZrReason $zrOC ([string]$_.id) 'concluded') } | ForEach-Object { [string]$_.id })
+    Add-Case $rows[32] (($null -eq $zrOC.next) -and (@($zrOC.unfinished).Count -gt 0) -and ($zrNoCc.Count -eq 0)) "next null: $($null -eq $zrOC.next); $(@($zrOC.unfinished).Count) unfinished, $($zrNoCc.Count) without concluded"
+    $zrOCd = @(Test-ReportAgrees $zrO)
+    Add-Case $rows[33] ($zrOCd.Count -eq 0) "$($zrO.Slug) concluded: $(if ($zrOCd.Count -eq 0) { 'agrees' } else { $zrOCd -join ' | ' })"
+
+    # The fallback never fires, in any report this group took.
+    $zrUnex = New-Object System.Collections.Generic.List[string]
+    foreach ($zrTxt in $script:ZrReports) {
+        $zrObj = $zrTxt | ConvertFrom-Json
+        foreach ($zrP in @($zrObj.unfinished)) { foreach ($zrX in @($zrP.reasons)) { if ([string]$zrX.kind -ceq 'unexplained') { $zrUnex.Add("$($zrObj.project) $($zrP.id)") } } }
+    }
+    Add-Case $rows[34] (($script:ZrReports.Count -gt 0) -and ($zrUnex.Count -eq 0)) "$($script:ZrReports.Count) report(s), $($zrUnex.Count) unexplained$(if ($zrUnex.Count) { ': ' + ($zrUnex -join ', ') })"
+} catch { Set-RowsFailed $rows $_ }
+
+# The remote reading: plain status reads it once, status -Report not at all, -Report -Remote once.
+# These three calls alone set KEEL_OUTWARD to allow, once the origin is a bare repository in scratch.
+$rows = @('REPORT-remote-plain-CONTROL', 'REPORT-remote-off', 'REPORT-remote-on')
+try {
+    $zrBareFull = [System.IO.Path]::GetFullPath($zrBare)
+    $zrIsBare = (Assert-G $zrBare @('rev-parse', '--is-bare-repository')).Out.Trim() -eq 'true'
+    $zrOrigin = (Assert-G $zrG.Dir @('config', '--get', 'remote.origin.url')).Out.Trim()
+    if (-not ($zrIsBare -and $zrBareFull.StartsWith($scratch + '\', [System.StringComparison]::OrdinalIgnoreCase) -and ([System.IO.Path]::GetFullPath($zrOrigin) -eq $zrBareFull))) {
+        throw "the origin is not a bare repository inside the scratch home: $zrOrigin"
+    }
+    $zrCalls = @(@('plain', @('status')), @('off', @('status', '-Report')), @('on', @('status', '-Report', '-Remote')))
+    $zrSeen = @{}
+    foreach ($zrC in $zrCalls) {
+        $zrTrace = Join-Path $scratch "rpg-trace-$($zrC[0]).txt"
+        if (Test-Path -LiteralPath $zrTrace) { Remove-Item -LiteralPath $zrTrace -Force }
+        $env:KEEL_OUTWARD = 'allow'
+        $env:GIT_TRACE = $zrTrace
+        try { $zrCRes = Invoke-X $zrG $zrC[1] }
+        finally { $env:KEEL_OUTWARD = 'block'; Remove-Item Env:\GIT_TRACE -ErrorAction SilentlyContinue }
+        $zrLs = 0
+        if (Test-Path -LiteralPath $zrTrace) { $zrLs = ([regex]::Matches([System.IO.File]::ReadAllText($zrTrace), 'built-in: git ls-remote')).Count }
+        $zrSeen[$zrC[0]] = [pscustomobject]@{ Code = $zrCRes.Code; Ls = $zrLs; Out = $zrCRes.Out }
+    }
+    Add-Case $rows[0] (($zrSeen['plain'].Code -eq 0) -and ($zrSeen['plain'].Ls -eq 1)) "plain status: exit $($zrSeen['plain'].Code), $($zrSeen['plain'].Ls) ls-remote call(s) traced"
+    $zrOff = $zrSeen['off'].Out | ConvertFrom-Json
+    Add-Case $rows[1] (($zrSeen['off'].Code -eq 0) -and ($zrSeen['off'].Ls -eq 0) -and ($zrOff.remote.asked -eq $false) -and ($zrOff.remote.read -eq $false)) "status -Report: exit $($zrSeen['off'].Code), $($zrSeen['off'].Ls) ls-remote call(s), remote.asked $($zrOff.remote.asked), remote.read $($zrOff.remote.read)"
+    $zrOn = $zrSeen['on'].Out | ConvertFrom-Json
+    Add-Case $rows[2] (($zrSeen['on'].Code -eq 0) -and ($zrSeen['on'].Ls -eq 1) -and ($zrOn.remote.asked -eq $true) -and ($zrOn.remote.read -eq $true)) "status -Report -Remote: exit $($zrSeen['on'].Code), $($zrSeen['on'].Ls) ls-remote call(s), remote.asked $($zrOn.remote.asked), remote.read $($zrOn.remote.read)"
+} catch { Set-RowsFailed $rows $_ }
+
+# The reported paths, in a project kept on this machine: a gate artifact written where the report
+# says is accepted; one written where a shared project would keep it is not.
+$rows = @('REPORT-paths-oneperson-CONTROL', 'REPORT-paths-oneperson')
+try {
+    $zrC1 = New-Fx 'rpc' $hM; Add-Ws $zrC1 'W1' 'Alpha'; Add-Ph $zrC1 'W1.1' 1; Add-Ph $zrC1 'W1.2' 2
+    $zrCR = Get-ZrReport $zrC1
+    $zrEnc = New-Object System.Text.UTF8Encoding($false)
+    $zrGround = "Measured: fixture$($nl)$($nl)Not read: nothing else$nl"
+    $zrWrong = Join-Path $zrC1.Dir 'progress\phases\W1.2\artifacts'
+    New-Item -ItemType Directory -Path $zrWrong -Force | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $zrWrong 'grounding.md'), $zrGround, $zrEnc)
+    $zrCtl = Invoke-X $zrC1 @('record-verdict', '-Phase', 'W1.2', '-Gate', 'ground', '-Verdict', 'DONE')
+    Add-Case $rows[0] ($zrCtl.Code -eq 96) "grounding.md written only into the shared shape's folder for W1.2: record-verdict exit $($zrCtl.Code)"
+    $zrF = [string](@(@($zrCR.unfinished) | Where-Object { [string]$_.id -ceq 'W1.1' })[0].folder)
+    New-Item -ItemType Directory -Path $zrF -Force | Out-Null
+    [System.IO.File]::WriteAllText((Join-Path $zrF 'grounding.md'), $zrGround, $zrEnc)
+    $zrOkV = Invoke-X $zrC1 @('record-verdict', '-Phase', 'W1.1', '-Gate', 'ground', '-Verdict', 'DONE')
+    $zrCp = [string]$zrCR.changePath -eq (Get-StateFile $zrC1)
+    Add-Case $rows[1] ($zrCp -and ($zrOkV.Code -eq 0)) "changePath is the state file: $zrCp; grounding.md written into W1.1's reported folder: record-verdict exit $($zrOkV.Code)"
+} catch { Set-RowsFailed $rows $_ }
+
+# ================================================================ LIST ==
+# 'list -Json' carries each project the table lists, with the fields it reads; a report on each
+# project whose root exists agrees with the text forms.
+$rows = @('LIST-json', 'LIST-json-CONTROL', 'LIST-agree-lk', 'LIST-agree-lq', 'LIST-agree-lc', 'LIST-agree-ls')
+try {
+    $hL = Join-Path $scratch 'homes\L'
+    New-Item -ItemType Directory -Path $hL -Force | Out-Null
+    $zlK = New-Fx 'lk' $hL; Add-Ws $zlK 'W1' 'Alpha'; Add-Ph $zlK 'W1.1' 1; Add-Ph $zlK 'W1.2' 2; Complete-Phase $zlK 'W1.1'
+    $zlQDir = Join-Path $scratch "projects\lq$runTag"
+    New-Item -ItemType Directory -Path $zlQDir -Force | Out-Null
+    $zlQ = [pscustomobject]@{ Dir = $zlQDir; Home = $hL; Machine = 'KOP-M'; Slug = "lq$runTag"; Fresh = $false }
+    Invoke-X $zlQ @('init-project', '-Title', 'fixture lq', '-NoGit', '-Quarantine') -XMust | Out-Null
+    Invoke-X $zlQ @('add-goal', '-Id', 'G1', '-Text', 'the goal') -XMust | Out-Null
+    $zlC = New-Fx 'lc' $hL; Add-Ws $zlC 'W1' 'Alpha'; Add-Ph $zlC 'W1.1' 1
+    Invoke-X $zlC @('conclude-project', '-Detail', 'fixture') -XMust | Out-Null
+    $zlS = New-Fx 'ls' $hL 'KOP-M' -FxGit -FxUser 'List Person'; Add-Ws $zlS 'W1' 'Alpha'; Add-Ph $zlS 'W1.1' 1
+    Save-Commit $zlS.Dir 'project'
+    Invoke-X $zlS @('share-progress') -XMust | Out-Null
+    Save-Commit $zlS.Dir 'shared'
+    $zlD = New-Fx 'ld' $hL; Add-Ws $zlD 'W1' 'Alpha'; Add-Ph $zlD 'W1.1' 1
+    Remove-Item -LiteralPath $zlD.Dir -Recurse -Force
+    $zlRes = Invoke-K $hL (Get-HomeCode $hL) @('list', '-Json')
+    $zlObj = $null
+    try { $zlObj = $zlRes.Out | ConvertFrom-Json } catch { $zlObj = $null }
+    $zlWant = @(
+        @($zlK.Slug, $true, $false, $false, $false, 1, 2), @($zlQ.Slug, $true, $false, $false, $true, 0, 0),
+        @($zlC.Slug, $true, $false, $true, $false, 0, 1), @($zlS.Slug, $true, $true, $false, $false, $null, $null),
+        @($zlD.Slug, $false, $false, $false, $null, 0, 1))
+    $zlBad = New-Object System.Collections.Generic.List[string]
+    if ($null -eq $zlObj) { $zlBad.Add('does not parse') }
+    else {
+        foreach ($zlW in $zlWant) {
+            $zlRow = @(@($zlObj.projects) | Where-Object { [string]$_.name -ceq $zlW[0] })
+            if ($zlRow.Count -ne 1) { $zlBad.Add("$($zlW[0]): $($zlRow.Count) row(s)"); continue }
+            $zlR = $zlRow[0]
+            $zlGot = @($zlR.rootExists, $zlR.shared, $zlR.concluded, $zlR.quarantine, $zlR.delivered, $zlR.phases)
+            for ($zlI = 0; $zlI -lt 6; $zlI++) {
+                $zlE = $zlW[$zlI + 1]; $zlA = $zlGot[$zlI]
+                $zlSame = if ($null -eq $zlE) { $null -eq $zlA } else { ($null -ne $zlA) -and ([string]$zlA -eq [string]$zlE) }
+                if (-not $zlSame) { $zlBad.Add("$($zlW[0]) field $zlI is '$zlA', not '$zlE'") }
+            }
+        }
+    }
+    Add-Case $rows[0] (($zlRes.Code -eq 0) -and ($zlBad.Count -eq 0)) "list -Json exit $($zlRes.Code); $(if ($zlBad.Count) { $zlBad -join ' | ' } else { 'five projects, each field as set up' })"
+    $zlPlain = Invoke-K $hL (Get-HomeCode $hL) @('list')
+    $zlPlainJson = $true
+    try { $null = $zlPlain.Out | ConvertFrom-Json } catch { $zlPlainJson = $false }
+    $zlNamed = @($zlWant | Where-Object { $zlPlain.Out.Contains([string]$_[0]) }).Count
+    Add-Case $rows[1] ((-not $zlPlainJson) -and ($zlNamed -eq 5)) "plain list parses as JSON: $zlPlainJson; names $zlNamed of the 5 projects"
+    $zlAgree = @(@($zlK, 2), @($zlQ, 3), @($zlC, 4), @($zlS, 5))
+    foreach ($zlPair in $zlAgree) {
+        $zlDiff = @(Test-ReportAgrees $zlPair[0])
+        Add-Case $rows[$zlPair[1]] ($zlDiff.Count -eq 0) "$($zlPair[0].Slug): $(if ($zlDiff.Count -eq 0) { 'agrees' } else { $zlDiff -join ' | ' })"
+    }
+} catch { Set-RowsFailed $rows $_ }
+
 Write-Output 'NOT RUN  -RealProjects - human-invoked, read only over the real state home.'
 }
 
 
 # ======================================================== -RealProjects ==
 if ($RealProjects) {
-    Write-Output 'NOT RUN  WALK, VERB, SHARED, KIND, GOAL, HOOK - -RealProjects runs the comparison alone.'
+    Write-Output 'NOT RUN  WALK, VERB, SHARED, KIND, GOAL, HOOK, REPORT, LIST - -RealProjects runs the comparison alone.'
     $rpAllowed = 'planned under keel|Check the CHANGELOG between them|COULD NOT REACH|have NOT reached|is NOT on the remote|STALE - written at|was NOT checked'
     function Compare-Wrappers {
         # status and tree with the baseline wrapper, then this one: exit codes, lines (the allowed

@@ -90,6 +90,11 @@
                               add-phase, other writes go on), a phase open under a closed or
                               abandoned workstream, a reference with no file (ws, parent, goal,
                               owner, continues), a machine in two person files. Each with a control.
+                              At the run-order clash, status -Report agrees with the text forms,
+                              each clashing phase carries merge-clash naming the other, and a gate
+                              artifact is accepted in the reported folder under progress/ (control:
+                              the per-machine shape's folder is refused at 96). Not covered here:
+                              the report's other rows, which test-ordered-plan.ps1's REPORT holds.
                    HANDOFF    authored handoffs, named per person; the newest by instant with its
                               author, your last handoff, STALE; a stamp later as an instant and
                               smaller as text is named. Control: without it, the earlier one is.
@@ -1819,6 +1824,113 @@ try {
     $mc92 = Invoke-K $homeP 'KSP-P' @('add-phase', '-Path', $dirP, '-Phase', 'W5.3', '-Scope', 'phase W5.3', '-Actor', 'agent', '-RunOrder', '0')
     $mcOther = Invoke-K $homeP 'KSP-P' @('note-friction', '-Path', $dirP, '-Phase', 'W1.1', '-Kind', 'gap', '-Detail', 'a write in another workstream')
     Add-Case 'ORIENT-merge-clash-writes' (($mc92.Code -eq 92) -and ($mcOther.Code -eq 0) -and ($mcOther.Out -match $mClash)) "a further add-phase at order 0 in W5 exits $($mc92.Code); a write in W1 exits $($mcOther.Code) and prints the warning first: $($mcOther.Out -match $mClash)"
+
+    # ---- REPORT at the clash: status -Report agrees with the text forms (the same comparison as
+    # test-ordered-plan.ps1's REPORT group, copied, since each suite stands alone), names the clash
+    # as each clashing phase's reason, and reports the folders a shared project's gates read.
+    $zsKinds = @('concluded', 'worktree', 'keel-version-drift', 'merge-problem', 'order-key-dropped', 'patch-rule-missing',
+        'person-computer-name', 'goals-unclaimed', 'phases-no-run-order', 'next-merge-clash', 'next-ambiguous', 'brief-missing',
+        'phase-need-revised', 'phase-need-abandoned', 'phase-need-missing', 'escalated', 'overdue', 'chase', 'signals-open',
+        'binding-uncomparable', 'binding-moved', 'dispatch-unreadable', 'dispatch-unclosed', 'dispatch-list-failed',
+        'order-ws-unplaced', 'order-phase-orphaned', 'ws-need-revised', 'ws-need-abandoned', 'ws-need-missing',
+        'unpushed-reading', 'remote-not-pulled', 'remote-behind', 'remote-not-checked', 'progress-uncommitted-unchecked',
+        'progress-uncommitted', 'handoff-stale', 'items-received')
+    $zsReasons = @('concluded', 'another-person', 'no-run-order', 'waiting', 'phase-need', 'workstream-need', 'replan-hold',
+        'merge-clash', 'unplaced', 'tie', 'lower-first', 'unexplained')
+    function Get-ZsTokens {
+        # The plan ids a text names, by tokens, not by the wrapper's pattern.
+        param([string]$GtText)
+        $gtOut = New-Object System.Collections.Generic.List[string]
+        foreach ($gtT in ($GtText -split '[^A-Za-z0-9.]+')) {
+            $gtU = $gtT.TrimEnd('.')
+            if ($gtU -cmatch '^(G[0-9]+|E[0-9]+|W[0-9]+(\.[0-9]+[a-z]?)?|S[0-9]{4}|I[0-9]{4})$' -and -not $gtOut.Contains($gtU)) { $gtOut.Add($gtU) }
+        }
+        return @($gtOut.ToArray())
+    }
+    function Compare-ZsReport {
+        # Every way one report differs from the text forms printed beside it; none when it agrees.
+        param([string]$CzRep, [string]$CzAct, [string]$CzPlain, [string]$CzJson)
+        $czBad = New-Object System.Collections.Generic.List[string]
+        $czR = $null
+        try { $czR = $CzRep | ConvertFrom-Json } catch { $czR = $null }
+        if ($null -eq $czR) { $czBad.Add('C1: the report does not parse'); return @($czBad.ToArray()) }
+        $czJ = $CzJson | ConvertFrom-Json
+        if ([string]$czR.state.project -cne [string]$czJ.project) { $czBad.Add("C1: state.project '$($czR.state.project)' is not '$($czJ.project)'") }
+        if (((@($czR.state.phases) | ForEach-Object { [string]$_.id }) -join ',') -cne ((@($czJ.phases) | ForEach-Object { [string]$_.id }) -join ',')) { $czBad.Add("C1: the state's phase ids differ from status -Json's") }
+        $czWant = @(($CzAct -split "`r?`n") | Where-Object { $_ -match '^KEEL: ' } | ForEach-Object { $_.Substring(6) })
+        $czGot = @(@($czR.actionable) | ForEach-Object { @($_.lines) })
+        if (($czWant -join "`n") -cne ($czGot -join "`n")) { $czBad.Add("C2: the entries' lines ($($czGot.Count)) are not status -Actionable's ($($czWant.Count))") }
+        foreach ($czE in @($czR.actionable)) {
+            if ($zsKinds -cnotcontains [string]$czE.kind) { $czBad.Add("C2: kind '$($czE.kind)' is not one of the 37") }
+            $czIds = @(Get-ZsTokens (@($czE.lines) -join "`n")) -join ','
+            if ((@($czE.ids) -join ',') -cne $czIds) { $czBad.Add("C2: entry '$($czE.kind)' ids [$(@($czE.ids) -join ',')] are not [$czIds]") }
+        }
+        $czOpen = @(@($czJ.phases) | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains [string]$_.stage } | ForEach-Object { [string]$_.id } | Sort-Object)
+        $czUnf = @(@($czR.unfinished) | ForEach-Object { [string]$_.id } | Sort-Object)
+        if (($czOpen -join ',') -cne ($czUnf -join ',')) { $czBad.Add("C4: unfinished [$($czUnf -join ',')] is not [$($czOpen -join ',')]") }
+        if (@(@($czR.unfinished) | Where-Object { $_.next -eq $true }).Count -gt 1) { $czBad.Add('C4: more than one phase carries next') }
+        foreach ($czP in @($czR.unfinished)) {
+            if ($czP.next -eq $true) {
+                if ($null -eq $czR.next -or [string]$czR.next.id -cne [string]$czP.id) { $czBad.Add("C4: $($czP.id) carries next, and next is not it") }
+                continue
+            }
+            if (@($czP.reasons).Count -eq 0) { $czBad.Add("C4: $($czP.id) carries neither next nor a reason") }
+            foreach ($czX in @($czP.reasons)) { if ($zsReasons -cnotcontains [string]$czX.kind) { $czBad.Add("C4: $($czP.id) reason '$($czX.kind)' is not in the closed list") } }
+        }
+        $czLines = @($CzPlain -split "`r?`n")
+        $czNl = @($czLines | Where-Object { $_ -match '^KEEL:   next: ' })
+        if ($czNl.Count -eq 0 -or $czNl[0] -match '^KEEL:   next: (none named|nothing)') {
+            if ($null -ne $czR.next) { $czBad.Add("C5: status names no next item, and the report's next is $($czR.next.id)") }
+        }
+        else {
+            $czNid = @(Get-ZsTokens ($czNl[0] -replace '^KEEL:   next: ', ''))
+            $czWantId = if ($czNid.Count -gt 0) { $czNid[0] } else { '' }
+            $czGotId = if ($null -ne $czR.next) { [string]$czR.next.id } else { '(null)' }
+            if ($czGotId -cne $czWantId) { $czBad.Add("C5: status names next '$czWantId', and the report's next is '$czGotId'") }
+        }
+        $czOl = @($czLines | Where-Object { $_ -match '^KEEL:   others: ' })
+        $czOLine = if ($czOl.Count -gt 0) { @(Get-ZsTokens ($czOl[0] -replace '^KEEL:   others: ', '')) -join ',' } else { '' }
+        $czOSeen = New-Object System.Collections.Generic.List[string]
+        foreach ($czO in @($czR.others)) { foreach ($czI in @($czO.ids)) { if (-not $czOSeen.Contains([string]$czI)) { $czOSeen.Add([string]$czI) } } }
+        if ($czOLine -cne ($czOSeen.ToArray() -join ',')) { $czBad.Add("C5: others ids [$($czOSeen.ToArray() -join ',')] are not the line's [$czOLine]") }
+        if (($czOl.Count -gt 0) -ne (@($czR.others).Count -gt 0)) { $czBad.Add("C5: an others line: $($czOl.Count -gt 0); others in the report: $(@($czR.others).Count)") }
+        $czUl = @($czLines | Where-Object { $_ -match '^KEEL:   unowned: ' })
+        $czULine = if ($czUl.Count -gt 0) { @(Get-ZsTokens ($czUl[0] -replace '^KEEL:   unowned: ', '')) -join ',' } else { '' }
+        $czURep = @(Get-ZsTokens ((@($czR.unowned) | ForEach-Object { [string]$_.text }) -join '; ')) -join ','
+        if ($czULine -cne $czURep) { $czBad.Add("C5: unowned ids [$czURep] are not the line's [$czULine]") }
+        return @($czBad.ToArray())
+    }
+    $zsRows = @('REPORT-agree-merge', 'REPORT-reason-merge-clash', 'REPORT-paths-shared-CONTROL', 'REPORT-paths-shared')
+    $zsDone = 0
+    try {
+        $zsRes = Invoke-K $homeP 'KSP-P' @('status', '-Report', '-Remote', '-Path', $dirP)
+        $zsAct = Invoke-K $homeP 'KSP-P' @('status', '-Actionable', '-Path', $dirP)
+        $zsPlain = Invoke-K $homeP 'KSP-P' @('status', '-Path', $dirP)
+        $zsJson = Invoke-K $homeP 'KSP-P' @('status', '-Json', '-Path', $dirP)
+        $zsDiff = @(Compare-ZsReport $zsRes.Out $zsAct.Out $zsPlain.Out $zsJson.Out)
+        if ($zsRes.Code -ne 0) { $zsDiff = @("C1: status -Report exited $($zsRes.Code)") + $zsDiff }
+        Add-Case $zsRows[0] ($zsDiff.Count -eq 0) "P's clone at the clash: $(if ($zsDiff.Count -eq 0) { 'the report agrees with status, status -Actionable and status -Json' } else { $zsDiff -join ' | ' })"; $zsDone++
+        $zsR = $zsRes.Out | ConvertFrom-Json
+        $zsMc = @{}
+        foreach ($zsP in @($zsR.unfinished)) { foreach ($zsX in @($zsP.reasons)) { if ([string]$zsX.kind -ceq 'merge-clash') { $zsMc[[string]$zsP.id] = (@($zsX.ids) -join ',') } } }
+        $zsMcOk = ($zsMc['W5.1'] -ceq 'W5.2') -and ($zsMc['W5.2'] -ceq 'W5.1') -and ($null -eq $zsR.next)
+        Add-Case $zsRows[1] $zsMcOk "merge-clash on W5.1: [$($zsMc['W5.1'])], on W5.2: [$($zsMc['W5.2'])]; next null: $($null -eq $zsR.next)"; $zsDone++
+        $zsEnc = New-Object System.Text.UTF8Encoding($false)
+        $zsGround = "Measured: fixture`n`nNot read: nothing else`n"
+        $zsWrong = Join-Path $homeP ".keel\projects\$(Split-Path -Leaf $dirP)\phases\W5.1"
+        New-Item -ItemType Directory -Path $zsWrong -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $zsWrong 'grounding.md'), $zsGround, $zsEnc)
+        $zsCtl = Invoke-K $homeP 'KSP-P' @('record-verdict', '-Path', $dirP, '-Phase', 'W5.1', '-Gate', 'ground', '-Verdict', 'DONE')
+        Add-Case $zsRows[2] ($zsCtl.Code -eq 96) "grounding.md written only into the per-machine shape's folder for W5.1: record-verdict exit $($zsCtl.Code)"; $zsDone++
+        $zsF = [string](@(@($zsR.unfinished) | Where-Object { [string]$_.id -ceq 'W5.1' })[0].folder)
+        $zsCp = [string]$zsR.changePath -eq (Join-Path $dirP 'progress')
+        New-Item -ItemType Directory -Path $zsF -Force | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $zsF 'grounding.md'), $zsGround, $zsEnc)
+        $zsOkV = Invoke-K $homeP 'KSP-P' @('record-verdict', '-Path', $dirP, '-Phase', 'W5.1', '-Gate', 'ground', '-Verdict', 'DONE')
+        Add-Case $zsRows[3] ($zsCp -and ($zsOkV.Code -eq 0) -and ($zsF -eq (Join-Path $dirP 'progress\phases\W5.1\artifacts'))) "changePath is the clone's progress folder: $zsCp; W5.1's reported folder is under it: $($zsF -eq (Join-Path $dirP 'progress\phases\W5.1\artifacts')); grounding.md written there: record-verdict exit $($zsOkV.Code)"; $zsDone++
+    } catch {
+        for ($zsI = $zsDone; $zsI -lt $zsRows.Count; $zsI++) { Add-Case $zsRows[$zsI] $false "setup or run failed: $($_.Exception.Message)" }
+    }
     Assert-K $homeQ 'KSP-Q' @('revise-phase', '-Path', $dirQ, '-Phase', 'W5.2', '-RunOrder', '9') | Out-Null
     Sync-Pair $dirP $dirQ 'W5 repaired'
     $mcFix = Get-OrBoth $homeP 'KSP-P' $dirP

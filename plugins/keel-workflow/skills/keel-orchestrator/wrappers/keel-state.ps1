@@ -144,8 +144,16 @@ param(
     [switch]$Reopen,
     [switch]$Brief,
     # 'status -Actionable': only the lines marked as something to act on (Say -Act), for the
-    # session-start hook; nothing on a clean project.
+    # session-start hook; nothing on a clean project. 'status -Report' carries the same lines as
+    # entries in one JSON document, so the two are not combined.
     [switch]$Actionable,
+    # 'status -Report': the status as one JSON document (entries, next, others, unowned, every
+    # unfinished phase's reasons, folders, and the stored state), printing nothing else.
+    [switch]$Report,
+    # 'status -Report -Remote': takes the remote reading plain status takes; without it the report
+    # reads nothing over the network.
+    [switch]$Remote,
+    # 'status -Json' prints the stored state; 'list -Json' prints the projects as JSON.
     [switch]$Json
 )
 
@@ -305,11 +313,45 @@ function Fail {
 # 'status -Actionable' prints only the lines marked -Act at their print site, each with the
 # continuation lines printed beside it, which carry the mark too; every other Say prints nothing
 # while it runs. Write-Output lines (the phase table) are guarded at their own sites.
+# 'status -Report' sets $script:RptOn: then Say prints nothing, and each line marked -Act becomes an
+# entry of the report instead, under the -Kind its print site names, its ids read from its own text;
+# a continuation line (-More) joins the entry before it. Every other line is kept in
+# $script:RptLines, from which the report reads back the next, others and unowned lines. -Kind and
+# -More change nothing when the report is off, so every text output is as it was.
 $script:SayActOnly = $false
+$script:RptOn = $false
+$script:RptEntries = New-Object System.Collections.ArrayList
+$script:RptLines = New-Object System.Collections.ArrayList
+$script:RptRemote = $false
+$script:RptRemoteRead = $false
 function Say {
-    param([string]$Message, [switch]$Act)
+    param([string]$Message, [switch]$Act, [string]$Kind = '', [switch]$More)
+    if ($script:RptOn) {
+        if ($Act) {
+            $n = $script:RptEntries.Count
+            if ($More -and $n -gt 0) { [void]$script:RptEntries[$n - 1].lines.Add($Message) }
+            else {
+                $l = New-Object System.Collections.ArrayList
+                [void]$l.Add($Message)
+                [void]$script:RptEntries.Add([pscustomobject]@{ kind = $Kind; lines = $l })
+            }
+        } else { [void]$script:RptLines.Add($Message) }
+        return
+    }
     if ($script:SayActOnly -and -not $Act) { return }
     Write-Output "KEEL: $Message"
+}
+
+# The plan ids a line of text names, in order of first appearance and without repeats: goals,
+# epics, workstreams, phases (a hand-over's successor such as W5.2b included), signals and items.
+function Get-PlanIds {
+    param([string]$Text)
+    $seen = New-Object 'System.Collections.Generic.List[string]'
+    $rx = '(?<![A-Za-z0-9])(?:G\d+|E\d+|W\d+(?:\.\d+[a-z]?)?|S\d{4}|I\d{4})(?![A-Za-z0-9])'
+    foreach ($m in [regex]::Matches($Text, $rx)) {
+        if (-not $seen.Contains($m.Value)) { $seen.Add($m.Value) }
+    }
+    return @($seen.ToArray())
 }
 
 # STAMPS. Every new stamp carries this machine's UTC offset for that moment, so a stamp read on
@@ -3105,15 +3147,15 @@ function Write-BindStatusLine {
         if ($bdChk.error) {
             $bdWhy = [string]$bdChk.error
             if ($bdChk.notTaken) { $bdWhy = "it was not taken at verify ($($bdChk.error))" }
-            Say -Act "  WARNING: $($BdPhaseObj.id) verify binding could not be compared: $bdWhy."
+            Say -Act -Kind binding-uncomparable "  WARNING: $($BdPhaseObj.id) verify binding could not be compared: $bdWhy."
             return
         }
         $bdM = @($bdChk.moved)
         if ($bdM.Count -eq 0) { return }
-        Say -Act "  WARNING: $($BdPhaseObj.id) verify $(Get-Prop $bdOld 'boundTo' '?') no longer matches what it verified: $($bdM.Count) path(s) moved since $(Format-LocalStamp (Get-Prop $bdOld 'takenAt' $null)), first $($bdM[0].where): $($bdM[0].path)."
+        Say -Act -Kind binding-moved "  WARNING: $($BdPhaseObj.id) verify $(Get-Prop $bdOld 'boundTo' '?') no longer matches what it verified: $($bdM.Count) path(s) moved since $(Format-LocalStamp (Get-Prop $bdOld 'takenAt' $null)), first $($bdM[0].where): $($bdM[0].path)."
     }
     catch {
-        Say -Act "  WARNING: $(Get-Prop $BdPhaseObj 'id' '?') verify binding could not be compared: $($_.Exception.Message)."
+        Say -Act -Kind binding-uncomparable "  WARNING: $(Get-Prop $BdPhaseObj 'id' '?') verify binding could not be compared: $($_.Exception.Message)."
     }
 }
 
@@ -3287,15 +3329,15 @@ function Write-DispatchStatusLines {
                 $dpS = $null
                 try { $dpS = Read-Json $dpF.FullName } catch { $dpS = $null }
                 if ($null -eq $dpS) {
-                    Say -Act "  WARNING: $($dpPd.Name) dispatch record '$($dpF.Name)' could not be read, so a dispatch there may never have been closed."
+                    Say -Act -Kind dispatch-unreadable "  WARNING: $($dpPd.Name) dispatch record '$($dpF.Name)' could not be read, so a dispatch there may never have been closed."
                     continue
                 }
-                Say -Act "  WARNING: $(Get-Prop $dpS 'phase' $dpPd.Name) dispatch '$(Get-Prop $dpS 'name' '?')' opened $(Format-LocalStamp (Get-Prop $dpS 'openedAt' $null)) was never closed: run dispatch-close with that name, or what the helper wrote is never compared."
+                Say -Act -Kind dispatch-unclosed "  WARNING: $(Get-Prop $dpS 'phase' $dpPd.Name) dispatch '$(Get-Prop $dpS 'name' '?')' opened $(Format-LocalStamp (Get-Prop $dpS 'openedAt' $null)) was never closed: run dispatch-close with that name, or what the helper wrote is never compared."
             }
         }
     }
     catch {
-        Say -Act "  WARNING: open dispatches could not be listed: $($_.Exception.Message)."
+        Say -Act -Kind dispatch-list-failed "  WARNING: open dispatches could not be listed: $($_.Exception.Message)."
     }
 }
 
@@ -4125,11 +4167,11 @@ function Write-OrderWarnings {
     param($OwSeq, $OwState)
     $owUnplaced = @($OwSeq.Unplaced)
     if ($owUnplaced.Count -gt 0) {
-        Say -Act "  WARNING: $($owUnplaced.Count) open workstream(s) have no place in the order: $($owUnplaced -join ', '). Place each with: order -Id <id> -After <id>"
+        Say -Act -Kind order-ws-unplaced "  WARNING: $($owUnplaced.Count) open workstream(s) have no place in the order: $($owUnplaced -join ', '). Place each with: order -Id <id> -After <id>"
     }
     $owOrphans = @(Get-OrderOrphans $OwState)
     if ($owOrphans.Count -gt 0) {
-        Say -Act "  WARNING: $($owOrphans.Count) pending phase(s) sit under a closed workstream, so the order never reaches them: $($owOrphans -join ', '). Place each with: order -Id <id> -After <id>"
+        Say -Act -Kind order-phase-orphaned "  WARNING: $($owOrphans.Count) pending phase(s) sit under a closed workstream, so the order never reaches them: $($owOrphans -join ', '). Place each with: order -Id <id> -After <id>"
     }
     $script:OrderUnreached = ($owUnplaced.Count + $owOrphans.Count) -gt 0
 }
@@ -4272,15 +4314,15 @@ function Write-WsNeedLines {
                 'waiting' {
                     Say "  $wnId waits on $($wnH.State.Text)"
                     if ($wnH.State.Revised) {
-                        Say -Act "  WARNING: $wnId needs $wnNeedId, which was revised after the need was declared ($(Format-LocalStamp (Get-Prop $wnH.Need 'at' '?'))). Check the need still holds, then re-declare it with revise-workstream -Needs."
+                        Say -Act -Kind ws-need-revised "  WARNING: $wnId needs $wnNeedId, which was revised after the need was declared ($(Format-LocalStamp (Get-Prop $wnH.Need 'at' '?'))). Check the need still holds, then re-declare it with revise-workstream -Needs."
                     }
                 }
                 'never' {
                     $wnRest = @(@(Get-NeedIds $wnN) | Where-Object { $_ -ne $wnNeedId })
                     $wnRestText = if ($wnRest.Count -gt 0) { $wnRest -join ',' } else { 'none' }
-                    Say -Act "  WARNING: $wnId needs $($wnH.State.Text), which was abandoned, so the need can never be met. Re-declare $wnId's needs without it: revise-workstream -Id $wnId -Needs $wnRestText."
+                    Say -Act -Kind ws-need-abandoned "  WARNING: $wnId needs $($wnH.State.Text), which was abandoned, so the need can never be met. Re-declare $wnId's needs without it: revise-workstream -Id $wnId -Needs $wnRestText."
                 }
-                default { Say -Act "  $wnId waits on $($wnH.State.Text), which names no phase or workstream on this copy." }
+                default { Say -Act -Kind ws-need-missing "  $wnId waits on $($wnH.State.Text), which names no phase or workstream on this copy." }
             }
         }
     }
@@ -4628,10 +4670,12 @@ function Get-HandoffDir {
 $script:UpReading = $null
 function Write-UnpushedCommitsLine {
     param($UpProj, $UpCfg)
+    # 'status -Report' reads the remote only under -Remote: without it, no reading and no line.
+    if ($script:RptOn -and -not $script:RptRemote) { return }
     $upR = $script:UpReading
     if ($null -eq $upR) { $upR = Get-UnpushedReading $UpProj $UpCfg $false }
     # Every line the reading prints reports work stranded here or a reading not taken: all marked.
-    foreach ($upLine in @($upR.Lines)) { Say -Act $upLine }
+    foreach ($upLine in @($upR.Lines)) { Say -Act -Kind unpushed-reading $upLine }
 }
 
 function Get-UnpushedReading {
@@ -4703,6 +4747,8 @@ function Get-UnpushedReading {
     # the most-run verb in the suite on a prompt nobody is watching. Restored either way.
     # An unmeasured mitigation, stated as one: it stops git prompting on the terminal,
     # and a GUI credential helper is not something that could be provoked to test it.
+    # What 'status -Report' states as remote.read: a reading was actually attempted.
+    $script:RptRemoteRead = $true
     $upPrevPrompt = $env:GIT_TERMINAL_PROMPT
     $env:GIT_TERMINAL_PROMPT = '0'
     try {
@@ -4773,11 +4819,16 @@ function Get-UnpushedReading {
 # when there is nothing to say (charter P16).
 function Write-SpRemoteLines {
     param($SrProj, $SrCfg)
-    $script:UpReading = Get-UnpushedReading $SrProj $SrCfg $true
+    # 'status -Report' without -Remote takes no reading of the remote: an empty one stands in, and
+    # the local count of uncommitted progress files below still runs.
+    if ($script:RptOn -and -not $script:RptRemote) {
+        $script:UpReading = [pscustomobject]@{ Lines = (New-Object System.Collections.Generic.List[string]); NotPulled = $null; Behind = 0; NotChecked = $null }
+    }
+    else { $script:UpReading = Get-UnpushedReading $SrProj $SrCfg $true }
     $srR = $script:UpReading
-    if ($srR.NotPulled) { Say -Act "  WARNING: the remote 'origin' holds work this copy has not pulled ($($srR.NotPulled)). Pull before acting on what follows." }
-    if ($srR.Behind -gt 0) { Say -Act "  WARNING: this copy is $($srR.Behind) commit(s) behind 'origin'. Pull before acting on what follows." }
-    if ($srR.NotChecked) { Say -Act "  WARNING: whether this copy is behind 'origin' was NOT checked ($($srR.NotChecked)), so what follows may lack others' pushed work." }
+    if ($srR.NotPulled) { Say -Act -Kind remote-not-pulled "  WARNING: the remote 'origin' holds work this copy has not pulled ($($srR.NotPulled)). Pull before acting on what follows." }
+    if ($srR.Behind -gt 0) { Say -Act -Kind remote-behind "  WARNING: this copy is $($srR.Behind) commit(s) behind 'origin'. Pull before acting on what follows." }
+    if ($srR.NotChecked) { Say -Act -Kind remote-not-checked "  WARNING: whether this copy is behind 'origin' was NOT checked ($($srR.NotChecked)), so what follows may lack others' pushed work." }
 
     if (-not (Get-Prop $SrCfg 'git' $false)) { return }
     # --untracked-files=all, because plain porcelain lists a new folder as ONE path however many
@@ -4786,13 +4837,13 @@ function Write-SpRemoteLines {
     # belongs in the per-machine phase folder. Nothing stops a commit from taking such a file, so
     # this count is not a promise that one will not be committed.
     $srSt = Invoke-Native -Exe 'git' -Arguments @('-C', $SrProj.Root, 'status', '--porcelain', '--untracked-files=all', '--', 'progress') -NativeSplitStderr
-    if ($srSt.NotFound) { Say -Act '  WARNING: whether progress files here are committed was NOT checked (git not found).'; return }
+    if ($srSt.NotFound) { Say -Act -Kind progress-uncommitted-unchecked '  WARNING: whether progress files here are committed was NOT checked (git not found).'; return }
     if ($srSt.Code -ne 0) { return }
     $srN = @($srSt.Output | Where-Object { -not [string]::IsNullOrWhiteSpace($_) } | Where-Object {
         $srPath = ([string]$_).Substring([Math]::Min(3, ([string]$_).Length)).Trim('"')
         $srPath -notmatch '^progress/phases/[^/]+/artifacts/[^/]+/'
     }).Count
-    if ($srN -gt 0) { Say -Act "  WARNING: $srN progress file(s) written here are not committed, so nobody else can see them." }
+    if ($srN -gt 0) { Say -Act -Kind progress-uncommitted "  WARNING: $srN progress file(s) written here are not committed, so nobody else can see them." }
 }
 
 # Reports the handoff the LAST session wrote for this one, and whether state has moved
@@ -4855,9 +4906,9 @@ function Write-HandoffLine {
     $hoLiveRaw = Get-Prop $HoState 'updated' $null
     $hoLiveI = Get-SpInstant $hoLiveRaw
     $hoStale = ($null -eq $hoLiveI) -or ($hoLiveI -ne $hoI)
-    Say -Act:$hoStale "  handoff: $hoRel"
+    Say -Act:$hoStale -Kind handoff-stale "  handoff: $hoRel"
     if ($hoStale) {
-        Say -Act "           STALE - written at state revision $(Format-LocalStamp $hoStamp); state has since moved to $(Format-LocalStamp (Format-StateStamp $hoLiveRaw))."
+        Say -Act -Kind handoff-stale -More "           STALE - written at state revision $(Format-LocalStamp $hoStamp); state has since moved to $(Format-LocalStamp (Format-StateStamp $hoLiveRaw))."
     }
 }
 
@@ -4903,9 +4954,9 @@ function Write-SpHandoffLines {
         if ($hsRel.StartsWith($HsProj.Root)) { $hsRel = $hsRel.Substring($HsProj.Root.Length).TrimStart('\', '/') }
         $hsBy = if ($hsE.AId) { "  (by $($hsE.AName), $($hsE.AId))" } else { '  (author not recorded)' }
         $hsStale = ($null -ne $hsLive -and $hsLive -gt $hsE.I)
-        if ($hsRow[0] -eq 'handoff') { Say -Act:$hsStale "  handoff: $hsRel$hsBy" } else { Say -Act:$hsStale "  your last handoff: $hsRel" }
+        if ($hsRow[0] -eq 'handoff') { Say -Act:$hsStale -Kind handoff-stale "  handoff: $hsRel$hsBy" } else { Say -Act:$hsStale -Kind handoff-stale "  your last handoff: $hsRel" }
         if ($hsStale) {
-            Say -Act "           STALE - written at state revision $(Format-LocalStamp $hsE.Stamp); state has since moved to $(Format-LocalStamp $hsLiveText)."
+            Say -Act -Kind handoff-stale -More "           STALE - written at state revision $(Format-LocalStamp $hsE.Stamp); state has since moved to $(Format-LocalStamp $hsLiveText)."
         }
     }
 }
@@ -5727,6 +5778,127 @@ function Read-ItemOrFail {
     return $riItem
 }
 
+function Get-ListQuarantine {
+    # For 'list -Json': whether a project's keel.json turns quarantine on; $null when the root is
+    # missing or the file cannot be read.
+    param([string]$LqRoot, [bool]$LqMissing)
+    if ($LqMissing) { return $null }
+    $lqFile = Join-Path $LqRoot 'keel.json'
+    try {
+        if (-not (Test-Path -LiteralPath $lqFile -PathType Leaf)) { return $null }
+        $lqCfg = Read-Json $lqFile
+    } catch { return $null }
+    if ($null -eq $lqCfg) { return $null }
+    return [bool](Get-Prop $lqCfg 'quarantine' $false)
+}
+
+function Get-PhaseReasons {
+    # For 'status -Report': each unfinished phase, in table order, with whether it is the item named
+    # next and, if it is not, every reason from a closed list, each naming the ids it rests on:
+    # concluded, another-person, no-run-order, waiting, phase-need, workstream-need, replan-hold,
+    # merge-clash, unplaced, tie, then lower-first (something else comes first) and, last,
+    # unexplained, a fallback no fixture produces. Read from the tables 'status' built to choose next,
+    # so nothing here chooses next; the suites compare the two.
+    param($PhrCtx)
+    $phrOut = New-Object System.Collections.ArrayList
+    $phrNextId = ''
+    if ($null -ne $PhrCtx.Next -and [string]$PhrCtx.Next.kind -eq 'phase') { $phrNextId = [string]$PhrCtx.Next.id }
+    $phrTied = @(@($PhrCtx.Tied) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_.id })
+    $phrOrphans = @($PhrCtx.Orphans)
+    $phrUnplaced = @()
+    if ($null -ne $PhrCtx.Seq) { $phrUnplaced = @($PhrCtx.Seq.Unplaced) }
+    foreach ($phrP in @(@($PhrCtx.Pending) | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
+        $phrId = [string]$phrP.id
+        $phrWs = [string](Get-Prop $phrP 'ws' '')
+        $phrR = New-Object System.Collections.ArrayList
+        $phrIsNext = ($phrNextId -ne '') -and ($phrId -ceq $phrNextId)
+        if (-not $phrIsNext) {
+            if ($PhrCtx.Concluded) { [void]$phrR.Add([ordered]@{ kind = 'concluded'; ids = @() }) }
+            if ($PhrCtx.Mine -and [string](Get-Prop $phrP 'owner' '') -cne [string]$PhrCtx.MeId) {
+                [void]$phrR.Add([ordered]@{ kind = 'another-person'; ids = @() })
+            }
+            if ((Get-Prop $phrP 'runOrder' -1) -lt 0 -and (-not $PhrCtx.Ordered -or $null -eq (Get-OrderValue $phrP))) {
+                [void]$phrR.Add([ordered]@{ kind = 'no-run-order'; ids = @() })
+            }
+            if ([string](Get-Prop $phrP 'stage' '') -eq 'waiting') { [void]$phrR.Add([ordered]@{ kind = 'waiting'; ids = @() }) }
+            if ($PhrCtx.Held.ContainsKey($phrId)) {
+                [void]$phrR.Add([ordered]@{ kind = 'phase-need'; ids = @($PhrCtx.Held[$phrId] | ForEach-Object { [string](Get-Prop $_.Need 'id' '') }) })
+            }
+            if ($PhrCtx.WsHeld.ContainsKey($phrWs)) {
+                [void]$phrR.Add([ordered]@{ kind = 'workstream-need'; ids = @(@($phrWs) + @($PhrCtx.WsHeld[$phrWs] | ForEach-Object { [string](Get-Prop $_.Need 'id' '') })) })
+            }
+            if ($PhrCtx.RpHeld.ContainsKey($phrId)) { [void]$phrR.Add([ordered]@{ kind = 'replan-hold'; ids = @([string]$PhrCtx.RpHeld[$phrId]) }) }
+            elseif ($PhrCtx.RpLater.ContainsKey($phrId)) { [void]$phrR.Add([ordered]@{ kind = 'replan-hold'; ids = @([string]$PhrCtx.RpLater[$phrId]) }) }
+            if ($null -ne $PhrCtx.Merge) {
+                if ($PhrCtx.Merge.Clash.ContainsKey($phrId)) {
+                    [void]$phrR.Add([ordered]@{ kind = 'merge-clash'; ids = @(@($PhrCtx.Merge.Clash[$phrId].Others) | ForEach-Object { [string]$_ }) })
+                }
+                elseif ($PhrCtx.Ordered -and $PhrCtx.Merge.OrderClash.ContainsKey($phrId)) {
+                    [void]$phrR.Add([ordered]@{ kind = 'merge-clash'; ids = @($phrId) })
+                }
+                elseif ($PhrCtx.Ordered -and $PhrCtx.Merge.OrderClash.ContainsKey($phrWs)) {
+                    [void]$phrR.Add([ordered]@{ kind = 'merge-clash'; ids = @($phrWs) })
+                }
+            }
+            if ($PhrCtx.Ordered -and $null -eq (Get-OrderValue $phrP) -and (($phrUnplaced -ccontains $phrWs) -or ($phrOrphans -ccontains $phrId))) {
+                [void]$phrR.Add([ordered]@{ kind = 'unplaced'; ids = @($phrWs) })
+            }
+            if (-not $PhrCtx.Ordered -and $phrTied.Count -gt 1 -and ($phrTied -ccontains $phrId)) {
+                [void]$phrR.Add([ordered]@{ kind = 'tie'; ids = @($phrTied | Where-Object { $_ -cne $phrId }) })
+            }
+            if ($phrR.Count -eq 0) {
+                if ($null -ne $PhrCtx.Next) { [void]$phrR.Add([ordered]@{ kind = 'lower-first'; ids = @([string]$PhrCtx.Next.id) }) }
+                elseif ($PhrCtx.ClashFirst) { [void]$phrR.Add([ordered]@{ kind = 'lower-first'; ids = @([string]$PhrCtx.ClashFirst) }) }
+                elseif ($phrTied.Count -gt 1) { [void]$phrR.Add([ordered]@{ kind = 'lower-first'; ids = @($phrTied) }) }
+                else { [void]$phrR.Add([ordered]@{ kind = 'unexplained'; ids = @() }) }
+            }
+        }
+        [void]$phrOut.Add([ordered]@{
+            id = $phrId; ws = $phrWs; stage = [string](Get-Prop $phrP 'stage' ''); owner = [string](Get-Prop $phrP 'owner' '')
+            next = $phrIsNext; reasons = @($phrR.ToArray()); folder = (Get-PhaseDir $PhrCtx.Slug $phrId)
+        })
+    }
+    return @($phrOut.ToArray())
+}
+
+function Write-StatusReport {
+    # 'status -Report': one JSON document and nothing else. The actionable entries are the lines
+    # 'status -Actionable' prints, in its order, each under its kind with the ids its text names;
+    # 'state' is the text 'status -Json' prints, taken before anything was computed, set in whole.
+    param($WsrProj, $WsrState, [string]$WsrStateJson, [bool]$WsrShared, $WsrNext, $WsrOthers, $WsrUnowned, $WsrUnfinished)
+    $wsrEntries = New-Object System.Collections.ArrayList
+    foreach ($wsrE in $script:RptEntries) {
+        $wsrLines = @($wsrE.lines.ToArray() | ForEach-Object { [string]$_ })
+        [void]$wsrEntries.Add([ordered]@{ kind = [string]$wsrE.kind; ids = @(Get-PlanIds ($wsrLines -join "`n")); lines = $wsrLines })
+    }
+    $wsrNextLine = $null
+    foreach ($wsrL in @(@($script:RptLines.ToArray()) + @($script:RptEntries.ToArray() | ForEach-Object { $_.lines.ToArray() }))) {
+        if ([string]$wsrL -like '  next: *') { $wsrNextLine = [string]$wsrL; break }
+    }
+    $wsrSlug = $WsrProj.Slug
+    $wsrChange = if ($WsrShared) { Get-ProgressDir $wsrSlug } else { Get-StatePath $wsrSlug }
+    $wsrFolders = [ordered]@{}
+    foreach ($wsrP in @(Get-Phases $WsrState)) { $wsrFolders[[string]$wsrP.id] = (Get-PhaseDir $wsrSlug ([string]$wsrP.id)) }
+    $wsrObj = [ordered]@{
+        report     = 1
+        project    = [string](Get-Prop $WsrState 'project' '')
+        root       = [string]$WsrProj.Root
+        shared     = $WsrShared
+        changePath = [string]$wsrChange
+        remote     = [ordered]@{ asked = [bool]$script:RptRemote; read = [bool]$script:RptRemoteRead }
+        actionable = @($wsrEntries.ToArray())
+        next       = $WsrNext
+        nextLine   = $wsrNextLine
+        others     = @($WsrOthers)
+        unowned    = @($WsrUnowned)
+        unfinished = @($WsrUnfinished)
+        folders    = $wsrFolders
+    }
+    $wsrJson = [string](ConvertTo-Json -InputObject $wsrObj -Depth 8)
+    $wsrCut = $wsrJson.LastIndexOf('}')
+    Write-Output ($wsrJson.Substring(0, $wsrCut).TrimEnd() + ",`r`n    `"state`":  " + $WsrStateJson + "`r`n}")
+}
+
 # status's two item blocks for one project, each printed only when non-zero (charter P16). An item is
 # not yet answered while its state is SENT.
 function Write-ItemLines {
@@ -5736,9 +5908,9 @@ function Write-ItemLines {
     $ilIn  = @($ilAll | Where-Object { [string](Get-Prop $_ 'state' '') -eq 'SENT' -and [string](Get-Prop $_ 'to' '') -eq $IlSlug })
     $ilOut = @($ilAll | Where-Object { [string](Get-Prop $_ 'state' '') -eq 'SENT' -and [string](Get-Prop $_ 'from' '') -eq $IlSlug })
     if ($ilIn.Count -gt 0) {
-        Say -Act "  $($ilIn.Count) item(s) received and not yet answered:"
-        foreach ($ilItem in $ilIn) { Say -Act "    $($ilItem.id) from $(Get-Prop $ilItem 'from' '?'): $(Get-Prop $ilItem 'title' '')" }
-        Say -Act '    Read: keel-state.ps1 items -Id <id>'
+        Say -Act -Kind items-received "  $($ilIn.Count) item(s) received and not yet answered:"
+        foreach ($ilItem in $ilIn) { Say -Act -Kind items-received -More "    $($ilItem.id) from $(Get-Prop $ilItem 'from' '?'): $(Get-Prop $ilItem 'title' '')" }
+        Say -Act -Kind items-received -More '    Read: keel-state.ps1 items -Id <id>'
     }
     if ($ilOut.Count -gt 0) {
         Say "  $($ilOut.Count) item(s) sent and not yet answered:"
@@ -5769,6 +5941,11 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  'status -Actionable' prints only the lines that ask for something to be done, and nothing on a"
     Write-Output "  project with none; the session-start hook forwards what it prints. In a linked git worktree,"
     Write-Output "  the project is the main checkout's, named by its folder; resolve and status say so."
+    Write-Output "  'status -Json' prints the project's stored state as JSON."
+    Write-Output "  'status -Report [-Remote]' prints the status as one JSON document and nothing else: each"
+    Write-Output "  actionable line as an entry with its kind and ids, next, others, unowned, each unfinished"
+    Write-Output "  phase with the reasons it is or is not next, each phase's folder, and the stored state. It reads"
+    Write-Output "  the remote only with -Remote. 'list -Json' prints the projects list as JSON."
     Write-Output "  Stamps: new ones carry the local offset; those written into a committed file, and the times a"
     Write-Output "  report publishes, are in UTC with a Z. They are compared as instants and shown in local time."
     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
@@ -6333,9 +6510,16 @@ switch ($Command) {
 
 # --------------------------------------------------------------------------- #
 'list' {
-    if (-not (Test-Path -LiteralPath $ProjectsHome)) { Say 'No keel projects yet.'; exit 0 }
+    # -Json: the same rows, read the same way, as one JSON document { projects: [...] } in place of
+    # the table and the missing-roots lines. Each project's name, root, whether the root exists,
+    # whether it shares its progress, whether it is concluded (as the row's mark reads it, null where
+    # the row could not tell), whether its keel.json turns quarantine on (null with no root or no
+    # file), and the delivered and total phase counts the row prints (null for a shared project,
+    # whose row prints none).
+    $jlRows = New-Object System.Collections.ArrayList
+    if (-not (Test-Path -LiteralPath $ProjectsHome)) { if ($Json) { Write-Output '{ "projects": [] }' } else { Say 'No keel projects yet.' }; exit 0 }
     $dirs = @(Get-ChildItem -LiteralPath $ProjectsHome -Directory -ErrorAction SilentlyContinue)
-    if ($dirs.Count -eq 0) { Say 'No keel projects yet.'; exit 0 }
+    if ($dirs.Count -eq 0) { if ($Json) { Write-Output '{ "projects": [] }' } else { Say 'No keel projects yet.' }; exit 0 }
     # The stored root is written once, at init-project. A project folder that is moved,
     # renamed or deleted would keep printing here as though it were still where it was
     # registered, at exit 0 with no warning of any kind, unless this re-measures it. Charter
@@ -6360,13 +6544,19 @@ switch ($Command) {
             # whether the project is concluded is read from its progress/project.json; no mark when
             # that file cannot be read.
             $lsEnd = ''
+            $jlConcluded = $null
             if (-not $lsMark) {
                 $lsProjFile = Join-Path (Join-Path $lsRoot 'progress') 'project.json'
                 $lsProjObj = $null
                 try { if (Test-Path -LiteralPath $lsProjFile -PathType Leaf) { $lsProjObj = Read-Json $lsProjFile } } catch { $lsProjObj = $null }
                 if ($null -ne $lsProjObj -and [string](Get-Prop $lsProjObj 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
+                if ($null -ne $lsProjObj) { $jlConcluded = ([string](Get-Prop $lsProjObj 'status' '') -eq 'concluded') }
             }
-            Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}{3}" -f $s.project, $lsRoot, $lsEnd, $lsMark)
+            if ($Json) {
+                [void]$jlRows.Add([ordered]@{ name = [string]$s.project; root = [string]$lsRoot; rootExists = (-not $lsMark); shared = $true
+                    concluded = $jlConcluded; quarantine = (Get-ListQuarantine $lsRoot ([bool]$lsMark)); delivered = $null; phases = $null })
+            }
+            else { Write-Output ("{0,-22} shared: its progress is in its repo   {1}{2}{3}" -f $s.project, $lsRoot, $lsEnd, $lsMark) }
             continue
         }
         $s = $lsKnown.State
@@ -6396,7 +6586,17 @@ switch ($Command) {
         # row does not move it.
         $lsEnd = ''
         if ([string](Get-Prop $s 'status' '') -eq 'concluded') { $lsEnd = '   [concluded]' }
-        Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}{5}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsEnd, $lsMark)
+        if ($Json) {
+            [void]$jlRows.Add([ordered]@{ name = [string]$s.project; root = [string]$lsRoot; rootExists = (-not $lsMark); shared = $false
+                concluded = ([string](Get-Prop $s 'status' '') -eq 'concluded'); quarantine = (Get-ListQuarantine $lsRoot ([bool]$lsMark))
+                delivered = $delivered; phases = $ph.Count })
+        }
+        else { Write-Output ("{0,-22} {1}/{2} phases delivered   {3}{4}{5}" -f $s.project, $delivered, $ph.Count, $lsRoot, $lsEnd, $lsMark) }
+    }
+
+    if ($Json) {
+        Write-Output ([string](ConvertTo-Json -InputObject ([ordered]@{ projects = @($jlRows.ToArray()) }) -Depth 4))
+        exit 0
     }
 
     # Silent when every root is where it says it is (charter P16 - a clean run prints
@@ -6546,7 +6746,22 @@ switch ($Command) {
         $qPhase = Get-PhaseOrFail $state $Phase
     }
 
+    # -Report is one JSON document that already carries the stored state and the actionable lines,
+    # so it is refused beside the forms that print either alone; -Remote means something only to it.
+    if ($Report -and $Json) { Fail 90 "status -Report cannot be combined with -Json: -Json prints the stored state alone, and -Report already carries it under 'state'. Nothing was written and the remote was not read." }
+    if ($Report -and $Actionable) { Fail 90 "status -Report cannot be combined with -Actionable: -Report already carries the actionable lines, as entries. Nothing was written and the remote was not read." }
+    if ($Remote -and -not $Report) { Fail 90 "-Remote applies only to status -Report: plain status always reads the remote. Nothing was written and the remote was not read." }
+
     if ($Json) { $state | ConvertTo-Json -Depth 14; exit 0 }
+
+    # -Report: the state's text is taken here, before anything computed can touch the object, so it
+    # is what 'status -Json' prints; from here on Say prints nothing and keeps what it would print.
+    $jrStateJson = $null
+    if ($Report) {
+        $jrStateJson = [string]($state | ConvertTo-Json -Depth 14)
+        $script:RptOn = $true
+        $script:RptRemote = [bool]$Remote
+    }
 
     # -Actionable: from here on only lines marked at their print site (Say -Act) print, with the
     # continuation lines beside them, which carry the mark too; the phase table and the blank lines
@@ -6557,6 +6772,9 @@ switch ($Command) {
     # the open-signal line; a need on missing work; a missing brief; a stale handoff; a next item a
     # merge left unnamed; items received; a concluded project; a linked worktree.
     if ($Actionable) { $script:SayActOnly = $true }
+    # The Write-Output sites below (the phase table, the blank lines around the -Phase ledgers)
+    # print in neither form.
+    $stQuiet = $Actionable -or $Report
 
     $phases = @(Get-Phases $state)
     $nodes  = @(Get-Nodes $state)
@@ -6581,18 +6799,18 @@ switch ($Command) {
         if (-not $stCcDate) { $stCcDate = '?' }
         $stCcWhy = [string](Get-Prop $state 'statusReason' '')
         if ([string]::IsNullOrWhiteSpace($stCcWhy)) { $stCcWhy = '(no reason recorded)' }
-        Say -Act "  CONCLUDED ${stCcDate}: $stCcWhy"
-        Say -Act "           Nothing is named next, and no overdue phase or due review is reported, while it is concluded. Reopen it with: conclude-project -Reopen -Detail '<why>'"
+        Say -Act -Kind concluded "  CONCLUDED ${stCcDate}: $stCcWhy"
+        Say -Act -Kind concluded -More "           Nothing is named next, and no overdue phase or due review is reported, while it is concluded. Reopen it with: conclude-project -Reopen -Detail '<why>'"
     }
     Say "  root: $($proj.Root)"
-    if ($null -ne (Get-Prop $proj 'Worktree' $null)) { Say -Act (Get-WorktreeLine $proj) }
+    if ($null -ne (Get-Prop $proj 'Worktree' $null)) { Say -Act -Kind worktree (Get-WorktreeLine $proj) }
 
     # P24 - drift between the keel that planned this and the keel now running.
     $running = Get-KeelVersion
     $planned = Get-Prop $state 'plannedUnder' 'unknown'
     if ($running -ne $planned) {
-        Say -Act "  WARNING: planned under keel $planned, running keel $running. Contracts may have moved (charter P24)."
-        Say -Act "           Check the CHANGELOG between them, then: ack-keel-version -Detail '<what you checked>'"
+        Say -Act -Kind keel-version-drift "  WARNING: planned under keel $planned, running keel $running. Contracts may have moved (charter P24)."
+        Say -Act -Kind keel-version-drift -More "           Check the CHANGELOG between them, then: ack-keel-version -Detail '<what you checked>'"
     }
 
     # ---- a project that shares its progress: what this copy may lack, then what a merge broke.
@@ -6604,16 +6822,16 @@ switch ($Command) {
     if ($stShared) {
         Write-SpRemoteLines $proj $cfg
         $stMerge = Get-SpMergeProblems $proj.Slug $state
-        foreach ($stLine in @($stMerge.Lines)) { Say -Act "  WARNING: after a merge, $stLine" }
-        foreach ($stDrop in @(Get-OrderDropLines $proj $state)) { Say -Act "  WARNING: $stDrop" }
-        foreach ($stPatch in @(Get-SpPatchRuleLines $proj)) { Say -Act "  WARNING: $stPatch" }
+        foreach ($stLine in @($stMerge.Lines)) { Say -Act -Kind merge-problem "  WARNING: after a merge, $stLine" }
+        foreach ($stDrop in @(Get-OrderDropLines $proj $state)) { Say -Act -Kind order-key-dropped "  WARNING: $stDrop" }
+        foreach ($stPatch in @(Get-SpPatchRuleLines $proj)) { Say -Act -Kind patch-rule-missing "  WARNING: $stPatch" }
         # A person file that still lists a machine by its computer name, as a keel older than this
         # one writes it. The entry itself is never printed: a status line can be copied into a
         # record that is committed, and a computer name must not reach the project's repo that way.
         foreach ($stPe in @($script:SpCtx[$proj.Slug].People | Sort-Object -Property id)) {
             $stNamed = @(@(Get-Prop $stPe 'machines' @()) | Where-Object { [string]$_ -cnotmatch '^m-[0-9a-f]{8}$' }).Count
             if ($stNamed -gt 0) {
-                Say -Act "  WARNING: person $(Get-Prop $stPe 'id' '?') ($(Get-Prop $stPe 'name' '?')) lists $stNamed machine(s) by computer name, not by machine code. The next write from such a machine with this keel replaces its entry with its code; a keel older than this one recognises and writes computer names, so update keel there."
+                Say -Act -Kind person-computer-name "  WARNING: person $(Get-Prop $stPe 'id' '?') ($(Get-Prop $stPe 'name' '?')) lists $stNamed machine(s) by computer name, not by machine code. The next write from such a machine with this keel replaces its entry with its code; a keel older than this one recognises and writes computer names, so update keel there."
             }
         }
         $stMe = Get-SpMe $proj.Slug
@@ -6631,14 +6849,18 @@ switch ($Command) {
     $claimed = @($claimed | Sort-Object -Unique)
     $unclaimed = @($goalList | Where-Object { $claimed -notcontains $_.id -and (Get-Prop $_ 'status' 'OPEN') -ne 'UNADDRESSED' })
     if ($unclaimed.Count -gt 0) {
-        Say -Act "  WARNING: $($unclaimed.Count) goal(s) with no workstream and not marked UNADDRESSED: $(($unclaimed | ForEach-Object { $_.id }) -join ', ')"
+        Say -Act -Kind goals-unclaimed "  WARNING: $($unclaimed.Count) goal(s) with no workstream and not marked UNADDRESSED: $(($unclaimed | ForEach-Object { $_.id }) -join ', ')"
     }
 
     # A project with goals but nothing decomposed is a real session boundary - it is
     # where keel-plan-project ends - so the handoff reports here too, before the exit.
     # An ordered project goes on to its walk, which names 'plan W<n>' for a workstream with no phases.
     # The item lines print here too: a project with no phases yet can still have been sent work.
-    if ($phases.Count -eq 0 -and -not $stOrdered) { Say '  No phases declared yet.'; Write-HandoffLine $proj $state; Write-UnpushedCommitsLine $proj $cfg; Write-ItemLines $proj.Slug; exit 0 }
+    if ($phases.Count -eq 0 -and -not $stOrdered) {
+        Say '  No phases declared yet.'; Write-HandoffLine $proj $state; Write-UnpushedCommitsLine $proj $cfg; Write-ItemLines $proj.Slug
+        if ($Report) { Write-StatusReport $proj $state $jrStateJson $stShared $null @() @() @() }
+        exit 0
+    }
 
     # The re-plan hold, in any project: the phases an open re-plan holds, and the later of two open
     # re-plans of one workstream, which only a merge makes. Neither is named as next.
@@ -6646,7 +6868,7 @@ switch ($Command) {
     $stRpLater = Get-ReplanLater $state
 
     # ---- phase table (never actionable)
-    if ($phases.Count -gt 0 -and -not $Actionable) {
+    if ($phases.Count -gt 0 -and -not $stQuiet) {
         Write-Output ''
         Write-Output ("  {0,-9} {1,-9} {2,-9} {3,-15}" -f 'PHASE', 'ORDER', 'ACTOR', 'STAGE')
         foreach ($p in @($phases | Sort-Object -Property @{ Expression = { $x = Get-Prop $_ 'runOrder' -1; if ($x -lt 0) { 9999 } else { $x } } }, id)) {
@@ -6659,8 +6881,8 @@ switch ($Command) {
     $pending = @($phases | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains (Get-Prop $_ 'stage' '') })
     $noOrder =@($pending | Where-Object { (Get-Prop $_ 'runOrder' -1) -lt 0 })
     if ($noOrder.Count -gt 0) {
-        Say -Act "  WARNING: $($noOrder.Count) pending phase(s) have no declared run order: $(($noOrder | ForEach-Object { $_.id }) -join ', ')"
-        Say -Act '           Run order is declared data. This script will not guess it.'
+        Say -Act -Kind phases-no-run-order "  WARNING: $($noOrder.Count) pending phase(s) have no declared run order: $(($noOrder | ForEach-Object { $_.id }) -join ', ')"
+        Say -Act -Kind phases-no-run-order -More '           Run order is declared data. This script will not guess it.'
     }
     # In a project that shares its progress, next is THIS person's: the phases they own. Everyone
     # else's goes on the 'others:' line below. A machine no person file lists, or two list, has no
@@ -6724,7 +6946,7 @@ switch ($Command) {
     }
     elseif ($stClashNext) {
         $stC = $stMerge.Clash[[string]$runnable[0].id]
-        Say -Act "  next: none named - $($runnable[0].id) shares run order $($stC.Order) in $($stC.Ws) with $($stC.Others -join ', ') after a merge (see the warning above)."
+        Say -Act -Kind next-merge-clash "  next: none named - $($runnable[0].id) shares run order $($stC.Order) in $($stC.Ws) with $($stC.Others -join ', ') after a merge (see the warning above)."
     }
     elseif ($runnable.Count -gt 0) {
         # Run order is unique per WORKSTREAM (add-phase / revise-phase, exit 92), so two
@@ -6735,10 +6957,10 @@ switch ($Command) {
         $tiedLow  = @($runnable | Where-Object { (Get-Prop $_ 'runOrder' -1) -eq $lowOrder } | Sort-Object -Property id)
         $tiedWs   = @($tiedLow | ForEach-Object { Get-Prop $_ 'ws' '' } | Sort-Object -Unique)
         if ($tiedLow.Count -gt 1) {
-            Say -Act "  WARNING: next is ambiguous - $($tiedLow.Count) phases share the lowest run order $lowOrder, across $($tiedWs.Count) workstream(s)."
-            Say -Act '           Run order is unique per workstream, so this state cannot say which workstream runs first.'
-            Say -Act "           Read this project's declared cross-workstream order and run that. Candidates:"
-            foreach ($cand in $tiedLow) { Say -Act "             $($cand.id)  ($(Get-Prop $cand 'scope' ''))" }
+            Say -Act -Kind next-ambiguous "  WARNING: next is ambiguous - $($tiedLow.Count) phases share the lowest run order $lowOrder, across $($tiedWs.Count) workstream(s)."
+            Say -Act -Kind next-ambiguous -More '           Run order is unique per workstream, so this state cannot say which workstream runs first.'
+            Say -Act -Kind next-ambiguous -More "           Read this project's declared cross-workstream order and run that. Candidates:"
+            foreach ($cand in $tiedLow) { Say -Act -Kind next-ambiguous -More "             $($cand.id)  ($(Get-Prop $cand 'scope' ''))" }
         }
         else {
             Say "  next: $($runnable[0].id)$(Get-KindTag $runnable[0])  ($($runnable[0].scope))"
@@ -6758,7 +6980,7 @@ switch ($Command) {
                 else {
                     # Marked actionable, so the session-start hook forwards it alone, without
                     # the next: line above it: the brief a resuming session would open is gone.
-                    Say -Act "        brief: $briefPath  (MISSING - no file at this path)"
+                    Say -Act -Kind brief-missing "        brief: $briefPath  (MISSING - no file at this path)"
                 }
             }
 
@@ -6812,6 +7034,24 @@ switch ($Command) {
     elseif ($ordered.Count -gt 0) { Say '  next: nothing runnable - every pending phase is waiting.' }
     else { Say '  next: nothing pending.' }
 
+    # ---- what the chain above named, as data for -Report, from the same variables: nothing in a
+    # concluded project, after a merge clash on next or on a tie; otherwise the walk's item, or the
+    # one lowest runnable phase. The tie set is the one the chain printed as ambiguous.
+    $jrOthers = New-Object System.Collections.ArrayList
+    $jrUnowned = New-Object System.Collections.ArrayList
+    $jrTied = @()
+    $jrNext = $null
+    if (-not $stConcluded) {
+        if ($stOrdered) {
+            if ($null -ne $stWalk.Next) { $jrNext = [ordered]@{ kind = [string]$stWalk.Next.Kind; id = [string]$stWalk.Next.Id } }
+        }
+        elseif (-not $stClashNext -and $runnable.Count -gt 0) {
+            $jrLow = Get-Prop $runnable[0] 'runOrder' -1
+            $jrTied = @($runnable | Where-Object { (Get-Prop $_ 'runOrder' -1) -eq $jrLow } | Sort-Object -Property id)
+            if ($jrTied.Count -eq 1) { $jrNext = [ordered]@{ kind = 'phase'; id = [string]$runnable[0].id } }
+        }
+    }
+
     # ---- everyone else's next, in a project that shares its progress: one line, each other person
     # who owns a pending phase, by name, by the same rule. Silent when nobody else does, and in a
     # concluded project, which names no one's next.
@@ -6829,11 +7069,13 @@ switch ($Command) {
             if ($stTheirs.Count -eq 0 -and ($null -eq $stTheirWalk -or $null -eq $stTheirWalk.Next)) { continue }
             $stTheirText = if ($stOrdered) { Get-OrderNextText $stTheirWalk } else { Get-SpNextText $stTheirs $stMerge.Clash $stHeldAll }
             $stOthers.Add("$(Get-Prop $stPe 'name' '?') ($stPeId): $stTheirText")
+            [void]$jrOthers.Add([ordered]@{ person = $stPeId; name = [string](Get-Prop $stPe 'name' '?'); text = [string]$stTheirText; ids = @(Get-PlanIds ([string]$stTheirText)) })
         }
         if ($stOthers.Count -gt 0) { Say "  others: $($stOthers -join '; ')" }
         # The derived items of the walk belong to nobody, so everyone is shown them, on one line.
         if ($stOrdered -and $stWalk.Derived.Count -gt 0) {
             Say "  unowned: $((@($stWalk.Derived | ForEach-Object { Format-DerivedItem $_ -FdShort })) -join '; ')"
+            foreach ($jrD in $stWalk.Derived) { [void]$jrUnowned.Add([ordered]@{ kind = [string]$jrD.Kind; id = [string]$jrD.Id; text = (Format-DerivedItem $jrD -FdShort) }) }
         }
     }
 
@@ -6857,15 +7099,15 @@ switch ($Command) {
                 'waiting' {
                     Say "  $stHpId waits on $($stHn.State.Text)"
                     if ($stHn.State.Revised) {
-                        Say -Act "  WARNING: $stHpId needs $stHnId, which was revised after the need was declared ($(Format-LocalStamp (Get-Prop $stHn.Need 'at' '?'))). Check the need still holds, then re-declare it with revise-phase -Needs."
+                        Say -Act -Kind phase-need-revised "  WARNING: $stHpId needs $stHnId, which was revised after the need was declared ($(Format-LocalStamp (Get-Prop $stHn.Need 'at' '?'))). Check the need still holds, then re-declare it with revise-phase -Needs."
                     }
                 }
                 'never' {
                     $stRest = @(@(Get-NeedIds $stHp) | Where-Object { $_ -ne $stHnId })
                     $stRestText = if ($stRest.Count -gt 0) { $stRest -join ',' } else { 'none' }
-                    Say -Act "  WARNING: $stHpId needs $($stHn.State.Text), which was abandoned, so the need can never be met. Re-declare $stHpId's needs without it: revise-phase -Phase $stHpId -Needs $stRestText."
+                    Say -Act -Kind phase-need-abandoned "  WARNING: $stHpId needs $($stHn.State.Text), which was abandoned, so the need can never be met. Re-declare $stHpId's needs without it: revise-phase -Phase $stHpId -Needs $stRestText."
                 }
-                default { Say -Act "  $stHpId waits on $($stHn.State.Text), which names no phase or workstream on this copy." }
+                default { Say -Act -Kind phase-need-missing "  $stHpId waits on $($stHn.State.Text), which names no phase or workstream on this copy." }
             }
         }
     }
@@ -6878,8 +7120,8 @@ switch ($Command) {
     # ---- escalations
     $esc = @($phases | Where-Object { (Get-Prop $_ 'stage' '') -eq 'escalated' })
     if ($esc.Count -gt 0) {
-        Say -Act "  STOP: $($esc.Count) phase(s) escalated after hitting the iteration cap: $(($esc | ForEach-Object { $_.id }) -join ', ')"
-        Say -Act '        Surface this to the human before doing anything else. Do not quietly retry.'
+        Say -Act -Kind escalated "  STOP: $($esc.Count) phase(s) escalated after hitting the iteration cap: $(($esc | ForEach-Object { $_.id }) -join ', ')"
+        Say -Act -Kind escalated -More '        Surface this to the human before doing anything else. Do not quietly retry.'
     }
 
     # ---- a verify verdict whose bound material has moved
@@ -6903,14 +7145,14 @@ switch ($Command) {
     })
     # Neither line in a concluded project: nobody will act on a due date or a review date there.
     if ($overdue.Count -gt 0 -and -not $stConcluded) {
-        Say -Act "  OVERDUE: $(($overdue | ForEach-Object { "$($_.id) (due $(Get-Prop $_ 'due' ''))" }) -join ', ')"
+        Say -Act -Kind overdue "  OVERDUE: $(($overdue | ForEach-Object { "$($_.id) (due $(Get-Prop $_ 'due' ''))" }) -join ', ')"
     }
     $dueReview = @($phases | Where-Object {
         (Get-Prop $_ 'stage' '') -eq 'waiting' -and (Get-Prop $_ 'reviewOn' '') -and
         ([datetime]::ParseExact((Get-Prop $_ 'reviewOn' ''), 'yyyy-MM-dd', $null) -le $today)
     })
     if ($dueReview.Count -gt 0 -and -not $stConcluded) {
-        Say -Act "  CHASE: $(($dueReview | ForEach-Object { "$($_.id) waiting on $(Get-Prop $_ 'waitingOn' '?') since review date $(Get-Prop $_ 'reviewOn' '')" }) -join '; ')"
+        Say -Act -Kind chase "  CHASE: $(($dueReview | ForEach-Object { "$($_.id) waiting on $(Get-Prop $_ 'waitingOn' '?') since review date $(Get-Prop $_ 'reviewOn' '')" }) -join '; ')"
     }
 
     # ---- N/A census - how many gates have been waived
@@ -6943,14 +7185,14 @@ switch ($Command) {
             # command that cannot run would be a dead end printed forever.
             $sigLead = "  $($open.Count) open signal(s) filed from this project and not yet triaged in keel; $($unpushedOpen.Count) NOT yet pushed - those exist only on this machine."
             if ($null -ne (Get-SignalsDestination)) {
-                Say -Act "$sigLead Run: keel-state.ps1 signals-push"
+                Say -Act -Kind signals-open "$sigLead Run: keel-state.ps1 signals-push"
             }
             else {
-                Say -Act "$sigLead No report destination is chosen, so they stay here; to send them, choose one: keel-state.ps1 signals-target -Repo owner/name"
+                Say -Act -Kind signals-open "$sigLead No report destination is chosen, so they stay here; to send them, choose one: keel-state.ps1 signals-target -Repo owner/name"
             }
         }
         else {
-            Say -Act "  $($open.Count) open signal(s) filed from this project and not yet triaged in keel; all pushed as GitHub issues."
+            Say -Act -Kind signals-open "  $($open.Count) open signal(s) filed from this project and not yet triaged in keel; all pushed as GitHub issues."
         }
     }
 
@@ -6984,7 +7226,7 @@ switch ($Command) {
         # Not re-asserted here: one home for the check, or the two copies drift (charter P10).
         $ledger = @(Get-Prop $qPhase 'questions' @())
         if ($ledger.Count -gt 0) {
-            if (-not $Actionable) { Write-Output '' }
+            if (-not $stQuiet) { Write-Output '' }
             Say "  questions on $($qPhase.id) - $($ledger.Count) recorded, re-surfaced at the human gate:"
             $qNum = 0
             foreach ($q in $ledger) {
@@ -7007,7 +7249,7 @@ switch ($Command) {
         # actionable, so 'status -Actionable' prints none of them.
         $fLedger = @(Get-Prop $qPhase 'friction' @())
         if ($fLedger.Count -gt 0) {
-            if (-not $Actionable) { Write-Output '' }
+            if (-not $stQuiet) { Write-Output '' }
             Say "  friction on $($qPhase.id) - $($fLedger.Count) recorded, routed at close-out:"
             $fNum = 0
             foreach ($fr in $fLedger) {
@@ -7023,7 +7265,7 @@ switch ($Command) {
         # verbatim text, and no line of it is marked actionable. Silent when none.
         $cLedger = @(Get-Prop $qPhase 'corrections' @())
         if ($cLedger.Count -gt 0) {
-            if (-not $Actionable) { Write-Output '' }
+            if (-not $stQuiet) { Write-Output '' }
             Say "  corrections on $($qPhase.id) - $($cLedger.Count) recorded:"
             $cNum = 0
             foreach ($cItem in $cLedger) {
@@ -7033,6 +7275,17 @@ switch ($Command) {
         }
     }
 
+    if ($Report) {
+        $jrCtx = @{
+            Slug = $proj.Slug; Pending = $pending; Next = $jrNext; Concluded = $stConcluded; Ordered = $stOrdered
+            Mine = $stMine; MeId = $(if ($stMine) { [string](Get-Prop $stMe 'id' '') } else { '' })
+            Held = $stHeld; WsHeld = $stWsHeld; RpHeld = $stRpHeld; RpLater = $stRpLater; Merge = $stMerge; Seq = $stSeq
+            Orphans = $(if ($stOrdered) { @(Get-OrderOrphans $state) } else { @() }); Tied = $jrTied
+            ClashFirst = $(if ($stClashNext) { [string]$runnable[0].id } else { '' })
+        }
+        $jrUnfinished = @(Get-PhaseReasons $jrCtx)
+        Write-StatusReport $proj $state $jrStateJson $stShared $jrNext @($jrOthers.ToArray()) @($jrUnowned.ToArray()) $jrUnfinished
+    }
     exit 0
 }
 

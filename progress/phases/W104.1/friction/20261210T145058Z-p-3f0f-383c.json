@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Verifier round 1 (INCONCLUSIVE, no FAIL) noted the three new exit-90 refusals and the CHANGELOG said nothing was read, while the state is read before them; reworded to \u0027Nothing was written and the remote was not read\u0027, moved a comment the new functions had separated from Write-ItemLines, and ran a second verify round on the repaired tree.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T14:50:58Z"
+}

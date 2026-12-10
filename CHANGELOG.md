@@ -4,6 +4,55 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.101.0 - 2026-12-10
+
+- **`keel-workflow` 0.93.0: the state tool reports as data.** `status -Report [-Remote]` prints the
+  status as one JSON document, `list -Json` prints the projects list as JSON, and the no-argument
+  help names both and `status -Json`, which it never named. Something that reads keel's state, such
+  as a page that shows it, otherwise has to parse text written for people, and a line that changes
+  its wording would break it without a word. Every text form prints exactly what it printed before.
+  - **`status -Report`** prints one JSON object and nothing else: `report` (1), `project`, `root`,
+    `shared`, `changePath` (the progress folder of a project that shares its progress, else its
+    state file), `remote` (`asked`, and `read`: whether a reading of the remote was taken),
+    `actionable`, `next`, `nextLine`, `others`, `unowned`, `unfinished`, `folders` and `state`.
+    `actionable` holds the lines `status -Actionable` prints, in its order, each entry with a `kind`
+    and the `ids` its text names (goals, epics, workstreams, phases, signals and items). The kind is
+    named where each line is printed, one of 37: `concluded`, `worktree`, `keel-version-drift`,
+    `merge-problem`, `order-key-dropped`, `patch-rule-missing`, `person-computer-name`,
+    `goals-unclaimed`, `phases-no-run-order`, `next-merge-clash`, `next-ambiguous`,
+    `brief-missing`, `phase-need-revised`, `phase-need-abandoned`, `phase-need-missing`,
+    `escalated`, `overdue`, `chase`, `signals-open`, `binding-uncomparable`, `binding-moved`,
+    `dispatch-unreadable`, `dispatch-unclosed`, `dispatch-list-failed`, `order-ws-unplaced`,
+    `order-phase-orphaned`, `ws-need-revised`, `ws-need-abandoned`, `ws-need-missing`,
+    `unpushed-reading`, `remote-not-pulled`, `remote-behind`, `remote-not-checked`,
+    `progress-uncommitted-unchecked`, `progress-uncommitted`, `handoff-stale` and `items-received`.
+    `next` is the item `status` names next (`kind` phase, plan or close, and `id`), or null where it
+    names none. `others` and `unowned` are the items on those lines in a project that shares its
+    progress. `unfinished` is every phase not delivered, abandoned or handed over, with its stage,
+    owner and folder, and either `next: true` or the reasons it is not next, each with the ids it
+    rests on, from a closed list: `concluded`, `another-person`, `no-run-order`, `waiting`,
+    `phase-need`, `workstream-need`, `replan-hold`, `merge-clash`, `unplaced`, `tie`, `lower-first`
+    and `unexplained`, a fallback no case produces. `folders` names every phase's folder, finished
+    ones included. `state` is the text `status -Json` prints.
+  - **The remote is read only with `-Remote`**: `status -Report` alone runs no `git ls-remote`, and
+    `status -Report -Remote` takes the reading plain `status` takes.
+  - **Refused at exit 90, writing nothing and reading no remote**: `-Report` with `-Json`,
+    `-Report` with `-Actionable`, and `-Remote` without `-Report`. Each combination is new, so no
+    call that worked before is refused.
+  - **`list -Json`** prints `{ "projects": [...] }`, each project's `name`, `root`, `rootExists`,
+    `shared`, `concluded`, `quarantine` (from its `keel.json`; null with no root or no file),
+    `delivered` and `phases` (null for a project that shares its progress, whose row prints none).
+  - **`scripts/test-ordered-plan.ps1`**, groups REPORT and LIST: the report agrees with `status
+    -Actionable`, plain `status` and `status -Json` on eleven fixtures, its ids read by a tokenizer
+    of the suite's own; each reason kind on a phase built to carry it; the three refusals; the
+    remote read once by plain `status`, never by `-Report` and once by `-Report -Remote`, counted
+    by `GIT_TRACE`; a gate artifact accepted in the reported folder; and `list -Json` on five
+    projects, each field as set up. Each comparison has a control that alters one part of a report
+    and is caught by name. **`scripts/test-shared-progress.ps1`**, group ORIENT: at a run-order
+    clash after a merge the report agrees, each clashing phase carries `merge-clash` naming the
+    other, and a gate artifact is accepted in the reported folder under `progress/` and refused in
+    the per-machine shape's.
+
 ## marketplace 0.100.0 - 2026-12-09
 
 - **`keel-workflow` 0.92.0: the state tool refuses to run under PowerShell 7; a signal resolved
