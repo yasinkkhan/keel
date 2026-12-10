@@ -73,5 +73,11 @@ belongs at the top of this repository, though none is there yet: its `keel.json`
   **Check:** `scripts/check-suite-docs.ps1` section 16 refuses an entry of this machine's
   `%USERPROFILE%\.keel\private-names.txt` in a staged or tracked text file, its path, or an unpushed
   commit message; with no list it prints that it did not check.
+- A phase's gate artifacts here are tracked files: the project shares its progress, so each one is
+  committed under `progress/phases/<id>/artifacts/`. Write grounding, investigation and plan text
+  clean from the first draft: withhold a private name, and write a path from `%USERPROFILE%` or the
+  project folder, never from a user folder. **Check:** sections 16 and 25 of
+  `scripts/check-suite-docs.ps1` refuse both, the records paths included. Example: a plan review
+  found such lines in a phase's artifacts before commit, and the repair cost a review round.
 - A working rule goes in these rule files, not only in a workstream's records, which the next session
   does not read.

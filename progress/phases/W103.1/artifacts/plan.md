@@ -229,3 +229,21 @@ plans its workstream when the order reaches it.
   and the printed `order` settle it, and C3's post-enact half reads it.
 - Section 18 of the commit check refuses record ids in product files; every file changed here is
   under the records paths (`plan/`, `progress/`, `reference/`).
+
+## 9. Was it worth it
+
+Judged 2026-12-09 at the close of W103.
+
+**Did it achieve what it was for?** Yes. The standard is the charter's *What "done" means* (rung 2):
+the charter has no *Why this is worth doing* section, and a planning workstream claims no goals, so
+W103 is judged against what it planned, the epic's done-means for W103: the epic document written,
+and W104 to W107 registered and placed. `tree` and `order`, re-run at the close, show all four under
+E4, placed #1 to #4, with W105 and W106 needing W104 and W107 needing W106. It is a weaker test
+than a value statement would give: no dashboard exists yet, and whether one is worth having is
+judged at W104's close.
+
+**Is the order still right?** Yes. What changed since it was declared: two signals filed at this
+close, one of which (the verb list never naming `status -Json`) is a gap in the very form W104 reads
+every project through, so W104.0 should weigh folding that one-line fix in. The highest-value next
+thing is still W104.0. Nothing is proposed for dropping on today's evidence; W94, W95 and W100 sit
+after the dashboard by the operator's own choice at Q6 of W103.1.

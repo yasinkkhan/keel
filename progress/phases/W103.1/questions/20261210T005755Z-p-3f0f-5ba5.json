@@ -1,8 +1,0 @@
-{
-    "question":  "Can the page get a project\u0027s state through the wrapper rather than by reading files?",
-    "answer":  "Yes: status -Json prints the whole assembled state for both storage shapes (advisor 1; re-run on keel exit 0, 5517 lines, 30 phases, 4.95 s) and exits before the git ls-remote reading. It is missing from the verb list.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T00:57:55Z"
-}

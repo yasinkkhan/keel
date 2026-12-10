@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "investigation.md and the first update to the operator said three of the FIVE projects still on disk have quarantine on; list prints 11 projects with 5 [PATH MISSING], so six are on disk (ls ../*/keel.json: 6). Corrected to six before Q3 was put; the earlier conversation line stays as said.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T01:03:06Z"
-}

@@ -1,8 +1,0 @@
-{
-    "question":  "What first prompt does keel expect where the copy sent start phase \u003cid\u003e / resume \u003cid\u003e?",
-    "answer":  "The same two forms: the orchestrator\u0027s own description names \u0027resume W4\u0027 and \u0027start phase W4.2\u0027 as entry phrasings, and using-keel is reached on any request in a project folder.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T00:58:01Z"
-}

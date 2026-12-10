@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by plan: Plan review round 2: 7 findings, 1 in a measured fact: the phase artifacts hold private-names entries and user paths that sections 16 and 25 of the commit check refuse (probe gave 13 hits over three files); C2\u0027s split halves cannot fail; C4\u0027s pre-enact half silent on W103; EXCLUDED rows do not name who decided; the manifest keeps a second, uncopied order; D11 extends a refusal with no cited failure (escalate under P13); the revision note overstated unmeasured-item ownership.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T01:28:07Z"
-}

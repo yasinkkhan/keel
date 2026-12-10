@@ -1,8 +1,0 @@
-{
-    "question":  "Does keel have a state-home override variable, as the copy did?",
-    "answer":  "No. The wrapper reads only USERPROFILE for its home (env-var listing of keel-state.ps1: COMPUTERNAME, GIT_TERMINAL_PROMPT, KEEL_OUTWARD, LOCALAPPDATA, ProgramFiles, TEMP, USERPROFILE). Suites move USERPROFILE; the dashboard follows it.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T00:57:49Z"
-}

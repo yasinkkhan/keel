@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 5 findings, none in a measured fact: the never-writes boundary credited to the operator though no question put it; D2 dropped the unregistered-machine part of the approved option; open questions miss two unmeasured items and miscount them; C1\u0027s reach over EXCLUDED and planning rows unstated and the Notes column renamed; the manifest copy and the index rebuild not ordered after the enact.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T01:18:57Z"
-}

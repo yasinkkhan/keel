@@ -1,8 +1,0 @@
-{
-    "question":  "Do Claude Code transcripts on 2.1.331 carry what the copy\u0027s cost and story views read?",
-    "answer":  "Yes for cost and times: message.usage with the 5-minute and 1-hour cache split, message.id, requestId, timestamp, sessionId (advisor 4). Not yet for reopening: no transcript here carries entrypoint sdk-cli, and --permission-prompt-tool has no help line of its own; both left to the sessions slice to measure.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T00:58:07Z"
-}
