@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 5 triggered by verify: Verifier round 3: C6 FAIL. The gate comment says the added perl pattern refuses a cluster of perl\u0027s argument-free switches ending in i; its class omits -f, -g and -S, so perl -fpi, -Spi and -gpi on a plugins file pass (exit 0, real writes). Also: the Invoke-ParamShadowCheck comment says a file with parse errors has no tree, but the parser returns one. All other rows PASS, C7 now clean, C8 INCONCLUSIVE by declaration.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T20:56:01Z"
-}

@@ -1,6 +1,6 @@
 # W102 - Six open defects fixed in the repo scripts and the state tool
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-08 · **Last updated:** 2026-12-08
+**Status: DELIVERED 2026-12-09 - closed out; every phase delivered.** · **Created:** 2026-12-08 · **Last updated:** 2026-12-09
 
 **Parent:** project root
 **Goals:** G2, G3
@@ -656,8 +656,37 @@ none. Remaining phases: no phases remain. The full record is
 
 ## 8. Process lessons
 
-None yet; written at close-out.
+- **A comment that says in general terms what a pattern-matching gate catches is refuted one probe
+  at a time; state the gate's reach as the cases its suite pins, and name the known gaps as cases
+  too.** W102.1 ran ten iterations, eight of them verify rounds that failed on W102.1-C6 alone, and
+  the cap was lifted three times. Each round's verifier found one more sentence in the gate's
+  comments or in the rules' section 6 sentence that a further payload made false: a line break the
+  `\s` crossed, git options that absorbed a filename, perl switches missing from a class, a verb
+  boundary that let `checkout-index` through, an assignment whose value starts on the next line, a
+  records path skipped before parsing, hidden files and an 8.3 short name. (W102.1 friction 5 to 12.)
+- **A time bound on a shared runner is set from the spread of runs, and one fast run is not the
+  margin.** D18 set 75 minutes from runs of 39 to 63; the repaired suites took 49 minutes on the
+  temporary branch (run 48330164867) and 72 on `main` (runs 48359107599 and 48422626316), three
+  under the bound, and nothing measured why. The job's own limit in `suites.yml` is 150 minutes, so
+  `main` is not at risk; the check's bound was. Re-taken at close-out with `gh run view`. (W102.4
+  friction 3.)
 
 ## 9. Was it worth it
 
-Not yet judged; written at close-out.
+*Judged 2026-12-09 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goals W102 claims, G2 (work gets done and independently verified) and G3 (the system improves
+from friction that actually happened); rung 1 is unavailable because the charter has no *Why this is
+worth doing* section, and this broader standard is the weaker test.
+
+**Did it achieve what it was for? Yes, at a higher cost than planned.** The six defects the triage
+confirmed were filed from real sessions, and each is answered by a change that shipped: re-taken at
+close-out, `git ls-remote` shows `release` and `v0.100.0` at `5af246f`, and run 48422626316 on that
+commit succeeded. The cost: W102.1 needed ten iterations and three lifts of the cap, its change to
+the suites left GitHub's suites run unable to finish for about sixteen hours, from `362760c` to `27a085a`, until W102.4 repaired it, and it left one new
+over-block, filed as S0216. The six signals are still open in the queue; resolving them and closing
+their issues is an outward act for the operator to approve.
+
+**Is the order still right?** Yes: W103 (the dashboard, epic E4) next, then W94, W95 and W100, as
+placed. What changed: S0216 is a repo-script refusal with no workstream, and it belongs with W100's
+open signals rather than ahead of the dashboard. Nothing is proposed for dropping. G1 and G6 are
+still claimed by no workstream.

@@ -1,8 +1,0 @@
-{
-    "question":  "Does sed --in-place cover its abbreviations?",
-    "answer":  "GNU sed accepts any unambiguous prefix of a long option, and --in-place is its only long option starting with i, so the limb matches --i. Same option D4 names; one extra row (sed --in) expects exit 2.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T16:56:13Z"
-}

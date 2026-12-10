@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 14 findings, 4 in a measured fact (sed -i.bak already refused at 2cb800d; ConvertFrom-Json sites are five calls not ten; keel-release preview refuses before push; test-commit-gate cannot run section 6 alone against the old validator). Others: D10 contradicts the version bump; gate rows lack read-only controls and the apply/restore verbs; stale section 6 comment outside C6; C5 probe proves nothing about suites; refusal placement unchecked; C3 tied to old wording; -Repos none vs a repo named none; an absence with no control. One escalation: whether the PowerShell 7 refusal is a tightening (major) under CONTRIBUTING and P24.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T15:00:16Z"
-}

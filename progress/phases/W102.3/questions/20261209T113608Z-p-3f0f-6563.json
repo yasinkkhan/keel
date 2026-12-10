@@ -1,8 +1,0 @@
-{
-    "question":  "How is the phase table amended when fixed check C1 forbids changing lines in it?",
-    "answer":  "By appending a dated amended table at the end of section 4; the original table, run-order paragraph, status line 3 and keel:phases line 14 stay as written. No script reads the keel:phases comment (git grep over the repo outside records found only SPEC_TEMPLATE.md).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-09T11:36:08Z"
-}

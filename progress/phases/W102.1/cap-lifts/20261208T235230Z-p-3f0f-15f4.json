@@ -1,8 +1,0 @@
-{
-    "rounds":  1,
-    "afterIteration":  9,
-    "words":  "Operator, after verify round 8 (option A: section 6 keeps only files whose extension is exactly .ps1, hidden files stay skipped and the sentence and comment say so, value wording fixed, a tracked .ps1xml row, probes for hidden, dot-folder and .ps1xml cases, round 9): proceed with recommendation",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T23:52:30Z"
-}

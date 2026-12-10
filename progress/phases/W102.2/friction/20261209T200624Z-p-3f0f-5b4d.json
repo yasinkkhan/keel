@@ -1,7 +1,0 @@
-{
-    "kind":  "correction",
-    "detail":  "The plan widened the PowerShell 7 refusal to every host but Windows PowerShell 5.1 (-ne Desktop) to make D3\u0027s exit-table words true, settling it as a fact; plan review escalated it as widening D2, and the operator chose to refuse PowerShell 7 only (D20).",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-09T20:06:24Z"
-}

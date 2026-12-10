@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: Plan review round 1: 8 findings, 2 in measured facts (the proposed sed limb refuses a read followed by the wrapper call, measured through the hook; test-signal-judgement moves the user folder through Set-EnvVar before the one site planned), 1 escalate (test-outward-guard moves the user folder too and is not one of the ten), plus a miscount, three stale prose lists, a check naming Repos against a message naming the local, and the act log the spec lists.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T17:10:34Z"
-}

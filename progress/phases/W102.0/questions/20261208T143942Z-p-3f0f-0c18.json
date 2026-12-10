@@ -1,8 +1,0 @@
-{
-    "question":  "Is ConvertFrom-Json -DateKind String available on every PowerShell 7?",
-    "answer":  "Unmeasured beyond pwsh 7.6.10, where it is present (stamp-probe.ps1); 5.1 lacks it. A repair using it must decide what an older pwsh does.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T14:39:42Z"
-}

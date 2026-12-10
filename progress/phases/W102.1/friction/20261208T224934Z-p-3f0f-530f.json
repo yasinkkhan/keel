@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 8 triggered by verify: Verifier round 6: FAIL on C6. The rules sentence on section 6 says it refuses a line starting with a plain assignment to a local named like a parameter; one whose value starts on the next line is not refused, because the line pattern =[^=] needs a character after = on the same line. Noted: the gate now refuses if (\u0027sed\u0027 -in $list) { Get-Content plugins/a }, an over-block not among the comment\u0027s named costs.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T22:49:34Z"
-}

@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: plan review round 1: 5 findings, 2 in a measured fact: the rule\u0027s \u0027under an hour\u0027 is false (two runs took 62 and 63 min), and the helper\u0027s warming command and its warm-before-move order were never measured (probe E ran a longer command after the move); also an unprefixed variable in seven files whose comment says every local is prefixed, the C4 baseline not ordered before the suite runs and the worktree apply, and the branch delete taking its word in advance against D16",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-09T13:02:45Z"
-}

@@ -1,8 +1,0 @@
-{
-    "question":  "Cancel the diagnosis run 48301076043 before its suites job finished?",
-    "answer":  "Yes, after three suites: the probe job and the three suite times (test-quarantine 301 s there against 20 s here, test-outward-guard 1281 s) settled the cause, and the remaining ten suites at about 24 s a child start would have run for hours. The question the operator approved (option A) said the suites job might be cancelled once the probe settled it.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-09T12:53:46Z"
-}

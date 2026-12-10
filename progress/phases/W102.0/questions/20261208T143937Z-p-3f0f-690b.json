@@ -1,8 +1,0 @@
-{
-    "question":  "Does anything in keel run the wrapper under PowerShell 7?",
-    "answer":  "No: suites.yml runs shell powershell; grep -i pwsh over scripts, .githooks and .claude/settings.json finds eight lines in three files, a comment and two variables that start powershell.exe from PSHOME. A session calling the wrapper directly from a pwsh prompt still reaches it under pwsh.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T14:39:37Z"
-}

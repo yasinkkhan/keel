@@ -61,6 +61,11 @@ adds the pattern; that hook never refuses.
   not flatten it. Where call sites re-wrap, `return $x` plainly. Example: a helper returning `,@(...)`
   to a caller wrapping in `@()` printed `System.Object[]` and still counted 1.
   **Hook:** `Test-ReturnCommaRewrapped`.
+- An `if`, `switch` or pipeline assigned to a variable unrolls what it yields as `return` does: an
+  empty array assigns `$null`, and one element assigns that element, so `.Count` throws under strict
+  mode either way; wrap the whole expression, `$x = @(if (...) { ... } else { ... })`. Example: a
+  suite row assigned an `if` that yielded an empty array, and the next `.Count` stopped the suite at
+  exit 6 after 246 cases.
 - A project's `state.json`, under the user's home, holds `phases` and `nodes` as JSON arrays; index
   them with `Where-Object { $_.id -eq $id }`, since `.PSObject.Properties` on an array finds nothing and raises
   nothing.

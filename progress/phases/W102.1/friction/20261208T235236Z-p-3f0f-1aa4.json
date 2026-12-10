@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 10 triggered by verify: Verifier round 8: FAIL on C6. Section 6 finds files with Get-ChildItem -Filter *.ps1 -Recurse without -Force, so a hidden tracked script, or one in a hidden folder, that does not parse is not refused; and the filter matches a .ps1xml through its 8.3 short name, so a tracked .ps1xml is refused as not parsing (new in this phase).",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T23:52:36Z"
-}

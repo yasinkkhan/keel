@@ -1,7 +1,0 @@
-{
-    "kind":  "assertion",
-    "detail":  "Grounding listed the suites\u0027 user-folder moves from one instrument, the pattern for a direct env assignment, which cannot see Set-EnvVar or Set-Item moves; the plan reviewer found two suites moving it that way.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T17:10:39Z"
-}

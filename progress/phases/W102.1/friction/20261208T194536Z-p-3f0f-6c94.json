@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 4 triggered by verify: Verifier round 2: C6 FAIL (git half refuses three reads: git -c apply.whitespace=fix diff, git -c checkout.defaultRemote=origin log, git -C checkout diff; its comment is false; CRLF continuation not caught) and C7 FAIL (verify-report-round1.md holds a user path and a private-names entry, so -CommitGate refuses it).",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T19:45:36Z"
-}

@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by plan: Plan review round 2: 8 findings - pwsh line count is nine not eight; a private project name in the spec draft; W99.4 in the changelog collides with the history check; D5 parse-error population is the disk walk, not tracked files; perl -pi bundled flag unrefused; D8 refusal is an uncited tightening; the spec names the operator; the pwsh row makes -Strict need PowerShell 7",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T15:24:24Z"
-}

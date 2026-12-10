@@ -1,8 +1,0 @@
-{
-    "question":  "Should the perl limb accept any letter before i, as the sed limb does?",
-    "answer":  "No. pattern-probe.ps1: a cluster of any letter would refuse reads such as perl -MList::Util and perl -Ilib, since -M and -I take attached arguments. The limb takes only perl switches that need no argument, matched case-sensitively; that also releases perl -I lib -ne print, a read refused today because the gate matches -i case-insensitively. Rows pin both reads at exit 0.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-08T16:56:07Z"
-}

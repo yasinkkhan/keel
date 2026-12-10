@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 937c3e629808bef4
+Inputs hash: a8726941a50d80b0
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -53,7 +53,7 @@ W101 - The open signals triaged again: each judged against keel 0.99.0, the dash
 - 9. Was it worth it
 
 ### `plan/workstreams/W102_six-open-defects-fixed.md`
-W102 - Six open defects fixed in the repo scripts and the state tool  (66391 bytes, modified 2026-12-09, sha 639f099a2cd2)
+W102 - Six open defects fixed in the repo scripts and the state tool  (69042 bytes, modified 2026-12-09, sha aabd5f121ebd)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -388,6 +388,11 @@ Handoff - run-w101-0-plan-w101-the-triage-of-keel-s-open-s  (2381 bytes, modifie
 
 ### `plan/handoffs/p-3f0f-run-w102-0-plan-w102-the-six-open-defects-in-the.md`
 Handoff - run-w102-0-plan-w102-the-six-open-defects-in-the  (1123 bytes, modified 2026-12-08, sha a14c2a7f0cb3)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w103-1-the-dashboard-investigation-that-plan.md`
+Handoff - run-w103-1-the-dashboard-investigation-that-plan  (1155 bytes, modified 2026-12-09, sha 56fafd8a32ca)
 - Next
 - Why this is next
 

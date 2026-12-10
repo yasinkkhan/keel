@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "The repaired tree took 49 min on the branch (run 48330164867) and 72 min on main (run 48359107599), three under D18\u0027s 75-minute bound; nothing measured why. D18 was set from twelve runs of 39 to 63 min with 12 min headroom, and runner-to-runner variation alone may cross it.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-09T18:27:37Z"
-}
