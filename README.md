@@ -185,7 +185,7 @@ updates the plugin, with no install step. Two consequences worth knowing:
 | Plugin | Version | Skills |
 |---|---|---|
 | `keel-project` | 0.4.10 | `keel-project-context` |
-| `keel-surfaces` | 0.4.0 | `keel-documents`, `keel-tracker` |
+| `keel-surfaces` | 0.5.0 | `keel-dashboard`, `keel-documents`, `keel-tracker` |
 | `keel-workflow` | 0.93.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
 <!-- END GENERATED INVENTORY -->
 

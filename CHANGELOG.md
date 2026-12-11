@@ -52,6 +52,27 @@ changed and why.
     clash after a merge the report agrees, each clashing phase carries `merge-clash` naming the
     other, and a gate artifact is accepted in the reported folder under `progress/` and refused in
     the per-machine shape's.
+- **`keel-surfaces` 0.5.0: a read-only local dashboard.** A new skill, `keel-dashboard`, starts a
+  small web server on this machine and opens a page that lists every keel project and, on one home
+  list, what needs the operator in each: the lines `status -Actionable` prints, a not-pushed or
+  not-pulled line with the time the remote was read, and each phase waiting at the human gate with
+  its workstream's title and scope. The menu marks each project open or concluded, `[PATH MISSING]`
+  when its folder is gone and `quarantine` when that is on, with its count of entries.
+  - **It reads only through the state tool** (`list -Json` and `status -Report`), a project again
+    within seconds of a change to its state file or progress folder, each remote once a minute, and
+    every remote at once on the page's button. It writes no file and never starts or drives a
+    session.
+  - **It listens on 127.0.0.1 only** and refuses every request to its data without the key it makes
+    at each start and prints in the page's address after `#`. The button's request is refused
+    without that key, from another origin, with another content type or with a body over 4 KiB; no
+    response allows another origin to read it. Every text is shown as text, never as markup, and
+    the page and its data are sent so that the browser keeps no copy.
+  - **`scripts/test-dashboard.ps1`**, the fourteenth suite, run by `check-suite-docs.ps1 -Strict` in
+    its new section 29, starts the server against scratch projects and drives the page in headless
+    Edge: each guard beside a request it lets through, the menu and the home list against the
+    state tool's own reports, markup in a title shown as text, a change reaching the page, the remote
+    reading's pace and its button, the browser's cache, and that no file changes while the server
+    runs between the suite's own acts.
 
 ## marketplace 0.100.0 - 2026-12-09
 

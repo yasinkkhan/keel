@@ -1,0 +1,8 @@
+{
+    "question":  "How are the static script and style cached?",
+    "answer":  "Cache-Control: no-cache (stored, revalidated); every other response no-store. The spec\u0027s D12 exempts the static files, and W104.2-C6\u0027s control needs a stored copy to find.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:19:08Z"
+}

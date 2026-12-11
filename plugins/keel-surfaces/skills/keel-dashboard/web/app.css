@@ -1,0 +1,130 @@
+/* keel dashboard page styles. No external font or image. */
+
+:root {
+  --bg: #f7f7f5;
+  --panel: #ffffff;
+  --ink: #1d1d1b;
+  --muted: #6b6b66;
+  --line: #deded8;
+  --accent: #2f5d8a;
+  --warn: #9a3412;
+  --ok: #2f6b3a;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+#top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+#top h1 { margin: 0; font-size: 18px; }
+
+#refresh {
+  font: inherit;
+  padding: 4px 10px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+#refresh:disabled { opacity: 0.5; cursor: default; }
+
+#status { color: var(--muted); }
+#status.bad { color: var(--warn); }
+
+#layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 300px) 1fr;
+  min-height: calc(100vh - 50px);
+}
+
+#menu {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 8px 0;
+  overflow-y: auto;
+}
+
+.projects { list-style: none; margin: 0; padding: 0; }
+
+.project {
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.project .name { font-weight: 600; color: var(--ink); text-decoration: none; }
+.project .name:hover { text-decoration: underline; }
+
+.project .count {
+  float: right;
+  min-width: 24px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--line);
+  text-align: center;
+}
+
+.project[data-count="0"] .count { color: var(--muted); background: transparent; }
+
+.project .title, .project .read-times { color: var(--muted); font-size: 12px; }
+
+.marks span {
+  display: inline-block;
+  margin: 3px 4px 0 0;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  border: 1px solid var(--line);
+}
+
+.mark-open { color: var(--ok); }
+.mark-concluded { color: var(--muted); }
+.mark-missing { color: var(--warn); border-color: var(--warn); }
+.badge-quarantine { color: #6b21a8; border-color: #6b21a8; }
+.mark-reading { color: var(--muted); }
+
+.error { color: var(--warn); font-size: 12px; white-space: pre-wrap; }
+
+#main { padding: 12px 24px; }
+#main h2 { margin: 6px 0 12px; font-size: 16px; }
+
+#home-list, .entries { list-style: none; margin: 0; padding: 0; }
+
+.group { margin-bottom: 18px; }
+.group-name { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
+
+.entry {
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: 3px;
+}
+
+.entry.human { border-left-color: var(--accent); }
+
+.entry .lines {
+  display: block;
+  white-space: pre-wrap;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 12px;
+}
+
+.entry .read-at { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+
+.nothing { color: var(--muted); }

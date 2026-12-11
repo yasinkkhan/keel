@@ -1,0 +1,8 @@
+{
+    "question":  "How are the server\u0027s state-tool calls counted (W104.2-C7, C8)?",
+    "answer":  "By a stand-in state tool the suite passes as -StateTool: it appends one line per call to a log in the scratch root and forwards to the real tool. The server itself keeps no log.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:19:15Z"
+}

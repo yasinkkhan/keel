@@ -1,0 +1,8 @@
+{
+    "question":  "What does the menu count?",
+    "answer":  "The entries the home list shows for that project: the report\u0027s actionable entries with the remote entries kept from the last remote reading. For a project with no origin that equals status -Report\u0027s actionable count, which W104.2-C5 compares.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:18:54Z"
+}

@@ -25,9 +25,9 @@
     },
     {
       "name": "keel-surfaces",
-      "description": "External surfaces for keel projects: projects the plan onto a per-project tracker (Trello, Jira, GitHub Projects or none) and grounds from documents that live outside the project folder. The only external-write surface and the only sensitive-material surface in the suite. Every write is preview-gated; uncertainty defaults to SKIP. Windows only.",
+      "description": "External surfaces for keel projects: projects the plan onto a per-project tracker (Trello, Jira, GitHub Projects or none), grounds from documents that live outside the project folder, and serves a read-only local dashboard that shows every project in the browser. The only external-write surface and the only sensitive-material surface in the suite. Every write is preview-gated; uncertainty defaults to SKIP. Windows only.",
       "source": "./plugins/keel-surfaces",
-      "version": "0.4.0",
+      "version": "0.5.0",
       "author": { "name": "Yasin Khan" },
       "category": "productivity"
     }

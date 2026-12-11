@@ -1,0 +1,8 @@
+{
+    "question":  "Is the token header a POST must carry a separate header from the key?",
+    "answer":  "No: the copy\u0027s own description says the guard needs the key in a token header, so the key header is the token header (scratch issue48.md, Guard bullet).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:19:50Z"
+}

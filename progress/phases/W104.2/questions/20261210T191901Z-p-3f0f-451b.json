@@ -1,0 +1,8 @@
+{
+    "question":  "Where does a workstream title show in the menu and home list (W104.2-C13)?",
+    "answer":  "The menu shows each project\u0027s title from the report\u0027s stored state; the home list shows each phase at awaiting-human with its workstream title and scope. The marker goes in the project title, a workstream title and a CHASE line.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:19:01Z"
+}

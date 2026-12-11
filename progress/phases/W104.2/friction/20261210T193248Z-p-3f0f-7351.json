@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 6 findings, 1 in a measured fact (single-quoted parameter names bind as positional values, measured by the reviewer against the wrapper); the others: C1 and the patch need git add -N, C12 mutation needs a stale-stat step, C8 button timing and C3 POSTs in C8\u0027s window, the stand-in\u0027s call shape, C4 per-file counts unrecorded.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:32:48Z"
+}

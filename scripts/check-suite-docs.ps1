@@ -10,8 +10,8 @@
     and Claude Code hooks via powershell.exe -NoProfile, which is 5.1, not pwsh 7.x.
 
       -CommitGate        check only what is STAGED (used by .githooks/pre-commit)
-      -PushGate          every check except the thirteen suites (used by .githooks/pre-push)
-      -Strict            every check, including the thirteen suites (run by .github/workflows/suites.yml
+      -PushGate          every check except the fourteen suites (used by .githooks/pre-push)
+      -Strict            every check, including the fourteen suites (run by .github/workflows/suites.yml
                          on GitHub after a push to main that changes code, and by hand)
       -PrivateNamesOnly  run section 16 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
@@ -2602,11 +2602,70 @@ if ($Strict) {
     }
 }
 
-# The thirteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26 and 28) run
-# at -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
+# --- 29. the dashboard still behaves: run its committed suite ---------------
+#
+# The fourteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26 and 28.
+# scripts/test-dashboard.ps1 starts the read-only local dashboard (keel-surfaces' keel-dashboard
+# skill) against scratch projects and drives its page in headless Edge: the loopback listener and
+# its key, the request guard, that the page shows what the state tool reports and shows every text
+# as text, that a change reaches the page within seconds, the remote reading once a minute and on
+# the button, that no project data is left in the browser's cache, and that the server writes
+# nothing. A checker that is not wired to anything is a violation of charter P11.
+#
+# It runs for several minutes, most of them the remote reading's minute. -Strict ONLY, like the
+# other suites, so the commit gate stays fast.
+if ($Strict) {
+    $dbSuitePath = Join-Path $RepoRoot 'scripts\test-dashboard.ps1'
+    if (-not (Test-Path -LiteralPath $dbSuitePath)) {
+        Problem 'scripts/test-dashboard.ps1 is missing. The dashboard ships with the suite that re-checks it (charter P11).'
+    }
+    else {
+        # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+        # The EXIT CODE decides.
+        $dbSuitePrior = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $dbSuiteOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $dbSuitePath
+        $dbSuiteCode   = $LASTEXITCODE
+        $ErrorActionPreference = $dbSuitePrior
+
+        if ($dbSuiteCode -ne 0) {
+            Problem "scripts/test-dashboard.ps1 reported failures (exit $dbSuiteCode). The dashboard does not behave as specified."
+            foreach ($dbSuiteLine in @($dbSuiteOutput)) {
+                if (-not [string]::IsNullOrWhiteSpace($dbSuiteLine)) { Note $dbSuiteLine }
+            }
+        }
+        else {
+            # A DECLARED coupling to another script's output wording, taken openly as the sibling
+            # sections take theirs: the count is parsed from the suite's summary line, and an
+            # unparseable summary is a PROBLEM, never a zero and never a silent skip. Explicit
+            # loop, not a Where-Object, for the reason section 20 gives.
+            $dbSuiteCases = -1
+            $dbSuiteFails = -1
+            foreach ($dbSuiteLine in @($dbSuiteOutput)) {
+                if ($dbSuiteLine -match '^test-dashboard:\s+(\d+)\s+case\(s\),\s+(\d+)\s+failure\(s\)') {
+                    $dbSuiteCases = [int]$Matches[1]
+                    $dbSuiteFails = [int]$Matches[2]
+                }
+            }
+            if ($dbSuiteCases -lt 0) {
+                Problem ("scripts/test-dashboard.ps1 exited 0 but its summary line could not be parsed, so this gate cannot say how many cases actually ran. " +
+                         "Expected a line matching: test-dashboard: <n> case(s), <n> failure(s). If the suite's output format moved, move this pattern with it.")
+                foreach ($dbSuiteLine in @($dbSuiteOutput)) {
+                    if (-not [string]::IsNullOrWhiteSpace($dbSuiteLine)) { Note $dbSuiteLine }
+                }
+            }
+            else {
+                Ran ("dashboard suite: {0} case(s), {1} failure(s) (scripts/test-dashboard.ps1)" -f $dbSuiteCases, $dbSuiteFails)
+            }
+        }
+    }
+}
+
+# The fourteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28 and 29)
+# run at -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
 # suite never reads like a clean one: the ran ledger then holds no suite's case count at all.
 if ($PushGate -and -not $Strict) {
-    Ran 'suites: the thirteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
+    Ran 'suites: the fourteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
 }
 
 # --- 27. the workflow's records-only skip equals the records paths ----------

@@ -1,0 +1,8 @@
+{
+    "question":  "Is turning off git\u0027s optional locks enough to keep a reading of a shared project from writing .git index?",
+    "answer":  "No, found at the mutation pass: with GIT_OPTIONAL_LOCKS=0, git 2.48\u0027s git diff HEAD, which the state tool runs over the progress folder, still rewrites the index when a stat is stale (measured, with a control). The server also sets diff.autoRefreshIndex=false through GIT_CONFIG_COUNT, measured to stop it; the suite\u0027s no-write row now fails if either setting is removed. This corrects the answer to question 1.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-11T00:26:50Z"
+}

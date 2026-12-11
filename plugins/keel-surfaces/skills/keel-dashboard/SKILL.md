@@ -1,0 +1,73 @@
+---
+name: keel-dashboard
+description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate). Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+---
+
+# The dashboard
+
+A local web page that shows, for every keel project on this machine, what the state tool reports:
+
+- **the menu** - one row per project: its name and title, open or concluded, `[PATH MISSING]` when
+  its folder is gone, a `quarantine` badge when that is on, how many entries need the operator, and
+  when it was last read;
+- **the home list** - every project's entries in one list, each as the state tool prints it, a
+  not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
+  human gate with its workstream's title and its scope.
+
+It reads a project again within seconds of a change to its state, reads each remote once a minute,
+and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
+shown as text, never as markup.
+
+**It writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
+a session, runs a phase or changes the state; to act on what it shows, open a session in the
+project's folder.
+
+## Start it
+
+```
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/skills/keel-dashboard/wrappers/keel-dashboard.ps1" -StateTool "<path of keel-state.ps1>" -NoBrowser
+```
+
+- `-StateTool` is the path of the `keel-state.ps1` this session already calls (the wrapper path
+  `keel-orchestrator` gives). Without it the server looks for the state tool beside its own plugin in
+  a keel clone, and exits 2 naming `-StateTool` when it is not there.
+- `-NoBrowser` prints the address instead of opening it. Leave it out when the operator is at this
+  machine and wants the page opened in their default browser.
+- `-Port <n>` picks another port; the default is 47800. Exit 3 means the port could not be used:
+  another program holds it, or a dashboard is already running there.
+
+Run it in the background: the server runs until it is stopped, so a foreground call never returns.
+
+## The address and its key
+
+The first line the server prints is the address:
+
+```
+keel-dashboard: open http://127.0.0.1:47800/#k=<64 hex characters> (process <pid>; stop that process to stop the server)
+```
+
+Give the operator the whole address. The key after `#k=` is made fresh at each start, and the page
+keeps it for that browser tab only; a request without it is refused. Without `-NoBrowser` the line
+names the address without the key, because the browser was opened with it.
+
+## Stop it
+
+```
+Stop-Process -Id <pid>
+```
+
+with the process id from the first line. If that line is lost, find the server by its command line:
+
+```
+Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*keel-dashboard.ps1*' } | Select-Object ProcessId, CommandLine
+```
+
+Once it is stopped nothing listens on the port, and an open page shows the failed fetch in its
+status line and keeps the last reading it had.
+
+## Must not
+
+- **Edit what it shows by hand to change the page.** The page is a reading of the state tool; change
+  the state through the wrapper, in the project's own session, and the page follows.
+- **Share the address.** The key is the only thing between another program on this machine and the
+  readings; it is printed for the operator alone.

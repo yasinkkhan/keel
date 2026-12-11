@@ -1,0 +1,8 @@
+{
+    "question":  "How does the server read non-ASCII text the state tool prints?",
+    "answer":  "The child sets [Console]::OutputEncoding to UTF-8 before calling the tool and the server decodes UTF-8; the report is written with Write-Output, which uses the console code page (437 here) otherwise. A suite row checks a non-ASCII title.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:18:37Z"
+}

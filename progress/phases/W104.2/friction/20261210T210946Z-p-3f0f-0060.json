@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "Measured: with GIT_OPTIONAL_LOCKS=0 set, git 2.48\u0027s porcelain git diff HEAD still rewrites .git\\index when a tracked file\u0027s stat is stale, and the state tool\u0027s status read of a shared project runs one over the progress folder. The investigation\u0027s probe found the locks setting sufficient only because it never staled a stat. The server now also sets diff.autoRefreshIndex=false through GIT_CONFIG_COUNT, measured to stop that write, with a control that writes without it.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T21:09:46Z"
+}

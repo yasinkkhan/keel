@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The mutation pass found the suite\u0027s no-write row could not fail when the server stops setting GIT_OPTIONAL_LOCKS: the stale-stat act moved keel.json, but the state tool\u0027s git status is limited to the progress folder and git refreshes only the index entries it reads. The act now moves a tracked progress file. Two suite rows also assumed a remote reading in a scratch home runs without KEEL_OUTWARD=allow; the wrapper treats a temp state home as sandboxed.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T20:55:18Z"
+}

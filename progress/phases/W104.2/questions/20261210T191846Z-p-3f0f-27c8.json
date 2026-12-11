@@ -1,0 +1,8 @@
+{
+    "question":  "How does the server find keel-state.ps1 in an installed copy?",
+    "answer":  "It takes -StateTool; without it, the clone layout sibling path only if it exists, else it refuses naming -StateTool. Installed plugins sit in separate version folders (plugin cache listing), so a built path would not exist there; keel-project-context says a skill names only its own plugin path.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:18:46Z"
+}

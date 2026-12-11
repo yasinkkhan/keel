@@ -1,0 +1,8 @@
+{
+    "question":  "Does reading a shared project through status -Report write .git\\index?",
+    "answer":  "Yes when a stat is stale (probe-writes-out.txt: one CHANGED .git\\index); with GIT_OPTIONAL_LOCKS=0 nothing changed, so the server sets it for its children and the suite does not set it for the server.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-10T19:18:29Z"
+}
