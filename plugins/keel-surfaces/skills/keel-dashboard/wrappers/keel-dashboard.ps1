@@ -27,6 +27,20 @@
     but the two static files says Cache-Control: no-store; the static script and style carry no
     project data and are sent with no-cache.
 
+    THE PROJECT PAGE. GET /api/project?name=<project> sends one project's plan as the page draws it:
+    its goals, nodes and phases (each phase's recorded gate verdicts among them), the reasons each
+    unfinished phase is or is not next, next, others, unowned, who this machine is and every person,
+    all taken from that project's last 'status -Report'. The project's root, each phase's stored
+    promptPath and the folders the report names stay in this process; the page never sees a path.
+
+    DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
+    phase as text, and these two are the only files this server opens besides its own page files:
+    'plan' is plan.md in the folder the project's last report names for that phase; 'prompt' is the
+    phase's stored promptPath, read only when its full path lies inside the project's root. A request
+    names a phase id and a document name, never a path: a document name other than the two is 400, a
+    phase id holding anything but letters, digits and single dots between them is 400, and a project
+    or phase the last report does not hold is 404, each refused before any file is touched.
+
     Windows PowerShell 5.1 compatible. ASCII only.
 #>
 
@@ -222,6 +236,7 @@ function New-KdProject {
         Name = $KdName; Root = ''; RootExists = $false; Shared = $false; Concluded = $false; Quarantine = $false
         Title = ''; Updated = ''; ChangePath = ''; MarkAtStart = [long]0; NextMarkCheck = [DateTime]::MinValue
         LocalEntries = @(); RemoteEntries = @(); Human = @()
+        Model = $null; DocRoot = ''; Docs = $null
         LocalReadAt = $null; RemoteReadAt = $null; Error = $null
         Run = $null; RunRemote = $false; WantLocal = $false; WantRemote = $true
         LastRemoteStart = [DateTime]::MinValue
@@ -261,6 +276,7 @@ function Use-KdList {
         $kdP.Quarantine = [bool](Get-KdProp $kdItem 'quarantine' $false)
         if (-not $kdP.RootExists) {
             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
+            $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
         }
     }
     foreach ($kdOld in @($script:KdProjects.Keys)) {
@@ -318,7 +334,96 @@ function Use-KdReport {
         }
     }
     $KdP.Human = $kdHuman
+    Set-KdModel $KdP $kdJ $kdState
     $KdP.Error = $null
+}
+
+# The eight gates, in the order a phase passes them.
+$KdGateNames = @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')
+
+# The ids of a list of needs: each one a string, or an object holding 'id'.
+function Get-KdIdList {
+    param($KdList)
+    $kdOut = @()
+    foreach ($kdX in @($KdList)) {
+        if ($null -eq $kdX) { continue }
+        if ($kdX -is [string]) { if ($kdX -ne '') { $kdOut += $kdX }; continue }
+        $kdI = [string](Get-KdProp $kdX 'id' '')
+        if ($kdI -ne '') { $kdOut += $kdI }
+    }
+    return $kdOut
+}
+
+# One project's plan as the page draws it, from its last report alone. The paths the document route
+# needs (the root, each phase's folder and stored promptPath) are kept beside it and never sent.
+function Set-KdModel {
+    param($KdP, $KdJ, $KdState)
+    $kdGoals = @(foreach ($kdG in @(Get-KdProp $KdState 'goals' @())) {
+        if ($null -eq $kdG) { continue }
+        [ordered]@{ id = [string](Get-KdProp $kdG 'id' ''); text = [string](Get-KdProp $kdG 'text' ''); status = [string](Get-KdProp $kdG 'status' '') }
+    })
+    $kdNodes = @(foreach ($kdN in @(Get-KdProp $KdState 'nodes' @())) {
+        if ($null -eq $kdN) { continue }
+        [ordered]@{
+            id = [string](Get-KdProp $kdN 'id' ''); role = [string](Get-KdProp $kdN 'role' ''); kind = [string](Get-KdProp $kdN 'kind' '')
+            parent = [string](Get-KdProp $kdN 'parent' ''); title = [string](Get-KdProp $kdN 'title' ''); status = [string](Get-KdProp $kdN 'status' '')
+            groups = [string](Get-KdProp $kdN 'groups' ''); order = (Get-KdProp $kdN 'order' $null)
+            goals = @(@(Get-KdProp $kdN 'goals' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
+            needs = @(Get-KdIdList (Get-KdProp $kdN 'needs' @()))
+        }
+    })
+    $kdDocs = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([System.StringComparer]::Ordinal)
+    $kdFolders = Get-KdProp $KdJ 'folders' $null
+    $kdPhases = @(foreach ($kdPh in @(Get-KdProp $KdState 'phases' @())) {
+        if ($null -eq $kdPh) { continue }
+        $kdId = [string](Get-KdProp $kdPh 'id' '')
+        $kdGates = Get-KdProp $kdPh 'gates' $null
+        $kdV = [ordered]@{}
+        foreach ($kdGn in $KdGateNames) {
+            $kdE = Get-KdProp $kdGates $kdGn $null
+            $kdV[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'verdict' '') } else { '' })
+        }
+        $kdPrompt = [string](Get-KdProp $kdPh 'promptPath' '')
+        $kdDocs[$kdId] = [pscustomobject]@{ Folder = [string](Get-KdProp $kdFolders $kdId ''); Prompt = $kdPrompt }
+        [ordered]@{
+            id = $kdId; ws = [string](Get-KdProp $kdPh 'ws' ''); scope = [string](Get-KdProp $kdPh 'scope' '')
+            actor = [string](Get-KdProp $kdPh 'actor' ''); kind = [string](Get-KdProp $kdPh 'kind' '')
+            runOrder = (Get-KdProp $kdPh 'runOrder' $null); order = (Get-KdProp $kdPh 'order' $null)
+            stage = [string](Get-KdProp $kdPh 'stage' ''); owner = [string](Get-KdProp $kdPh 'owner' '')
+            continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
+            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
+            needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
+        }
+    })
+    $kdUnfinished = @(foreach ($kdU in @(Get-KdProp $KdJ 'unfinished' @())) {
+        if ($null -eq $kdU) { continue }
+        [ordered]@{
+            id = [string](Get-KdProp $kdU 'id' ''); next = [bool](Get-KdProp $kdU 'next' $false)
+            reasons = @(foreach ($kdR in @(Get-KdProp $kdU 'reasons' @())) {
+                if ($null -eq $kdR) { continue }
+                [ordered]@{ kind = [string](Get-KdProp $kdR 'kind' ''); ids = @(@(Get-KdProp $kdR 'ids' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ }) }
+            })
+        }
+    })
+    $kdNext = Get-KdProp $KdJ 'next' $null
+    $kdMe = Get-KdProp $KdJ 'me' $null
+    $KdP.Model = [ordered]@{
+        me = $(if ($null -ne $kdMe) { [ordered]@{ id = [string](Get-KdProp $kdMe 'id' ''); name = [string](Get-KdProp $kdMe 'name' '') } } else { $null })
+        people = @(foreach ($kdPe in @(Get-KdProp $KdJ 'people' @())) { if ($null -ne $kdPe) { [ordered]@{ id = [string](Get-KdProp $kdPe 'id' ''); name = [string](Get-KdProp $kdPe 'name' '') } } })
+        next = $(if ($null -ne $kdNext) { [ordered]@{ kind = [string](Get-KdProp $kdNext 'kind' ''); id = [string](Get-KdProp $kdNext 'id' '') } } else { $null })
+        others = @(foreach ($kdO in @(Get-KdProp $KdJ 'others' @())) {
+            if ($null -eq $kdO) { continue }
+            [ordered]@{ person = [string](Get-KdProp $kdO 'person' ''); name = [string](Get-KdProp $kdO 'name' ''); text = [string](Get-KdProp $kdO 'text' '')
+                        ids = @(@(Get-KdProp $kdO 'ids' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ }) }
+        })
+        unowned = @(foreach ($kdW in @(Get-KdProp $KdJ 'unowned' @())) {
+            if ($null -eq $kdW) { continue }
+            [ordered]@{ kind = [string](Get-KdProp $kdW 'kind' ''); id = [string](Get-KdProp $kdW 'id' ''); text = [string](Get-KdProp $kdW 'text' '') }
+        })
+        goals = $kdGoals; nodes = $kdNodes; phases = $kdPhases; unfinished = $kdUnfinished
+    }
+    $KdP.DocRoot = [string](Get-KdProp $KdJ 'root' '')
+    $KdP.Docs = $kdDocs
 }
 
 function Update-KdTick {
@@ -383,14 +488,81 @@ function Update-KdTick {
 
 function Get-KdIso { param($KdAt) if ($null -eq $KdAt) { return $null }; return ([datetime]$KdAt).ToString('o') }
 
+# A project's entries as the page shows them: the remote lines status prints first, then the local
+# entries, then the other remote lines.
+function Get-KdEntries {
+    param($KdP)
+    $kdTop = @($KdP.RemoteEntries | Where-Object { $KdRemoteTop -contains $_.kind })
+    $kdBottom = @($KdP.RemoteEntries | Where-Object { $KdRemoteTop -notcontains $_.kind })
+    return @(@($kdTop) + @($KdP.LocalEntries) + @($kdBottom))
+}
+
+function Get-KdProjectJson {
+    param($KdP)
+    $kdEntries = @(Get-KdEntries $KdP)
+    $kdDoc = [ordered]@{
+        name         = $KdP.Name
+        title        = $KdP.Title
+        rootExists   = $KdP.RootExists
+        shared       = $KdP.Shared
+        concluded    = $KdP.Concluded
+        quarantine   = $KdP.Quarantine
+        updated      = $KdP.Updated
+        read         = ($null -ne $KdP.Model)
+        entries      = $kdEntries
+        localReadAt  = (Get-KdIso $KdP.LocalReadAt)
+        remoteReadAt = (Get-KdIso $KdP.RemoteReadAt)
+        error        = $KdP.Error
+        model        = $KdP.Model
+        at           = [DateTime]::UtcNow.ToString('o')
+    }
+    return [string](ConvertTo-Json -InputObject $kdDoc -Depth 12 -Compress)
+}
+
+# GET /api/doc: one document of one phase, named by a phase id and a document name, never a path.
+function Send-KdDoc {
+    param($KdCtx)
+    $kdQ = $KdCtx.Request.QueryString
+    $kdName = [string]$kdQ['project']
+    $kdPhase = [string]$kdQ['phase']
+    $kdDocName = [string]$kdQ['doc']
+    if ($kdDocName -cne 'plan' -and $kdDocName -cne 'prompt') { Send-KdText $KdCtx 400 'doc must be plan or prompt'; return }
+    if ($kdPhase -cnotmatch '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$') { Send-KdText $KdCtx 400 'phase must be a phase id'; return }
+    if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
+    $kdP = $script:KdProjects[$kdName]
+    if ($null -eq $kdP.Docs -or -not $kdP.Docs.ContainsKey($kdPhase)) { Send-KdText $KdCtx 404 'no such phase in the last report'; return }
+    $kdD = $kdP.Docs[$kdPhase]
+    $kdFile = ''
+    if ($kdDocName -ceq 'plan') {
+        if ($kdD.Folder -ne '') { $kdFile = Join-Path $kdD.Folder 'plan.md' }
+    }
+    elseif ($kdD.Prompt -ne '') {
+        if ($kdP.DocRoot -eq '') { Send-KdText $KdCtx 404 'the project root is not known'; return }
+        try {
+            $kdRootFull = [System.IO.Path]::GetFullPath($kdP.DocRoot).TrimEnd('\', '/') + '\'
+            $kdFull = if ([System.IO.Path]::IsPathRooted($kdD.Prompt)) { [System.IO.Path]::GetFullPath($kdD.Prompt) } else { [System.IO.Path]::GetFullPath((Join-Path $kdP.DocRoot $kdD.Prompt)) }
+        }
+        catch { Send-KdText $KdCtx 404 'the stored prompt path cannot be read'; return }
+        if (-not $kdFull.StartsWith($kdRootFull, [System.StringComparison]::OrdinalIgnoreCase)) { Send-KdText $KdCtx 404 'the stored prompt path is outside the project'; return }
+        $kdFile = $kdFull
+    }
+    $kdOut = [ordered]@{ project = $kdName; phase = $kdPhase; doc = $kdDocName; exists = $false; truncated = $false; text = '' }
+    if ($kdFile -ne '' -and [System.IO.File]::Exists($kdFile)) {
+        $kdBytes = [System.IO.File]::ReadAllBytes($kdFile)
+        $kdLen = $kdBytes.Length
+        if ($kdLen -gt 1048576) { $kdLen = 1048576; $kdOut.truncated = $true }
+        $kdOut.exists = $true
+        $kdOut.text = (New-Object System.Text.UTF8Encoding($false)).GetString($kdBytes, 0, $kdLen)
+    }
+    Send-KdJson $KdCtx 200 ([string](ConvertTo-Json -InputObject $kdOut -Depth 3 -Compress))
+}
+
 function Get-KdOverviewJson {
     $kdItems = @()
     foreach ($kdName in @($script:KdOrder)) {
         if (-not $script:KdProjects.ContainsKey($kdName)) { continue }
         $kdP = $script:KdProjects[$kdName]
-        $kdTop = @($kdP.RemoteEntries | Where-Object { $KdRemoteTop -contains $_.kind })
-        $kdBottom = @($kdP.RemoteEntries | Where-Object { $KdRemoteTop -notcontains $_.kind })
-        $kdEntries = @(@($kdTop) + @($kdP.LocalEntries) + @($kdBottom))
+        $kdEntries = @(Get-KdEntries $kdP)
         $kdItems += [ordered]@{
             name         = $kdP.Name
             title        = $kdP.Title
@@ -493,6 +665,13 @@ function Invoke-KdRequest {
             return
         }
         if ($kdPath -eq '/api/overview') { Send-KdJson $KdCtx 200 (Get-KdOverviewJson); return }
+        if ($kdPath -eq '/api/project') {
+            $kdName = [string]$kdReq.QueryString['name']
+            if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
+            Send-KdJson $KdCtx 200 (Get-KdProjectJson $script:KdProjects[$kdName])
+            return
+        }
+        if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }
         Send-KdText $KdCtx 404 'not found'
         return
     }

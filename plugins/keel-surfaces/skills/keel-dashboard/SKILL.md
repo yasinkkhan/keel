@@ -1,6 +1,6 @@
 ---
 name: keel-dashboard
-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate). Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree and as lanes, each phase's owner, gates and the reasons it is or is not next, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
@@ -12,7 +12,12 @@ A local web page that shows, for every keel project on this machine, what the st
   when it was last read;
 - **the home list** - every project's entries in one list, each as the state tool prints it, a
   not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
-  human gate with its workstream's title and its scope.
+  human gate with its workstream's title and its scope;
+- **a project's page**, opened from its name in the menu - its entries above its plan, who is next
+  and each other person's next, the goals and the workstreams that claim them, the plan as a tree
+  (each phase with its short name, stage, gate verdicts, owner and the reasons it is or is not
+  next), the workstreams as lanes with an arrow for each declared need, and a side panel with a
+  phase's scope, prompt and plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
 
 It reads a project again within seconds of a change to its state, reads each remote once a minute,
 and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is

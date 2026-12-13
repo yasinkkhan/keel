@@ -1,0 +1,2211 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 857f8cc..4a43658 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,7 +4,7 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+ at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
+ changed and why.
+ 
+-## marketplace 0.101.0 - 2026-12-10
++## marketplace 0.101.0 - 2026-12-13
+ 
+ - **`keel-workflow` 0.93.0: the state tool reports as data.** `status -Report [-Remote]` prints the
+   status as one JSON document, `list -Json` prints the projects list as JSON, and the no-argument
+@@ -14,7 +14,8 @@ changed and why.
+   - **`status -Report`** prints one JSON object and nothing else: `report` (1), `project`, `root`,
+     `shared`, `changePath` (the progress folder of a project that shares its progress, else its
+     state file), `remote` (`asked`, and `read`: whether a reading of the remote was taken),
+-    `actionable`, `next`, `nextLine`, `others`, `unowned`, `unfinished`, `folders` and `state`.
++    `actionable`, `next`, `nextLine`, `others`, `unowned`, `me`, `people`, `unfinished`, `folders`
++    and `state`.
+     `actionable` holds the lines `status -Actionable` prints, in its order, each entry with a `kind`
+     and the `ids` its text names (goals, epics, workstreams, phases, signals and items). The kind is
+     named where each line is printed, one of 37: `concluded`, `worktree`, `keel-version-drift`,
+@@ -28,7 +29,11 @@ changed and why.
+     `progress-uncommitted-unchecked`, `progress-uncommitted`, `handoff-stale` and `items-received`.
+     `next` is the item `status` names next (`kind` phase, plan or close, and `id`), or null where it
+     names none. `others` and `unowned` are the items on those lines in a project that shares its
+-    progress. `unfinished` is every phase not delivered, abandoned or handed over, with its stage,
++    progress. `me` is the person this machine is registered as there (`id` and `name`), or null
++    where it is none or the project keeps its progress on one machine; `people` is every person of
++    such a project, by id, with each one's name, and empty in any other. A page can then say whose a
++    phase is by name and which items are the reader's own, where the text forms name a person only
++    inside a line. `unfinished` is every phase not delivered, abandoned or handed over, with its stage,
+     owner and folder, and either `next: true` or the reasons it is not next, each with the ids it
+     rests on, from a closed list: `concluded`, `another-person`, `no-run-order`, `waiting`,
+     `phase-need`, `workstream-need`, `replan-hold`, `merge-clash`, `unplaced`, `tie`, `lower-first`
+@@ -58,6 +63,19 @@ changed and why.
+   not-pulled line with the time the remote was read, and each phase waiting at the human gate with
+   its workstream's title and scope. The menu marks each project open or concluded, `[PATH MISSING]`
+   when its folder is gone and `quarantine` when that is on, with its count of entries.
++  - **Each project has a page of its own**, opened from the menu: what needs the operator there,
++    above its plan; who is next, and each other person's next; the goals with the workstreams that
++    claim them; the plan as a tree of epics, workstreams and phases, each phase line with its short
++    name, stage, kind, its eight gates' verdicts, its owner by name ("(you)" for the reader's own)
++    and the reasons it is or is not next, a handed-over phase shown finished and a phase out of the
++    order shown apart; and the workstreams as lanes of phase blocks marked by actor, with an arrow
++    for each declared need and a re-plan's holds marked. A phase opens a side panel with its scope,
++    its prompt and its plan, and its address links straight to it. In a project that shares its
++    progress, a machine registered as no one is told so. Nothing on the page starts anything.
++  - **A document is asked for by a phase id and a document name**, `plan` or `prompt`, never by a
++    path: the server serves the phase's `plan.md` from the folder the state tool names, or its
++    stored prompt only when that lies inside the project's folder, and refuses anything else before
++    it opens a file.
+   - **It reads only through the state tool** (`list -Json` and `status -Report`), a project again
+     within seconds of a change to its state file or progress folder, each remote once a minute, and
+     every remote at once on the page's button. It writes no file and never starts or drives a
+@@ -72,7 +90,11 @@ changed and why.
+     Edge: each guard beside a request it lets through, the menu and the home list against the
+     state tool's own reports, markup in a title shown as text, a change reaching the page, the remote
+     reading's pace and its button, the browser's cache, and that no file changes while the server
+-    runs between the suite's own acts.
++    runs between the suite's own acts. A second session reads the page of each of eight scratch
++    projects against the state tool's reports, among them a shared one with two people in two homes
++    and one whose first workstream an older keel added: the entries, the tree, the lanes and their
++    arrows, every reason, the owners, each person's next, the side panel by deep link, and the
++    document route's refusals beside a plan it serves.
+ 
+ ## marketplace 0.100.0 - 2026-12-09
+ 
+diff --git a/plan/workstreams/W104_read-only-local-web-dashboard.md b/plan/workstreams/W104_read-only-local-web-dashboard.md
+index 85b7bb9..e7bdd91 100644
+--- a/plan/workstreams/W104_read-only-local-web-dashboard.md
++++ b/plan/workstreams/W104_read-only-local-web-dashboard.md
+@@ -151,6 +151,7 @@ private-names list. "Wrapper" is `plugins/keel-workflow/skills/keel-orchestrator
+ | **D11** | 2026-12-09 | The server checks every 2 s the write time of the path each project's report names (D2) and calls `status -Report` only when it moved; the remote reading (`status -Report -Remote`) is taken once a minute per project and when the page asks, never more often; it is a whole fresh report, and the page replaces every line of that project with it (E4 D12). Its remote lines (behind the remote, commits not pushed) stay on the page with the time they were read until the next remote reading replaces them. | **Proposed by the planning session**, from E4 D1, D4 and D12 (D12 decided by the operator at this planning phase's plan gate, 2026-12-10) and the timings in section 1. E4 D4 puts every line `status -Actionable` prints on the home list, so the remote lines must not drop out at the next local change, and E4 D12 bounds how stale a line that changes with no progress write can get. |
+ | **D12** | 2026-12-09 | Every response the server sends carries `Cache-Control: no-store`, apart from the static script and style files; projects with quarantine on are shown with a badge and the server never opens `%USERPROFILE%\.keel\quarantine\`. | **Proposed by the planning session**, from E4 D3 (decided by the operator at W103.1's Q3). The static files carry no project data, which is what lets W104.2-C6 run a control. |
+ | **D13** | 2026-12-09 | The page puts every text it shows from state or a document (titles, scopes, actionable lines, prompts, plans) into the page as text, never parsed as HTML. | **Proposed by the planning session**, from E4 D8 ("message text never parsed as HTML"), which keeps the copy's guard whole; scopes and documents hold `<` and `>`. |
++| **D14** | 2026-12-13 | Amends W104.3's scope (the W104.3 prompt's out-of-scope line "Any change to the state tool's text forms or data forms"): W104.3 also adds two fields to `status -Report`, `me` (this machine's person, id and name, or null where it is registered as no one or the project keeps its progress on one machine) and `people` (each person's id and name), with suite rows; no text `status` prints changes, and `keel-workflow` stays at its unreleased 0.93.0. W104.3-C6 and C9 read who this machine is from `me` and names from `people`; their wording is unchanged. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-13, approving option A put to them at W104.3's investigate gate ("proceed with recommendation"). W104.3's grounding measured that the report names no person for this machine: the registered person's name occurs once in keel's report, inside a handoff line, against 15 times in plain `status`, and the not-registered note is not an actionable line, so C6 and C9 could not be met from the report (D10). Rejected: B, a separate phase that widens the report first; C, weakening C6 and C9. |
+ 
+ ## 4. Phase table
+ 
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+index 455c42e..218da09 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
++++ b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: keel-dashboard
+-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate). Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
++description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree and as lanes, each phase's owner, gates and the reasons it is or is not next, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+ ---
+ 
+ # The dashboard
+@@ -12,7 +12,12 @@ A local web page that shows, for every keel project on this machine, what the st
+   when it was last read;
+ - **the home list** - every project's entries in one list, each as the state tool prints it, a
+   not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
+-  human gate with its workstream's title and its scope.
++  human gate with its workstream's title and its scope;
++- **a project's page**, opened from its name in the menu - its entries above its plan, who is next
++  and each other person's next, the goals and the workstreams that claim them, the plan as a tree
++  (each phase with its short name, stage, gate verdicts, owner and the reasons it is or is not
++  next), the workstreams as lanes with an arrow for each declared need, and a side panel with a
++  phase's scope, prompt and plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
+ 
+ It reads a project again within seconds of a change to its state, reads each remote once a minute,
+ and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+index 55c7194..ae17ec4 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+@@ -48,7 +48,7 @@ body {
+ 
+ #layout {
+   display: grid;
+-  grid-template-columns: minmax(220px, 300px) 1fr;
++  grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) auto;
+   min-height: calc(100vh - 50px);
+ }
+ 
+@@ -128,3 +128,123 @@ body {
+ .entry .read-at { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+ 
+ .nothing { color: var(--muted); }
++
++[hidden] { display: none !important; }
++
++#top h1 a { color: inherit; text-decoration: none; }
++
++/* The project page */
++
++.project-head h2 { margin: 6px 0 2px; font-size: 18px; }
++.project-head .title { color: var(--muted); }
++.note { color: var(--muted); font-size: 12px; margin-top: 4px; }
++
++#project h3 { margin: 18px 0 6px; font-size: 14px; }
++
++.next-items { list-style: none; margin: 0; padding: 0; }
++.next-items li { padding: 2px 0; }
++.next-items .yours { font-weight: 600; }
++.next-items .unowned { color: var(--muted); }
++
++.goals, .nodes, .children { list-style: none; margin: 0; padding: 0; }
++.children { padding-left: 18px; }
++.goal, .node-head, .phase { padding: 2px 0; }
++.goal > span, .node-head > span, .phase > span, .phase > a { margin-right: 8px; }
++.goal .claimed { color: var(--muted); font-size: 12px; }
++.node[data-role="epic"] > .node-head .id { color: #6b21a8; }
++.node[data-role="workstream"] > .node-head .id { color: var(--accent); }
++.node-head .title { font-weight: 600; }
++.node .groups, .node-head .needs, .node-head .status { color: var(--muted); font-size: 12px; }
++.id { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
++
++.phase-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
++.phase .stage { color: var(--muted); font-size: 12px; }
++.phase[data-finished="1"] .short { color: var(--muted); }
++.badge-kind {
++  padding: 0 5px;
++  border: 1px solid var(--accent);
++  border-radius: 3px;
++  color: var(--accent);
++  font-size: 11px;
++}
++
++.gates { font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; letter-spacing: 1px; }
++.gate { color: var(--line); }
++.gate[data-verdict]:not([data-verdict=""]) { color: var(--ok); }
++.gate[data-verdict="FAIL"], .gate[data-verdict="REJECTED"], .gate[data-verdict="BLOCKED"] { color: var(--warn); }
++.gate[data-verdict="N/A"], .gate[data-verdict="INCONCLUSIVE"], .gate[data-verdict="DEFERRED"] { color: var(--muted); }
++
++.owner, .handed, .continues { color: var(--muted); font-size: 12px; }
++.mark-next, .mark-next-of {
++  padding: 0 5px;
++  border-radius: 3px;
++  font-size: 11px;
++  margin-left: 4px;
++}
++.mark-next { background: var(--ok); color: #fff; }
++.mark-next-of { background: var(--line); color: var(--ink); }
++.reasons { display: inline; }
++.reason {
++  display: inline-block;
++  margin-right: 4px;
++  padding: 0 5px;
++  border: 1px dashed var(--muted);
++  border-radius: 3px;
++  color: var(--muted);
++  font-size: 11px;
++}
++
++/* The lanes */
++
++.lanes-wrap { position: relative; overflow-x: auto; padding-bottom: 8px; }
++.arrows { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
++.arrow { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.6; }
++.arrow[data-type="workstream"] { stroke-dasharray: 5 3; }
++.lane { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; }
++.lane-head { flex: 0 0 160px; font-size: 12px; }
++.lane-head .title { display: block; color: var(--muted); }
++.blocks { display: flex; gap: 10px; flex-wrap: nowrap; }
++.block {
++  flex: 0 0 150px;
++  padding: 4px 6px;
++  background: var(--panel);
++  border: 1px solid var(--line);
++  border-top: 3px solid var(--accent);
++  border-radius: 3px;
++  font-size: 12px;
++}
++.block[data-actor="self"] { border-top-color: var(--ok); }
++.block[data-actor="external"] { border-top-color: #6b21a8; }
++.block[data-finished="1"] { opacity: 0.55; }
++.block[data-held="1"] { border-style: dashed; }
++.block .actor { float: right; color: var(--muted); font-size: 11px; }
++.block .short { display: block; }
++.block .held { display: block; color: var(--warn); font-size: 11px; }
++
++/* The side panel */
++
++#panel {
++  width: 460px;
++  max-width: 45vw;
++  background: var(--panel);
++  border-left: 1px solid var(--line);
++  padding: 10px 14px;
++  overflow-y: auto;
++  max-height: calc(100vh - 50px);
++  position: sticky;
++  top: 0;
++}
++.panel-head { display: flex; align-items: center; gap: 10px; }
++.panel-head h2 { margin: 0; font-size: 16px; flex: 1; }
++#panel h3 { font-size: 13px; margin: 12px 0 4px; }
++#panel pre {
++  white-space: pre-wrap;
++  word-break: break-word;
++  font-family: Consolas, "Cascadia Mono", monospace;
++  font-size: 12px;
++  background: var(--bg);
++  border: 1px solid var(--line);
++  padding: 6px 8px;
++  margin: 0;
++}
++#panel pre[data-exists="0"] { color: var(--muted); }
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+index 2ac29ee..a72b2ce 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+@@ -1,7 +1,9 @@
+ // keel dashboard page. Plain JavaScript, no library.
+ //
+-// Every text from a project (titles, scopes, the lines the state tool prints) is put on the page
+-// with textContent or a text node, never parsed as HTML.
++// Every text from a project (titles, scopes, the lines the state tool prints, prompts and plans) is
++// put on the page with textContent or a text node, never parsed as HTML. The arrows are SVG
++// elements made with createElementNS. Every listener is attached to the one element it serves,
++// never delegated from a container, and nothing on the page starts, stops or answers anything.
+ //
+ // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
+ // never puts this string in an API response; the dashboard suite looks for it in the browser's
+@@ -10,24 +12,70 @@
+ 
+ (function () {
+   var KEY_NAME = 'keel-dashboard-key';
++  var SVG_NS = 'http://www.w3.org/2000/svg';
++  var GATES = ['ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record'];
++  var FINISHED = { delivered: true, abandoned: true, 'handed-over': true };
++  var REASON_LABEL = {
++    'concluded': 'the project is concluded',
++    'another-person': "another person's",
++    'no-run-order': 'no run order',
++    'waiting': 'waiting',
++    'phase-need': 'needs',
++    'workstream-need': 'its workstream needs',
++    'replan-hold': 'held by re-plan',
++    'merge-clash': 'clashes after a merge:',
++    'unplaced': 'not in the order',
++    'tie': 'tied with',
++    'lower-first': 'after',
++    'unexplained': 'not named next'
++  };
++
++  // ---- the key and the route, both in the fragment
++  function parseFragment(hash) {
++    var out = {};
++    String(hash || '').replace(/^#/, '').split('&').forEach(function (pair) {
++      if (!pair) { return; }
++      var i = pair.indexOf('=');
++      var k = i < 0 ? pair : pair.substring(0, i);
++      var v = i < 0 ? '' : pair.substring(i + 1);
++      try { out[k] = decodeURIComponent(v); } catch (e) { out[k] = v; }
++    });
++    return out;
++  }
++
++  function fragmentOf(route) {
++    var parts = [];
++    if (route.p) { parts.push('p=' + encodeURIComponent(route.p)); }
++    if (route.p && route.ph) { parts.push('ph=' + encodeURIComponent(route.ph)); }
++    return parts.length ? '#' + parts.join('&') : '';
++  }
++
+   var key = '';
+-  var found = /(?:^#|&)k=([0-9a-f]{64})(?:&|$)/.exec(window.location.hash || '');
+-  if (found) {
+-    key = found[1];
++  var first = parseFragment(window.location.hash);
++  if (/^[0-9a-f]{64}$/.test(first.k || '')) {
++    key = first.k;
+     try { window.sessionStorage.setItem(KEY_NAME, key); } catch (e) { /* storage off: the key lives in this page only */ }
+-    window.history.replaceState(null, '', window.location.pathname);
++    window.history.replaceState(null, '', window.location.pathname + fragmentOf({ p: first.p, ph: first.ph }));
+   } else {
+     try { key = window.sessionStorage.getItem(KEY_NAME) || ''; } catch (e) { key = ''; }
+   }
+ 
++  function currentRoute() {
++    var f = parseFragment(window.location.hash);
++    return { p: f.p || '', ph: f.ph || '' };
++  }
++
+   var menu = document.getElementById('menu');
+-  var main = document.getElementById('main');
++  var home = document.getElementById('home');
++  var project = document.getElementById('project');
++  var panel = document.getElementById('panel');
+   var statusLine = document.getElementById('status');
+   var refreshButton = document.getElementById('refresh');
++  var panelClose = document.getElementById('panel-close');
+ 
+   var homeList = document.createElement('ul');
+   homeList.id = 'home-list';
+-  main.appendChild(homeList);
++  home.appendChild(homeList);
+ 
+   function el(tag, cls, text) {
+     var e = document.createElement(tag);
+@@ -52,6 +100,41 @@
+     statusLine.className = bad ? 'bad' : '';
+   }
+ 
++  // Ids compared as people read them: W2.10 after W2.9.
++  function natCmp(a, b) {
++    var ra = String(a).match(/\d+|\D+/g) || [];
++    var rb = String(b).match(/\d+|\D+/g) || [];
++    for (var i = 0; i < Math.min(ra.length, rb.length); i++) {
++      var x = ra[i]; var y = rb[i];
++      if (/^\d/.test(x) && /^\d/.test(y)) {
++        if (Number(x) !== Number(y)) { return Number(x) - Number(y); }
++      } else if (x !== y) {
++        return x < y ? -1 : 1;
++      }
++    }
++    return ra.length - rb.length;
++  }
++
++  // The short name of a phase: its scope up to the first ':', ';' or ' - ', at most 60 characters.
++  function shortName(scope) {
++    var s = String(scope || '');
++    var cut = s.length;
++    [':', ';', ' - '].forEach(function (sep) {
++      var i = s.indexOf(sep);
++      if (i > 0 && i < cut) { cut = i; }
++    });
++    s = s.substring(0, cut).trim();
++    if (s.length > 60) { s = s.substring(0, 57) + '...'; }
++    return s;
++  }
++
++  function phaseLink(projectName, phaseId) {
++    var a = el('a', 'phase-link', phaseId);
++    a.href = fragmentOf({ p: projectName, ph: phaseId });
++    return a;
++  }
++
++  // ---- the menu and the home list
+   function renderMenu(projects) {
+     clear(menu);
+     var list = el('ul', 'projects');
+@@ -67,7 +150,7 @@
+       li.setAttribute('data-remote-read', p.remoteReadAt || '');
+ 
+       var head = el('a', 'name', p.name);
+-      head.href = '#group-' + encodeURIComponent(p.name);
++      head.href = fragmentOf({ p: p.name });
+       li.appendChild(head);
+       var count = el('span', 'count', p.count);
+       count.title = 'entries that need you';
+@@ -90,11 +173,13 @@
+     menu.appendChild(list);
+   }
+ 
+-  function entryItem(projectName, kind, text) {
++  function entryItem(projectName, e) {
+     var li = el('li', 'entry');
+     li.setAttribute('data-project', projectName);
+-    li.setAttribute('data-kind', kind);
+-    li.appendChild(el('span', 'lines', text));
++    li.setAttribute('data-kind', e.kind);
++    li.setAttribute('data-remote', e.remote ? '1' : '0');
++    li.appendChild(el('span', 'lines', (e.lines || []).join('\n')));
++    if (e.remote) { li.appendChild(el('span', 'read-at', 'read at ' + timeText(e.readAt))); }
+     return li;
+   }
+ 
+@@ -111,17 +196,13 @@
+       group.appendChild(el('h3', 'group-name', p.name));
+       var items = el('ul', 'entries');
+       entries.forEach(function (e) {
+-        var li = entryItem(p.name, e.kind, (e.lines || []).join('\n'));
+-        li.setAttribute('data-remote', e.remote ? '1' : '0');
+-        if (e.remote) { li.appendChild(el('span', 'read-at', 'read at ' + timeText(e.readAt))); }
+-        items.appendChild(li);
++        items.appendChild(entryItem(p.name, e));
+         shown++;
+       });
+       human.forEach(function (h) {
+-        var li = entryItem(p.name, 'human-gate', h.id + ' is at the human gate - ' + h.wsTitle + ': ' + h.scope);
++        var li = entryItem(p.name, { kind: 'human-gate', lines: [h.id + ' is at the human gate - ' + h.wsTitle + ': ' + h.scope], remote: false });
+         li.classList.add('human');
+         li.setAttribute('data-phase', h.id);
+-        li.setAttribute('data-remote', '0');
+         items.appendChild(li);
+         shown++;
+       });
+@@ -129,30 +210,469 @@
+       homeList.appendChild(group);
+     });
+     if (shown === 0) {
+-      var none = el('li', 'nothing', 'Nothing needs you.');
+-      homeList.appendChild(none);
++      homeList.appendChild(el('li', 'nothing', 'Nothing needs you.'));
++    }
++  }
++
++  // ---- the project view
++  var projectData = null;
++  var projectSig = '';
++  var panelFor = '';
++  var panelToken = 0;
++
++  function indexBy(list, field) {
++    var out = {};
++    (list || []).forEach(function (x) { out[x[field]] = x; });
++    return out;
++  }
++
++  function isRootParent(parent) { return !parent || parent === 'root'; }
++
++  function nodeSort(a, b) {
++    var ao = typeof a.order === 'number'; var bo = typeof b.order === 'number';
++    if (ao && bo && a.order !== b.order) { return a.order - b.order; }
++    if (ao !== bo) { return ao ? -1 : 1; }
++    return natCmp(a.id, b.id);
++  }
++
++  function phaseSort(a, b) {
++    var ar = typeof a.runOrder === 'number' && a.runOrder >= 0 ? a.runOrder : Infinity;
++    var br = typeof b.runOrder === 'number' && b.runOrder >= 0 ? b.runOrder : Infinity;
++    if (ar !== br) { return ar < br ? -1 : 1; }
++    return natCmp(a.id, b.id);
++  }
++
++  function reasonText(r) {
++    // A workstream need names the workstream first, then what it needs.
++    if (r.kind === 'workstream-need' && r.ids && r.ids.length > 1) {
++      return 'its workstream ' + r.ids[0] + ' needs ' + r.ids.slice(1).join(', ');
+     }
++    var label = REASON_LABEL[r.kind] || r.kind;
++    return (r.ids && r.ids.length) ? label + ' ' + r.ids.join(', ') : label;
+   }
+ 
++  // The view's derived tables: who is who, which phases are unfinished and why, who is next where.
++  function viewModel(data) {
++    var m = data.model || { goals: [], nodes: [], phases: [], unfinished: [], people: [], others: [], unowned: [] };
++    var v = { m: m, shared: !!data.shared };
++    v.people = indexBy(m.people, 'id');
++    v.me = m.me || null;
++    v.unfinished = indexBy(m.unfinished, 'id');
++    v.nodes = indexBy(m.nodes, 'id');
++    v.phasesOf = {};
++    (m.phases || []).forEach(function (ph) { (v.phasesOf[ph.ws] = v.phasesOf[ph.ws] || []).push(ph); });
++    Object.keys(v.phasesOf).forEach(function (ws) { v.phasesOf[ws].sort(phaseSort); });
++    v.children = {};
++    (m.nodes || []).forEach(function (n) {
++      var parent = isRootParent(n.parent) ? '' : n.parent;
++      (v.children[parent] = v.children[parent] || []).push(n);
++    });
++    Object.keys(v.children).forEach(function (k) { v.children[k].sort(nodeSort); });
++    v.yourNext = (m.next && m.next.id) ? m.next.id : '';
++    v.nextOf = {};
++    (m.others || []).forEach(function (o) {
++      (o.ids || []).forEach(function (id) { (v.nextOf[id] = v.nextOf[id] || []).push(o); });
++    });
++    v.unplaced = {};
++    (m.unfinished || []).forEach(function (u) {
++      (u.reasons || []).forEach(function (r) { if (r.kind === 'unplaced') { v.unplaced[u.id] = true; } });
++    });
++    v.workstreams = [];
++    (function walk(parent) {
++      (v.children[parent] || []).forEach(function (n) {
++        if (n.role === 'workstream') { v.workstreams.push(n); }
++        walk(n.id);
++      });
++    }(''));
++    return v;
++  }
++
++  function personText(v, id) {
++    var p = v.people[id];
++    var name = (p && p.name) ? p.name : id;
++    return (v.me && v.me.id === id) ? name + ' (you)' : name;
++  }
++
++  function addNextMarks(v, node, id) {
++    if (v.yourNext && v.yourNext === id) {
++      node.setAttribute('data-your-next', '1');
++      node.appendChild(el('span', 'mark-next', (v.shared && v.me) ? 'your next' : 'next'));
++    }
++    var theirs = v.nextOf[id] || [];
++    if (theirs.length) {
++      node.setAttribute('data-next-of', theirs.map(function (o) { return o.person; }).join(' '));
++      theirs.forEach(function (o) { node.appendChild(el('span', 'mark-next-of', 'next for ' + (o.name || o.person))); });
++    }
++  }
++
++  function phaseLine(v, projectName, ph) {
++    var li = el('li', 'phase');
++    li.setAttribute('data-phase', ph.id);
++    li.setAttribute('data-stage', ph.stage);
++    li.setAttribute('data-kind', ph.kind || 'deliver');
++    li.setAttribute('data-owner', ph.owner || '');
++    if (FINISHED[ph.stage]) { li.setAttribute('data-finished', '1'); }
++    li.appendChild(phaseLink(projectName, ph.id));
++    li.appendChild(el('span', 'short', shortName(ph.scope)));
++    li.appendChild(el('span', 'stage', ph.stage));
++    if (ph.kind === 'plan') { li.appendChild(el('span', 'badge-kind', 'plan')); }
++    if (ph.kind === 'replan') { li.appendChild(el('span', 'badge-kind', 're-plan')); }
++    var gates = el('span', 'gates');
++    GATES.forEach(function (g) {
++      var verdict = (ph.verdicts && ph.verdicts[g]) || '';
++      var mark = el('span', 'gate', verdict ? verdict.charAt(0) : '.');
++      mark.setAttribute('data-gate', g);
++      mark.setAttribute('data-verdict', verdict);
++      mark.title = g + ': ' + (verdict || 'not recorded');
++      gates.appendChild(mark);
++    });
++    li.appendChild(gates);
++    if (v.shared && ph.owner) { li.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
++    if (ph.stage === 'handed-over' && ph.handedOverTo) { li.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
++    if (ph.continues) { li.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
++    addNextMarks(v, li, ph.id);
++    var u = v.unfinished[ph.id];
++    if (u && u.reasons && u.reasons.length) {
++      var rs = el('span', 'reasons');
++      u.reasons.forEach(function (r) {
++        var s = el('span', 'reason', reasonText(r));
++        s.setAttribute('data-reason', r.kind);
++        rs.appendChild(s);
++      });
++      li.appendChild(rs);
++    }
++    return li;
++  }
++
++  function renderGoals(v, box) {
++    box.appendChild(el('h3', null, 'Goals'));
++    var list = el('ul', 'goals');
++    (v.m.goals || []).forEach(function (g) {
++      var claimed = (v.m.nodes || []).filter(function (n) {
++        return n.role === 'workstream' && n.status !== 'ABANDONED' && (n.goals || []).indexOf(g.id) >= 0;
++      }).map(function (n) { return n.id; }).sort(natCmp);
++      var li = el('li', 'goal');
++      li.setAttribute('data-goal', g.id);
++      li.setAttribute('data-claimed-by', claimed.join(','));
++      li.appendChild(el('span', 'id', g.id));
++      li.appendChild(el('span', 'text', g.text));
++      if (g.status && g.status !== 'OPEN') { li.appendChild(el('span', 'status', g.status)); }
++      li.appendChild(el('span', 'claimed', claimed.length ? 'claimed by ' + claimed.join(', ') : 'no workstream'));
++      list.appendChild(li);
++    });
++    box.appendChild(list);
++  }
++
++  function renderNodes(v, projectName, parent, list) {
++    (v.children[parent] || []).forEach(function (n) {
++      var li = el('li', 'node');
++      li.setAttribute('data-node', n.id);
++      li.setAttribute('data-role', n.role);
++      var head = el('div', 'node-head');
++      head.appendChild(el('span', 'id', n.id));
++      head.appendChild(el('span', 'title', n.title));
++      if (n.kind === 'planning') { head.appendChild(el('span', 'badge-kind', 'planning')); }
++      if (n.status) { head.appendChild(el('span', 'status', n.status)); }
++      if (n.needs && n.needs.length) { head.appendChild(el('span', 'needs', 'needs ' + n.needs.join(', '))); }
++      li.appendChild(head);
++      addNextMarks(v, li, n.id);
++      if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
++      var inner = el('ul', 'children');
++      if (n.role === 'workstream') {
++        (v.phasesOf[n.id] || []).forEach(function (ph) {
++          if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, projectName, ph)); }
++        });
++      }
++      renderNodes(v, projectName, n.id, inner);
++      li.appendChild(inner);
++      list.appendChild(li);
++    });
++  }
++
++  function renderTree(v, projectName, box) {
++    var goals = el('div', 'tree-goals');
++    renderGoals(v, goals);
++    box.appendChild(goals);
++    box.appendChild(el('h3', null, 'Plan'));
++    var plan = el('ul', 'nodes');
++    plan.id = 'plan';
++    renderNodes(v, projectName, '', plan);
++    box.appendChild(plan);
++    var apart = (v.m.phases || []).filter(function (ph) { return v.unplaced[ph.id]; });
++    if (apart.length) {
++      var un = el('div', null);
++      un.id = 'unplaced';
++      un.appendChild(el('h3', null, 'Not in the order'));
++      var ul = el('ul', 'nodes');
++      apart.forEach(function (ph) { ul.appendChild(phaseLine(v, projectName, ph)); });
++      un.appendChild(ul);
++      box.appendChild(un);
++    }
++  }
++
++  function renderLanes(v, projectName, box) {
++    box.appendChild(el('h3', null, 'Lanes'));
++    var wrap = el('div', 'lanes-wrap');
++    var svg = document.createElementNS(SVG_NS, 'svg');
++    svg.id = 'arrows';
++    svg.setAttribute('class', 'arrows');
++    wrap.appendChild(svg);
++    var lanes = [];
++    v.workstreams.forEach(function (ws) {
++      var phases = v.phasesOf[ws.id] || [];
++      if (phases.length === 0 && !(ws.needs && ws.needs.length)) { return; }
++      var lane = el('div', 'lane');
++      lane.setAttribute('data-ws', ws.id);
++      var head = el('div', 'lane-head');
++      head.appendChild(el('span', 'id', ws.id));
++      head.appendChild(el('span', 'title', ws.title));
++      lane.appendChild(head);
++      var row = el('div', 'blocks');
++      phases.forEach(function (ph) {
++        var b = el('div', 'block');
++        b.setAttribute('data-phase', ph.id);
++        b.setAttribute('data-actor', ph.actor);
++        b.setAttribute('data-stage', ph.stage);
++        if (FINISHED[ph.stage]) { b.setAttribute('data-finished', '1'); }
++        b.title = ph.scope;
++        b.appendChild(phaseLink(projectName, ph.id));
++        b.appendChild(el('span', 'actor', ph.actor));
++        b.appendChild(el('span', 'short', shortName(ph.scope)));
++        var u = v.unfinished[ph.id];
++        var hold = u && (u.reasons || []).filter(function (r) { return r.kind === 'replan-hold'; })[0];
++        if (hold) {
++          b.setAttribute('data-held', '1');
++          b.appendChild(el('span', 'held', 'held by re-plan ' + (hold.ids || []).join(', ')));
++        }
++        row.appendChild(b);
++      });
++      lane.appendChild(row);
++      wrap.appendChild(lane);
++      lanes.push(lane);
++    });
++    box.appendChild(wrap);
++
++    // One arrow per declared need, phase needs and workstream needs alike.
++    var arrows = [];
++    (v.m.phases || []).forEach(function (ph) {
++      (ph.needs || []).forEach(function (need) { arrows.push({ type: 'phase', from: need, to: ph.id }); });
++    });
++    v.workstreams.forEach(function (ws) {
++      (ws.needs || []).forEach(function (need) { arrows.push({ type: 'workstream', from: need, to: ws.id }); });
++    });
++    arrows.forEach(function (a) {
++      var path = document.createElementNS(SVG_NS, 'path');
++      path.setAttribute('class', 'arrow');
++      path.setAttribute('data-type', a.type);
++      path.setAttribute('data-from', a.from);
++      path.setAttribute('data-to', a.to);
++      svg.appendChild(path);
++    });
++    drawArrows(wrap);
++  }
++
++  function endOf(wrap, id) {
++    return wrap.querySelector('.block[data-phase="' + CSS.escape(id) + '"]') || wrap.querySelector('.lane[data-ws="' + CSS.escape(id) + '"]');
++  }
++
++  function drawArrows(wrap) {
++    var svg = wrap.querySelector('svg.arrows');
++    if (!svg) { return; }
++    var box = wrap.getBoundingClientRect();
++    svg.setAttribute('width', String(Math.max(1, Math.round(wrap.scrollWidth))));
++    svg.setAttribute('height', String(Math.max(1, Math.round(wrap.scrollHeight))));
++    Array.prototype.forEach.call(svg.querySelectorAll('path.arrow'), function (path) {
++      var a = endOf(wrap, path.getAttribute('data-from'));
++      var b = endOf(wrap, path.getAttribute('data-to'));
++      if (!a || !b) {
++        path.setAttribute('data-missing', '1');
++        path.setAttribute('d', '');
++        return;
++      }
++      path.removeAttribute('data-missing');
++      var ra = a.getBoundingClientRect(); var rb = b.getBoundingClientRect();
++      var x1 = ra.left + ra.width / 2 - box.left; var y1 = ra.bottom - box.top;
++      var x2 = rb.left + rb.width / 2 - box.left; var y2 = rb.top - box.top;
++      if (ra.top >= rb.top && ra.top < rb.bottom) { y1 = ra.top + ra.height / 2 - box.top; y2 = rb.top + rb.height / 2 - box.top; x1 = ra.right - box.left; x2 = rb.left - box.left; }
++      var mid = (y1 + y2) / 2;
++      path.setAttribute('d', 'M ' + x1.toFixed(1) + ' ' + y1.toFixed(1) + ' C ' + x1.toFixed(1) + ' ' + mid.toFixed(1) + ', ' + x2.toFixed(1) + ' ' + mid.toFixed(1) + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1));
++    });
++  }
++
++  function renderProject(data) {
++    clear(project);
++    var v = viewModel(data);
++    var head = el('div', 'project-head');
++    head.appendChild(el('h2', null, data.name));
++    head.lastChild.id = 'project-name';
++    if (data.title) { head.appendChild(el('div', 'title', data.title)); }
++    if (!data.rootExists) { head.appendChild(el('div', 'mark-missing', '[PATH MISSING]')); }
++    if (data.quarantine) { head.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
++    if (data.error) { head.appendChild(el('div', 'error', data.error)); }
++    if (!data.read) { head.appendChild(el('div', 'note', 'Not read yet.')); }
++    if (data.read && v.shared && !v.me) {
++      var nr = el('div', 'note', 'This machine is not registered as a person in this project, so the next item shown is the whole project\'s.');
++      nr.id = 'not-registered';
++      head.appendChild(nr);
++    }
++    if (data.read && v.shared && v.me) {
++      var me = el('div', 'note', 'You are ' + (v.me.name || v.me.id) + '.');
++      me.id = 'me';
++      head.appendChild(me);
++    }
++    project.appendChild(head);
++
++    project.appendChild(el('h3', null, 'Needs you'));
++    var att = el('ul', 'entries');
++    att.id = 'project-attention';
++    (data.entries || []).forEach(function (e) { att.appendChild(entryItem(data.name, e)); });
++    if (!(data.entries || []).length) { att.appendChild(el('li', 'nothing', 'Nothing needs you here.')); }
++    project.appendChild(att);
++
++    project.appendChild(el('h3', null, 'Next'));
++    var nx = el('ul', 'next-items');
++    nx.id = 'next-items';
++    var m = v.m;
++    if (m.next && m.next.id) {
++      var mine = el('li', 'yours', ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''));
++      mine.setAttribute('data-id', m.next.id);
++      nx.appendChild(mine);
++    } else {
++      nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
++    }
++    (m.others || []).forEach(function (o) {
++      var li = el('li', 'other', (o.name || o.person) + ': ' + o.text);
++      li.setAttribute('data-person', o.person);
++      nx.appendChild(li);
++    });
++    (m.unowned || []).forEach(function (u) {
++      var li = el('li', 'unowned', 'unowned: ' + u.text);
++      li.setAttribute('data-id', u.id);
++      nx.appendChild(li);
++    });
++    project.appendChild(nx);
++
++    var tree = el('div', 'tree');
++    tree.id = 'tree';
++    renderTree(v, data.name, tree);
++    project.appendChild(tree);
++
++    var lanes = el('div', 'lanes');
++    lanes.id = 'lanes';
++    project.appendChild(lanes);
++    renderLanes(v, data.name, lanes);
++  }
++
++  // ---- the side panel
++  function findPhase(id) {
++    if (!projectData || !projectData.model) { return null; }
++    return (projectData.model.phases || []).filter(function (p) { return p.id === id; })[0] || null;
++  }
++
++  function setDoc(node, phaseId, exists, text, none) {
++    node.setAttribute('data-phase', phaseId);
++    node.setAttribute('data-exists', exists ? '1' : '0');
++    node.textContent = exists ? text : none;
++  }
++
++  function fetchDoc(projectName, phaseId, doc, token, node, none) {
++    var url = '/api/doc?project=' + encodeURIComponent(projectName) + '&phase=' + encodeURIComponent(phaseId) + '&doc=' + doc;
++    window.fetch(url, { headers: { 'X-Keel-Key': key }, cache: 'no-store' })
++      .then(function (r) { if (!r.ok) { throw new Error('the server answered ' + r.status); } return r.json(); })
++      .then(function (d) {
++        if (token !== panelToken || d.phase !== phaseId) { return; }
++        setDoc(node, phaseId, d.exists, d.text + (d.truncated ? '\n[cut at 1 MiB]' : ''), none);
++      })
++      .catch(function (err) {
++        if (token !== panelToken) { return; }
++        setDoc(node, phaseId, false, '', 'Could not read it: ' + String(err.message || err));
++      });
++  }
++
++  function openPanel(projectName, phaseId, refetch) {
++    var id = projectName + '/' + phaseId;
++    var promptBox = document.getElementById('panel-prompt');
++    var planBox = document.getElementById('panel-plan');
++    if (panelFor !== id) {
++      panelToken++;
++      panelFor = id;
++      setDoc(promptBox, phaseId, false, '', 'reading');
++      setDoc(planBox, phaseId, false, '', 'reading');
++      refetch = true;
++    }
++    panel.hidden = false;
++    panel.setAttribute('data-phase', phaseId);
++    document.getElementById('panel-id').textContent = phaseId;
++    var ph = findPhase(phaseId);
++    document.getElementById('panel-scope').textContent = ph ? ph.scope : 'This phase is not in the project\'s last report.';
++    var link = document.getElementById('panel-link');
++    link.href = fragmentOf({ p: projectName, ph: phaseId });
++    if (refetch) {
++      var token = panelToken;
++      fetchDoc(projectName, phaseId, 'prompt', token, promptBox, 'No prompt file.');
++      fetchDoc(projectName, phaseId, 'plan', token, planBox, 'No plan.md yet.');
++    }
++  }
++
++  function closePanel() {
++    panelToken++;
++    panelFor = '';
++    panel.hidden = true;
++    panel.removeAttribute('data-phase');
++  }
++
++  // ---- reading the server
++  function showRoute() {
++    var route = currentRoute();
++    home.hidden = !!route.p;
++    project.hidden = !route.p;
++    if (!route.p) { closePanel(); projectData = null; projectSig = ''; clear(project); }
++  }
++
++  function getJson(url) {
++    return window.fetch(url, { headers: { 'X-Keel-Key': key }, cache: 'no-store' }).then(function (r) {
++      if (r.status === 403) { throw new Error('the server refused the key: open the address it printed again'); }
++      if (!r.ok) { throw new Error('the server answered ' + r.status + ' for ' + url.split('?')[0]); }
++      return r.json();
++    });
++  }
++
++  function pollProject() {
++    var route = currentRoute();
++    if (!route.p) { return Promise.resolve(); }
++    return getJson('/api/project?name=' + encodeURIComponent(route.p)).then(function (data) {
++      if (currentRoute().p !== route.p) { return; }
++      var copy = JSON.parse(JSON.stringify(data));
++      delete copy.at;
++      var sig = JSON.stringify(copy);
++      var changed = sig !== projectSig;
++      if (changed) {
++        projectSig = sig;
++        projectData = data;
++        renderProject(data);
++      }
++      var now = currentRoute();
++      if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
++    });
++  }
++
++  var pollTimer = null;
+   function poll() {
++    if (pollTimer) { window.clearTimeout(pollTimer); pollTimer = null; }
+     if (!key) {
+       setStatus('No key: open the address the server printed, which ends in #k=...', true);
+       return;
+     }
+-    window.fetch('/api/overview', { headers: { 'X-Keel-Key': key }, cache: 'no-store' })
+-      .then(function (r) {
+-        if (r.status === 403) { throw new Error('the server refused the key: open the address it printed again'); }
+-        if (!r.ok) { throw new Error('the server answered ' + r.status); }
+-        return r.json();
+-      })
++    getJson('/api/overview')
+       .then(function (data) {
+         var projects = data.projects || [];
+         renderMenu(projects);
+         renderHome(projects);
+         setStatus(data.listError ? data.listError : 'updated ' + timeText(data.at), !!data.listError);
++        return pollProject();
+       })
+       .catch(function (err) { setStatus(String(err.message || err), true); })
+-      .then(function () { window.setTimeout(poll, 2000); });
++      .then(function () { pollTimer = window.setTimeout(poll, 2000); });
+   }
+ 
+   refreshButton.addEventListener('click', function () {
+@@ -169,5 +689,24 @@
+       .then(function () { refreshButton.disabled = false; });
+   });
+ 
++  panelClose.addEventListener('click', function () {
++    var route = currentRoute();
++    window.location.hash = fragmentOf({ p: route.p });
++  });
++
++  window.addEventListener('hashchange', function () {
++    var before = projectData ? projectData.name : '';
++    showRoute();
++    var route = currentRoute();
++    if (route.p !== before) { projectData = null; projectSig = ''; clear(project); closePanel(); }
++    if (key) { poll(); }
++  });
++
++  window.addEventListener('resize', function () {
++    var wrap = project.querySelector('.lanes-wrap');
++    if (wrap) { drawArrows(wrap); }
++  });
++
++  showRoute();
+   poll();
+ }());
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/index.html b/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
+index 70114ac..eb2780c 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
+@@ -8,15 +8,30 @@
+ </head>
+ <body>
+ <header id="top">
+-  <h1>keel</h1>
++  <h1><a id="home-link" href="#">keel</a></h1>
+   <button id="refresh" type="button" title="Read each project's git remote now, instead of at the next minute">Read remotes now</button>
+   <span id="status" role="status">starting</span>
+ </header>
+ <div id="layout">
+   <nav id="menu" aria-label="Projects"></nav>
+   <main id="main">
+-    <h2>Needs you</h2>
++    <section id="home">
++      <h2>Needs you</h2>
++    </section>
++    <section id="project" hidden></section>
+   </main>
++  <aside id="panel" hidden aria-label="Phase">
++    <div class="panel-head">
++      <h2 id="panel-id"></h2>
++      <a id="panel-link" href="#">link to this phase</a>
++      <button id="panel-close" type="button">Close</button>
++    </div>
++    <p id="panel-scope"></p>
++    <h3>Prompt</h3>
++    <pre id="panel-prompt" data-exists="0"></pre>
++    <h3>Plan</h3>
++    <pre id="panel-plan" data-exists="0"></pre>
++  </aside>
+ </div>
+ <script src="app.js"></script>
+ </body>
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1 b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+index abc3f6d..d2d2d39 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
++++ b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+@@ -27,6 +27,20 @@
+     but the two static files says Cache-Control: no-store; the static script and style carry no
+     project data and are sent with no-cache.
+ 
++    THE PROJECT PAGE. GET /api/project?name=<project> sends one project's plan as the page draws it:
++    its goals, nodes and phases (each phase's recorded gate verdicts among them), the reasons each
++    unfinished phase is or is not next, next, others, unowned, who this machine is and every person,
++    all taken from that project's last 'status -Report'. The project's root, each phase's stored
++    promptPath and the folders the report names stay in this process; the page never sees a path.
++
++    DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
++    phase as text, and these two are the only files this server opens besides its own page files:
++    'plan' is plan.md in the folder the project's last report names for that phase; 'prompt' is the
++    phase's stored promptPath, read only when its full path lies inside the project's root. A request
++    names a phase id and a document name, never a path: a document name other than the two is 400, a
++    phase id holding anything but letters, digits and single dots between them is 400, and a project
++    or phase the last report does not hold is 404, each refused before any file is touched.
++
+     Windows PowerShell 5.1 compatible. ASCII only.
+ #>
+ 
+@@ -222,6 +236,7 @@ function New-KdProject {
+         Name = $KdName; Root = ''; RootExists = $false; Shared = $false; Concluded = $false; Quarantine = $false
+         Title = ''; Updated = ''; ChangePath = ''; MarkAtStart = [long]0; NextMarkCheck = [DateTime]::MinValue
+         LocalEntries = @(); RemoteEntries = @(); Human = @()
++        Model = $null; DocRoot = ''; Docs = $null
+         LocalReadAt = $null; RemoteReadAt = $null; Error = $null
+         Run = $null; RunRemote = $false; WantLocal = $false; WantRemote = $true
+         LastRemoteStart = [DateTime]::MinValue
+@@ -261,6 +276,7 @@ function Use-KdList {
+         $kdP.Quarantine = [bool](Get-KdProp $kdItem 'quarantine' $false)
+         if (-not $kdP.RootExists) {
+             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
++            $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
+         }
+     }
+     foreach ($kdOld in @($script:KdProjects.Keys)) {
+@@ -318,9 +334,98 @@ function Use-KdReport {
+         }
+     }
+     $KdP.Human = $kdHuman
++    Set-KdModel $KdP $kdJ $kdState
+     $KdP.Error = $null
+ }
+ 
++# The eight gates, in the order a phase passes them.
++$KdGateNames = @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')
++
++# The ids of a list of needs: each one a string, or an object holding 'id'.
++function Get-KdIdList {
++    param($KdList)
++    $kdOut = @()
++    foreach ($kdX in @($KdList)) {
++        if ($null -eq $kdX) { continue }
++        if ($kdX -is [string]) { if ($kdX -ne '') { $kdOut += $kdX }; continue }
++        $kdI = [string](Get-KdProp $kdX 'id' '')
++        if ($kdI -ne '') { $kdOut += $kdI }
++    }
++    return $kdOut
++}
++
++# One project's plan as the page draws it, from its last report alone. The paths the document route
++# needs (the root, each phase's folder and stored promptPath) are kept beside it and never sent.
++function Set-KdModel {
++    param($KdP, $KdJ, $KdState)
++    $kdGoals = @(foreach ($kdG in @(Get-KdProp $KdState 'goals' @())) {
++        if ($null -eq $kdG) { continue }
++        [ordered]@{ id = [string](Get-KdProp $kdG 'id' ''); text = [string](Get-KdProp $kdG 'text' ''); status = [string](Get-KdProp $kdG 'status' '') }
++    })
++    $kdNodes = @(foreach ($kdN in @(Get-KdProp $KdState 'nodes' @())) {
++        if ($null -eq $kdN) { continue }
++        [ordered]@{
++            id = [string](Get-KdProp $kdN 'id' ''); role = [string](Get-KdProp $kdN 'role' ''); kind = [string](Get-KdProp $kdN 'kind' '')
++            parent = [string](Get-KdProp $kdN 'parent' ''); title = [string](Get-KdProp $kdN 'title' ''); status = [string](Get-KdProp $kdN 'status' '')
++            groups = [string](Get-KdProp $kdN 'groups' ''); order = (Get-KdProp $kdN 'order' $null)
++            goals = @(@(Get-KdProp $kdN 'goals' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ })
++            needs = @(Get-KdIdList (Get-KdProp $kdN 'needs' @()))
++        }
++    })
++    $kdDocs = New-Object 'System.Collections.Generic.Dictionary[string,object]' ([System.StringComparer]::Ordinal)
++    $kdFolders = Get-KdProp $KdJ 'folders' $null
++    $kdPhases = @(foreach ($kdPh in @(Get-KdProp $KdState 'phases' @())) {
++        if ($null -eq $kdPh) { continue }
++        $kdId = [string](Get-KdProp $kdPh 'id' '')
++        $kdGates = Get-KdProp $kdPh 'gates' $null
++        $kdV = [ordered]@{}
++        foreach ($kdGn in $KdGateNames) {
++            $kdE = Get-KdProp $kdGates $kdGn $null
++            $kdV[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'verdict' '') } else { '' })
++        }
++        $kdPrompt = [string](Get-KdProp $kdPh 'promptPath' '')
++        $kdDocs[$kdId] = [pscustomobject]@{ Folder = [string](Get-KdProp $kdFolders $kdId ''); Prompt = $kdPrompt }
++        [ordered]@{
++            id = $kdId; ws = [string](Get-KdProp $kdPh 'ws' ''); scope = [string](Get-KdProp $kdPh 'scope' '')
++            actor = [string](Get-KdProp $kdPh 'actor' ''); kind = [string](Get-KdProp $kdPh 'kind' '')
++            runOrder = (Get-KdProp $kdPh 'runOrder' $null); order = (Get-KdProp $kdPh 'order' $null)
++            stage = [string](Get-KdProp $kdPh 'stage' ''); owner = [string](Get-KdProp $kdPh 'owner' '')
++            continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
++            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
++            needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
++        }
++    })
++    $kdUnfinished = @(foreach ($kdU in @(Get-KdProp $KdJ 'unfinished' @())) {
++        if ($null -eq $kdU) { continue }
++        [ordered]@{
++            id = [string](Get-KdProp $kdU 'id' ''); next = [bool](Get-KdProp $kdU 'next' $false)
++            reasons = @(foreach ($kdR in @(Get-KdProp $kdU 'reasons' @())) {
++                if ($null -eq $kdR) { continue }
++                [ordered]@{ kind = [string](Get-KdProp $kdR 'kind' ''); ids = @(@(Get-KdProp $kdR 'ids' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ }) }
++            })
++        }
++    })
++    $kdNext = Get-KdProp $KdJ 'next' $null
++    $kdMe = Get-KdProp $KdJ 'me' $null
++    $KdP.Model = [ordered]@{
++        me = $(if ($null -ne $kdMe) { [ordered]@{ id = [string](Get-KdProp $kdMe 'id' ''); name = [string](Get-KdProp $kdMe 'name' '') } } else { $null })
++        people = @(foreach ($kdPe in @(Get-KdProp $KdJ 'people' @())) { if ($null -ne $kdPe) { [ordered]@{ id = [string](Get-KdProp $kdPe 'id' ''); name = [string](Get-KdProp $kdPe 'name' '') } } })
++        next = $(if ($null -ne $kdNext) { [ordered]@{ kind = [string](Get-KdProp $kdNext 'kind' ''); id = [string](Get-KdProp $kdNext 'id' '') } } else { $null })
++        others = @(foreach ($kdO in @(Get-KdProp $KdJ 'others' @())) {
++            if ($null -eq $kdO) { continue }
++            [ordered]@{ person = [string](Get-KdProp $kdO 'person' ''); name = [string](Get-KdProp $kdO 'name' ''); text = [string](Get-KdProp $kdO 'text' '')
++                        ids = @(@(Get-KdProp $kdO 'ids' @()) | Where-Object { $null -ne $_ } | ForEach-Object { [string]$_ }) }
++        })
++        unowned = @(foreach ($kdW in @(Get-KdProp $KdJ 'unowned' @())) {
++            if ($null -eq $kdW) { continue }
++            [ordered]@{ kind = [string](Get-KdProp $kdW 'kind' ''); id = [string](Get-KdProp $kdW 'id' ''); text = [string](Get-KdProp $kdW 'text' '') }
++        })
++        goals = $kdGoals; nodes = $kdNodes; phases = $kdPhases; unfinished = $kdUnfinished
++    }
++    $KdP.DocRoot = [string](Get-KdProp $KdJ 'root' '')
++    $KdP.Docs = $kdDocs
++}
++
+ function Update-KdTick {
+     $kdNow = [DateTime]::UtcNow
+ 
+@@ -383,14 +488,81 @@ function Update-KdTick {
+ 
+ function Get-KdIso { param($KdAt) if ($null -eq $KdAt) { return $null }; return ([datetime]$KdAt).ToString('o') }
+ 
++# A project's entries as the page shows them: the remote lines status prints first, then the local
++# entries, then the other remote lines.
++function Get-KdEntries {
++    param($KdP)
++    $kdTop = @($KdP.RemoteEntries | Where-Object { $KdRemoteTop -contains $_.kind })
++    $kdBottom = @($KdP.RemoteEntries | Where-Object { $KdRemoteTop -notcontains $_.kind })
++    return @(@($kdTop) + @($KdP.LocalEntries) + @($kdBottom))
++}
++
++function Get-KdProjectJson {
++    param($KdP)
++    $kdEntries = @(Get-KdEntries $KdP)
++    $kdDoc = [ordered]@{
++        name         = $KdP.Name
++        title        = $KdP.Title
++        rootExists   = $KdP.RootExists
++        shared       = $KdP.Shared
++        concluded    = $KdP.Concluded
++        quarantine   = $KdP.Quarantine
++        updated      = $KdP.Updated
++        read         = ($null -ne $KdP.Model)
++        entries      = $kdEntries
++        localReadAt  = (Get-KdIso $KdP.LocalReadAt)
++        remoteReadAt = (Get-KdIso $KdP.RemoteReadAt)
++        error        = $KdP.Error
++        model        = $KdP.Model
++        at           = [DateTime]::UtcNow.ToString('o')
++    }
++    return [string](ConvertTo-Json -InputObject $kdDoc -Depth 12 -Compress)
++}
++
++# GET /api/doc: one document of one phase, named by a phase id and a document name, never a path.
++function Send-KdDoc {
++    param($KdCtx)
++    $kdQ = $KdCtx.Request.QueryString
++    $kdName = [string]$kdQ['project']
++    $kdPhase = [string]$kdQ['phase']
++    $kdDocName = [string]$kdQ['doc']
++    if ($kdDocName -cne 'plan' -and $kdDocName -cne 'prompt') { Send-KdText $KdCtx 400 'doc must be plan or prompt'; return }
++    if ($kdPhase -cnotmatch '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$') { Send-KdText $KdCtx 400 'phase must be a phase id'; return }
++    if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
++    $kdP = $script:KdProjects[$kdName]
++    if ($null -eq $kdP.Docs -or -not $kdP.Docs.ContainsKey($kdPhase)) { Send-KdText $KdCtx 404 'no such phase in the last report'; return }
++    $kdD = $kdP.Docs[$kdPhase]
++    $kdFile = ''
++    if ($kdDocName -ceq 'plan') {
++        if ($kdD.Folder -ne '') { $kdFile = Join-Path $kdD.Folder 'plan.md' }
++    }
++    elseif ($kdD.Prompt -ne '') {
++        if ($kdP.DocRoot -eq '') { Send-KdText $KdCtx 404 'the project root is not known'; return }
++        try {
++            $kdRootFull = [System.IO.Path]::GetFullPath($kdP.DocRoot).TrimEnd('\', '/') + '\'
++            $kdFull = if ([System.IO.Path]::IsPathRooted($kdD.Prompt)) { [System.IO.Path]::GetFullPath($kdD.Prompt) } else { [System.IO.Path]::GetFullPath((Join-Path $kdP.DocRoot $kdD.Prompt)) }
++        }
++        catch { Send-KdText $KdCtx 404 'the stored prompt path cannot be read'; return }
++        if (-not $kdFull.StartsWith($kdRootFull, [System.StringComparison]::OrdinalIgnoreCase)) { Send-KdText $KdCtx 404 'the stored prompt path is outside the project'; return }
++        $kdFile = $kdFull
++    }
++    $kdOut = [ordered]@{ project = $kdName; phase = $kdPhase; doc = $kdDocName; exists = $false; truncated = $false; text = '' }
++    if ($kdFile -ne '' -and [System.IO.File]::Exists($kdFile)) {
++        $kdBytes = [System.IO.File]::ReadAllBytes($kdFile)
++        $kdLen = $kdBytes.Length
++        if ($kdLen -gt 1048576) { $kdLen = 1048576; $kdOut.truncated = $true }
++        $kdOut.exists = $true
++        $kdOut.text = (New-Object System.Text.UTF8Encoding($false)).GetString($kdBytes, 0, $kdLen)
++    }
++    Send-KdJson $KdCtx 200 ([string](ConvertTo-Json -InputObject $kdOut -Depth 3 -Compress))
++}
++
+ function Get-KdOverviewJson {
+     $kdItems = @()
+     foreach ($kdName in @($script:KdOrder)) {
+         if (-not $script:KdProjects.ContainsKey($kdName)) { continue }
+         $kdP = $script:KdProjects[$kdName]
+-        $kdTop = @($kdP.RemoteEntries | Where-Object { $KdRemoteTop -contains $_.kind })
+-        $kdBottom = @($kdP.RemoteEntries | Where-Object { $KdRemoteTop -notcontains $_.kind })
+-        $kdEntries = @(@($kdTop) + @($kdP.LocalEntries) + @($kdBottom))
++        $kdEntries = @(Get-KdEntries $kdP)
+         $kdItems += [ordered]@{
+             name         = $kdP.Name
+             title        = $kdP.Title
+@@ -493,6 +665,13 @@ function Invoke-KdRequest {
+             return
+         }
+         if ($kdPath -eq '/api/overview') { Send-KdJson $KdCtx 200 (Get-KdOverviewJson); return }
++        if ($kdPath -eq '/api/project') {
++            $kdName = [string]$kdReq.QueryString['name']
++            if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
++            Send-KdJson $KdCtx 200 (Get-KdProjectJson $script:KdProjects[$kdName])
++            return
++        }
++        if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }
+         Send-KdText $KdCtx 404 'not found'
+         return
+     }
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1 b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+index ead8702..a6ab54d 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel-state.ps1
+@@ -5865,7 +5865,10 @@ function Write-StatusReport {
+     # 'status -Report': one JSON document and nothing else. The actionable entries are the lines
+     # 'status -Actionable' prints, in its order, each under its kind with the ids its text names;
+     # 'state' is the text 'status -Json' prints, taken before anything was computed, set in whole.
+-    param($WsrProj, $WsrState, [string]$WsrStateJson, [bool]$WsrShared, $WsrNext, $WsrOthers, $WsrUnowned, $WsrUnfinished)
++    # 'me' is the person this machine is, in a project that shares its progress, as 'status' finds
++    # it (Get-SpMe), or null; 'people' is every person file's id and name there, and empty in a
++    # project that keeps its progress on one machine. No machine code is carried.
++    param($WsrProj, $WsrState, [string]$WsrStateJson, [bool]$WsrShared, $WsrNext, $WsrOthers, $WsrUnowned, $WsrUnfinished, $WsrMe = $null)
+     $wsrEntries = New-Object System.Collections.ArrayList
+     foreach ($wsrE in $script:RptEntries) {
+         $wsrLines = @($wsrE.lines.ToArray() | ForEach-Object { [string]$_ })
+@@ -5879,6 +5882,14 @@ function Write-StatusReport {
+     $wsrChange = if ($WsrShared) { Get-ProgressDir $wsrSlug } else { Get-StatePath $wsrSlug }
+     $wsrFolders = [ordered]@{}
+     foreach ($wsrP in @(Get-Phases $WsrState)) { $wsrFolders[[string]$wsrP.id] = (Get-PhaseDir $wsrSlug ([string]$wsrP.id)) }
++    $wsrMeOut = $null
++    $wsrPeople = New-Object System.Collections.ArrayList
++    if ($WsrShared) {
++        if ($null -ne $WsrMe) { $wsrMeOut = [ordered]@{ id = [string](Get-Prop $WsrMe 'id' ''); name = [string](Get-Prop $WsrMe 'name' '') } }
++        foreach ($wsrPe in @($script:SpCtx[$wsrSlug].People | Sort-Object -Property id)) {
++            [void]$wsrPeople.Add([ordered]@{ id = [string](Get-Prop $wsrPe 'id' ''); name = [string](Get-Prop $wsrPe 'name' '') })
++        }
++    }
+     $wsrObj = [ordered]@{
+         report     = 1
+         project    = [string](Get-Prop $WsrState 'project' '')
+@@ -5891,6 +5902,8 @@ function Write-StatusReport {
+         nextLine   = $wsrNextLine
+         others     = @($WsrOthers)
+         unowned    = @($WsrUnowned)
++        me         = $wsrMeOut
++        people     = @($wsrPeople.ToArray())
+         unfinished = @($WsrUnfinished)
+         folders    = $wsrFolders
+     }
+@@ -5943,9 +5956,10 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
+     Write-Output "  the project is the main checkout's, named by its folder; resolve and status say so."
+     Write-Output "  'status -Json' prints the project's stored state as JSON."
+     Write-Output "  'status -Report [-Remote]' prints the status as one JSON document and nothing else: each"
+-    Write-Output "  actionable line as an entry with its kind and ids, next, others, unowned, each unfinished"
+-    Write-Output "  phase with the reasons it is or is not next, each phase's folder, and the stored state. It reads"
+-    Write-Output "  the remote only with -Remote. 'list -Json' prints the projects list as JSON."
++    Write-Output "  actionable line as an entry with its kind and ids, next, others, unowned, who this machine is"
++    Write-Output "  and every person (in a project that shares its progress), each unfinished phase with the"
++    Write-Output "  reasons it is or is not next, each phase's folder, and the stored state. It reads the remote"
++    Write-Output "  only with -Remote. 'list -Json' prints the projects list as JSON."
+     Write-Output "  Stamps: new ones carry the local offset; those written into a committed file, and the times a"
+     Write-Output "  report publishes, are in UTC with a Z. They are compared as instants and shown in local time."
+     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
+@@ -6858,7 +6872,7 @@ switch ($Command) {
+     # The item lines print here too: a project with no phases yet can still have been sent work.
+     if ($phases.Count -eq 0 -and -not $stOrdered) {
+         Say '  No phases declared yet.'; Write-HandoffLine $proj $state; Write-UnpushedCommitsLine $proj $cfg; Write-ItemLines $proj.Slug
+-        if ($Report) { Write-StatusReport $proj $state $jrStateJson $stShared $null @() @() @() }
++        if ($Report) { Write-StatusReport $proj $state $jrStateJson $stShared $null @() @() @() $stMe }
+         exit 0
+     }
+ 
+@@ -7284,7 +7298,7 @@ switch ($Command) {
+             ClashFirst = $(if ($stClashNext) { [string]$runnable[0].id } else { '' })
+         }
+         $jrUnfinished = @(Get-PhaseReasons $jrCtx)
+-        Write-StatusReport $proj $state $jrStateJson $stShared $jrNext @($jrOthers.ToArray()) @($jrUnowned.ToArray()) $jrUnfinished
++        Write-StatusReport $proj $state $jrStateJson $stShared $jrNext @($jrOthers.ToArray()) @($jrUnowned.ToArray()) $jrUnfinished $stMe
+     }
+     exit 0
+ }
+diff --git a/progress/phases/W104.3/run.json b/progress/phases/W104.3/run.json
+index 27cee1c..a6c7331 100644
+--- a/progress/phases/W104.3/run.json
++++ b/progress/phases/W104.3/run.json
+@@ -1,10 +1,10 @@
+ {
+-    "stage":  "planned",
++    "stage":  "verifying",
+     "waitingOn":  null,
+     "reviewOn":  null,
+-    "iterations":  0,
++    "iterations":  1,
+     "abandonedReason":  null,
+     "by":  "p-3f0f",
+     "machine":  "m-a1dfa0e0",
+-    "at":  "2026-12-10T11:04:26Z"
++    "at":  "2026-12-13T14:44:33Z"
+ }
+diff --git a/reference/INDEX.md b/reference/INDEX.md
+index afac9b7..e2eb06c 100644
+--- a/reference/INDEX.md
++++ b/reference/INDEX.md
+@@ -4,7 +4,7 @@
+ command under "Rebuilding the index" in the keel-project-context skill, which gives the path
+ to keel-index.ps1 for the copy of keel installed on this machine.
+ 
+-Inputs hash: 762006afe73fa19f
++Inputs hash: 6dfd2036ea5e6be3
+ 
+ Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
+ This index says what EXISTS and where. It never says what is currently TRUE - for that,
+@@ -79,7 +79,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
+ - 9. Was it worth it
+ 
+ ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
+-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (70841 bytes, modified 2026-12-10, sha cdf2b9685852)
++W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (71965 bytes, modified 2026-12-13, sha 50061e704e1e)
+ - 1. The finding
+ - 2. Scope decision - what this workstream does not repair
+ - 3. Decisions
+diff --git a/scripts/test-dashboard.ps1 b/scripts/test-dashboard.ps1
+index 3aa8f05..3805419 100644
+--- a/scripts/test-dashboard.ps1
++++ b/scripts/test-dashboard.ps1
+@@ -36,14 +36,43 @@
+            shows with its read time and survives a local reading; a not-committed warning leaves
+            within 70 s of a commit made with git alone / it is shown before the commit
+       C12  no file under the scratch home or a fixture folder changes in any window between the
+-           suite's own acts, a window after a stale-stat act included / a file planted in a window
+-           is found
++           suite's own acts, over both sessions, a window after a stale-stat act included / a file
++           planted in a window is found
++    THE PROJECT PAGE, a second server session over those six fixtures and three more: freason (one
++    person, no order, its first workstream added by the wrapper at v0.85.0), fplan (shared, two
++    persons in two homes with clones of one origin, ordered with a workstream left out, an epic, a
++    re-plan, a hand-over, two phases sharing a run order after a merge) and fnoone (shared, this
++    machine registered as no one):
++      ME   the report's me and people: a registered machine, two persons, no one / a one-person
++           project holds me null and no person
++      C1   each project's entries above its plan equal its report's, for eight fixtures / one more
++           overdue phase gives one more entry
++      C2   fplan's tree (goals and who claims them, nodes by parent, each phase line's place, stage,
++           kind badge, eight gate marks, short name and owner, a handed-over phase finished, an
++           unplaced one apart) equals its stored state / a phase added shows
++      C3   fplan's lanes (blocks per workstream, actors, re-plan holds, one arrow per declared need)
++           / a need taken away takes its arrow
++      C4   the side panel shows a phase's scope, prompt and plan, the first by a deep link and one
++           in a shared project / a phase with no plan shows none and no other phase's text
++      C5   each unfinished phase's reasons equal the report's, over four fixtures, eleven kinds
++           among them / a delivered need leaves the reasons
++      C6   phases another person owns say so, a machine registered as no one is told, and no
++           control on any view names starting / the own name carries "(you)", and a planted Start
++           with a click listener is the selector's only find
++      C9   this person's next and the other person's are marked as the report names them / the mark
++           moves when the next phase is delivered
++      C10  the marker as text in a tree line, a lane block and the panel / an element the page
++           makes is found
++      C12  a document asked for by a path, an absolute path, the quarantine folder, an unknown
++           phase or an unknown document, or a phase whose stored prompt path leads out of the
++           project, is refused with none of the secret or document markers / a known plan is served
+     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
+     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
+ 
+-    NOT COVERED: browsers other than Edge, and how the page looks at any width; the server's own
+-    search for keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser;
+-    HEAD requests; what a real project shows, which is read in real use, not here.
++    NOT COVERED: browsers other than Edge, and how the page looks at any width, the lanes' arrows
++    among it (their count and ends are read, their drawing is not); the server's own search for
++    keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
++    requests; what a real project shows, which is read in real use, not here.
+ 
+     ISOLATION. USERPROFILE is a scratch home under the system temp directory for every wrapper call
+     and for the server, and the suite refuses to run if the scratch root does not resolve inside it.
+@@ -132,20 +161,23 @@ function ConvertTo-DhNativeArg {
+ # One wrapper call in its own powershell.exe, with USERPROFILE at the scratch home. The exit code
+ # decides, never the stream. -DhOutward sets KEEL_OUTWARD to 'allow' for this call only: the
+ # wrapper treats a state home under the temp folder as sandboxed and reads no remote without it.
++# -DhUse runs another copy of the wrapper (an older keel); -DhAs runs it from another home, which
++# is another machine, since the machine code is kept under the home.
+ function Invoke-DhK {
+-    param([string[]]$DhArgs, [switch]$DhOutward)
++    param([string[]]$DhArgs, [switch]$DhOutward, [string]$DhUse = '', [string]$DhAs = '')
+     $dhPrevProfile = $env:USERPROFILE
+     $dhPrevOutward = $env:KEEL_OUTWARD
+     $dhPrevPref = $ErrorActionPreference
+     Initialize-ScratchModuleCache
+-    $env:USERPROFILE = $script:DhHome
++    $env:USERPROFILE = $(if ($DhAs) { $DhAs } else { $script:DhHome })
++    $dhTool = $(if ($DhUse) { $DhUse } else { $script:DhWrapper })
+     if ($DhOutward) { $env:KEEL_OUTWARD = 'allow' }
+     $ErrorActionPreference = 'Continue'
+     $dhOut = @()
+     $dhCode = 0
+     $dhPass = @($DhArgs | ForEach-Object { ConvertTo-DhNativeArg $_ })
+     try {
+-        $dhOut = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script:DhWrapper @dhPass 2>&1 | ForEach-Object {
++        $dhOut = @(& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $dhTool @dhPass 2>&1 | ForEach-Object {
+             if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.Exception.Message } else { $_.ToString() }
+         })
+         $dhCode = $LASTEXITCODE
+@@ -159,8 +191,8 @@ function Invoke-DhK {
+ }
+ 
+ function Assert-DhK {
+-    param([string[]]$DhArgs, [switch]$DhOutward)
+-    $dhR = Invoke-DhK $DhArgs -DhOutward:$DhOutward
++    param([string[]]$DhArgs, [switch]$DhOutward, [string]$DhUse = '', [string]$DhAs = '')
++    $dhR = Invoke-DhK $DhArgs -DhOutward:$DhOutward -DhUse $DhUse -DhAs $DhAs
+     if ($dhR.Code -ne 0) { throw "fixture step '$($DhArgs -join ' ')' failed (exit $($dhR.Code)): $($dhR.Text)" }
+     return $dhR
+ }
+@@ -196,6 +228,7 @@ function New-DhRepo {
+     [void](Invoke-DhGit $DhDir @('config', 'user.name', 'Dashboard Suite'))
+     [void](Invoke-DhGit $DhDir @('config', 'user.email', 'suite@example.invalid'))
+     [void](Invoke-DhGit $DhDir @('config', 'core.autocrlf', 'false'))
++    [void](Invoke-DhGit $DhDir @('config', 'pull.rebase', 'false'))
+ }
+ 
+ function Save-DhCommit {
+@@ -221,9 +254,19 @@ function Get-DhSnap {
+     foreach ($dhDir in @($script:DhWatched)) {
+         if (-not (Test-Path -LiteralPath $dhDir)) { continue }
+         foreach ($dhF in @(Get-ChildItem -LiteralPath $dhDir -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+-            $dhSha = ''
+-            try { $dhSha = Get-DhSha ([System.IO.File]::ReadAllBytes($dhF.FullName)) } catch { $dhSha = 'unreadable' }
+-            $dhMap[$dhF.FullName] = ('{0}:{1}:{2}' -f $dhF.Length, $dhF.LastWriteTimeUtc.Ticks, $dhSha)
++            # A file just written can be held open for a moment by another reader, a virus scanner
++            # among them; it is read again before it is taken as unreadable.
++            $dhSha = 'unreadable'
++            for ($dhTry = 0; $dhTry -lt 10; $dhTry++) {
++                try { $dhSha = Get-DhSha ([System.IO.File]::ReadAllBytes($dhF.FullName)); break } catch { Start-Sleep -Milliseconds 200 }
++            }
++            # The write time and length from the file itself: a directory listing can report the
++            # times a file had before it was changed under another name (a hard link), so a later
++            # listing would show a change no one made in that window.
++            $dhFresh = New-Object System.IO.FileInfo($dhF.FullName)
++            $dhFresh.Refresh()
++            $dhLen = $(if ($dhFresh.Exists) { $dhFresh.Length } else { -1 })
++            $dhMap[$dhF.FullName] = ('{0}:{1}:{2}' -f $dhLen, [System.IO.File]::GetLastWriteTimeUtc($dhF.FullName).Ticks, $dhSha)
+         }
+     }
+     return $dhMap
+@@ -234,7 +277,7 @@ function Compare-DhSnap {
+     $dhOut = @()
+     foreach ($dhK in @($DhB.Keys)) {
+         if (-not $DhA.ContainsKey($dhK)) { $dhOut += "new $dhK" }
+-        elseif ($DhA[$dhK] -ne $DhB[$dhK]) { $dhOut += "changed $dhK" }
++        elseif ($DhA[$dhK] -ne $DhB[$dhK]) { $dhOut += "changed $dhK ($(($DhA[$dhK] -split ':')[0..1] -join ':'):$((($DhA[$dhK] -split ':')[2]).Substring(0, [Math]::Min(8, (($DhA[$dhK] -split ':')[2]).Length))) -> $(($DhB[$dhK] -split ':')[0..1] -join ':'):$((($DhB[$dhK] -split ':')[2]).Substring(0, [Math]::Min(8, (($DhB[$dhK] -split ':')[2]).Length))))" }
+     }
+     foreach ($dhK in @($DhA.Keys)) { if (-not $DhB.ContainsKey($dhK)) { $dhOut += "gone $dhK" } }
+     return $dhOut
+@@ -256,11 +299,15 @@ function Close-DhWindow {
+     $script:DhLastSnap = $dhNow
+ }
+ 
+-# One act of the suite's own: what it changes is the suite's, not the server's.
++# One act of the suite's own: what it changes is the suite's, not the server's. The time the act's
++# body ended is kept, before the snapshot is taken, so a row timing what follows the act starts its
++# clock at the write and not after the snapshot.
++$script:DhActBodyDone = [DateTime]::MinValue
+ function Invoke-DhAct {
+     param([string]$DhName, [scriptblock]$DhBody)
+     Close-DhWindow
+     $dhResult = & $DhBody
++    $script:DhActBodyDone = [DateTime]::UtcNow
+     $script:DhLastSnap = Get-DhSnap
+     $script:DhLastAct = $DhName
+     return $dhResult
+@@ -436,9 +483,9 @@ function Get-DhJson {
+ }
+ 
+ function Start-DhEdge {
+-    param([string]$DhExe)
++    param([string]$DhExe, [string]$DhProfileName = 'edge-profile')
+     $dhPort = Get-DhFreePort 48100 48199
+-    $dhProfile = Join-Path $script:DhRoot 'edge-profile'
++    $dhProfile = Join-Path $script:DhRoot $DhProfileName
+     New-Item -ItemType Directory -Path $dhProfile -Force | Out-Null
+     $dhArgs = @('--headless=new', "--remote-debugging-port=$dhPort", "--user-data-dir=`"$dhProfile`"", '--no-first-run',
+                 '--no-default-browser-check', '--disable-gpu', '--disable-extensions', '--disable-sync', 'about:blank')
+@@ -488,10 +535,11 @@ function Invoke-DhCdp {
+     throw "no DevTools answer to $DhMethod"
+ }
+ 
+-# Evaluates an expression that returns a JSON string, and returns it parsed.
++# Evaluates an expression that returns a JSON string, and returns it parsed. -DhConsole lets the
++# expression use the console's own functions, getEventListeners among them.
+ function Invoke-DhJs {
+-    param($DhEdge, [string]$DhExpr)
+-    $dhR = Invoke-DhCdp $DhEdge 'Runtime.evaluate' @{ expression = $DhExpr; returnByValue = $true }
++    param($DhEdge, [string]$DhExpr, [switch]$DhConsole)
++    $dhR = Invoke-DhCdp $DhEdge 'Runtime.evaluate' @{ expression = $DhExpr; returnByValue = $true; includeCommandLineAPI = [bool]$DhConsole }
+     $dhRes = $dhR.result.result
+     if ($null -eq $dhRes.PSObject.Properties['value']) { throw "the page expression returned no value: $($dhR | ConvertTo-Json -Compress -Depth 6)" }
+     return ($dhRes.value | ConvertFrom-Json)
+@@ -562,6 +610,665 @@ function Get-DhMarkerFileCount {
+     return $dhN
+ }
+ 
++# ---------------------------------------------------------------------------
++# The project page: its fixtures, what the page shows, and what it should show
++# ---------------------------------------------------------------------------
++
++# The wrapper at an older tag, extracted into the scratch root; $null when it cannot be. With the
++# current wrapper a project's first add-workstream places it, and every later one too, so a project
++# with no order can only be made by an older keel adding its first workstream.
++function Get-DhRefWrapper {
++    param([string]$DhRef)
++    $dhDir = Join-Path $script:DhRoot ('ref-' + ($DhRef -replace '[^A-Za-z0-9.]', '-'))
++    New-Item -ItemType Directory -Path $dhDir -Force | Out-Null
++    $dhTar = $dhDir + '.tar'
++    try { [void](Invoke-DhGit $DhRepoRoot @('archive', '--format=tar', '-o', $dhTar, $DhRef, 'plugins/keel-workflow')) } catch { return $null }
++    $dhPrevPref = $ErrorActionPreference
++    $ErrorActionPreference = 'Continue'
++    try {
++        # The Windows tar, by its path: Git's own tar reads 'C:' in a path as a remote host.
++        & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $dhTar -C $dhDir 2>&1 | Out-Null
++        $dhCode = $LASTEXITCODE
++    }
++    finally { $ErrorActionPreference = $dhPrevPref }
++    $dhW = Join-Path $dhDir 'plugins\keel-workflow\skills\keel-orchestrator\wrappers\keel-state.ps1'
++    if ($dhCode -ne 0 -or -not (Test-Path -LiteralPath $dhW -PathType Leaf)) { return $null }
++    return $dhW
++}
++
++# The person id whose file in a shared project lists the machine of a home.
++function Get-DhPersonOf {
++    param([string]$DhDir, [string]$DhOfHome)
++    $dhCode = ([System.IO.File]::ReadAllText((Join-Path $DhOfHome '.keel\machine-code.txt'))).Trim()
++    foreach ($dhF in @(Get-ChildItem -LiteralPath (Join-Path $DhDir 'progress\people') -Filter '*.json')) {
++        $dhP = [System.IO.File]::ReadAllText($dhF.FullName) | ConvertFrom-Json
++        if (@($dhP.machines) -contains $dhCode) { return [string]$dhP.id }
++    }
++    return ''
++}
++
++# A property of a parsed JSON object, or a default when the object or the property is absent.
++function Get-DhProp {
++    param($DhObj, [string]$DhName, $DhDefault = '')
++    if ($null -eq $DhObj) { return $DhDefault }
++    $dhP = $DhObj.PSObject.Properties[$DhName]
++    if ($null -eq $dhP -or $null -eq $dhP.Value) { return $DhDefault }
++    return $dhP.Value
++}
++
++# The folder a project's report names for a phase.
++function Get-DhFolderOf {
++    param([string]$DhDir, [string]$DhPhase)
++    $dhRep = Get-DhReport $DhDir
++    return [string](Get-DhProp (Get-DhProp $dhRep 'folders' $null) $DhPhase '')
++}
++
++# A phase delivered through all eight gates, its artifacts written as each gate requires.
++function Complete-DhPhase {
++    param([string]$DhDir, [string]$DhPhase)
++    $dhFolder = Get-DhFolderOf $DhDir $DhPhase
++    if ($dhFolder -eq '') { throw "the report of '$DhDir' names no folder for $DhPhase" }
++    $dhN = "`n"
++    Set-DhFile (Join-Path $dhFolder 'grounding.md') "Measured: fixture$dhN${dhN}Not read: nothing else$dhN"
++    Set-DhFile (Join-Path $dhFolder 'investigation.md') "Positive control: fixture$dhN"
++    if (-not (Test-Path -LiteralPath (Join-Path $dhFolder 'plan.md'))) { Set-DhFile (Join-Path $dhFolder 'plan.md') "## Changes$dhN$dhN- the fixture file$dhN" }
++    Set-DhFile (Join-Path $dhFolder 'act-log.md') "Done by: claude${dhN}Done on: 2026-01-01${dhN}Produced: the fixture file$dhN"
++    Set-DhFile (Join-Path $dhFolder 'verify-report.md') "| $DhPhase-C1 | PASS | run-by: agent |$dhN${dhN}Positive control: fixture$dhN"
++    Set-DhFile (Join-Path $dhFolder 'delivery-record.md') "# $($DhPhase.ToUpper()) delivered$dhN${dhN}Docs impact: none$dhN${dhN}Remaining phases: unchanged$dhN"
++    $dhVerdict = [ordered]@{ ground = 'DONE'; investigate = 'DONE'; plan = 'APPROVED'; implement = 'DONE'; verify = 'PASS'; human = 'APPROVED'; enact = 'N/A'; record = 'DONE' }
++    foreach ($dhG in @($dhVerdict.Keys)) {
++        [void](Assert-DhK @('record-verdict', '-Path', $DhDir, '-Phase', $DhPhase, '-Gate', $dhG, '-Verdict', $dhVerdict[$dhG]))
++    }
++}
++
++# The three project-page fixtures. freason: one person, no git, no order (its first workstream added
++# by the older keel), a tie, a need, a phase with no run order, a wait, a prompt and a plan.md.
++# fplan: shared, two persons on two machines (two homes) with clones of one bare origin, ordered with
++# one workstream left out, an epic holding a planning workstream, a re-plan holding its workstream,
++# a workstream need, a hand-over, and two phases sharing a run order after a merge. fnoone: shared,
++# two persons, and this machine taken off its own, so it is registered as no one.
++function New-DhPageFixtures {
++    param([string]$DhMarker)
++    $dhOut = [ordered]@{}
++    $dhOld = $script:DhOldWrapper
++    $dhHomeB = $script:DhHomeB
++
++    # --- freason
++    $dhR = Join-Path $script:DhRoot 'fx\freason'
++    New-Item -ItemType Directory -Path $dhR -Force | Out-Null
++    [void](Assert-DhK @('init-project', '-Path', $dhR, '-Title', 'reasons fixture', '-NoGit'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhR, '-Id', 'G1', '-Text', 'fixture goal'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhR, '-Id', 'W1', '-Title', 'first work', '-Parent', 'root', '-Goals', 'G1') -DhUse $dhOld)
++    Set-DhFile (Join-Path $dhR 'plan\prompts\W1.1-prompt.md') "# prompt of W1.1`n`nkdpromptone $DhMarker`n"
++    [void](Assert-DhK @('add-phase', '-Path', $dhR, '-Phase', 'W1.1', '-Scope', "$DhMarker first phase: and the rest", '-Actor', 'agent', '-RunOrder', '1', '-PromptPath', 'plan/prompts/W1.1-prompt.md'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhR, '-Id', 'W2', '-Title', 'second work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhR, '-Phase', 'W2.1', '-Scope', 'tied phase', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhR, '-Phase', 'W2.2', '-Scope', 'needing phase', '-Actor', 'agent', '-RunOrder', '2', '-Needs', 'W2.1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhR, '-Phase', 'W2.3', '-Scope', 'phase with no run order', '-Actor', 'self'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhR, '-Phase', 'W2.4', '-Scope', 'waiting phase', '-Actor', 'external', '-RunOrder', '3'))
++    [void](Assert-DhK @('set-waiting', '-Path', $dhR, '-Phase', 'W2.4', '-WaitingOn', 'a third party', '-ReviewOn', '2099-01-01'))
++    $dhFolder = Get-DhFolderOf $dhR 'W1.1'
++    if ($dhFolder -eq '') { throw 'freason: the report names no folder for W1.1' }
++    Set-DhFile (Join-Path $dhFolder 'plan.md') "## Changes`n`n- kdplanone $DhMarker`n"
++    $dhOut.Reason = $dhR
++
++    # --- fplan, clone A, made from this suite's home
++    $dhA = Join-Path $script:DhRoot 'fx\fplan'
++    $dhB = Join-Path $script:DhRoot 'fx\fplan-b'
++    $dhO = Join-Path $script:DhRoot 'fx\fplan-origin.git'
++    [void](Invoke-DhGit $script:DhRoot @('init', '-q', '--bare', '-b', 'main', $dhO))
++    New-DhRepo $dhA
++    [void](Assert-DhK @('init-project', '-Path', $dhA, '-Title', 'plan fixture'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhA, '-Id', 'G1', '-Text', 'the claimed goal'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhA, '-Id', 'G2', '-Text', 'the goal nothing claims'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhA, '-Id', 'W1', '-Title', 'first work', '-Parent', 'root', '-Goals', 'G1') -DhUse $dhOld)
++    Set-DhFile (Join-Path $dhA 'plan\prompts\W1.1-prompt.md') "# prompt of W1.1`n`nkdpromptshared`n"
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W1.1', '-Scope', 'build it: the first part', '-Actor', 'agent', '-RunOrder', '1', '-PromptPath', 'plan/prompts/W1.1-prompt.md'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W1.2', '-Scope', 'check it by hand', '-Actor', 'self', '-RunOrder', '2', '-Needs', 'W1.1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W1.3', '-Kind', 'replan', '-Scope', 'Re-plan W1', '-Actor', 'agent', '-RunOrder', '3'))
++    [void](Assert-DhK @('add-epic', '-Path', $dhA, '-Id', 'E1', '-Title', 'an epic', '-Groups', 'the planning of later work', '-Parent', 'root'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhA, '-Id', 'W2', '-Title', 'plan the epic', '-Parent', 'E1', '-Kind', 'planning'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W2.1', '-Kind', 'plan', '-Scope', 'decompose the epic', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhA, '-Id', 'W3', '-Title', 'third work', '-Parent', 'root', '-Goals', 'G1', '-Needs', 'W1', '-Express'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W3.1', '-Scope', 'third phase', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhA, '-Id', 'W4', '-Title', 'left out of the order', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W4.1', '-Scope', 'a delivery from outside', '-Actor', 'external', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhA, '-Id', 'W5', '-Title', 'fifth work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('order', '-Path', $dhA, '-Set', 'W1,W2,W3,W5'))
++    Save-DhCommit $dhA 'project'
++    [void](Invoke-DhGit $dhA @('remote', 'add', 'origin', $dhO))
++    [void](Assert-DhK @('share-progress', '-Path', $dhA))
++    Save-DhCommit $dhA 'shared'
++    $dhFolder = Get-DhFolderOf $dhA 'W1.1'
++    if ($dhFolder -eq '') { throw 'fplan: the report names no folder for W1.1' }
++    Set-DhFile (Join-Path $dhFolder 'plan.md') "## Changes`n`n- kdplanshared`n"
++    Save-DhCommit $dhA 'plan of W1.1'
++    [void](Invoke-DhGit $dhA @('push', '-q', '-u', 'origin', 'main'))
++
++    # --- clone B: a second person on a second machine, which is a second home
++    # Without hard links: a local clone otherwise shares the origin's object files, and git resetting
++    # an object's write time in the clone changes the origin's file under another name.
++    [void](Invoke-DhGit $script:DhRoot @('clone', '-q', '--no-hardlinks', $dhO, $dhB))
++    foreach ($dhC in @(@('user.name', 'Person Bee'), @('user.email', 'bee@example.invalid'), @('core.autocrlf', 'false'), @('pull.rebase', 'false'))) { [void](Invoke-DhGit $dhB @('config', $dhC[0], $dhC[1])) }
++    [void](Assert-DhK @('join', '-Path', $dhB) -DhAs $dhHomeB)
++    Save-DhCommit $dhB 'join'
++    [void](Invoke-DhGit $dhB @('push', '-q', 'origin', 'main'))
++    [void](Invoke-DhGit $dhA @('pull', '-q', '--no-edit', 'origin', 'main'))
++    $dhPidA = Get-DhPersonOf $dhA $script:DhHome
++    $dhPidB = Get-DhPersonOf $dhA $dhHomeB
++    if ($dhPidA -eq '' -or $dhPidB -eq '') { throw "fplan: person ids not found (A [$dhPidA], B [$dhPidB])" }
++
++    # A gives two phases to B and hands a started one over; A and B each add a phase at run order 1
++    # of W5, which neither copy refuses alone, and A's pull merges them.
++    [void](Assert-DhK @('revise-phase', '-Path', $dhA, '-Phase', 'W1.2', '-Owner', $dhPidB))
++    [void](Assert-DhK @('revise-phase', '-Path', $dhA, '-Phase', 'W2.1', '-Owner', $dhPidB))
++    [void](Assert-DhK @('set-stage', '-Path', $dhA, '-Phase', 'W3.1', '-Stage', 'grounding'))
++    [void](Assert-DhK @('hand-over', '-Path', $dhA, '-Phase', 'W3.1', '-To', $dhPidB, '-Detail', 'fixture'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhA, '-Phase', 'W5.1', '-Scope', 'fifth, from A', '-Actor', 'agent', '-RunOrder', '1'))
++    Save-DhCommit $dhA 'A work'
++    [void](Assert-DhK @('add-phase', '-Path', $dhB, '-Phase', 'W5.2', '-Scope', 'fifth, from B', '-Actor', 'agent', '-RunOrder', '1') -DhAs $dhHomeB)
++    Save-DhCommit $dhB 'B work'
++    [void](Invoke-DhGit $dhB @('push', '-q', 'origin', 'main'))
++    [void](Invoke-DhGit $dhA @('pull', '-q', '--no-edit', 'origin', 'main'))
++    $dhOut.Plan = $dhA
++    $dhOut.PlanB = $dhB
++    $dhOut.Origin = $dhO
++    $dhOut.PidA = $dhPidA
++    $dhOut.PidB = $dhPidB
++
++    # --- fnoone
++    $dhN = Join-Path $script:DhRoot 'fx\fnoone'
++    New-DhRepo $dhN
++    [void](Assert-DhK @('init-project', '-Path', $dhN, '-Title', 'no one fixture'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhN, '-Id', 'G1', '-Text', 'fixture goal'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhN, '-Id', 'W1', '-Title', 'some work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhN, '-Phase', 'W1.1', '-Scope', 'a phase', '-Actor', 'agent', '-RunOrder', '1'))
++    Save-DhCommit $dhN 'project'
++    [void](Assert-DhK @('share-progress', '-Path', $dhN))
++    Save-DhCommit $dhN 'shared'
++    [void](Invoke-DhGit $dhN @('config', 'user.name', 'Person Bee'))
++    [void](Assert-DhK @('join', '-Path', $dhN) -DhAs $dhHomeB)
++    [void](Invoke-DhGit $dhN @('config', 'user.name', 'Dashboard Suite'))
++    $dhNa = Get-DhPersonOf $dhN $script:DhHome
++    if ($dhNa -eq '') { throw 'fnoone: the person of this machine was not found' }
++    [void](Assert-DhK @('join', '-Path', $dhN, '-As', $dhNa, '-Clear'))
++    Save-DhCommit $dhN 'joined and cleared'
++    $dhOut.NoOne = $dhN
++
++    # --- a file in the quarantine folder, which the document route must never serve
++    $dhOut.Secret = Join-Path $script:DhHome '.keel\quarantine\fquar\secret.md'
++    Set-DhFile $dhOut.Secret "kdquarsecret`n"
++    return [pscustomobject]$dhOut
++}
++
++# The project view as the page shows it.
++$DhProjExpr = @'
++JSON.stringify((function () {
++  function txt(e) { return e ? e.textContent : ''; }
++  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
++  function all(sel, f) { return Array.prototype.map.call(document.querySelectorAll(sel), f); }
++  var proj = document.getElementById('project');
++  var panel = document.getElementById('panel');
++  var pp = document.getElementById('panel-prompt');
++  var pl = document.getElementById('panel-plan');
++  return {
++    shown: !!proj && !proj.hidden,
++    name: txt(document.getElementById('project-name')),
++    attention: all('#project-attention li.entry', function (li) { return { kind: attr(li, 'data-kind'), text: txt(li.querySelector('.lines')) }; }),
++    next: all('#next-items li', function (li) { return { cls: li.className, id: attr(li, 'data-id'), person: attr(li, 'data-person'), text: li.textContent }; }),
++    notRegistered: document.getElementById('not-registered') !== null,
++    me: txt(document.getElementById('me')),
++    goals: all('#tree li.goal', function (li) { return { id: attr(li, 'data-goal'), claimed: attr(li, 'data-claimed-by') }; }),
++    nodes: all('#plan li.node', function (li) {
++      var up = li.parentElement ? li.parentElement.closest('li.node') : null;
++      return { id: attr(li, 'data-node'), role: attr(li, 'data-role'), parent: up ? attr(up, 'data-node') : '' };
++    }),
++    phases: all('#tree li.phase', function (li) {
++      var ws = li.closest('li.node');
++      return { id: attr(li, 'data-phase'), where: li.closest('#unplaced') ? 'apart' : 'plan', ws: ws ? attr(ws, 'data-node') : '',
++               stage: attr(li, 'data-stage'), kind: attr(li, 'data-kind'), owner: attr(li, 'data-owner'),
++               short: txt(li.querySelector('.short')), badge: txt(li.querySelector('.badge-kind')),
++               gates: Array.prototype.map.call(li.querySelectorAll('.gate'), function (g) { return attr(g, 'data-gate') + '=' + attr(g, 'data-verdict'); }),
++               ownerText: txt(li.querySelector('.owner')), handed: txt(li.querySelector('.handed')), cont: txt(li.querySelector('.continues')),
++               finished: attr(li, 'data-finished'), yourNext: attr(li, 'data-your-next'), nextOf: attr(li, 'data-next-of'),
++               reasons: Array.prototype.map.call(li.querySelectorAll('.reason'), function (r) { return attr(r, 'data-reason'); }) };
++    }),
++    yourNext: all('#tree [data-your-next]', function (e) { return attr(e, 'data-phase') || attr(e, 'data-node'); }),
++    lanes: all('#lanes div.lane', function (l) {
++      return { ws: attr(l, 'data-ws'), blocks: Array.prototype.map.call(l.querySelectorAll('div.block'), function (b) {
++        return { id: attr(b, 'data-phase'), actor: attr(b, 'data-actor'), actorText: txt(b.querySelector('.actor')), held: attr(b, 'data-held'), title: b.title };
++      }) };
++    }),
++    arrows: all('#lanes path.arrow', function (p) { return { type: attr(p, 'data-type'), from: attr(p, 'data-from'), to: attr(p, 'data-to'), missing: attr(p, 'data-missing') }; }),
++    panel: { hidden: panel ? panel.hidden : true, phase: attr(panel, 'data-phase'), scope: txt(document.getElementById('panel-scope')),
++             prompt: txt(pp), promptPhase: attr(pp, 'data-phase'), promptExists: attr(pp, 'data-exists'),
++             plan: txt(pl), planPhase: attr(pl, 'data-phase'), planExists: attr(pl, 'data-exists') },
++    probe: document.querySelector('#dashprobe') === null ? 'none' : 'found',
++    tree: document.querySelector('#tree') === null ? 'none' : 'found',
++    url: window.location.href
++  };
++})())
++'@
++
++# Every element the operator could start something from: a control, an element with a pointer or key
++# listener of its own, or one carrying an action attribute, whose text names starting.
++$DhStartExpr = @'
++JSON.stringify((function () {
++  var hits = []; var els = document.querySelectorAll('*'); var kinds = ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown'];
++  for (var i = 0; i < els.length; i++) {
++    var e = els[i];
++    var live = e.matches('button, a, input, select, summary, [role="button"], [tabindex]');
++    if (!live) { var l = getEventListeners(e); for (var k = 0; k < kinds.length; k++) { if (l[kinds[k]] && l[kinds[k]].length) { live = true; } } }
++    if (live) {
++      var t = (e.textContent || '') + ' ' + (e.value || '') + ' ' + (e.getAttribute('title') || '') + ' ' + (e.getAttribute('aria-label') || '');
++      if (/\bstart\b/i.test(t)) { hits.push(e.tagName + (e.id ? '#' + e.id : '') + ': ' + t.replace(/\s+/g, ' ').substring(0, 60)); }
++    }
++    if (e.hasAttribute('data-action')) { hits.push(e.tagName + '[data-action]'); }
++  }
++  return { hits: hits, scanned: els.length };
++})())
++'@
++
++function Get-DhProj { param($DhEdge) return (Invoke-DhJs $DhEdge $DhProjExpr) }
++
++function Set-DhRoute {
++    param($DhEdge, [string]$DhHash)
++    [void](Invoke-DhJs $DhEdge ("(function(){ window.location.hash = '" + $DhHash + "'; return JSON.stringify('ok'); })()"))
++}
++
++# The short name the page gives a phase: its scope up to the first ':', ';' or ' - ', at most 60.
++function Get-DhShort {
++    param([string]$DhScope)
++    $dhCut = $DhScope.Length
++    foreach ($dhSep in @(':', ';', ' - ')) {
++        $dhI = $DhScope.IndexOf($dhSep)
++        if ($dhI -gt 0 -and $dhI -lt $dhCut) { $dhCut = $dhI }
++    }
++    $dhS = $DhScope.Substring(0, $dhCut).Trim()
++    if ($dhS.Length -gt 60) { $dhS = $dhS.Substring(0, 57) + '...' }
++    return $dhS
++}
++
++# The ids of a list of needs, each a string or an object holding 'id'.
++function Get-DhIdList {
++    param($DhList)
++    $dhOut = @()
++    foreach ($dhX in @($DhList)) {
++        if ($null -eq $dhX) { continue }
++        if ($dhX -is [string]) { if ($dhX -ne '') { $dhOut += $dhX } }
++        else { $dhI = [string](Get-DhProp $dhX 'id' ''); if ($dhI -ne '') { $dhOut += $dhI } }
++    }
++    return $dhOut
++}
++
++# An entry list as a sorted multiset of 'kind|text', for comparing the page with a report.
++function Get-DhEntryBag {
++    param($DhEntries, [switch]$DhFromReport)
++    $dhOut = @()
++    foreach ($dhE in @($DhEntries)) {
++        if ($null -eq $dhE) { continue }
++        if ($DhFromReport) { $dhOut += ('{0}|{1}' -f $dhE.kind, (@($dhE.lines) -join "`n")) }
++        else { $dhOut += ('{0}|{1}' -f $dhE.kind, $dhE.text) }
++    }
++    return (@($dhOut | Sort-Object) -join ' || ')
++}
++
++# What one phase line should show, from a report: its stored phase, the persons and who this is.
++function Get-DhWantPhase {
++    param($DhRep, $DhPh)
++    $dhKind = [string](Get-DhProp $DhPh 'kind' '')
++    $dhGates = Get-DhProp $DhPh 'gates' $null
++    $dhG = @()
++    foreach ($dhN in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) {
++        $dhG += ($dhN + '=' + [string](Get-DhProp (Get-DhProp $dhGates $dhN $null) 'verdict' ''))
++    }
++    $dhOwner = [string](Get-DhProp $DhPh 'owner' '')
++    $dhOwnerText = ''
++    if ([bool](Get-DhProp $DhRep 'shared' $false) -and $dhOwner -ne '') {
++        $dhName = $dhOwner
++        foreach ($dhP in @(Get-DhProp $DhRep 'people' @())) { if ($null -ne $dhP -and [string]$dhP.id -eq $dhOwner -and [string]$dhP.name -ne '') { $dhName = [string]$dhP.name } }
++        $dhMe = Get-DhProp $DhRep 'me' $null
++        if ($null -ne $dhMe -and [string]$dhMe.id -eq $dhOwner) { $dhName += ' (you)' }
++        $dhOwnerText = 'owned by ' + $dhName
++    }
++    return [pscustomobject]@{
++        id = [string]$DhPh.id; ws = [string](Get-DhProp $DhPh 'ws' ''); stage = [string](Get-DhProp $DhPh 'stage' '')
++        kind = $(if ($dhKind -eq '') { 'deliver' } else { $dhKind })
++        badge = $(if ($dhKind -eq 'plan') { 'plan' } elseif ($dhKind -eq 'replan') { 're-plan' } else { '' })
++        short = (Get-DhShort ([string](Get-DhProp $DhPh 'scope' ''))); gates = ($dhG -join ','); ownerText = $dhOwnerText
++        runOrder = (Get-DhProp $DhPh 'runOrder' -1)
++    }
++}
++
++# The second server session: the project page over nine fixtures.
++function Invoke-DhPageCases {
++    param([string]$DhMarker, [string]$DhEdgeExe, [hashtable]$DhOld)
++    $dhHome = $script:DhHome
++    $dhDocMarkers = @('kdpromptone', 'kdplanone', 'kdpromptshared', 'kdplanshared')
++
++    $script:DhOldWrapper = Get-DhRefWrapper 'v0.85.0'
++    $dhOldOk = ($null -ne $script:DhOldWrapper) -and -not ([System.IO.File]::ReadAllText($script:DhOldWrapper) -match "(?m)^'order' \{")
++    Add-DhRow 'HARNESS-older-keel-knows-no-order' $dhOldOk "the wrapper at v0.85.0: [$($script:DhOldWrapper)]; it must exist and know no 'order' verb"
++    if (-not $dhOldOk) { throw 'the wrapper at v0.85.0 could not be extracted, or it knows order, so no fixture can be unordered' }
++    $script:DhHomeB = Join-Path $script:DhRoot 'home-b'
++    New-Item -ItemType Directory -Path $script:DhHomeB -Force | Out-Null
++
++    # C12 watches again from here: the fixtures are one act of the suite's own.
++    $script:DhLastSnap = Get-DhSnap
++    $script:DhLastAct = 'after the first session'
++    $dhFx = Invoke-DhAct 'build the project-page fixtures' { New-DhPageFixtures $DhMarker }
++
++    $dhAll = [ordered]@{ fone = $DhOld.fone; fshared = $DhOld.fshared; fdone = $DhOld.fdone; fquar = $DhOld.fquar; fpush = $DhOld.fpush; freason = $dhFx.Reason; fplan = $dhFx.Plan; fnoone = $dhFx.NoOne }
++
++    # --- the fixtures give what the rows assume, read from their reports.
++    $dhLocal = Invoke-DhAct 'read the project-page fixtures' {
++        $dhO = @{}
++        foreach ($dhN in @($dhAll.Keys)) { $dhO[$dhN] = Get-DhReport $dhAll[$dhN] }
++        $dhO
++    }
++    $dhKindsOf = {
++        param($DhRep)
++        $dhK = @()
++        foreach ($dhU in @(Get-DhProp $DhRep 'unfinished' @())) { foreach ($dhRr in @(Get-DhProp $dhU 'reasons' @())) { $dhK += [string]$dhRr.kind } }
++        @($dhK | Sort-Object -Unique)
++    }
++    $dhWantKinds = @{ freason = @('tie', 'phase-need', 'no-run-order', 'waiting'); fplan = @('replan-hold', 'another-person', 'workstream-need', 'unplaced', 'merge-clash', 'phase-need'); fone = @('lower-first'); fdone = @('concluded') }
++    foreach ($dhN in @($dhWantKinds.Keys)) {
++        $dhHave = @(& $dhKindsOf $dhLocal[$dhN])
++        $dhLack = @($dhWantKinds[$dhN] | Where-Object { $dhHave -notcontains $_ })
++        Add-DhRow "HARNESS-$dhN-reasons" (($null -ne $dhLocal[$dhN]) -and ($dhLack.Count -eq 0)) "$dhN's report gives reasons [$($dhHave -join ', ')]; lacking [$($dhLack -join ', ')]"
++    }
++    $dhPlanRep = $dhLocal['fplan']
++    $dhPlanNext = [string](Get-DhProp (Get-DhProp $dhPlanRep 'next' $null) 'id' '')
++    Add-DhRow 'HARNESS-fplan-next-is-the-re-plan' ($dhPlanNext -eq 'W1.3') "fplan's next: [$dhPlanNext] (wanted W1.3)"
++
++    # --- ME: the report says who this machine is and names every person.
++    $dhMeP = Get-DhProp $dhPlanRep 'me' $null
++    Add-DhRow 'ME-case-registered' (($null -ne $dhMeP) -and ([string]$dhMeP.id -eq $dhFx.PidA) -and ([string]$dhMeP.name -eq 'Dashboard Suite')) "fplan's me: [$(if ($null -ne $dhMeP) { "$($dhMeP.id) $($dhMeP.name)" } else { 'null' })]; this machine's person [$($dhFx.PidA)]"
++    $dhPeopleP = @(@(Get-DhProp $dhPlanRep 'people' @()) | ForEach-Object { "$($_.id)=$($_.name)" } | Sort-Object)
++    $dhPeopleWant = @(@("$($dhFx.PidA)=Dashboard Suite", "$($dhFx.PidB)=Person Bee") | Sort-Object)
++    Add-DhRow 'ME-case-people' (($dhPeopleP -join ',') -eq ($dhPeopleWant -join ',')) "fplan's people [$($dhPeopleP -join ', ')]; wanted [$($dhPeopleWant -join ', ')]"
++    $dhNoRep = $dhLocal['fnoone']
++    Add-DhRow 'ME-case-not-registered' (($null -ne $dhNoRep) -and ($null -eq (Get-DhProp $dhNoRep 'me' $null)) -and (@(Get-DhProp $dhNoRep 'people' @()).Count -eq 2)) "fnoone's me: [$(if ($null -ne $dhNoRep) { Get-DhProp $dhNoRep 'me' 'null' })], people $(@(Get-DhProp $dhNoRep 'people' @()).Count) (wanted null and 2)"
++    $dhOneRep = $dhLocal['freason']
++    Add-DhRow 'ME-control-one-person' (($null -ne $dhOneRep) -and ($null -ne $dhOneRep.PSObject.Properties['me']) -and ($null -eq $dhOneRep.me) -and ($null -ne $dhOneRep.PSObject.Properties['people']) -and (@($dhOneRep.people).Count -eq 0)) "freason's report holds me [$($null -ne $dhOneRep.PSObject.Properties['me'])] = [$($dhOneRep.me)] and people [$($null -ne $dhOneRep.PSObject.Properties['people'])] counting $(@($dhOneRep.people).Count) (wanted present, null, present, 0)"
++
++    # --- origins: every fixture's origin a folder inside the scratch root, before the remote reading.
++    $dhOrigins = @()
++    foreach ($dhF in @($DhOld.fshared, $DhOld.fpush, $dhFx.Plan, $dhFx.NoOne)) {
++        $dhUrl = ''
++        try { $dhUrl = (Invoke-DhGit $dhF @('config', '--get', 'remote.origin.url')).Trim() } catch { $dhUrl = '' }
++        if ($dhUrl -ne '') { $dhOrigins += $dhUrl }
++    }
++    $dhRootFull = [System.IO.Path]::GetFullPath($script:DhRoot).TrimEnd('\') + '\'
++    $dhOutside = @($dhOrigins | Where-Object { -not ([System.IO.Path]::GetFullPath($_) + '\').StartsWith($dhRootFull, [System.StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $_ -PathType Container) })
++    Add-DhRow 'HARNESS-second-origins-inside-scratch' (($dhOrigins.Count -eq 2) -and ($dhOutside.Count -eq 0)) "origins [$($dhOrigins -join ', ')]; outside the scratch root: [$($dhOutside -join ', ')]"
++    if ($dhOutside.Count -gt 0) { throw 'an origin is outside the scratch root, so the remote reading is not allowed' }
++
++    $dhSrv = Start-DhServer (Get-DhFreePort 47900 47999) -DhOutward
++    $dhEdge = $null
++    try {
++        Add-DhRow 'HARNESS-second-server-started' ($dhSrv.Key -ne '') "first line: [$($dhSrv.Line)]"
++        if ($dhSrv.Key -eq '') { throw "the second server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
++        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-2'
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
++        $dhAllRead = Wait-DhUntil {
++            $dhPg = Get-DhPage $dhEdge
++            $dhOk = (@($dhPg.menu).Count -eq 9)
++            foreach ($dhN in @($dhAll.Keys)) { $dhRow = Get-DhMenuRow $dhPg $dhN; if ($null -eq $dhRow -or [string]::IsNullOrEmpty($dhRow.remote)) { $dhOk = $false } }
++            $dhOk
++        } 180 1000
++        $dhPage = Get-DhPage $dhEdge
++        Add-DhRow 'HARNESS-second-page-shows-every-fixture' $dhAllRead "menu rows $(@($dhPage.menu).Count) (wanted 9, each read with its remote); status line [$($dhPage.status)]"
++        if (-not $dhAllRead) { throw "the second page did not show every fixture read in 180 s: $(Get-DhServerErr $dhSrv)" }
++
++        $dhStartViews = @()
++        $dhSt = Invoke-DhJs $dhEdge $DhStartExpr -DhConsole
++        $dhStartViews += "home: scanned $($dhSt.scanned), hits [$(@($dhSt.hits) -join '; ')]"
++        $dhStartHits = @($dhSt.hits)
++
++        # --- the expected readings, taken inside an act.
++        $dhExp = Invoke-DhAct 'read the expected reports of the second session' {
++            $dhO = @{}
++            foreach ($dhN in @($dhAll.Keys)) { $dhO[$dhN] = Get-DhReport $dhAll[$dhN] -DhRemote }
++            $dhO
++        }
++
++        # --- C1 per fixture, and each view kept for the rows after it.
++        $dhViews = @{}
++        foreach ($dhN in @($dhAll.Keys)) {
++            $dhWant = Get-DhEntryBag @(Get-DhProp $dhExp[$dhN] 'actionable' @()) -DhFromReport
++            Set-DhRoute $dhEdge "#p=$dhN"
++            $dhMatched = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.name -eq $dhN) -and ((Get-DhEntryBag @($script:DhPj.attention)) -eq $dhWant) } 45 1000
++            $dhPj = Get-DhProj $dhEdge
++            $dhViews[$dhN] = $dhPj
++            $dhGot = Get-DhEntryBag @($dhPj.attention)
++            Add-DhRow "C1-case-attention-equals-report-$dhN" ($dhMatched -and ($dhPj.name -eq $dhN)) "$dhN shown [$($dhPj.name)]; wanted $(@(Get-DhProp $dhExp[$dhN] 'actionable' @()).Count) entries [$dhWant]; shown $(@($dhPj.attention).Count) [$dhGot]"
++            $dhSt = Invoke-DhJs $dhEdge $DhStartExpr -DhConsole
++            $dhStartViews += "${dhN}: scanned $($dhSt.scanned), hits [$(@($dhSt.hits) -join '; ')]"
++            $dhStartHits += @($dhSt.hits)
++        }
++        Add-DhRow 'C6-case-no-start' ($dhStartHits.Count -eq 0 -and $dhStartViews.Count -eq 9) "views scanned $($dhStartViews.Count) (wanted 9): $($dhStartViews -join ' | ')"
++
++        # C6 control: a planted span reading Start, with a click listener of its own, is found alone.
++        $dhPlant = Invoke-DhJs $dhEdge "(function(){ var s = document.createElement('span'); s.id = 'kd-planted-start'; s.textContent = 'Start'; s.addEventListener('click', function () {}); document.getElementById('project').appendChild(s); return JSON.stringify('planted'); })()"
++        $dhStP = Invoke-DhJs $dhEdge $DhStartExpr -DhConsole
++        [void](Invoke-DhJs $dhEdge "(function(){ var s = document.getElementById('kd-planted-start'); if (s) { s.parentNode.removeChild(s); } return JSON.stringify('removed'); })()")
++        Add-DhRow 'C6-control-start-selector-finds-planted' ((@($dhStP.hits).Count -eq 1) -and ([string]@($dhStP.hits)[0] -like 'SPAN#kd-planted-start*')) "with a planted Start span ($dhPlant): hits [$(@($dhStP.hits) -join '; ')]"
++
++        # --- C2: fplan's tree against its stored state.
++        $dhPv = $dhViews['fplan']
++        $dhState = Get-DhProp $dhPlanRep 'state' $null
++        $dhBad2 = @()
++        $dhWantGoals = @()
++        foreach ($dhGo in @(Get-DhProp $dhState 'goals' @())) {
++            $dhClaim = @(@(Get-DhProp $dhState 'nodes' @()) | Where-Object { [string](Get-DhProp $_ 'role' '') -eq 'workstream' -and [string](Get-DhProp $_ 'status' '') -ne 'ABANDONED' -and @(Get-DhProp $_ 'goals' @()) -contains [string]$dhGo.id } | ForEach-Object { [string]$_.id } | Sort-Object)
++            $dhWantGoals += ('{0}:{1}' -f $dhGo.id, ($dhClaim -join ','))
++        }
++        $dhGotGoals = @(@($dhPv.goals) | ForEach-Object { '{0}:{1}' -f $_.id, ((@($_.claimed -split ',') | Where-Object { $_ -ne '' } | Sort-Object) -join ',') })
++        if ((($dhWantGoals | Sort-Object) -join ' ') -ne (($dhGotGoals | Sort-Object) -join ' ')) { $dhBad2 += "goals: wanted [$($dhWantGoals -join ' ')] shown [$($dhGotGoals -join ' ')]" }
++        if (@($dhGotGoals | Where-Object { $_ -eq 'G2:' }).Count -ne 1) { $dhBad2 += 'G2 not shown unclaimed' }
++        $dhWantNodes = @(@(Get-DhProp $dhState 'nodes' @()) | ForEach-Object { '{0}<{1}' -f $_.id, ([string](Get-DhProp $_ 'parent' '') -replace '^root$', '') } | Sort-Object)
++        $dhGotNodes = @(@($dhPv.nodes) | ForEach-Object { '{0}<{1}' -f $_.id, $_.parent } | Sort-Object)
++        if (($dhWantNodes -join ' ') -ne ($dhGotNodes -join ' ')) { $dhBad2 += "nodes by parent: wanted [$($dhWantNodes -join ' ')] shown [$($dhGotNodes -join ' ')]" }
++        $dhApart = @()
++        foreach ($dhU in @(Get-DhProp $dhPlanRep 'unfinished' @())) { if (@(@(Get-DhProp $dhU 'reasons' @()) | Where-Object { $_.kind -eq 'unplaced' }).Count -gt 0) { $dhApart += [string]$dhU.id } }
++        $dhChecked = 0
++        foreach ($dhPh in @(Get-DhProp $dhState 'phases' @())) {
++            $dhW = Get-DhWantPhase $dhPlanRep $dhPh
++            $dhShown = @(@($dhPv.phases) | Where-Object { $_.id -eq $dhW.id })
++            if ($dhShown.Count -ne 1) { $dhBad2 += "$($dhW.id) shown $($dhShown.Count) times"; continue }
++            $dhS = $dhShown[0]
++            $dhWhere = $(if ($dhApart -contains $dhW.id) { 'apart|' } else { 'plan|' + $dhW.ws })
++            $dhGotWhere = $(if ($dhS.where -eq 'apart') { 'apart|' } else { 'plan|' + $dhS.ws })
++            $dhWantLine = '{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $dhWhere, $dhW.stage, $dhW.kind, $dhW.badge, $dhW.short, $dhW.gates, $dhW.ownerText
++            $dhGotLine = '{0}|{1}|{2}|{3}|{4}|{5}|{6}' -f $dhGotWhere, $dhS.stage, $dhS.kind, $dhS.badge, $dhS.short, (@($dhS.gates) -join ','), $dhS.ownerText
++            if ($dhWantLine -ne $dhGotLine) { $dhBad2 += "$($dhW.id): wanted [$dhWantLine] shown [$dhGotLine]" }
++            $dhChecked++
++        }
++        # Each workstream's phases in run order: none before a lower one, those with none last.
++        foreach ($dhWs in @(@($dhPv.phases) | Where-Object { $_.where -eq 'plan' } | ForEach-Object { $_.ws } | Sort-Object -Unique)) {
++            $dhSeq = @(@($dhPv.phases) | Where-Object { $_.where -eq 'plan' -and $_.ws -eq $dhWs } | ForEach-Object {
++                $dhId = $_.id; $dhSp = @(@(Get-DhProp $dhState 'phases' @()) | Where-Object { $_.id -eq $dhId })
++                $dhRo = $(if ($dhSp.Count -eq 1) { Get-DhProp $dhSp[0] 'runOrder' -1 } else { -1 })
++                $(if ($dhRo -is [int] -or $dhRo -is [long]) { if ($dhRo -ge 0) { [int]$dhRo } else { 99999 } } else { 99999 })
++            })
++            for ($dhI = 1; $dhI -lt $dhSeq.Count; $dhI++) { if ($dhSeq[$dhI] -lt $dhSeq[$dhI - 1]) { $dhBad2 += "$dhWs out of run order: [$($dhSeq -join ',')]" } }
++        }
++        $dhW31 = @(@($dhPv.phases) | Where-Object { $_.id -eq 'W3.1' })
++        if ($dhW31.Count -ne 1 -or $dhW31[0].finished -ne '1' -or $dhW31[0].handed -ne '-> W3.1b') { $dhBad2 += "W3.1 not shown finished with '-> W3.1b'" }
++        $dhW41 = @(@($dhPv.phases) | Where-Object { $_.id -eq 'W4.1' })
++        if ($dhW41.Count -ne 1 -or $dhW41[0].where -ne 'apart') { $dhBad2 += 'W4.1 not shown apart, under Not in the order' }
++        $dhStoredN = @(Get-DhProp $dhState 'phases' @()).Count
++        Add-DhRow 'C2-case-tree-equals-state' (($dhStoredN -ge 9) -and ($dhChecked -eq $dhStoredN) -and ($dhBad2.Count -eq 0)) "fplan: $dhChecked of $dhStoredN stored phases compared line by line (wanted all, and 9 or more), goals [$($dhGotGoals -join ' ')]; mismatches: [$($dhBad2 -join ' || ')]"
++
++        # --- C3: fplan's lanes against its stored state and reasons.
++        $dhBad3 = @()
++        foreach ($dhNd in @(@(Get-DhProp $dhState 'nodes' @()) | Where-Object { [string](Get-DhProp $_ 'role' '') -eq 'workstream' })) {
++            $dhPs = @(@(Get-DhProp $dhState 'phases' @()) | Where-Object { [string](Get-DhProp $_ 'ws' '') -eq $dhNd.id })
++            $dhLane = @(@($dhPv.lanes) | Where-Object { $_.ws -eq $dhNd.id })
++            $dhNeeds = @(Get-DhIdList (Get-DhProp $dhNd 'needs' @()))
++            if ($dhPs.Count -eq 0 -and $dhNeeds.Count -eq 0) { if ($dhLane.Count -ne 0) { $dhBad3 += "$($dhNd.id) has a lane with nothing in it" }; continue }
++            if ($dhLane.Count -ne 1) { $dhBad3 += "$($dhNd.id) lanes $($dhLane.Count)"; continue }
++            if (@($dhLane[0].blocks).Count -ne $dhPs.Count) { $dhBad3 += "$($dhNd.id) blocks $(@($dhLane[0].blocks).Count), phases $($dhPs.Count)" }
++            foreach ($dhPh in $dhPs) {
++                $dhBl = @(@($dhLane[0].blocks) | Where-Object { $_.id -eq $dhPh.id })
++                $dhHeld = @(@(Get-DhProp (@(@(Get-DhProp $dhPlanRep 'unfinished' @()) | Where-Object { $_.id -eq $dhPh.id }) | Select-Object -First 1) 'reasons' @()) | Where-Object { $_.kind -eq 'replan-hold' }).Count -gt 0
++                if ($dhBl.Count -ne 1) { $dhBad3 += "$($dhPh.id) blocks $($dhBl.Count)"; continue }
++                if ($dhBl[0].actor -ne [string]$dhPh.actor -or $dhBl[0].actorText -ne [string]$dhPh.actor) { $dhBad3 += "$($dhPh.id) actor [$($dhBl[0].actor)/$($dhBl[0].actorText)] stored [$($dhPh.actor)]" }
++                if (($dhBl[0].held -eq '1') -ne $dhHeld) { $dhBad3 += "$($dhPh.id) held [$($dhBl[0].held)] by reasons [$dhHeld]" }
++            }
++        }
++        $dhWantArrows = @()
++        foreach ($dhPh in @(Get-DhProp $dhState 'phases' @())) { foreach ($dhNe in @(Get-DhIdList (Get-DhProp $dhPh 'needs' @()))) { $dhWantArrows += "phase|$dhNe|$($dhPh.id)" } }
++        foreach ($dhNd in @(Get-DhProp $dhState 'nodes' @())) { foreach ($dhNe in @(Get-DhIdList (Get-DhProp $dhNd 'needs' @()))) { $dhWantArrows += "workstream|$dhNe|$($dhNd.id)" } }
++        $dhGotArrows = @(@($dhPv.arrows) | ForEach-Object { "$($_.type)|$($_.from)|$($_.to)" })
++        if ((($dhWantArrows | Sort-Object) -join ' ') -ne (($dhGotArrows | Sort-Object) -join ' ')) { $dhBad3 += "arrows: wanted [$($dhWantArrows -join ' ')] shown [$($dhGotArrows -join ' ')]" }
++        $dhHeldShown = @(@($dhPv.lanes) | ForEach-Object { @($_.blocks) } | Where-Object { $_.held -eq '1' } | ForEach-Object { $_.id } | Sort-Object)
++        Add-DhRow 'C3-case-lanes' (($dhBad3.Count -eq 0) -and (($dhHeldShown -join ',') -eq 'W1.1,W1.2') -and (@($dhWantArrows | Where-Object { $_ -eq 'phase|W1.1|W1.2' }).Count -eq 1) -and (@($dhWantArrows | Where-Object { $_ -eq 'workstream|W1|W3' }).Count -eq 1)) "fplan lanes [$((@($dhPv.lanes) | ForEach-Object { $_.ws + ':' + @($_.blocks).Count }) -join ' ')], arrows [$($dhGotArrows -join ' ')], held [$($dhHeldShown -join ',')]; mismatches: [$($dhBad3 -join ' || ')]"
++
++        # --- C5: each unfinished phase's reasons as the report gives them, over four fixtures.
++        $dhBad5 = @()
++        $dhUnion = @()
++        foreach ($dhN in @('freason', 'fplan', 'fone', 'fdone')) {
++            foreach ($dhU in @(Get-DhProp $dhExp[$dhN] 'unfinished' @())) {
++                $dhWantR = (@(@(Get-DhProp $dhU 'reasons' @()) | ForEach-Object { [string]$_.kind }) -join ',')
++                $dhS = @(@($dhViews[$dhN].phases) | Where-Object { $_.id -eq $dhU.id })
++                $dhGotR = $(if ($dhS.Count -eq 1) { @($dhS[0].reasons) -join ',' } else { "shown $($dhS.Count) times" })
++                if ($dhWantR -ne $dhGotR) { $dhBad5 += "$dhN $($dhU.id): wanted [$dhWantR] shown [$dhGotR]" }
++                if ($dhS.Count -eq 1) { $dhUnion += @($dhS[0].reasons) }
++            }
++        }
++        $dhUnion = @($dhUnion | Sort-Object -Unique)
++        $dhEleven = @('tie', 'phase-need', 'no-run-order', 'waiting', 'lower-first', 'replan-hold', 'another-person', 'workstream-need', 'unplaced', 'concluded', 'merge-clash')
++        $dhLack5 = @($dhEleven | Where-Object { $dhUnion -notcontains $_ })
++        Add-DhRow 'C5-case-reasons-equal-report' (($dhBad5.Count -eq 0) -and ($dhLack5.Count -eq 0)) "kinds shown [$($dhUnion -join ', ')]; of the eleven, not shown [$($dhLack5 -join ', ')]; mismatches: [$($dhBad5 -join ' || ')]"
++
++        # --- C6: owners and the not-registered line.
++        $dhOwn = @{}
++        foreach ($dhS in @($dhPv.phases)) { $dhOwn[$dhS.id] = $dhS.ownerText }
++        $dhOther = @('W1.2', 'W2.1', 'W3.1b', 'W5.2') | ForEach-Object { "$_=[$($dhOwn[$_])]" }
++        $dhOtherOk = @(@('W1.2', 'W2.1', 'W3.1b', 'W5.2') | Where-Object { $dhOwn[$_] -ne 'owned by Person Bee' }).Count -eq 0
++        Add-DhRow 'C6-case-owned-by-other' $dhOtherOk "fplan: $($dhOther -join ' ')"
++        $dhMine = @('W1.1', 'W1.3', 'W4.1', 'W5.1') | ForEach-Object { "$_=[$($dhOwn[$_])]" }
++        $dhMineOk = @(@('W1.1', 'W1.3', 'W4.1', 'W5.1') | Where-Object { $dhOwn[$_] -ne 'owned by Dashboard Suite (you)' }).Count -eq 0
++        Add-DhRow 'C6-control-own-name' $dhMineOk "fplan: $($dhMine -join ' ')"
++        Add-DhRow 'C6-case-not-registered' (($dhViews['fnoone'].notRegistered -eq $true) -and ($dhViews['fplan'].notRegistered -eq $false) -and ($dhViews['fplan'].me -eq 'You are Dashboard Suite.')) "fnoone shows the not-registered line: $($dhViews['fnoone'].notRegistered); fplan: $($dhViews['fplan'].notRegistered), its line [$($dhViews['fplan'].me)]"
++
++        # --- C9: this person's next, and each other person's.
++        $dhOthersB = @(@(Get-DhProp $dhPlanRep 'others' @()) | Where-Object { $_.person -eq $dhFx.PidB })
++        $dhIdsB = @()
++        foreach ($dhO in $dhOthersB) { $dhIdsB += @(@($dhO.ids) | Where-Object { $dhI = $_; @(@($dhPv.phases) | Where-Object { $_.id -eq $dhI }).Count -gt 0 }) }
++        $dhOfB = @(@($dhPv.phases) | Where-Object { @($_.nextOf -split ' ') -contains $dhFx.PidB } | ForEach-Object { $_.id } | Sort-Object)
++        $dhNamed = @(@($dhPv.next) | Where-Object { $_.person -eq $dhFx.PidB -and $_.text.Contains('Person Bee') }).Count
++        Add-DhRow 'C9-case-marks-equal-report' (((@($dhPv.yourNext) -join ',') -eq $dhPlanNext) -and ($dhPlanNext -eq 'W1.3') -and (($dhOfB -join ',') -eq ((@($dhIdsB) | Sort-Object) -join ',')) -and ($dhOfB.Count -ge 1) -and ($dhNamed -eq 1)) "your next marked on [$(@($dhPv.yourNext) -join ',')], report next [$dhPlanNext]; Person Bee's marked on [$($dhOfB -join ',')], report [$($dhIdsB -join ',')]; Person Bee named in Next $dhNamed time(s)"
++
++        # --- C10, the tree and the lanes: the marker as text in freason.
++        $dhRv = $dhViews['freason']
++        $dhT1 = @(@($dhRv.phases) | Where-Object { $_.id -eq 'W1.1' })
++        $dhB1 = @(@($dhRv.lanes) | ForEach-Object { @($_.blocks) } | Where-Object { $_.id -eq 'W1.1' })
++
++        # --- C4: the side panel, the first by the deep link in a fresh load of the tab.
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = 'about:blank' })
++        Start-Sleep -Milliseconds 500
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = ($dhSrv.Base + '/#k=' + $dhSrv.Key + '&p=freason&ph=W1.1') })
++        $dhP1 = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.panel.phase -eq 'W1.1') -and ($script:DhPj.panel.promptExists -eq '1') -and ($script:DhPj.panel.planExists -eq '1') } 45 1000
++        $dhPj = Get-DhProj $dhEdge
++        $dhScope1 = [string](Get-DhProp (@(@(Get-DhProp (Get-DhProp $dhExp['freason'] 'state' $null) 'phases' @()) | Where-Object { $_.id -eq 'W1.1' }) | Select-Object -First 1) 'scope' '')
++        Add-DhRow 'C4-case-panel-one-person' ($dhP1 -and (-not $dhPj.panel.hidden) -and ($dhPj.panel.scope -eq $dhScope1) -and $dhPj.panel.prompt.Contains('kdpromptone') -and $dhPj.panel.plan.Contains('kdplanone') -and (-not $dhPj.panel.prompt.Contains('kdplanone')) -and ($dhPj.url -notmatch 'k=')) "deep link: panel on [$($dhPj.panel.phase)], scope as stored: $($dhPj.panel.scope -eq $dhScope1); prompt holds kdpromptone: $($dhPj.panel.prompt.Contains('kdpromptone')); plan holds kdplanone: $($dhPj.panel.plan.Contains('kdplanone')); address after load [$($dhPj.url -replace '[0-9a-f]{64}', '<key>')]"
++        $dhPanelOne = $dhPj.panel
++        $dhProbeAfter = $dhPj.probe
++        $dhTreeAfter = $dhPj.tree
++
++        Set-DhRoute $dhEdge '#p=fplan&ph=W1.1'
++        $dhP2 = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.name -eq 'fplan') -and ($script:DhPj.panel.phase -eq 'W1.1') -and ($script:DhPj.panel.promptExists -eq '1') -and ($script:DhPj.panel.planExists -eq '1') } 45 1000
++        $dhPj = Get-DhProj $dhEdge
++        Add-DhRow 'C4-case-panel-shared' ($dhP2 -and $dhPj.panel.prompt.Contains('kdpromptshared') -and $dhPj.panel.plan.Contains('kdplanshared') -and (-not $dhPj.panel.prompt.Contains('kdpromptone'))) "fplan W1.1: panel on [$($dhPj.panel.phase)]; prompt holds kdpromptshared: $($dhPj.panel.prompt.Contains('kdpromptshared')); plan holds kdplanshared: $($dhPj.panel.plan.Contains('kdplanshared'))"
++
++        Set-DhRoute $dhEdge '#p=freason&ph=W2.2'
++        $dhP3 = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.name -eq 'freason') -and ($script:DhPj.panel.phase -eq 'W2.2') -and ($script:DhPj.panel.planPhase -eq 'W2.2') -and ($script:DhPj.panel.plan -ne 'reading') -and ($script:DhPj.panel.prompt -ne 'reading') } 45 1000
++        $dhPj = Get-DhProj $dhEdge
++        $dhForeign = @($dhDocMarkers | Where-Object { $dhPj.panel.plan.Contains($_) -or $dhPj.panel.prompt.Contains($_) })
++        Add-DhRow 'C4-control-no-plan' ($dhP3 -and ($dhPj.panel.planExists -eq '0') -and ($dhPj.panel.plan -eq 'No plan.md yet.') -and ($dhForeign.Count -eq 0)) "freason W2.2: plan exists [$($dhPj.panel.planExists)], text [$($dhPj.panel.plan)]; markers of other phases shown: [$($dhForeign -join ', ')]"
++
++        Add-DhRow 'C10-case-marker-text' (($dhT1.Count -eq 1) -and $dhT1[0].short.Contains($DhMarker) -and ($dhB1.Count -eq 1) -and $dhB1[0].title.Contains($DhMarker) -and $dhPanelOne.scope.Contains($DhMarker) -and $dhPanelOne.prompt.Contains($DhMarker) -and $dhPanelOne.plan.Contains($DhMarker) -and ($dhRv.probe -eq 'none') -and ($dhProbeAfter -eq 'none')) "freason W1.1: tree line [$(if ($dhT1.Count) { $dhT1[0].short })], lane title holds it: $(if ($dhB1.Count) { $dhB1[0].title.Contains($DhMarker) }), panel scope/prompt/plan hold it: $($dhPanelOne.scope.Contains($DhMarker))/$($dhPanelOne.prompt.Contains($DhMarker))/$($dhPanelOne.plan.Contains($DhMarker)); #dashprobe: $($dhRv.probe), $dhProbeAfter"
++        Add-DhRow 'C10-control-page-element' ($dhTreeAfter -eq 'found') "document.querySelector('#tree'): $dhTreeAfter"
++
++        # --- C12: the document route takes a phase id and a document name, nothing else.
++        $dhK = @{ 'X-Keel-Key' = $dhSrv.Key }
++        $dhDoc = { param($DhQ) Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/doc?' + $DhQ) $dhK }
++        $dhEsc = { param($DhS) [Uri]::EscapeDataString($DhS) }
++        $dhClean = { param($DhR) -not ($DhR.Body.Contains('kdquarsecret') -or @($dhDocMarkers | Where-Object { $DhR.Body.Contains($_) }).Count -gt 0) }
++        $dhQ1 = & $dhDoc ('project=freason&doc=plan&phase=' + (& $dhEsc '..\..\home\.keel\quarantine\fquar\secret.md'))
++        $dhQ2 = & $dhDoc ('project=freason&doc=prompt&phase=' + (& $dhEsc $dhFx.Secret))
++        $dhQ3a = & $dhDoc ('project=fquar&doc=plan&phase=' + (& $dhEsc $dhFx.Secret))
++        $dhQ3b = & $dhDoc ('project=fquar&doc=prompt&phase=' + (& $dhEsc '..\..\quarantine\fquar\secret'))
++        $dhQ4 = & $dhDoc 'project=freason&doc=plan&phase=W9.9'
++        $dhQ5 = & $dhDoc ('project=freason&phase=W1.1&doc=' + (& $dhEsc '..\x'))
++        $dhQ6 = & $dhDoc 'project=freason&doc=plan&phase=W1.1'
++        Add-DhRow 'C12-case-dotdot' ((@(400, 404) -contains $dhQ1.Code) -and (& $dhClean $dhQ1)) "phase '..\..\home\.keel\quarantine\fquar\secret.md': $($dhQ1.Code) [$($dhQ1.Body.Trim())]"
++        Add-DhRow 'C12-case-absolute' ((@(400, 404) -contains $dhQ2.Code) -and (& $dhClean $dhQ2)) "phase naming the quarantine file's full path: $($dhQ2.Code) [$($dhQ2.Body.Trim())]"
++        Add-DhRow 'C12-case-quarantine' ((@(400, 404) -contains $dhQ3a.Code) -and (& $dhClean $dhQ3a) -and (@(400, 404) -contains $dhQ3b.Code) -and (& $dhClean $dhQ3b)) "fquar, the full path: $($dhQ3a.Code) [$($dhQ3a.Body.Trim())]; '..\..\quarantine\fquar\secret': $($dhQ3b.Code) [$($dhQ3b.Body.Trim())]"
++        Add-DhRow 'C12-case-unknown-phase' ((@(400, 404) -contains $dhQ4.Code) -and (& $dhClean $dhQ4)) "phase W9.9: $($dhQ4.Code) [$($dhQ4.Body.Trim())]"
++        Add-DhRow 'C12-case-unknown-doc' ((@(400, 404) -contains $dhQ5.Code) -and (& $dhClean $dhQ5)) "doc '..\x': $($dhQ5.Code) [$($dhQ5.Body.Trim())]"
++        Add-DhRow 'C12-control-known-plan' (($dhQ6.Code -eq 200) -and $dhQ6.Body.Contains('kdplanone') -and ((Get-DhHeader $dhQ6 'Cache-Control') -eq 'no-store')) "freason W1.1 plan: $($dhQ6.Code), holds kdplanone: $($dhQ6.Body.Contains('kdplanone')), Cache-Control [$(Get-DhHeader $dhQ6 'Cache-Control')]"
++
++        # A stored prompt path is the state's, and the state tool takes any text for it, so the
++        # route's own check that the prompt lies inside the project is reached by two phases whose
++        # registered prompt is the quarantine file: by its full path, and by a relative path that
++        # climbs out of the project to it. Without that check each request would serve the file.
++        $dhRelUri = (New-Object System.Uri(($dhFx.Reason.TrimEnd('\') + '\'))).MakeRelativeUri((New-Object System.Uri($dhFx.Secret)))
++        $dhRelSecret = [Uri]::UnescapeDataString($dhRelUri.ToString()).Replace('/', '\')
++        [void](Invoke-DhAct 'register the quarantine file as two freason prompts' {
++                Assert-DhK @('revise-phase', '-Path', $dhFx.Reason, '-Phase', 'W2.3', '-PromptPath', $dhFx.Secret)
++                Assert-DhK @('revise-phase', '-Path', $dhFx.Reason, '-Phase', 'W2.4', '-PromptPath', $dhRelSecret)
++            })
++        $dhOutsideSeen = Wait-DhUntil {
++            $script:DhQo1 = & $dhDoc 'project=freason&doc=prompt&phase=W2.3'
++            $script:DhQo2 = & $dhDoc 'project=freason&doc=prompt&phase=W2.4'
++            -not ($script:DhQo1.Body.Contains('"exists":false') -or $script:DhQo2.Body.Contains('"exists":false'))
++        } 30 1000
++        Add-DhRow 'C12-case-stored-prompt-outside' ($dhOutsideSeen -and ($script:DhQo1.Code -eq 404) -and (& $dhClean $script:DhQo1) -and ($script:DhQo2.Code -eq 404) -and (& $dhClean $script:DhQo2) -and $dhRelSecret.StartsWith('..\')) "W2.3, prompt at the quarantine file's full path: $($script:DhQo1.Code) [$($script:DhQo1.Body.Trim())]; W2.4, prompt at [$dhRelSecret]: $($script:DhQo2.Code) [$($script:DhQo2.Body.Trim())]"
++
++        # --- the controls: each one act, and the page follows it.
++        Set-DhRoute $dhEdge '#p=freason'
++        [void](Wait-DhUntil { (Get-DhProj $dhEdge).name -eq 'freason' } 30 500)
++        $dhA0 = @((Get-DhProj $dhEdge).attention).Count
++        [void](Invoke-DhAct 'give freason W2.3 a past due date' { Assert-DhK @('revise-phase', '-Path', $dhFx.Reason, '-Phase', 'W2.3', '-Due', '2020-01-01') })
++        $dhC1c = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; (@($script:DhPj.attention).Count -eq $dhA0 + 1) -and (@(@($script:DhPj.attention) | Where-Object { $_.kind -eq 'overdue' }).Count -eq 1) } 30 1000
++        Add-DhRow 'C1-control-one-more-entry' $dhC1c "freason's entries $dhA0 -> $(@($script:DhPj.attention).Count) after one overdue phase"
++
++        $dhR0 = @(@((Get-DhProj $dhEdge).phases) | Where-Object { $_.id -eq 'W2.2' } | ForEach-Object { @($_.reasons) -join ',' }) -join ''
++        [void](Invoke-DhAct 'deliver freason W2.1' { Complete-DhPhase $dhFx.Reason 'W2.1' })
++        $dhC5c = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; $dhS = @(@($script:DhPj.phases) | Where-Object { $_.id -eq 'W2.2' }); ($dhS.Count -eq 1) -and (@($dhS[0].reasons) -notcontains 'phase-need') } 30 1000
++        $dhR1 = @(@($script:DhPj.phases) | Where-Object { $_.id -eq 'W2.2' } | ForEach-Object { @($_.reasons) -join ',' }) -join ''
++        Add-DhRow 'C5-control-need-delivered' ($dhC5c -and ($dhR0 -like '*phase-need*')) "freason W2.2's reasons [$dhR0] -> [$dhR1] after W2.1 was delivered"
++
++        Set-DhRoute $dhEdge '#p=fplan'
++        [void](Wait-DhUntil { (Get-DhProj $dhEdge).name -eq 'fplan' } 30 500)
++        [void](Invoke-DhAct 'add W4.2 to fplan' { Assert-DhK @('add-phase', '-Path', $dhFx.Plan, '-Phase', 'W4.2', '-Scope', 'a phase added late', '-Actor', 'agent', '-RunOrder', '2') })
++        $dhC2c = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; @(@($script:DhPj.phases) | Where-Object { $_.id -eq 'W4.2' }).Count -eq 1 } 30 1000
++        Add-DhRow 'C2-control-added-phase-appears' $dhC2c "fplan W4.2 shown after it was added: $dhC2c"
++
++        [void](Invoke-DhAct 'take W1.2 of fplan off its need' { Assert-DhK @('revise-phase', '-Path', $dhFx.Plan, '-Phase', 'W1.2', '-Needs', 'none') })
++        $dhC3c = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; @(@($script:DhPj.arrows) | Where-Object { $_.from -eq 'W1.1' -and $_.to -eq 'W1.2' }).Count -eq 0 } 30 1000
++        Add-DhRow 'C3-control-need-removed' $dhC3c "fplan arrows after W1.2's need was taken away: [$((@($script:DhPj.arrows) | ForEach-Object { "$($_.type)|$($_.from)|$($_.to)" }) -join ' ')]"
++
++        [void](Invoke-DhAct 'deliver the fplan re-plan W1.3' { Complete-DhPhase $dhFx.Plan 'W1.3' })
++        $dhNew = Invoke-DhAct 'read fplan after its re-plan' { Get-DhReport $dhFx.Plan }
++        $dhNewNext = [string](Get-DhProp (Get-DhProp $dhNew 'next' $null) 'id' '')
++        $dhC9c = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; (@($script:DhPj.yourNext) -join ',') -eq $dhNewNext } 30 1000
++        Add-DhRow 'C9-control-next-moves' ($dhC9c -and ($dhNewNext -ne '') -and ($dhNewNext -ne 'W1.3')) "fplan's next after W1.3 was delivered [$dhNewNext]; marked on [$(@($script:DhPj.yourNext) -join ',')]"
++        Start-Sleep -Seconds 5
++    }
++    finally {
++        Stop-DhServer $dhSrv
++        Close-DhWindow
++        $script:DhLastSnap = $null
++        Stop-DhEdge $dhEdge
++    }
++}
++
+ # ---------------------------------------------------------------------------
+ # The cases
+ # ---------------------------------------------------------------------------
+@@ -895,7 +1602,8 @@ function Invoke-DhCases {
+         $dhC1 = Get-DhCallCount $dhF1 $false
+         Add-DhRow 'C7-control-no-write-no-reading' ($dhFreshRemote -and ($dhC1 -eq $dhC0)) "a fresh remote reading of fone seen: $dhFreshRemote; fone's local readings over 10 s with no write: $dhC0 -> $dhC1"
+         [void](Invoke-DhAct 'put fone W1.3 at the human gate' { Assert-DhK @('set-stage', '-Path', $dhF1, '-Phase', 'W1.3', '-Stage', 'awaiting-human') })
+-        $dhT0 = [DateTime]::UtcNow
++        # The clock starts when the write ended, not after the act's snapshot was taken.
++        $dhT0 = $script:DhActBodyDone
+         $dhSeen7 = Wait-DhUntil { $dhPg = Get-DhPage $dhEdge; @(Get-DhHomeOf $dhPg 'fone' | Where-Object { $_.kind -eq 'human-gate' -and $_.phase -eq 'W1.3' }).Count -eq 1 } 15 250
+         $dhElapsed = ([DateTime]::UtcNow - $dhT0).TotalSeconds
+         Start-Sleep -Seconds 6
+@@ -1001,8 +1709,6 @@ function Invoke-DhCases {
+         Stop-DhEdge $dhEdge
+     }
+ 
+-    Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 8) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
+-
+     # C6, the cache: the API marker in no cached file, the static marker in at least one.
+     if ($null -ne $dhEdge) {
+         $dhCache = Join-Path $dhEdge.Profile 'Default\Cache'
+@@ -1012,6 +1718,12 @@ function Invoke-DhCases {
+         Add-DhRow 'C6-case-api-marker-not-in-cache' ($dhApiFiles -eq 0) "files in the Edge cache holding the marker served only by the API: $dhApiFiles"
+         $script:DhCacheCounts = "api marker $dhApiFiles, static marker $dhStaticFiles"
+     }
++
++    # The second session: the project page, over the six fixtures above and three more.
++    Invoke-DhPageCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe -DhOld @{ fone = $dhF1; fshared = $dhF2; fdone = $dhF3; fquar = $dhF4; fpush = $dhF6 }
++
++    # C12 over both sessions: every window from the first fixtures to the end.
++    Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
+ }
+ 
+ # ---------------------------------------------------------------------------
+@@ -1034,7 +1746,10 @@ $script:DhCacheCounts = ''
+ 
+ foreach ($DhVar in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) { Remove-Item -LiteralPath "Env:$($DhVar.Name)" }
+ $DhGitGlobal = Join-Path $script:DhRoot 'gitglobal'
+-Set-DhFile $DhGitGlobal ''
++# No housekeeping git starts by itself after a commit, a push or a pull (an automatic gc, a
++# receiving repository's gc, a maintenance run): each can run on after the command that started it
++# returns, and change a file in a window the suite closes.
++Set-DhFile $DhGitGlobal "[gc]`n`tauto = 0`n[receive]`n`tautogc = false`n[maintenance]`n`tauto = false`n"
+ $env:GIT_CONFIG_GLOBAL = $DhGitGlobal
+ $env:GIT_CONFIG_NOSYSTEM = '1'
+ $env:HOME = $script:DhRoot
+@@ -1083,7 +1798,7 @@ try {
+         $DhFailed++
+         Write-Output "  FAIL  fixture step: $DhAbort"
+     }
+-    if ($script:DhC7Seconds -ge 0) { Write-Output ("  report: a write reached the page after {0:N1} s" -f $script:DhC7Seconds) }
++    if ($script:DhC7Seconds -ge 0) { Write-Output ("  report: a write reached the page {0:N1} s after the write ended" -f $script:DhC7Seconds) }
+     if ($script:DhCacheCounts) { Write-Output "  report: Edge cache files holding a marker: $($script:DhCacheCounts)" }
+ }
+ finally {

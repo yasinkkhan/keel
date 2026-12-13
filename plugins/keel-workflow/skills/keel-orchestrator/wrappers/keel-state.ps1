@@ -5865,7 +5865,10 @@ function Write-StatusReport {
     # 'status -Report': one JSON document and nothing else. The actionable entries are the lines
     # 'status -Actionable' prints, in its order, each under its kind with the ids its text names;
     # 'state' is the text 'status -Json' prints, taken before anything was computed, set in whole.
-    param($WsrProj, $WsrState, [string]$WsrStateJson, [bool]$WsrShared, $WsrNext, $WsrOthers, $WsrUnowned, $WsrUnfinished)
+    # 'me' is the person this machine is, in a project that shares its progress, as 'status' finds
+    # it (Get-SpMe), or null; 'people' is every person file's id and name there, and empty in a
+    # project that keeps its progress on one machine. No machine code is carried.
+    param($WsrProj, $WsrState, [string]$WsrStateJson, [bool]$WsrShared, $WsrNext, $WsrOthers, $WsrUnowned, $WsrUnfinished, $WsrMe = $null)
     $wsrEntries = New-Object System.Collections.ArrayList
     foreach ($wsrE in $script:RptEntries) {
         $wsrLines = @($wsrE.lines.ToArray() | ForEach-Object { [string]$_ })
@@ -5879,6 +5882,14 @@ function Write-StatusReport {
     $wsrChange = if ($WsrShared) { Get-ProgressDir $wsrSlug } else { Get-StatePath $wsrSlug }
     $wsrFolders = [ordered]@{}
     foreach ($wsrP in @(Get-Phases $WsrState)) { $wsrFolders[[string]$wsrP.id] = (Get-PhaseDir $wsrSlug ([string]$wsrP.id)) }
+    $wsrMeOut = $null
+    $wsrPeople = New-Object System.Collections.ArrayList
+    if ($WsrShared) {
+        if ($null -ne $WsrMe) { $wsrMeOut = [ordered]@{ id = [string](Get-Prop $WsrMe 'id' ''); name = [string](Get-Prop $WsrMe 'name' '') } }
+        foreach ($wsrPe in @($script:SpCtx[$wsrSlug].People | Sort-Object -Property id)) {
+            [void]$wsrPeople.Add([ordered]@{ id = [string](Get-Prop $wsrPe 'id' ''); name = [string](Get-Prop $wsrPe 'name' '') })
+        }
+    }
     $wsrObj = [ordered]@{
         report     = 1
         project    = [string](Get-Prop $WsrState 'project' '')
@@ -5891,6 +5902,8 @@ function Write-StatusReport {
         nextLine   = $wsrNextLine
         others     = @($WsrOthers)
         unowned    = @($WsrUnowned)
+        me         = $wsrMeOut
+        people     = @($wsrPeople.ToArray())
         unfinished = @($WsrUnfinished)
         folders    = $wsrFolders
     }
@@ -5943,9 +5956,10 @@ if ([string]::IsNullOrWhiteSpace($Command)) {
     Write-Output "  the project is the main checkout's, named by its folder; resolve and status say so."
     Write-Output "  'status -Json' prints the project's stored state as JSON."
     Write-Output "  'status -Report [-Remote]' prints the status as one JSON document and nothing else: each"
-    Write-Output "  actionable line as an entry with its kind and ids, next, others, unowned, each unfinished"
-    Write-Output "  phase with the reasons it is or is not next, each phase's folder, and the stored state. It reads"
-    Write-Output "  the remote only with -Remote. 'list -Json' prints the projects list as JSON."
+    Write-Output "  actionable line as an entry with its kind and ids, next, others, unowned, who this machine is"
+    Write-Output "  and every person (in a project that shares its progress), each unfinished phase with the"
+    Write-Output "  reasons it is or is not next, each phase's folder, and the stored state. It reads the remote"
+    Write-Output "  only with -Remote. 'list -Json' prints the projects list as JSON."
     Write-Output "  Stamps: new ones carry the local offset; those written into a committed file, and the times a"
     Write-Output "  report publishes, are in UTC with a Z. They are compared as instants and shown in local time."
     Write-Output "  'revise-phase -Correction' appends a dated note to a DELIVERED phase; its scope stays."
@@ -6858,7 +6872,7 @@ switch ($Command) {
     # The item lines print here too: a project with no phases yet can still have been sent work.
     if ($phases.Count -eq 0 -and -not $stOrdered) {
         Say '  No phases declared yet.'; Write-HandoffLine $proj $state; Write-UnpushedCommitsLine $proj $cfg; Write-ItemLines $proj.Slug
-        if ($Report) { Write-StatusReport $proj $state $jrStateJson $stShared $null @() @() @() }
+        if ($Report) { Write-StatusReport $proj $state $jrStateJson $stShared $null @() @() @() $stMe }
         exit 0
     }
 
@@ -7284,7 +7298,7 @@ switch ($Command) {
             ClashFirst = $(if ($stClashNext) { [string]$runnable[0].id } else { '' })
         }
         $jrUnfinished = @(Get-PhaseReasons $jrCtx)
-        Write-StatusReport $proj $state $jrStateJson $stShared $jrNext @($jrOthers.ToArray()) @($jrUnowned.ToArray()) $jrUnfinished
+        Write-StatusReport $proj $state $jrStateJson $stShared $jrNext @($jrOthers.ToArray()) @($jrUnowned.ToArray()) $jrUnfinished $stMe
     }
     exit 0
 }

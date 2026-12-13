@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Verifier round 1 returned INCONCLUSIVE (C8 post-enact only, no FAIL) with two notes acted on: the document route\u0027s check that a stored prompt path lies inside the project had no suite row reaching it (the state tool accepts any prompt path, so it is reachable in real use), and the CHANGELOG said a second session reads pages over nine scratch projects where eight pages are read. A row was added and the sentence corrected, so a second verify round is owed.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-13T15:08:09Z"
+}

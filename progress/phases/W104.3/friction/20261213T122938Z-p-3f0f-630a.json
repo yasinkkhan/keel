@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The dashboard suite\u0027s first runs failed two new rows for the suite\u0027s own reasons, not the page\u0027s: C2 asked for 10 phase lines where its fixture holds 9, and C12 reported write-time changes in the fplan origin\u0027s object files, caused by a local clone hard-linking those files and git re-touching them through the clone. Repaired: C2 compares every stored phase, the clone is made with --no-hardlinks, and the snapshot reads each file\u0027s own write time.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-13T12:29:38Z"
+}

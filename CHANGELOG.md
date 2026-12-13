@@ -4,7 +4,7 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
-## marketplace 0.101.0 - 2026-12-10
+## marketplace 0.101.0 - 2026-12-13
 
 - **`keel-workflow` 0.93.0: the state tool reports as data.** `status -Report [-Remote]` prints the
   status as one JSON document, `list -Json` prints the projects list as JSON, and the no-argument
@@ -14,7 +14,8 @@ changed and why.
   - **`status -Report`** prints one JSON object and nothing else: `report` (1), `project`, `root`,
     `shared`, `changePath` (the progress folder of a project that shares its progress, else its
     state file), `remote` (`asked`, and `read`: whether a reading of the remote was taken),
-    `actionable`, `next`, `nextLine`, `others`, `unowned`, `unfinished`, `folders` and `state`.
+    `actionable`, `next`, `nextLine`, `others`, `unowned`, `me`, `people`, `unfinished`, `folders`
+    and `state`.
     `actionable` holds the lines `status -Actionable` prints, in its order, each entry with a `kind`
     and the `ids` its text names (goals, epics, workstreams, phases, signals and items). The kind is
     named where each line is printed, one of 37: `concluded`, `worktree`, `keel-version-drift`,
@@ -28,7 +29,11 @@ changed and why.
     `progress-uncommitted-unchecked`, `progress-uncommitted`, `handoff-stale` and `items-received`.
     `next` is the item `status` names next (`kind` phase, plan or close, and `id`), or null where it
     names none. `others` and `unowned` are the items on those lines in a project that shares its
-    progress. `unfinished` is every phase not delivered, abandoned or handed over, with its stage,
+    progress. `me` is the person this machine is registered as there (`id` and `name`), or null
+    where it is none or the project keeps its progress on one machine; `people` is every person of
+    such a project, by id, with each one's name, and empty in any other. A page can then say whose a
+    phase is by name and which items are the reader's own, where the text forms name a person only
+    inside a line. `unfinished` is every phase not delivered, abandoned or handed over, with its stage,
     owner and folder, and either `next: true` or the reasons it is not next, each with the ids it
     rests on, from a closed list: `concluded`, `another-person`, `no-run-order`, `waiting`,
     `phase-need`, `workstream-need`, `replan-hold`, `merge-clash`, `unplaced`, `tie`, `lower-first`
@@ -58,6 +63,19 @@ changed and why.
   not-pulled line with the time the remote was read, and each phase waiting at the human gate with
   its workstream's title and scope. The menu marks each project open or concluded, `[PATH MISSING]`
   when its folder is gone and `quarantine` when that is on, with its count of entries.
+  - **Each project has a page of its own**, opened from the menu: what needs the operator there,
+    above its plan; who is next, and each other person's next; the goals with the workstreams that
+    claim them; the plan as a tree of epics, workstreams and phases, each phase line with its short
+    name, stage, kind, its eight gates' verdicts, its owner by name ("(you)" for the reader's own)
+    and the reasons it is or is not next, a handed-over phase shown finished and a phase out of the
+    order shown apart; and the workstreams as lanes of phase blocks marked by actor, with an arrow
+    for each declared need and a re-plan's holds marked. A phase opens a side panel with its scope,
+    its prompt and its plan, and its address links straight to it. In a project that shares its
+    progress, a machine registered as no one is told so. Nothing on the page starts anything.
+  - **A document is asked for by a phase id and a document name**, `plan` or `prompt`, never by a
+    path: the server serves the phase's `plan.md` from the folder the state tool names, or its
+    stored prompt only when that lies inside the project's folder, and refuses anything else before
+    it opens a file.
   - **It reads only through the state tool** (`list -Json` and `status -Report`), a project again
     within seconds of a change to its state file or progress folder, each remote once a minute, and
     every remote at once on the page's button. It writes no file and never starts or drives a
@@ -72,7 +90,11 @@ changed and why.
     Edge: each guard beside a request it lets through, the menu and the home list against the
     state tool's own reports, markup in a title shown as text, a change reaching the page, the remote
     reading's pace and its button, the browser's cache, and that no file changes while the server
-    runs between the suite's own acts.
+    runs between the suite's own acts. A second session reads the page of each of eight scratch
+    projects against the state tool's reports, among them a shared one with two people in two homes
+    and one whose first workstream an older keel added: the entries, the tree, the lanes and their
+    arrows, every reason, the owners, each person's next, the side panel by deep link, and the
+    document route's refusals beside a plan it serves.
 
 ## marketplace 0.100.0 - 2026-12-09
 

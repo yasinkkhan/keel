@@ -1,0 +1,8 @@
+{
+    "question":  "Where does a deep link carry the key?",
+    "answer":  "The page reads k= anywhere in the fragment, so #k=\u003ckey\u003e\u0026p=\u003cproject\u003e\u0026ph=\u003cphase\u003e opens the panel in a fresh tab; inside a tab the key is in session storage and #p=..\u0026ph=.. suffices.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-13T11:29:43Z"
+}

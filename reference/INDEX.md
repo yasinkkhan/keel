@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 762006afe73fa19f
+Inputs hash: 6dfd2036ea5e6be3
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -79,7 +79,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - 9. Was it worth it
 
 ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (70841 bytes, modified 2026-12-10, sha cdf2b9685852)
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (71965 bytes, modified 2026-12-13, sha 50061e704e1e)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
