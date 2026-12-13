@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The W104.4 prompt was drafted with a Read from line quoting the plugin folder by its full user-folder path, which the commit gate refused (private names and user paths); rewritten from %USERPROFILE% before the records commit.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-13T18:16:02Z"
+}

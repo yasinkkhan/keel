@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 6dfd2036ea5e6be3
+Inputs hash: 16bf605929a844ec
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -79,7 +79,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - 9. Was it worth it
 
 ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (71965 bytes, modified 2026-12-13, sha 50061e704e1e)
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (80326 bytes, modified 2026-12-13, sha d4fcdf1640ca)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -92,6 +92,7 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - Delivery record - W104.0 (appended 2026-12-10, from `progress/phases/W104.0/artifacts/delivery-record.md`)
 - Delivery record - W104.1 (appended 2026-12-10, from `progress/phases/W104.1/artifacts/delivery-record.md`)
 - Delivery record - W104.2 (appended 2026-12-10, from `progress/phases/W104.2/artifacts/delivery-record.md`)
+- Delivery record - W104.3 (appended 2026-12-13, from `progress/phases/W104.3/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -272,6 +273,18 @@ W104.3 - the project page and the release  (16162 bytes, modified 2026-12-10, sh
 - Out of scope for this phase
 - The enact step
 - The delivery record
+- Do not
+
+### `plan/prompts/W104.4-prompt.md`
+W104.4 - real use  (9085 bytes, modified 2026-12-13, sha f1ab32a110f0)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- If this phase waits
 - Do not
 
 ### `plan/prompts/W92.3-prompt.md`
