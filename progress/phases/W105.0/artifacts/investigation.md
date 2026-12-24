@@ -1,6 +1,6 @@
 # W105.0 investigation
 
-Open: the questions below are being put to the operator one at a time. No verdict is recorded yet.
+Both questions were put to the operator on 2026-12-24 and answered the same day.
 
 Positive control: the search that found no transcripts for four projects finds keel's 43 with the same
 match, and the two ways of tying a verdict to its session agree on all 301 while reading different
@@ -67,4 +67,15 @@ What bears on it: the tree shows how epics and workstreams nest and is where the
 workstream land; a list built from sessions has none to show for the four projects whose transcripts are
 gone, except from their recorded verdicts' dates.
 
-Answer: not yet given.
+Answer, Yasin Khan (p-3f0f), 2026-12-24, in full: "proceed with recommendation". That is option A.
+
+## Found after the questions were put
+
+- **A transcript folder's name is not proof of whose sessions it holds.** Two folders' names begin with
+  keel's; every session of the second first ran in another folder (`measure5.py`, the counts by first
+  working directory). The spec ties a session to a project by its working directory.
+- **Four `record-verdict` commands of 305 show no accepted verdict** (`measure5.py`). The spec counts a
+  command only when the state tool accepted it.
+- **The figures in `grounding.md` are of that run.** Sessions have run since. `measure.py` leaves out
+  every record after 15:00:00 UTC that day and prints the same figures each time; the spec quotes those
+  ($868.89 where the grounding has $872.05).

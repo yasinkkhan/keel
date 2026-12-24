@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 66fc11051c4557d8
+Inputs hash: 0df7e819487d396a
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (26710 bytes, modified 2026-12-24, sha 4e1d5d7db527)
+E4 - keel has a local web dashboard  (27219 bytes, modified 2026-12-24, sha 6ef7005bb8c5)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -99,6 +99,21 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - Delivery record - W104.3 (appended 2026-12-13, from `progress/phases/W104.3/artifacts/delivery-record.md`)
 - Phase W104.5 - what the read-only page lacks (added by re-plan W108.1, 2026-12-23)
 - Delivery record - W104.5 (appended 2026-12-23, from `progress/phases/W104.5/artifacts/delivery-record.md`)
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W105_session-history-and-cost.md`
+W105 - The dashboard shows each workstream's session history and each phase's cost at list price  (34154 bytes, modified 2026-12-24, sha 130219d7647b)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W105.1 - the session reader
+- Phase W105.2 - the list, the cost and the release
+- Delivery record - W105.0 (appended 2026-12-24, from `progress/phases/W105.0/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -303,6 +318,17 @@ W104.5 - what the read-only page lacks  (9950 bytes, modified 2026-12-23, sha c2
 - The enact step
 - The delivery record
 - If this phase waits
+- Do not
+
+### `plan/prompts/W105.1-prompt.md`
+W105.1 - the session reader  (12513 bytes, modified 2026-12-24, sha 7f606d179036)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
 - Do not
 
 ### `plan/prompts/W92.3-prompt.md`

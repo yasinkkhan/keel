@@ -179,6 +179,7 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 | **D15** | 2026-12-23 | Two items wider than section 1 are not yet in any workstream and are put to the operator at W107's planning: a plain session started in any existing folder, and a new project started from the home page. | **Proposed by the planning session.** The first lets whoever holds the page's key start Claude anywhere on the machine, where the plan so far stops at a project's own folder; that is a risk for the operator to weigh. |
 | **D16** | 2026-12-23 | W104 ships twice: marketplace 0.101.0, and a second release with W104.5. | **Proposed by the planning session**, reading D7's release half as one release per finished slice. |
 | **D17** | 2026-12-24 | Amends D11: besides its settings file, the server keeps one small record of each session on this machine, outside every project: its dates, phases, model, token counts and cost, and none of the conversation. It still never writes a project's state, a transcript or a project folder. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W105.0's Q1 ("proceed with recommendation"). Claude Code deletes a transcript after 30 days by default, and with it the history and cost W105 shows. Rejected: B, only a longer limit on transcripts, which keeps whole conversations; C, showing only what is still there. Cost kept: a session is missed if the dashboard does not run before its transcript is deleted. The limit on this machine is 90 days from this date. |
+| **D18** | 2026-12-24 | On a project's page the day-by-day list of W105 comes first; the tree stays below it, folded at first, and the lanes stay. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W105.0's Q2 ("proceed with recommendation"), answering section 9's question. Rejected: the list replacing the tree; the tree first with the list below it. |
 
 ## 7. Open questions
 
@@ -187,6 +188,7 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 - Whether the browser honours "do not keep a copy": W104.
 - How long a change takes to reach the page end to end: W104.
 - How the story and cost treat a shared project whose other machines' transcripts are not here: W105.
+  Answered 2026-12-24 by W105's D7: a phase with no session here says so, and its cost reads "not known".
 - `.js` and `.css` have no line-ending pin in `.gitattributes` (`git check-attr eol` reads
   `unspecified` for both), so the commit check's line-ending section skips them. Whether to pin them
   changes what that check refuses, and is put to the operator at W104's planning, against charter P13.

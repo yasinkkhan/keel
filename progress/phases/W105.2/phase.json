@@ -1,0 +1,22 @@
+{
+    "id":  "W105.2",
+    "ws":  "W105",
+    "scope":  "The project page opens on one list: sessions by day as cards, a Next marker, then every unfinished phase in run order; the tree folded below it with a session box per workstream and a cost per phase; the server runs the reader off its request loop; suite rows; the release cut",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-24T15:50:42Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T15:50:42Z"
+}
