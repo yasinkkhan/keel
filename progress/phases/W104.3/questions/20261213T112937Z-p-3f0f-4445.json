@@ -1,8 +1,0 @@
-{
-    "question":  "Is a \u0027gates\u0027 hit in the C11 re-run search a forbidden read?",
-    "answer":  "No: the page shows gate marks from the stored state status -Report carries (D10 allows gate status from the report); the new hits read a report field, never a file, and each is quoted in the verify report.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-13T11:29:37Z"
-}

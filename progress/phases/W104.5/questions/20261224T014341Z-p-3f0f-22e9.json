@@ -1,8 +1,0 @@
-{
-    "question":  "How is a project named in the address when its quarantine setting cannot be read (list -Json gives null)?",
-    "answer":  "By its code, the safe side. From Get-ListQuarantine.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:43:41Z"
-}

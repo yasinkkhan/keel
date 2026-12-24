@@ -1,6 +1,6 @@
 # W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool
 
-**Status: IN PROGRESS - W104.0 to W104.3 and W104.5 delivered, W104.4 abandoned, close-out next.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-23
+**Status: DELIVERED 2026-12-24 - closed out; W104.0 to W104.3 and W104.5 delivered, W104.4 abandoned.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-24
 
 **Parent:** E4 (`plan/epics/E4_local-web-dashboard.md`)
 **Goals:** G1, G7
@@ -1115,4 +1115,38 @@ Remaining phases: no phases remain
 
 ## 8. Process lessons
 
+- **A sentence that reports a measurement is checked again like a change.** All three verify rounds
+  that returned FAIL in this workstream failed on a written sentence, none on the page, the server or
+  the state tool: twice at W104.0, on an absence claim about `status -Json` and then on its repair,
+  which classed six matches after reading two of them, and once at W104.5, on two statements in the
+  changelog entry. W104.1's second round was run for a changelog wording too. Before a verify round,
+  read every match a sentence counts, and re-take every statement in the changelog entry. (W104.0
+  friction 3 to 5, W104.1 friction 2, W104.5 friction 3.)
+- **A check that nothing is written must first create the state in which the write would happen.**
+  W104.2's probe found `GIT_OPTIONAL_LOCKS=0` enough to keep git from rewriting `.git/index`, because
+  it never made a tracked file's stat stale; the suite's own row then staled `keel.json`, which the
+  state tool's reading of `progress/` never looks at, and could not fail either. Once it staled a
+  progress file, `git diff HEAD` was seen to write the index, and the server now also turns off
+  `diff.autoRefreshIndex`. (W104.2 friction 2 and 3.)
+
 ## 9. Was it worth it
+
+*Judged 2026-12-24 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goals W104 claims, G1 (a large project's plan survives sessions, compaction and months of gaps)
+and G7 (several people can work on one project without overwriting each other); rung 1 is unavailable
+because the charter has no *Why this is worth doing* section, and this broader standard is the weaker
+test.
+
+**Did it achieve what it was for? It was built as planned; whether it helps is not judgeable yet.**
+The epic's done-means for W104, as amended, is met: the state tool reports as data what needs the
+operator and why each phase is or is not next, and a released page shows the menu, the home list, the
+tree, the lanes and the side panel. Re-taken at close-out, `git ls-remote` shows `release` and
+`v0.102.0` at `8e64854`, and GitHub's suites run 51500002702 on that commit succeeded. But no
+record shows the page used for real work: the real-use phase was abandoned (D15) in favour of one
+trial at the end of W107. Nothing here shows that G1 or G7 holds better than before; that trial is
+where it is judged.
+
+**Is the order still right?** Yes: W105 (session history and cost) next, then W106 and W107, then W94,
+W95 and W100, as placed. What changed: W105 and W106 can both start now, and the wait for evidence of
+use is the known cost of E4 D13. S0218, which W104.1 fixed, is still open in the queue with its issue;
+closing it is an outward act for the operator to approve. Nothing is proposed for dropping.

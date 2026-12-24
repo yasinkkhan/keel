@@ -164,6 +164,11 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
   error, whatever the language or file type; write such content with the Write tool. Example: a heredoc
   ate one backslash of a regex in a test harness, and two runs then compared an escaping that had never
   been applied. **Hook:** `Test-HeredocSpecial`, on a Bash or PowerShell command.
+- A new headless Edge profile is not empty: Edge copies this machine's real browsing history into it,
+  so never print or copy rows from a profile's files; search for a planted marker or print a count, and
+  delete the profile afterwards. Put this in the brief of any subagent that drives a browser. Example:
+  a verifier's probe printed rows of real history; a fresh profile was then counted at 755 web
+  addresses, and at 4 when started with the dashboard suite's flags, `--disable-sync` among them.
 
 ## Commits and pushes
 

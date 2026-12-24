@@ -1,6 +1,6 @@
 # E4 - keel has a local web dashboard
 
-**Status: PLANNING - 4 of 4 build areas decomposed.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-09
+**Status: PLANNING - 4 of 4 build areas decomposed.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-24
 
 **Groups:** the dashboard investigation and the build workstreams it decides: a read-only page of the plan, the session history and cost, sessions started from the page, and the items the copy never built
 **Parent:** project root
@@ -129,6 +129,9 @@ then W104's planning phase, W104.0.
 - 2026-12-09: W103.1 delivered; record `progress/phases/W103.1/artifacts/delivery-record.md`.
 - 2026-12-23: W108.1 delivered (re-plan; D13 to D16, section 9); record
   `progress/phases/W108.1/artifacts/delivery-record.md`.
+- 2026-12-24: W104 closed as delivered, in two releases, `v0.101.0` and `v0.102.0`. It answers two of
+  section 7's questions, both measured at W104.2: the browser's cache kept no copy of an API response,
+  and a change reached the page in about 4 s on a small project and about 10 s on keel.
 
 ## 5. Workstream manifest
 

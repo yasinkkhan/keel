@@ -1,8 +1,0 @@
-{
-    "question":  "What does a folded heading count?",
-    "answer":  "Goals: its goals. A workstream: the phase lines under it. An epic: every epic, workstream and phase line under it. A heading with nothing under it does not fold.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:43:48Z"
-}

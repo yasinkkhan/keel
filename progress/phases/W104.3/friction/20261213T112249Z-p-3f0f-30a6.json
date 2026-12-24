@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "status -Report names no person for this machine and no person names (only others\u0027 names, for people with pending work), and does not carry the not-registered note; W104.3-C6 and C9 need both. The prompt puts any data-form change out of scope, so the gap goes to the operator.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-13T11:22:49Z"
-}

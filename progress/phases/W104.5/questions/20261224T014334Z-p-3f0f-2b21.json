@@ -1,8 +1,0 @@
-{
-    "question":  "What is a quarantine project\u0027s address code made from, with no file written?",
-    "answer":  "SHA-256 over a fixed label, the project\u0027s name and its folder, 16 hex characters. Same at each start; changes only if the folder moves. Someone who guesses both can confirm the guess. From D17 and C10.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:43:34Z"
-}

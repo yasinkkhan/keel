@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: a63574f3d9ae5aa9
+Inputs hash: 84e08dd0d621232a
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (25593 bytes, modified 2026-12-23, sha 60d3dfd5d271)
+E4 - keel has a local web dashboard  (25886 bytes, modified 2026-12-24, sha af2132d116d1)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -83,7 +83,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - 9. Was it worth it
 
 ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (93361 bytes, modified 2026-12-23, sha 3292102aca5d)
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (96094 bytes, modified 2026-12-24, sha cae4bb3a73cf)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -497,6 +497,11 @@ Handoff - run-w103-1-the-dashboard-investigation-that-plan  (1706 bytes, modifie
 
 ### `plan/handoffs/p-3f0f-run-w104-0-the-planning-phase-of-w104-the-read-o.md`
 Handoff - run-w104-0-the-planning-phase-of-w104-the-read-o  (1165 bytes, modified 2026-12-09, sha 4f95e67e9d2a)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w105-0-the-planning-phase-of-w105-each-works.md`
+Handoff - run-w105-0-the-planning-phase-of-w105-each-works  (1323 bytes, modified 2026-12-24, sha 7a10e0d6484b)
 - Next
 - Why this is next
 

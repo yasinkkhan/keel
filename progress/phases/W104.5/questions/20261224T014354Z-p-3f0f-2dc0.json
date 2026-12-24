@@ -1,8 +1,0 @@
-{
-    "question":  "Does the page take the key of a restarted server in a tab already open on it?",
-    "answer":  "It did not: only the fragment changes, so the page does not load again. C13 asks for the coded address to work after a restart, so the page now takes the key on a fragment change.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:43:54Z"
-}

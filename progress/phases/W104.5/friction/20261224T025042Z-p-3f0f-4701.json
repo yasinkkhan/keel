@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: 2 findings, both in measured facts stated in the changelog entry: a wait past its review date was already named under Needs you, and a phase line takes more than two rows in a tree narrower than 680 px. Two loose phrases beside them. None in the page, the server or the suite.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T02:50:42Z"
-}

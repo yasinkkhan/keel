@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: plan review round 1: 6 findings, 1 in a measured fact (the fixtures cannot be unordered with the current wrapper: the first add-workstream places itself); also merge-clash missing from C5\u0027s kinds, no enact step, delivery-record lines, no Start control unproven, absolute promptPath unmeasured",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-13T11:40:02Z"
-}
