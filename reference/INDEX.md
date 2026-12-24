@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 81aa81531c51747f
+Inputs hash: a63574f3d9ae5aa9
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -83,7 +83,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - 9. Was it worth it
 
 ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (89908 bytes, modified 2026-12-23, sha 6147a05cc0d9)
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (93361 bytes, modified 2026-12-23, sha 3292102aca5d)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -98,6 +98,7 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - Delivery record - W104.2 (appended 2026-12-10, from `progress/phases/W104.2/artifacts/delivery-record.md`)
 - Delivery record - W104.3 (appended 2026-12-13, from `progress/phases/W104.3/artifacts/delivery-record.md`)
 - Phase W104.5 - what the read-only page lacks (added by re-plan W108.1, 2026-12-23)
+- Delivery record - W104.5 (appended 2026-12-23, from `progress/phases/W104.5/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
