@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 0df7e819487d396a
+Inputs hash: df8bcbbb4f4c3867
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -105,7 +105,7 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - 9. Was it worth it
 
 ### `plan/workstreams/W105_session-history-and-cost.md`
-W105 - The dashboard shows each workstream's session history and each phase's cost at list price  (34154 bytes, modified 2026-12-24, sha 130219d7647b)
+W105 - The dashboard shows each workstream's session history and each phase's cost at list price  (38337 bytes, modified 2026-12-24, sha e1cdcb7375ba)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -114,6 +114,7 @@ W105 - The dashboard shows each workstream's session history and each phase's co
 - Phase W105.1 - the session reader
 - Phase W105.2 - the list, the cost and the release
 - Delivery record - W105.0 (appended 2026-12-24, from `progress/phases/W105.0/artifacts/delivery-record.md`)
+- Delivery record - W105.1 (appended 2026-12-24, from `progress/phases/W105.1/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -322,6 +323,17 @@ W104.5 - what the read-only page lacks  (9950 bytes, modified 2026-12-23, sha c2
 
 ### `plan/prompts/W105.1-prompt.md`
 W105.1 - the session reader  (12513 bytes, modified 2026-12-24, sha 7f606d179036)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W105.2-prompt.md`
+W105.2 - the list, the cost and the release  (13800 bytes, modified 2026-12-24, sha 7e0c2f88d28a)
 - Start here
 - What this phase changes
 - What is already true

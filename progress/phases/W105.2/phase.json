@@ -8,7 +8,7 @@
                   "keel"
               ],
     "due":  null,
-    "promptPath":  null,
+    "promptPath":  "plan/prompts/W105.2-prompt.md",
     "created":  "2026-12-24T15:50:42Z",
     "revisedAt":  null,
     "owner":  "p-3f0f",
@@ -18,5 +18,5 @@
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T15:50:42Z"
+    "at":  "2026-12-24T17:35:19Z"
 }
