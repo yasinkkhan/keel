@@ -5,6 +5,12 @@
 // elements made with createElementNS. Every listener is attached to the one element it serves,
 // never delegated from a container, and nothing on the page starts, stops or answers anything.
 //
+// An address names a project by the 'ref' the server gives it: its name, or a code where its
+// quarantine is on or could not be read, because the browser keeps every address it opens. What
+// the page itself keeps in the browser is the key (for the tab), whether the menu is shown, the
+// side panel's width, and which headings are folded in each project whose ref is its name. The
+// folds of any other project are held by this page alone and go when it closes.
+//
 // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
 // never puts this string in an API response; the dashboard suite looks for it in the browser's
 // cache as the control for its no-store check.
@@ -12,6 +18,11 @@
 
 (function () {
   var KEY_NAME = 'keel-dashboard-key';
+  var MENU_NAME = 'keel-dashboard-menu';
+  var WIDTH_NAME = 'keel-dashboard-panel-width';
+  var FOLDS_NAME = 'keel-dashboard-folds:';
+  var PANEL_MIN = 360;
+  var PANEL_MAX_SHARE = 0.8;
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var GATES = ['ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record'];
   var FINISHED = { delivered: true, abandoned: true, 'handed-over': true };
@@ -50,14 +61,60 @@
     return parts.length ? '#' + parts.join('&') : '';
   }
 
+  // Puts a route in the address in place of the one there, adding no history entry.
+  function replaceRoute(route) {
+    window.history.replaceState(null, '', window.location.pathname + fragmentOf(route));
+  }
+
+  // Takes a key out of the address, at load and whenever the address changes: a server that was
+  // restarted prints a new key, and its address opened in this tab changes the fragment alone.
   var key = '';
-  var first = parseFragment(window.location.hash);
-  if (/^[0-9a-f]{64}$/.test(first.k || '')) {
-    key = first.k;
+  function takeKey() {
+    var f = parseFragment(window.location.hash);
+    if (!/^[0-9a-f]{64}$/.test(f.k || '')) { return false; }
+    key = f.k;
     try { window.sessionStorage.setItem(KEY_NAME, key); } catch (e) { /* storage off: the key lives in this page only */ }
-    window.history.replaceState(null, '', window.location.pathname + fragmentOf({ p: first.p, ph: first.ph }));
-  } else {
+    replaceRoute({ p: f.p, ph: f.ph });
+    return true;
+  }
+  if (!takeKey()) {
     try { key = window.sessionStorage.getItem(KEY_NAME) || ''; } catch (e) { key = ''; }
+  }
+
+  // ---- what the browser keeps about the view
+  function readKept(name) {
+    try { return window.localStorage.getItem(name); } catch (e) { return null; }
+  }
+
+  function keep(name, value) {
+    try { window.localStorage.setItem(name, value); } catch (e) { /* storage off: the choice lasts as long as the page */ }
+  }
+
+  // Which headings of a project the user folded or unfolded, by heading key; a heading not in it is
+  // as the page first draws it: Goals folded, the rest open.
+  var folds = Object.create(null);
+
+  function foldsOf(name, ref) {
+    if (!folds[name]) {
+      var kept = null;
+      if (ref === name) { try { kept = JSON.parse(readKept(FOLDS_NAME + name) || 'null'); } catch (e) { kept = null; } }
+      folds[name] = (kept && typeof kept === 'object') ? kept : {};
+    }
+    return folds[name];
+  }
+
+  function isFolded(choices, foldKey) {
+    return typeof choices[foldKey] === 'boolean' ? choices[foldKey] : foldKey === 'goals';
+  }
+
+  // A project whose quarantine is on leaves no entry holding its name, one kept from before it was
+  // turned on included. Removed only where there is one, since removing is itself written down.
+  function forgetQuarantined(projects) {
+    projects.forEach(function (p) {
+      if (p.quarantine && readKept(FOLDS_NAME + p.name) !== null) {
+        try { window.localStorage.removeItem(FOLDS_NAME + p.name); } catch (e) { /* storage off */ }
+      }
+    });
   }
 
   function currentRoute() {
@@ -72,6 +129,9 @@
   var statusLine = document.getElementById('status');
   var refreshButton = document.getElementById('refresh');
   var panelClose = document.getElementById('panel-close');
+  var panelEdge = document.getElementById('panel-edge');
+  var layout = document.getElementById('layout');
+  var menuToggle = document.getElementById('menu-toggle');
 
   var homeList = document.createElement('ul');
   homeList.id = 'home-list';
@@ -128,9 +188,9 @@
     return s;
   }
 
-  function phaseLink(projectName, phaseId) {
+  function phaseLink(ref, phaseId) {
     var a = el('a', 'phase-link', phaseId);
-    a.href = fragmentOf({ p: projectName, ph: phaseId });
+    a.href = fragmentOf({ p: ref, ph: phaseId });
     return a;
   }
 
@@ -150,7 +210,7 @@
       li.setAttribute('data-remote-read', p.remoteReadAt || '');
 
       var head = el('a', 'name', p.name);
-      head.href = fragmentOf({ p: p.name });
+      head.href = fragmentOf({ p: p.ref });
       li.appendChild(head);
       var count = el('span', 'count', p.count);
       count.title = 'entries that need you';
@@ -257,6 +317,10 @@
     var v = { m: m, shared: !!data.shared };
     v.people = indexBy(m.people, 'id');
     v.me = m.me || null;
+    v.name = data.name;
+    v.ref = data.ref;
+    v.folds = foldsOf(data.name, data.ref);
+    v.phaseById = indexBy(m.phases, 'id');
     v.unfinished = indexBy(m.unfinished, 'id');
     v.nodes = indexBy(m.nodes, 'id');
     v.phasesOf = {};
@@ -293,30 +357,122 @@
     return (v.me && v.me.id === id) ? name + ' (you)' : name;
   }
 
-  function addNextMarks(v, node, id) {
+  // The marks go in 'box'; the attributes on 'node', the line itself.
+  function addNextMarks(v, node, box, id) {
     if (v.yourNext && v.yourNext === id) {
       node.setAttribute('data-your-next', '1');
-      node.appendChild(el('span', 'mark-next', (v.shared && v.me) ? 'your next' : 'next'));
+      box.appendChild(el('span', 'mark-next', (v.shared && v.me) ? 'your next' : 'next'));
     }
     var theirs = v.nextOf[id] || [];
     if (theirs.length) {
       node.setAttribute('data-next-of', theirs.map(function (o) { return o.person; }).join(' '));
-      theirs.forEach(function (o) { node.appendChild(el('span', 'mark-next-of', 'next for ' + (o.name || o.person))); });
+      theirs.forEach(function (o) { box.appendChild(el('span', 'mark-next-of', 'next for ' + (o.name || o.person))); });
     }
   }
 
-  function phaseLine(v, projectName, ph) {
+  function progressOf(stage) {
+    if (stage === 'delivered' || stage === 'handed-over') { return 'done'; }
+    if (!stage || stage === 'planned' || stage === 'abandoned') { return 'none'; }
+    return 'under-way';
+  }
+
+  // A heading that folds the list under it: a button holding the heading's own parts, which says how
+  // many lines it hides while folded. The list stays in the page. Folding draws nothing again, so
+  // the button keeps the focus.
+  function foldButton(v, foldKey, parts, list, count) {
+    var button = el('button', 'fold');
+    button.type = 'button';
+    button.setAttribute('data-head', foldKey);
+    parts.forEach(function (part) { button.appendChild(part); });
+    var hiddenCount = el('span', 'fold-count');
+    button.appendChild(hiddenCount);
+    function show() {
+      var folded = isFolded(v.folds, foldKey);
+      button.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      hiddenCount.textContent = folded ? count + ' hidden' : '';
+      list.hidden = folded;
+    }
+    button.addEventListener('click', function () {
+      v.folds[foldKey] = !isFolded(v.folds, foldKey);
+      if (v.ref === v.name) { keep(FOLDS_NAME + v.name, JSON.stringify(v.folds)); }
+      show();
+    });
+    show();
+    return button;
+  }
+
+  // Everything drawn under a node: the epics, workstreams and phase lines below it.
+  function countUnder(v, n) {
+    var count = 0;
+    if (n.role === 'workstream') {
+      count += (v.phasesOf[n.id] || []).filter(function (ph) { return !v.unplaced[ph.id]; }).length;
+    }
+    (v.children[n.id] || []).forEach(function (c) { count += 1 + countUnder(v, c); });
+    return count;
+  }
+
+  // Brings a node's heading into view, unfolding it and each heading above it that hides it.
+  function revealNode(id) {
+    var item = project.querySelector('#plan li.node[data-node="' + CSS.escape(id) + '"]');
+    if (!item) { return; }
+    for (var at = item; at; at = at.parentElement ? at.parentElement.closest('li.node') : null) {
+      var fold = at.querySelector(':scope > .node-head > button.fold[aria-expanded="false"]');
+      if (fold) { fold.click(); }
+    }
+    var heading = item.querySelector(':scope > .node-head [data-head]');
+    heading.scrollIntoView({ block: 'center' });
+    heading.focus({ preventScroll: true });
+  }
+
+  // A link from an id to its place: a phase's is its address, which opens the side panel; a
+  // workstream's or an epic's moves to its heading and leaves the address alone.
+  function placeLink(v, id) {
+    if (v.phaseById[id]) { return phaseLink(v.ref, id); }
+    if (!v.nodes[id]) { return document.createTextNode(id); }
+    var a = el('a', 'node-link', id);
+    a.href = fragmentOf({ p: v.ref });
+    a.addEventListener('click', function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
+      e.preventDefault();
+      revealNode(id);
+    });
+    return a;
+  }
+
+  // A line of text with each of the given ids in it a link.
+  function addLinked(v, node, text, ids) {
+    var at = 0;
+    String(text).replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*/g, function (word, offset) {
+      if (ids.indexOf(word) < 0) { return word; }
+      node.appendChild(document.createTextNode(text.substring(at, offset)));
+      node.appendChild(placeLink(v, word));
+      at = offset + word.length;
+      return word;
+    });
+    node.appendChild(document.createTextNode(text.substring(at)));
+  }
+
+  function phaseLine(v, ph) {
     var li = el('li', 'phase');
     li.setAttribute('data-phase', ph.id);
     li.setAttribute('data-stage', ph.stage);
     li.setAttribute('data-kind', ph.kind || 'deliver');
     li.setAttribute('data-owner', ph.owner || '');
     if (FINISHED[ph.stage]) { li.setAttribute('data-finished', '1'); }
-    li.appendChild(phaseLink(projectName, ph.id));
-    li.appendChild(el('span', 'short', shortName(ph.scope)));
-    li.appendChild(el('span', 'stage', ph.stage));
-    if (ph.kind === 'plan') { li.appendChild(el('span', 'badge-kind', 'plan')); }
-    if (ph.kind === 'replan') { li.appendChild(el('span', 'badge-kind', 're-plan')); }
+    li.setAttribute('data-progress', progressOf(ph.stage));
+    // Two groups, so that a narrow page can give each a row of its own.
+    var name = el('span', 'line-name');
+    var marks = el('span', 'line-marks');
+    li.appendChild(name);
+    li.appendChild(marks);
+    name.appendChild(phaseLink(v.ref, ph.id));
+    name.appendChild(el('span', 'short', shortName(ph.scope)));
+    marks.appendChild(el('span', 'stage', ph.stage));
+    if (ph.stage === 'waiting' && ph.waitingOn) {
+      marks.appendChild(el('span', 'waiting', 'waiting on ' + ph.waitingOn + (ph.reviewOn ? ', check again ' + ph.reviewOn : '')));
+    }
+    if (ph.kind === 'plan') { marks.appendChild(el('span', 'badge-kind', 'plan')); }
+    if (ph.kind === 'replan') { marks.appendChild(el('span', 'badge-kind', 're-plan')); }
     var gates = el('span', 'gates');
     GATES.forEach(function (g) {
       var verdict = (ph.verdicts && ph.verdicts[g]) || '';
@@ -326,11 +482,11 @@
       mark.title = g + ': ' + (verdict || 'not recorded');
       gates.appendChild(mark);
     });
-    li.appendChild(gates);
-    if (v.shared && ph.owner) { li.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
-    if (ph.stage === 'handed-over' && ph.handedOverTo) { li.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
-    if (ph.continues) { li.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
-    addNextMarks(v, li, ph.id);
+    marks.appendChild(gates);
+    if (v.shared && ph.owner) { marks.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
+    if (ph.stage === 'handed-over' && ph.handedOverTo) { marks.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
+    if (ph.continues) { marks.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
+    addNextMarks(v, li, marks, ph.id);
     var u = v.unfinished[ph.id];
     if (u && u.reasons && u.reasons.length) {
       var rs = el('span', 'reasons');
@@ -339,13 +495,14 @@
         s.setAttribute('data-reason', r.kind);
         rs.appendChild(s);
       });
-      li.appendChild(rs);
+      marks.appendChild(rs);
     }
     return li;
   }
 
   function renderGoals(v, box) {
-    box.appendChild(el('h3', null, 'Goals'));
+    var h = el('h3', null);
+    box.appendChild(h);
     var list = el('ul', 'goals');
     (v.m.goals || []).forEach(function (g) {
       var claimed = (v.m.nodes || []).filter(function (n) {
@@ -360,43 +517,56 @@
       li.appendChild(el('span', 'claimed', claimed.length ? 'claimed by ' + claimed.join(', ') : 'no workstream'));
       list.appendChild(li);
     });
+    var word = el('span', null, 'Goals');
+    var count = (v.m.goals || []).length;
+    h.appendChild(count ? foldButton(v, 'goals', [word], list, count) : word);
     box.appendChild(list);
   }
 
-  function renderNodes(v, projectName, parent, list) {
+  function renderNodes(v, parent, list) {
     (v.children[parent] || []).forEach(function (n) {
       var li = el('li', 'node');
       li.setAttribute('data-node', n.id);
       li.setAttribute('data-role', n.role);
       var head = el('div', 'node-head');
-      head.appendChild(el('span', 'id', n.id));
-      head.appendChild(el('span', 'title', n.title));
+      var inner = el('ul', 'children');
+      var parts = [el('span', 'id', n.id), el('span', 'title', n.title)];
+      var under = countUnder(v, n);
+      if (under) {
+        head.appendChild(foldButton(v, 'node:' + n.id, parts, inner, under));
+      } else {
+        // Nothing to fold: it takes the focus from a link's click, and is no stop for the Tab key.
+        var plain = el('span', 'plain-head');
+        plain.tabIndex = -1;
+        plain.setAttribute('data-head', 'node:' + n.id);
+        parts.forEach(function (part) { plain.appendChild(part); });
+        head.appendChild(plain);
+      }
       if (n.kind === 'planning') { head.appendChild(el('span', 'badge-kind', 'planning')); }
       if (n.status) { head.appendChild(el('span', 'status', n.status)); }
       if (n.needs && n.needs.length) { head.appendChild(el('span', 'needs', 'needs ' + n.needs.join(', '))); }
       li.appendChild(head);
-      addNextMarks(v, li, n.id);
+      addNextMarks(v, li, li, n.id);
       if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
-      var inner = el('ul', 'children');
       if (n.role === 'workstream') {
         (v.phasesOf[n.id] || []).forEach(function (ph) {
-          if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, projectName, ph)); }
+          if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, ph)); }
         });
       }
-      renderNodes(v, projectName, n.id, inner);
+      renderNodes(v, n.id, inner);
       li.appendChild(inner);
       list.appendChild(li);
     });
   }
 
-  function renderTree(v, projectName, box) {
+  function renderTree(v, box) {
     var goals = el('div', 'tree-goals');
     renderGoals(v, goals);
     box.appendChild(goals);
     box.appendChild(el('h3', null, 'Plan'));
     var plan = el('ul', 'nodes');
     plan.id = 'plan';
-    renderNodes(v, projectName, '', plan);
+    renderNodes(v, '', plan);
     box.appendChild(plan);
     var apart = (v.m.phases || []).filter(function (ph) { return v.unplaced[ph.id]; });
     if (apart.length) {
@@ -404,13 +574,13 @@
       un.id = 'unplaced';
       un.appendChild(el('h3', null, 'Not in the order'));
       var ul = el('ul', 'nodes');
-      apart.forEach(function (ph) { ul.appendChild(phaseLine(v, projectName, ph)); });
+      apart.forEach(function (ph) { ul.appendChild(phaseLine(v, ph)); });
       un.appendChild(ul);
       box.appendChild(un);
     }
   }
 
-  function renderLanes(v, projectName, box) {
+  function renderLanes(v, box) {
     box.appendChild(el('h3', null, 'Lanes'));
     var wrap = el('div', 'lanes-wrap');
     var svg = document.createElementNS(SVG_NS, 'svg');
@@ -435,7 +605,7 @@
         b.setAttribute('data-stage', ph.stage);
         if (FINISHED[ph.stage]) { b.setAttribute('data-finished', '1'); }
         b.title = ph.scope;
-        b.appendChild(phaseLink(projectName, ph.id));
+        b.appendChild(phaseLink(v.ref, ph.id));
         b.appendChild(el('span', 'actor', ph.actor));
         b.appendChild(el('span', 'short', shortName(ph.scope)));
         var u = v.unfinished[ph.id];
@@ -499,7 +669,15 @@
     });
   }
 
+  function redrawArrows() {
+    var wrap = project.querySelector('.lanes-wrap');
+    if (wrap) { drawArrows(wrap); }
+  }
+
   function renderProject(data) {
+    // Drawing again replaces every element, so a heading that had the focus gets it back.
+    var active = document.activeElement;
+    var focused = active && project.contains(active) ? active.getAttribute('data-head') : null;
     clear(project);
     var v = viewModel(data);
     var head = el('div', 'project-head');
@@ -534,19 +712,22 @@
     nx.id = 'next-items';
     var m = v.m;
     if (m.next && m.next.id) {
-      var mine = el('li', 'yours', ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''));
+      var mine = el('li', 'yours');
+      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
       mine.setAttribute('data-id', m.next.id);
       nx.appendChild(mine);
     } else {
       nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
     }
     (m.others || []).forEach(function (o) {
-      var li = el('li', 'other', (o.name || o.person) + ': ' + o.text);
+      var li = el('li', 'other', (o.name || o.person) + ': ');
+      addLinked(v, li, o.text, o.ids || []);
       li.setAttribute('data-person', o.person);
       nx.appendChild(li);
     });
     (m.unowned || []).forEach(function (u) {
-      var li = el('li', 'unowned', 'unowned: ' + u.text);
+      var li = el('li', 'unowned', 'unowned: ');
+      addLinked(v, li, u.text, [u.id]);
       li.setAttribute('data-id', u.id);
       nx.appendChild(li);
     });
@@ -554,13 +735,18 @@
 
     var tree = el('div', 'tree');
     tree.id = 'tree';
-    renderTree(v, data.name, tree);
+    renderTree(v, tree);
     project.appendChild(tree);
 
     var lanes = el('div', 'lanes');
     lanes.id = 'lanes';
     project.appendChild(lanes);
-    renderLanes(v, data.name, lanes);
+    renderLanes(v, lanes);
+
+    if (focused) {
+      var again = project.querySelector('[data-head="' + CSS.escape(focused) + '"]');
+      if (again) { again.focus({ preventScroll: true }); }
+    }
   }
 
   // ---- the side panel
@@ -575,8 +761,8 @@
     node.textContent = exists ? text : none;
   }
 
-  function fetchDoc(projectName, phaseId, doc, token, node, none) {
-    var url = '/api/doc?project=' + encodeURIComponent(projectName) + '&phase=' + encodeURIComponent(phaseId) + '&doc=' + doc;
+  function fetchDoc(ref, phaseId, doc, token, node, none) {
+    var url = '/api/doc?project=' + encodeURIComponent(ref) + '&phase=' + encodeURIComponent(phaseId) + '&doc=' + doc;
     window.fetch(url, { headers: { 'X-Keel-Key': key }, cache: 'no-store' })
       .then(function (r) { if (!r.ok) { throw new Error('the server answered ' + r.status); } return r.json(); })
       .then(function (d) {
@@ -589,8 +775,8 @@
       });
   }
 
-  function openPanel(projectName, phaseId, refetch) {
-    var id = projectName + '/' + phaseId;
+  function openPanel(ref, phaseId, refetch) {
+    var id = ref + '/' + phaseId;
     var promptBox = document.getElementById('panel-prompt');
     var planBox = document.getElementById('panel-plan');
     if (panelFor !== id) {
@@ -606,11 +792,11 @@
     var ph = findPhase(phaseId);
     document.getElementById('panel-scope').textContent = ph ? ph.scope : 'This phase is not in the project\'s last report.';
     var link = document.getElementById('panel-link');
-    link.href = fragmentOf({ p: projectName, ph: phaseId });
+    link.href = fragmentOf({ p: ref, ph: phaseId });
     if (refetch) {
       var token = panelToken;
-      fetchDoc(projectName, phaseId, 'prompt', token, promptBox, 'No prompt file.');
-      fetchDoc(projectName, phaseId, 'plan', token, planBox, 'No plan.md yet.');
+      fetchDoc(ref, phaseId, 'prompt', token, promptBox, 'No prompt file.');
+      fetchDoc(ref, phaseId, 'plan', token, planBox, 'No plan.md yet.');
     }
   }
 
@@ -619,6 +805,27 @@
     panelFor = '';
     panel.hidden = true;
     panel.removeAttribute('data-phase');
+  }
+
+  function leavePanel() {
+    var route = currentRoute();
+    window.location.hash = fragmentOf({ p: projectData ? projectData.ref : route.p });
+  }
+
+  // The panel's width, kept between its two limits here and in the style sheet alike, so a width
+  // kept from a wider window is cut to this one's.
+  function setPanelWidth(width) {
+    var w = Math.round(Math.max(PANEL_MIN, Math.min(window.innerWidth * PANEL_MAX_SHARE, width)));
+    panel.style.width = w + 'px';
+    return w;
+  }
+
+  // ---- the menu shown or hidden
+  function setMenu(shown) {
+    menu.hidden = !shown;
+    layout.classList.toggle('menu-closed', !shown);
+    menuToggle.setAttribute('aria-expanded', shown ? 'true' : 'false');
+    menuToggle.textContent = shown ? 'Hide projects' : 'Show projects';
   }
 
   // ---- reading the server
@@ -651,6 +858,9 @@
         projectData = data;
         renderProject(data);
       }
+      // The address holds the project's ref: a name typed or kept from before a project had a code is
+      // replaced by the code, and a code by the name once the project has none.
+      if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph }); }
       var now = currentRoute();
       if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
     });
@@ -666,6 +876,7 @@
     getJson('/api/overview')
       .then(function (data) {
         var projects = data.projects || [];
+        forgetQuarantined(projects);
         renderMenu(projects);
         renderHome(projects);
         setStatus(data.listError ? data.listError : 'updated ' + timeText(data.at), !!data.listError);
@@ -689,24 +900,51 @@
       .then(function () { refreshButton.disabled = false; });
   });
 
-  panelClose.addEventListener('click', function () {
-    var route = currentRoute();
-    window.location.hash = fragmentOf({ p: route.p });
+  panelClose.addEventListener('click', leavePanel);
+
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && currentRoute().ph) { leavePanel(); }
+  });
+
+  // The panel's left edge, dragged.
+  var drag = null;
+  panelEdge.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) { return; }
+    e.preventDefault();
+    drag = { x: e.clientX, from: panel.getBoundingClientRect().width, width: 0 };
+    panelEdge.setPointerCapture(e.pointerId);
+  });
+  panelEdge.addEventListener('pointermove', function (e) {
+    if (drag) { drag.width = setPanelWidth(drag.from + drag.x - e.clientX); }
+  });
+  function endDrag() {
+    if (drag && drag.width) { keep(WIDTH_NAME, String(drag.width)); redrawArrows(); }
+    drag = null;
+  }
+  panelEdge.addEventListener('pointerup', endDrag);
+  panelEdge.addEventListener('pointercancel', endDrag);
+
+  menuToggle.addEventListener('click', function () {
+    var shown = menu.hidden;
+    setMenu(shown);
+    keep(MENU_NAME, shown ? 'shown' : 'hidden');
+    redrawArrows();
   });
 
   window.addEventListener('hashchange', function () {
-    var before = projectData ? projectData.name : '';
+    takeKey();
+    var before = projectData ? projectData.ref : '';
     showRoute();
     var route = currentRoute();
     if (route.p !== before) { projectData = null; projectSig = ''; clear(project); closePanel(); }
     if (key) { poll(); }
   });
 
-  window.addEventListener('resize', function () {
-    var wrap = project.querySelector('.lanes-wrap');
-    if (wrap) { drawArrows(wrap); }
-  });
+  window.addEventListener('resize', redrawArrows);
 
+  setMenu(readKept(MENU_NAME) !== 'hidden');
+  var keptWidth = Number(readKept(WIDTH_NAME));
+  if (keptWidth > 0) { panel.style.width = keptWidth + 'px'; }
   showRoute();
   poll();
 }());

@@ -36,7 +36,7 @@
            shows with its read time and survives a local reading; a not-committed warning leaves
            within 70 s of a commit made with git alone / it is shown before the commit
       C12  no file under the scratch home or a fixture folder changes in any window between the
-           suite's own acts, over both sessions, a window after a stale-stat act included / a file
+           suite's own acts, over the three sessions, a window after a stale-stat act included / a file
            planted in a window is found
     THE PROJECT PAGE, a second server session over those six fixtures and three more: freason (one
     person, no order, its first workstream added by the wrapper at v0.85.0), fplan (shared, two
@@ -66,11 +66,42 @@
       C12  a document asked for by a path, an absolute path, the quarantine folder, an unknown
            phase or an unknown document, or a phase whose stored prompt path leads out of the
            project, is refused with none of the secret or document markers / a known plan is served
+      L3, L13  an address holding a quarantined project's name is replaced by its code with no
+           history entry added, and a fold entry stored under its name is removed / one stored
+           under another project's name stays
+    HOW THE PAGE LOOKS AND IS WORKED, a third server session in a fresh browser profile, by real
+    clicks, key presses and drags, over flook (shared, two persons, a phase delivered, one waiting,
+    one under way, one planned, one abandoned, an epic, a workstream with no phase), fquar, fone and
+    fdone:
+      L1   a waiting phase's line names whom it waits on and when to check again, as stored / after
+           clear-waiting it names neither
+      L2   Goals is folded at first, an epic and a workstream are open; each folds and unfolds by a
+           click, Enter and Space, and says how many lines it hides, as counted from the report,
+           only while folded
+      L3   a fold and its focus survive a redraw, the fold a reload, and another project keeps its
+           own; in a quarantined project a fold survives a redraw and not a reload, and the
+           browser's storage never holds its name while it holds flook's
+      L4   the menu hides and shows by a click, Enter and Space, and a reload keeps it / a fresh
+           profile shows it
+      L5   each id the report names under next, others and unowned is a link: a phase's opens the
+           side panel, a workstream's unfolds what hides its heading, brings it into view and leaves
+           the address alone / a concluded project shows no link
+      L6   the tints of delivered, under-way and planned lines differ, an abandoned one is as a
+           planned one / with the tint rules taken out the comparison fails
+      L7   in a tree 680 px wide every phase line has its id and name on one row and its stage and
+           gates below, nothing past the tree's edge / at 1200 px a short line is one row
+      L8   the side panel's edge drags between 360 px and 80% of the window, a reload keeps the
+           width, a narrower window cuts it, and Esc closes the panel / Esc with none open leaves
+           the address alone
+      L13  a quarantined project opened by the menu, by Next and by its coded address leaves its
+           name in no history or session file of the closed browser / the same search finds fone;
+           its coded address opens it after the server starts again, in a tab already open; a
+           project whose quarantine cannot be read has a coded address too
     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
 
-    NOT COVERED: browsers other than Edge, and how the page looks at any width, the lanes' arrows
-    among it (their count and ends are read, their drawing is not); the server's own search for
+    NOT COVERED: browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
+    lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
     keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
     requests; what a real project shows, which is read in real use, not here.
 
@@ -1056,6 +1087,22 @@ function Invoke-DhPageCases {
         [void](Invoke-DhJs $dhEdge "(function(){ var s = document.getElementById('kd-planted-start'); if (s) { s.parentNode.removeChild(s); } return JSON.stringify('removed'); })()")
         Add-DhRow 'C6-control-start-selector-finds-planted' ((@($dhStP.hits).Count -eq 1) -and ([string]@($dhStP.hits)[0] -like 'SPAN#kd-planted-start*')) "with a planted Start span ($dhPlant): hits [$(@($dhStP.hits) -join '; ')]"
 
+        # --- L13 and L3: this profile holds fquar's name, from the address used above. That address
+        # is replaced by the coded one in its own history entry, and a fold entry stored under the
+        # name, as from before its quarantine was turned on, is removed.
+        Set-DhRoute $dhEdge '#p=fone'
+        [void](Wait-DhUntil { (Get-DhProj $dhEdge).name -eq 'fone' } 20 250)
+        $dhH0 = Invoke-DhJs $dhEdge 'JSON.stringify(window.history.length)'
+        Set-DhRoute $dhEdge '#p=fquar'
+        $dhSwapped = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.name -eq 'fquar') -and ($script:DhPj.url -cmatch '/#p=q-[0-9a-f]{16}$') } 20 250
+        $dhH1 = Invoke-DhJs $dhEdge 'JSON.stringify(window.history.length)'
+        Add-DhRow 'L13-case-name-replaced-by-code' ($dhSwapped -and ($dhH1 -eq $dhH0 + 1)) "address after '#p=fquar' was opened [$($script:DhPj.url)]; history entries $dhH0 -> $dhH1 (wanted one more, the one opened)"
+        [void](Invoke-DhJs $dhEdge "(function(){ ['fquar', 'fone'].forEach(function (n) { window.localStorage.setItem('keel-dashboard-folds:' + n, JSON.stringify({ goals: false })); }); return JSON.stringify('stored'); })()")
+        $dhKeptExpr = "JSON.stringify(['fquar', 'fone'].filter(function (n) { return window.localStorage.getItem('keel-dashboard-folds:' + n) !== null; }).join(','))"
+        [void](Wait-DhUntil { (Invoke-DhJs $dhEdge $dhKeptExpr) -eq 'fone' } 15 250)
+        $dhKeptNames = Invoke-DhJs $dhEdge $dhKeptExpr
+        Add-DhRow 'L3-case-stored-entry-removed' ($dhKeptNames -eq 'fone') "fold entries stored under fquar and fone; left after the next readings: [$dhKeptNames] (wanted fone's alone)"
+
         # --- C2: fplan's tree against its stored state.
         $dhPv = $dhViews['fplan']
         $dhState = Get-DhProp $dhPlanRep 'state' $null
@@ -1267,6 +1314,448 @@ function Invoke-DhPageCases {
         $script:DhLastSnap = $null
         Stop-DhEdge $dhEdge
     }
+}
+
+# ---------------------------------------------------------------------------
+# The third session: how the page looks and is worked, in a browser profile of its own
+# ---------------------------------------------------------------------------
+
+# What the rows of the third session read: headings that fold, phase lines and where each part of
+# them is drawn, the links under Next, the menu, the panel, the focus and what the browser keeps.
+$DhLookExpr = @'
+JSON.stringify((function () {
+  function txt(e) { return e ? e.textContent : ''; }
+  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
+  function all(root, sel, f) { return Array.prototype.map.call(root.querySelectorAll(sel), f); }
+  function box(e) {
+    var r = e ? e.getClientRects() : [];
+    if (!r.length) { return { shown: false, top: 0, mid: 0, bottom: 0, right: 0 }; }
+    var whole = e.getBoundingClientRect();
+    return { shown: true, top: r[0].top, mid: (r[0].top + r[0].bottom) / 2, bottom: whole.bottom, right: whole.right };
+  }
+  function kept(s) { var o = {}; for (var i = 0; i < s.length; i++) { o[s.key(i)] = s.getItem(s.key(i)); } return JSON.stringify(o); }
+  var tree = document.getElementById('tree');
+  var panel = document.getElementById('panel');
+  var menu = document.getElementById('menu');
+  var toggle = document.getElementById('menu-toggle');
+  var active = document.activeElement;
+  return {
+    name: txt(document.getElementById('project-name')),
+    url: window.location.href, history: window.history.length,
+    heads: all(document, '#tree [data-head]', function (h) {
+      var item = h.closest('li.node'); var list = item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
+      var r = h.getBoundingClientRect();
+      return { key: attr(h, 'data-head'), tag: h.tagName, expanded: attr(h, 'aria-expanded'), count: txt(h.querySelector('.fold-count')),
+               listShown: !!list && list.getClientRects().length > 0, inWindow: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight };
+    }),
+    treeWidth: tree ? tree.getBoundingClientRect().width : 0, treeRight: tree ? tree.getBoundingClientRect().right : 0,
+    lines: all(document, '#tree li.phase', function (li) {
+      var right = 0; all(li, '*', function (e) { right = Math.max(right, box(e).right); });
+      return { id: attr(li, 'data-phase'), stage: attr(li, 'data-stage'), text: li.textContent, back: window.getComputedStyle(li).backgroundColor, right: right,
+               link: box(li.querySelector('.phase-link')), short: box(li.querySelector('.short')), stageBox: box(li.querySelector('.stage')), gates: box(li.querySelector('.gates')) };
+    }),
+    next: all(document, '#next-items a', function (a) { return { text: a.textContent, href: attr(a, 'href') }; }),
+    menuShown: !!menu && menu.getClientRects().length > 0, toggle: attr(toggle, 'aria-expanded'),
+    menuHrefs: all(document, '#menu li.project', function (li) { return { p: attr(li, 'data-project'), href: attr(li.querySelector('a.name'), 'href') }; }),
+    panel: { hidden: panel ? panel.hidden : true, phase: attr(panel, 'data-phase'), width: panel ? panel.getBoundingClientRect().width : 0, right: panel ? panel.getBoundingClientRect().right : 0 },
+    focus: attr(active, 'data-head'),
+    kept: kept(window.localStorage) + kept(window.sessionStorage)
+  };
+})())
+'@
+
+function Get-DhLook { param($DhEdge) return (Invoke-DhJs $DhEdge $DhLookExpr) }
+
+# One heading or one phase line of a reading; $null when the page has none.
+function Get-DhOne {
+    param($DhList, [string]$DhField, [string]$DhValue)
+    foreach ($dhX in @($DhList)) { if ($null -ne $dhX -and [string]$dhX.$DhField -ceq $DhValue) { return $dhX } }
+    return $null
+}
+
+# A heading as 'expanded|count|list shown', or 'absent'.
+function Get-DhHeadText {
+    param($DhLook, [string]$DhKey)
+    $dhH = Get-DhOne $DhLook.heads 'key' $DhKey
+    if ($null -eq $dhH) { return 'absent' }
+    return ('{0}|{1}|{2}' -f $dhH.expanded, $dhH.count, $dhH.listShown)
+}
+
+# The middle of the first element a selector finds, brought into view; $null when there is none.
+function Get-DhSpot {
+    param($DhEdge, [string]$DhSelector)
+    $dhSel = ConvertTo-Json -InputObject $DhSelector
+    return (Invoke-DhJs $DhEdge ("(function(){ var e = document.querySelector($dhSel); if (!e) { return 'null'; } e.scrollIntoView({ block: 'center' }); var r = e.getClientRects()[0]; if (!r) { return 'null'; } return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()"))
+}
+
+function Send-DhMouse {
+    param($DhEdge, [string]$DhType, [double]$DhX, [double]$DhY, [int]$DhButtons)
+    [void](Invoke-DhCdp $DhEdge 'Input.dispatchMouseEvent' @{ type = $DhType; x = $DhX; y = $DhY; button = 'left'; buttons = $DhButtons; clickCount = $(if ($DhType -eq 'mouseMoved') { 0 } else { 1 }) })
+}
+
+# A real click, a real key press on an element, and a real drag. Each answers whether the element
+# was there, so a page without it fails its row and the run goes on.
+function Invoke-DhClick {
+    param($DhEdge, [string]$DhSelector)
+    $dhAt = Get-DhSpot $DhEdge $DhSelector
+    if ($null -eq $dhAt) { return $false }
+    Send-DhMouse $DhEdge 'mousePressed' $dhAt.x $dhAt.y 1
+    Send-DhMouse $DhEdge 'mouseReleased' $dhAt.x $dhAt.y 0
+    return $true
+}
+
+function Send-DhKey {
+    param($DhEdge, [string]$DhKey)
+    $dhKeys = @{ Enter = @('Enter', 13, "`r"); Space = @(' ', 32, ' '); Escape = @('Escape', 27, '') }
+    $dhD = $dhKeys[$DhKey]
+    $dhP = @{ type = $(if ($dhD[2]) { 'keyDown' } else { 'rawKeyDown' }); key = $dhD[0]; code = $DhKey; windowsVirtualKeyCode = $dhD[1] }
+    if ($dhD[2]) { $dhP.text = $dhD[2] }
+    [void](Invoke-DhCdp $DhEdge 'Input.dispatchKeyEvent' $dhP)
+    [void](Invoke-DhCdp $DhEdge 'Input.dispatchKeyEvent' @{ type = 'keyUp'; key = $dhD[0]; code = $DhKey; windowsVirtualKeyCode = $dhD[1] })
+}
+
+function Invoke-DhKeyOn {
+    param($DhEdge, [string]$DhSelector, [string]$DhKey)
+    $dhSel = ConvertTo-Json -InputObject $DhSelector
+    if (-not (Invoke-DhJs $DhEdge ("(function(){ var e = document.querySelector($dhSel); if (!e) { return 'false'; } e.focus(); return JSON.stringify(document.activeElement === e); })()"))) { return $false }
+    Send-DhKey $DhEdge $DhKey
+    return $true
+}
+
+function Invoke-DhDragPanel {
+    param($DhEdge, [double]$DhToX)
+    $dhAt = Get-DhSpot $DhEdge '#panel-edge'
+    if ($null -eq $dhAt) { return $false }
+    Send-DhMouse $DhEdge 'mousePressed' $dhAt.x $dhAt.y 1
+    foreach ($dhPart in @(0.3, 0.7, 1.0)) { Send-DhMouse $DhEdge 'mouseMoved' ($dhAt.x + ($DhToX - $dhAt.x) * $dhPart) $dhAt.y 1 }
+    Send-DhMouse $DhEdge 'mouseReleased' $DhToX $dhAt.y 0
+    return $true
+}
+
+function Set-DhWindow {
+    param($DhEdge, [int]$DhWidth, [int]$DhHeight)
+    [void](Invoke-DhCdp $DhEdge 'Emulation.setDeviceMetricsOverride' @{ width = $DhWidth; height = $DhHeight; deviceScaleFactor = 1; mobile = $false })
+}
+
+# Loads the page again at its present address and waits until it shows the project again.
+function Invoke-DhReload {
+    param($DhEdge, [string]$DhName)
+    [void](Invoke-DhJs $DhEdge "(function(){ window.kdBeforeReload = 1; return JSON.stringify('ok'); })()")
+    [void](Invoke-DhCdp $DhEdge 'Page.reload')
+    return (Wait-DhUntil {
+            try { (Invoke-DhJs $DhEdge "JSON.stringify(!window.kdBeforeReload && !!document.getElementById('project-name'))") -and ((Get-DhLook $DhEdge).name -eq $DhName) -and (@((Get-DhLook $DhEdge).lines).Count -gt 0) } catch { $false }
+        } 20 250)
+}
+
+# How many files of a browser profile's history and sessions hold a word, as UTF-8 or UTF-16.
+function Get-DhHistoryCount {
+    param([string]$DhProfile, [string]$DhWord)
+    $dhLatin = [System.Text.Encoding]::GetEncoding(28591)
+    $dhForms = @($DhWord, $dhLatin.GetString([System.Text.Encoding]::Unicode.GetBytes($DhWord)))
+    $dhFiles = @(Get-ChildItem -LiteralPath (Join-Path $DhProfile 'Default') -Filter 'History*' -Force -File -ErrorAction SilentlyContinue)
+    $dhFiles += @(Get-ChildItem -LiteralPath (Join-Path $DhProfile 'Default\Sessions') -Recurse -Force -File -ErrorAction SilentlyContinue)
+    $dhHits = @()
+    foreach ($dhF in $dhFiles) {
+        $dhText = $dhLatin.GetString([System.IO.File]::ReadAllBytes($dhF.FullName))
+        if (@($dhForms | Where-Object { $dhText.Contains($_) }).Count -gt 0) { $dhHits += $dhF.Name }
+    }
+    return [pscustomobject]@{ Files = $dhFiles.Count; Hits = $dhHits }
+}
+
+# flook: shared, two persons, ordered: W1 at the root with a phase delivered, one waiting, one under
+# way, one planned and one abandoned; an epic holding W2, whose phase is the other person's, and W3,
+# which has no phase, so planning it is an unowned item.
+function New-DhLookFixture {
+    $dhL = Join-Path $script:DhRoot 'fx\flook'
+    New-DhRepo $dhL
+    [void](Assert-DhK @('init-project', '-Path', $dhL, '-Title', 'look fixture'))
+    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G1', '-Text', 'the first goal'))
+    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G2', '-Text', 'the second goal'))
+    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W1', '-Title', 'root work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.1', '-Scope', 'done part', '-Actor', 'agent', '-RunOrder', '1'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.2', '-Scope', 'waiting part', '-Actor', 'external', '-RunOrder', '2'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.3', '-Scope', 'a part with a longer name, near the sixty characters shown', '-Actor', 'agent', '-RunOrder', '3'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.4', '-Scope', 'planned part', '-Actor', 'agent', '-RunOrder', '4'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.5', '-Scope', 'dropped part', '-Actor', 'agent', '-RunOrder', '5'))
+    [void](Assert-DhK @('add-epic', '-Path', $dhL, '-Id', 'E1', '-Title', 'look epic', '-Groups', 'the later work', '-Parent', 'root'))
+    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W2', '-Title', 'epic work', '-Parent', 'E1', '-Goals', 'G1', '-Express'))
+    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W3', '-Title', 'work with no phase', '-Parent', 'E1', '-Goals', 'G2', '-Express'))
+    Save-DhCommit $dhL 'project'
+    [void](Assert-DhK @('share-progress', '-Path', $dhL))
+    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Person Bee'))
+    [void](Assert-DhK @('join', '-Path', $dhL) -DhAs $script:DhHomeB)
+    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Dashboard Suite'))
+    $dhBee = Get-DhPersonOf $dhL $script:DhHomeB
+    if ($dhBee -eq '') { throw 'flook: the second person was not found' }
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.1', '-Scope', 'part of another person', '-Actor', 'agent', '-RunOrder', '1', '-Owner', $dhBee))
+    Complete-DhPhase $dhL 'W1.1'
+    [void](Assert-DhK @('set-waiting', '-Path', $dhL, '-Phase', 'W1.2', '-WaitingOn', 'the kdlook office', '-ReviewOn', '2099-03-04'))
+    [void](Assert-DhK @('set-stage', '-Path', $dhL, '-Phase', 'W1.3', '-Stage', 'grounding'))
+    [void](Assert-DhK @('abandon', '-Path', $dhL, '-Phase', 'W1.5', '-Detail', 'fixture'))
+    Save-DhCommit $dhL 'work'
+    return $dhL
+}
+
+function Invoke-DhLookCases {
+    param([string]$DhEdgeExe, [hashtable]$DhOld)
+    $script:DhLastSnap = Get-DhSnap
+    $script:DhLastAct = 'after the second session'
+    $dhFx = Invoke-DhAct 'build the look fixture' { New-DhLookFixture }
+    $dhRep = Invoke-DhAct 'read the look fixture' { Get-DhReport $dhFx }
+    $dhState = Get-DhProp $dhRep 'state' $null
+    $dhPhases = @(Get-DhProp $dhState 'phases' @())
+    $dhNodes = @(Get-DhProp $dhState 'nodes' @())
+    $dhNextId = [string](Get-DhProp (Get-DhProp $dhRep 'next' $null) 'id' '')
+    $dhOtherIds = @(foreach ($dhO in @(Get-DhProp $dhRep 'others' @())) { @($dhO.ids) })
+    $dhFreeIds = @(foreach ($dhO in @(Get-DhProp $dhRep 'unowned' @())) { [string]$dhO.id })
+    $dhStages = (@($dhPhases | ForEach-Object { "$($_.id)=$($_.stage)" }) -join ' ')
+    Add-DhRow 'HARNESS-flook-report' (($dhStages -eq 'W1.1=delivered W1.2=waiting W1.3=grounding W1.4=planned W1.5=abandoned W2.1=planned') -and ($dhNextId -ne '') -and ($dhOtherIds -contains 'W2.1') -and ($dhFreeIds -contains 'W3')) "flook: [$dhStages]; next [$dhNextId], others [$($dhOtherIds -join ',')], unowned [$($dhFreeIds -join ',')]"
+
+    # What a folded heading hides, from the report: the goals; a workstream's phases; every epic,
+    # workstream and phase below an epic.
+    $dhUnderE = @($dhNodes | Where-Object { [string]$_.parent -eq 'E1' } | ForEach-Object { [string]$_.id })
+    $dhWantCount = [ordered]@{
+        'goals'   = @(Get-DhProp $dhState 'goals' @()).Count
+        'node:E1' = $dhUnderE.Count + @($dhPhases | Where-Object { $dhUnderE -contains [string]$_.ws }).Count
+        'node:W1' = @($dhPhases | Where-Object { [string]$_.ws -eq 'W1' }).Count
+    }
+
+    $dhPort = Get-DhFreePort 47900 47999
+    $dhSrv = Start-DhServer $dhPort
+    $dhEdge = $null
+    try {
+        if ($dhSrv.Key -eq '') { throw "the third server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
+        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-3'
+        [void](Invoke-DhCdp $dhEdge 'Emulation.setFocusEmulationEnabled' @{ enabled = $true })
+        Set-DhWindow $dhEdge 1400 800
+        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
+        $dhUse = @('flook', 'fquar', 'fone', 'fdone')
+        $dhAllRead = Wait-DhUntil {
+            $dhPg = Get-DhPage $dhEdge
+            @($dhUse | Where-Object { $dhRow = Get-DhMenuRow $dhPg $_; $null -eq $dhRow -or [string]::IsNullOrEmpty($dhRow.local) }).Count -eq 0
+        } 180 1000
+        Add-DhRow 'HARNESS-third-page-shows-its-fixtures' $dhAllRead "fixtures read: $dhAllRead"
+        if (-not $dhAllRead) { throw "the third page did not show its fixtures read in 180 s: $(Get-DhServerErr $dhSrv)" }
+        $dhGo = {
+            param([string]$DhName)
+            Set-DhRoute $dhEdge "#p=$DhName"
+            [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq $DhName -and @($dhNow.lines).Count -gt 0 } 20 250)
+            Get-DhLook $dhEdge
+        }
+        $dhShortOf = { param($DhLook, [string]$DhId) $dhLn = Get-DhOne $DhLook.lines 'id' $DhId; if ($null -eq $dhLn) { '' } else { [string]$dhLn.text } }
+
+        # --- L4: the menu, shown in a fresh profile, hidden and shown by a click and two keys.
+        $dhLk = Get-DhLook $dhEdge
+        Add-DhRow 'L4-control-menu-shown-at-first' ($dhLk.menuShown -eq $true) "in a fresh profile the menu is drawn: $($dhLk.menuShown)"
+        $dhSeq = @()
+        [void](Invoke-DhClick $dhEdge '#menu-toggle'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
+        [void](Invoke-DhKeyOn $dhEdge '#menu-toggle' 'Enter'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
+        [void](Invoke-DhKeyOn $dhEdge '#menu-toggle' 'Space'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
+        Add-DhRow 'L4-case-menu-toggles' (($dhSeq -join ' ') -eq 'False/false True/true False/false') "drawn/aria-expanded after a click, Enter and Space: [$($dhSeq -join ' ')]"
+        [void](& $dhGo 'flook')
+        [void](Invoke-DhReload $dhEdge 'flook')
+        $dhLk = Get-DhLook $dhEdge
+        Add-DhRow 'L4-case-menu-kept-over-reload' (($dhLk.menuShown -eq $false) -and ($dhLk.toggle -eq 'false')) "after a reload with the menu hidden, drawn: $($dhLk.menuShown), aria-expanded [$($dhLk.toggle)]"
+        [void](Invoke-DhClick $dhEdge '#menu-toggle')
+
+        # --- L2: Goals folded at first and the rest open; each kind of heading by a click and two keys.
+        $dhLk = Get-DhLook $dhEdge
+        $dhFirst = @($dhWantCount.Keys | ForEach-Object { "$_=" + (Get-DhHeadText $dhLk $_) }) -join ' '
+        $dhFirstWant = "goals=false|$($dhWantCount['goals']) hidden|False node:E1=true||True node:W1=true||True"
+        Add-DhRow 'L2-case-first-shown' ($dhFirst -eq $dhFirstWant) "aria-expanded|count|list drawn, shown [$dhFirst], wanted [$dhFirstWant]"
+        $dhBad = @()
+        foreach ($dhKey in @($dhWantCount.Keys)) {
+            $dhSel = "button[data-head=`"$dhKey`"]"
+            $dhOpen = ($dhKey -ne 'goals')
+            foreach ($dhBy in @('click', 'Enter', 'Space', 'click')) {
+                if ($dhBy -eq 'click') { $dhDid = Invoke-DhClick $dhEdge $dhSel } else { $dhDid = Invoke-DhKeyOn $dhEdge $dhSel $dhBy }
+                $dhOpen = -not $dhOpen
+                $dhWant = $(if ($dhOpen) { 'true||True' } else { "false|$($dhWantCount[$dhKey]) hidden|False" })
+                $dhGot = Get-DhHeadText (Get-DhLook $dhEdge) $dhKey
+                if (-not $dhDid -or $dhGot -ne $dhWant) { $dhBad += "$dhKey after ${dhBy}: [$dhGot] wanted [$dhWant]" }
+            }
+        }
+        Add-DhRow 'L2-case-toggles-and-counts' ($dhBad.Count -eq 0) "three headings, each by click, Enter, Space and click; hidden counts from the report [$((@($dhWantCount.Keys | ForEach-Object { "$_=$($dhWantCount[$_])" })) -join ' ')]; wrong: [$($dhBad -join ' || ')]"
+
+        # --- L1: the waiting line.
+        $dhW = Get-DhOne $dhPhases 'id' 'W1.2'
+        $dhWho = [string](Get-DhProp $dhW 'waitingOn' ''); $dhWhen = [string](Get-DhProp $dhW 'reviewOn' '')
+        $dhLine = & $dhShortOf (Get-DhLook $dhEdge) 'W1.2'
+        Add-DhRow 'L1-case-waiting-line' (($dhWho -ne '') -and ($dhWhen -ne '') -and $dhLine.Contains($dhWho) -and $dhLine.Contains($dhWhen)) "stored waitingOn [$dhWho], reviewOn [$dhWhen]; W1.2's line [$dhLine]"
+
+        # --- L6: the tints, and the same comparison with their rules taken out of the style sheet.
+        $dhTint = {
+            $dhNow = Get-DhLook $dhEdge
+            $dhB = @{}
+            foreach ($dhId in @('W1.1', 'W1.2', 'W1.3', 'W1.4', 'W1.5')) { $dhLn = Get-DhOne $dhNow.lines 'id' $dhId; $dhB[$dhId] = $(if ($null -eq $dhLn) { 'absent' } else { [string]$dhLn.back }) }
+            [pscustomobject]@{
+                Ok   = ($dhB['W1.1'] -ne $dhB['W1.3']) -and ($dhB['W1.1'] -ne $dhB['W1.4']) -and ($dhB['W1.3'] -ne $dhB['W1.4']) -and ($dhB['W1.2'] -eq $dhB['W1.3']) -and ($dhB['W1.5'] -eq $dhB['W1.4'])
+                Text = "delivered $($dhB['W1.1']), waiting $($dhB['W1.2']), grounding $($dhB['W1.3']), planned $($dhB['W1.4']), abandoned $($dhB['W1.5'])"
+            }
+        }
+        $dhT = & $dhTint
+        Add-DhRow 'L6-case-tints' $dhT.Ok $dhT.Text
+        $dhCut = Invoke-DhJs $dhEdge "(function(){ var n = 0; var s = document.styleSheets[0]; for (var i = s.cssRules.length - 1; i >= 0; i--) { if ((s.cssRules[i].selectorText || '').indexOf('data-progress') >= 0) { s.deleteRule(i); n++; } } return JSON.stringify(n); })()"
+        $dhT = & $dhTint
+        Add-DhRow 'L6-control-without-the-tint-rules' (-not $dhT.Ok) "with $dhCut tint rule(s) removed the comparison holds: $($dhT.Ok); $($dhT.Text)"
+        [void](Invoke-DhReload $dhEdge 'flook')
+
+        # --- L7: the lines at a tree width of 680 px and of 1200 px.
+        $dhWide = { param([int]$DhPx) [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('project').style.width = '${DhPx}px'; return JSON.stringify('ok'); })()"); Get-DhLook $dhEdge }
+        $dhLk = & $dhWide 680
+        $dhBad = @()
+        foreach ($dhLn in @($dhLk.lines)) {
+            if (-not ($dhLn.link.shown -and $dhLn.short.shown -and $dhLn.stageBox.shown -and $dhLn.gates.shown)) { $dhBad += "$($dhLn.id) not drawn whole"; continue }
+            if ([Math]::Abs($dhLn.link.mid - $dhLn.short.mid) -gt 6) { $dhBad += "$($dhLn.id): id and name on two rows" }
+            if ($dhLn.stageBox.mid -lt $dhLn.link.bottom -or $dhLn.gates.mid -lt $dhLn.link.bottom) { $dhBad += "$($dhLn.id): stage or gates beside the id" }
+            if ($dhLn.right -gt $dhLk.treeRight + 1) { $dhBad += "$($dhLn.id): $($dhLn.right) past the tree's $($dhLk.treeRight)" }
+        }
+        Add-DhRow 'L7-case-rows-at-680' (($dhLk.treeWidth -eq 680) -and (@($dhLk.lines).Count -eq 6) -and ($dhBad.Count -eq 0)) "tree $($dhLk.treeWidth) px, $(@($dhLk.lines).Count) lines (wanted 6); wrong: [$($dhBad -join ' || ')]"
+        $dhLk = & $dhWide 1200
+        $dhLn = Get-DhOne $dhLk.lines 'id' 'W1.4'
+        $dhMids = $(if ($null -eq $dhLn) { @(0, 99) } else { @($dhLn.link.mid, $dhLn.short.mid, $dhLn.stageBox.mid, $dhLn.gates.mid) })
+        $dhSpread = ($dhMids | Measure-Object -Maximum).Maximum - ($dhMids | Measure-Object -Minimum).Minimum
+        Add-DhRow 'L7-control-one-row-at-1200' (($dhLk.treeWidth -eq 1200) -and ($dhSpread -le 6)) "tree $($dhLk.treeWidth) px; the middles of W1.4's id, name, stage and gates lie $dhSpread px apart"
+        [void](& $dhWide 900)
+        [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('project').style.width = ''; return JSON.stringify('ok'); })()")
+
+        # --- L5: the links under Next.
+        $dhLk = Get-DhLook $dhEdge
+        $dhWantIds = @(@($dhNextId) + $dhOtherIds + $dhFreeIds | Where-Object { $_ -ne '' })
+        $dhGotIds = @(@($dhLk.next) | ForEach-Object { [string]$_.text })
+        $dhBad = @()
+        foreach ($dhId in @($dhWantIds)) {
+            $dhA = Get-DhOne $dhLk.next 'text' $dhId
+            if ($null -eq $dhA) { $dhBad += "$dhId is no link" }
+            elseif ($null -ne (Get-DhOne $dhPhases 'id' $dhId) -and $dhA.href -ne "#p=flook&ph=$dhId") { $dhBad += "$dhId leads to [$($dhA.href)]" }
+        }
+        Add-DhRow 'L5-case-each-id-a-link' (($dhBad.Count -eq 0) -and ($dhGotIds.Count -eq $dhWantIds.Count)) "the report's next, others and unowned [$($dhWantIds -join ' ')]; links [$($dhGotIds -join ' ')]; wrong: [$($dhBad -join ' || ')]"
+        [void](Invoke-DhClick $dhEdge '#next-items li.other a')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W2.1' } 15 250)
+        $dhLk = Get-DhLook $dhEdge
+        Add-DhRow 'L5-case-phase-link-opens-panel' (($dhLk.panel.hidden -eq $false) -and ($dhLk.panel.phase -eq 'W2.1') -and $dhLk.url.EndsWith('#p=flook&ph=W2.1')) "after a click on W2.1's link the panel shows [$($dhLk.panel.phase)], address [$($dhLk.url)]"
+        [void](& $dhGo 'flook')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.hidden } 15 250)
+        Set-DhWindow $dhEdge 1400 320
+        [void](Invoke-DhClick $dhEdge 'button[data-head="node:E1"]')
+        $dhWas = Get-DhLook $dhEdge
+        [void](Invoke-DhClick $dhEdge '#next-items li.unowned a')
+        $dhLk = Get-DhLook $dhEdge
+        $dhH3 = Get-DhOne $dhLk.heads 'key' 'node:W3'
+        Add-DhRow 'L5-case-workstream-link-unfolds' (((Get-DhHeadText $dhWas 'node:E1') -like 'false|*') -and ((Get-DhHeadText $dhLk 'node:E1') -eq 'true||True') -and ($null -ne $dhH3) -and $dhH3.inWindow -and ($dhLk.focus -eq 'node:W3') -and ($dhLk.url -eq $dhWas.url)) "E1 before the click [$(Get-DhHeadText $dhWas 'node:E1')], after [$(Get-DhHeadText $dhLk 'node:E1')]; W3's heading in the window: $(if ($null -ne $dhH3) { $dhH3.inWindow } else { 'absent' }); focus [$($dhLk.focus)]; address unchanged: $($dhLk.url -eq $dhWas.url)"
+        Set-DhWindow $dhEdge 1400 800
+
+        # --- L3: a fold over a redraw and a reload, in a project of its own name.
+        [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
+        $dhF0 = Get-DhHeadText (Get-DhLook $dhEdge) 'node:W1'
+        [void](Invoke-DhAct 'rename a phase of flook' { Assert-DhK @('revise-phase', '-Path', $dhFx, '-Phase', 'W1.4', '-Scope', 'renamed part') })
+        $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.4').Contains('renamed part') } 30 500
+        $dhLk = Get-DhLook $dhEdge
+        $dhF1 = Get-DhHeadText $dhLk 'node:W1'
+        $dhFocus1 = $dhLk.focus
+        [void](Invoke-DhReload $dhEdge 'flook')
+        $dhF2 = Get-DhHeadText (Get-DhLook $dhEdge) 'node:W1'
+        $dhOne = Get-DhHeadText (& $dhGo 'fone') 'node:W1'
+        Add-DhRow 'L3-case-fold-kept' ($dhDrawn -and ($dhF0 -eq 'false|5 hidden|False') -and ($dhF1 -eq $dhF0) -and ($dhF2 -eq $dhF0) -and ($dhFocus1 -eq 'node:W1') -and ($dhOne -eq 'true||True')) "flook W1 folded [$dhF0], after a redraw [$dhF1] with the focus on [$dhFocus1], after a reload [$dhF2]; fone W1 [$dhOne]"
+
+        # --- L5 control: a concluded project names nothing next.
+        $dhLk = & $dhGo 'fdone'
+        Add-DhRow 'L5-control-nothing-next-no-link' (($dhLk.name -eq 'fdone') -and (@($dhLk.next).Count -eq 0)) "links under Next of [$($dhLk.name)]: $(@($dhLk.next).Count)"
+
+        # --- L13, first part: the quarantined project by the menu's link, by Next and by the address
+        # the menu gives it, never by an address the suite writes with its name.
+        [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="fquar"] a.name')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fquar' } 20 250)
+        $dhM = Get-DhLook $dhEdge
+        $dhCode = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fquar') 'href' '')
+        [void](Invoke-DhClick $dhEdge '#next-items li.yours a')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
+        $dhN = Get-DhLook $dhEdge
+        Add-DhRow 'L13-case-opened-by-code' (($dhM.name -eq 'fquar') -and ($dhCode -cmatch '^#p=q-[0-9a-f]{16}$') -and $dhM.url.EndsWith('/' + $dhCode) -and ($dhN.panel.phase -eq 'W1.1') -and $dhN.url.EndsWith('/' + $dhCode + '&ph=W1.1')) "by the menu: [$($dhM.name)] at [$($dhM.url)]; the menu's address [$dhCode]; by Next: panel [$($dhN.panel.phase)] at [$($dhN.url)]"
+        $dhGoneRef = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fgone') 'href' '')
+        $dhOneRef = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fone') 'href' '')
+        Add-DhRow 'L13-case-unreadable-setting-coded' (($dhGoneRef -cmatch '^#p=q-[0-9a-f]{16}$') -and ($dhGoneRef -cne $dhCode) -and ($dhOneRef -ceq '#p=fone')) "fgone, whose folder is missing and whose quarantine is so unknown: [$dhGoneRef]; fone, whose quarantine is off: [$dhOneRef]"
+        Set-DhRoute $dhEdge '#p=fone'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fone' } 20 250)
+        Set-DhRoute $dhEdge $dhCode
+        [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and @($dhNow.lines).Count -gt 0 } 20 250)
+
+        # --- L3, a quarantined project: a fold over a redraw, not over a reload, and no name kept.
+        [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
+        [void](Invoke-DhAct 'rename the phase of fquar' { Assert-DhK @('revise-phase', '-Path', $DhOld.fquar, '-Phase', 'W1.1', '-Scope', 'renamed sensitive part') })
+        $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.1').Contains('renamed sensitive') } 30 500
+        $dhLk = Get-DhLook $dhEdge
+        $dhF1 = Get-DhHeadText $dhLk 'node:W1'
+        [void](Invoke-DhReload $dhEdge 'fquar')
+        $dhLk2 = Get-DhLook $dhEdge
+        $dhF2 = Get-DhHeadText $dhLk2 'node:W1'
+        $dhNamed = $dhLk.kept.Contains('fquar') -or $dhLk2.kept.Contains('fquar')
+        Add-DhRow 'L3-case-quarantined-fold-not-kept' ($dhDrawn -and ($dhF1 -eq 'false|1 hidden|False') -and ($dhF2 -eq 'true||True') -and (-not $dhNamed)) "fquar W1 after a redraw [$dhF1], after a reload [$dhF2]; its name in localStorage or sessionStorage: $dhNamed"
+        Add-DhRow 'L3-case-storage-search-finds-flook' ($dhLk2.kept.Contains('flook')) "the same search for flook, a project of its own name: $($dhLk2.kept.Contains('flook'))"
+
+        # --- L8: the side panel's width and Esc.
+        [void](& $dhGo 'flook')
+        Send-DhKey $dhEdge 'Escape'
+        Start-Sleep -Milliseconds 500
+        $dhUrl0 = (Get-DhLook $dhEdge).url
+        Add-DhRow 'L8-control-esc-with-no-panel' ($dhUrl0.EndsWith('/#p=flook')) "address after Esc with no panel open [$dhUrl0]"
+        Set-DhRoute $dhEdge '#p=flook&ph=W1.1'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
+        $dhLk = Get-DhLook $dhEdge
+        $dhWidths = @([Math]::Round($dhLk.panel.width))
+        $dhWantW = @(460)
+        # The pointer holds the middle of the edge, 5 px inside the panel: its border and half of 8 px.
+        foreach ($dhX in @(800, 5, 1395, 500)) {
+            [void](Invoke-DhDragPanel $dhEdge $dhX)
+            $dhLk = Get-DhLook $dhEdge
+            $dhWidths += [Math]::Round($dhLk.panel.width)
+            $dhWantW += [Math]::Round([Math]::Max(360, [Math]::Min(1120, $dhLk.panel.right - $dhX + 5)))
+        }
+        [void](Invoke-DhReload $dhEdge 'flook')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
+        $dhWidths += [Math]::Round((Get-DhLook $dhEdge).panel.width)
+        $dhWantW += $dhWantW[4]
+        Set-DhWindow $dhEdge 1000 800
+        [void](Invoke-DhReload $dhEdge 'flook')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
+        $dhWidths += [Math]::Round((Get-DhLook $dhEdge).panel.width)
+        $dhWantW += 800
+        $dhOff = @(for ($dhI = 0; $dhI -lt $dhWantW.Count; $dhI++) { if ([Math]::Abs($dhWidths[$dhI] - $dhWantW[$dhI]) -gt 2) { $dhI } })
+        Add-DhRow 'L8-case-panel-width' (($dhOff.Count -eq 0) -and ($dhWantW[2] -eq 1120) -and ($dhWantW[3] -eq 360) -and ($dhWantW[1] -gt 460) -and ($dhWantW[1] -lt 1000)) "at first, dragged to the middle, past the widest, past the narrowest and to a wide place in a 1400 px window, after a reload, after one in a 1000 px window: [$($dhWidths -join ' ')], wanted [$($dhWantW -join ' ')]"
+        Set-DhWindow $dhEdge 1400 800
+        Send-DhKey $dhEdge 'Escape'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.hidden } 5 250)
+        $dhLk = Get-DhLook $dhEdge
+        Add-DhRow 'L8-case-esc-closes' (($dhLk.panel.hidden -eq $true) -and $dhLk.url.EndsWith('/#p=flook')) "after Esc the panel is hidden: $($dhLk.panel.hidden), address [$($dhLk.url)]"
+
+        # --- L1 control: the wait cleared.
+        [void](Invoke-DhAct 'clear the wait of flook W1.2' { Assert-DhK @('clear-waiting', '-Path', $dhFx, '-Phase', 'W1.2') })
+        $dhCleared = Wait-DhUntil { $dhLn = Get-DhOne (Get-DhLook $dhEdge).lines 'id' 'W1.2'; $null -ne $dhLn -and $dhLn.stage -ne 'waiting' } 30 500
+        $dhLine = & $dhShortOf (Get-DhLook $dhEdge) 'W1.2'
+        Add-DhRow 'L1-control-wait-cleared' ($dhCleared -and (-not $dhLine.Contains($dhWho)) -and (-not $dhLine.Contains($dhWhen))) "W1.2's line after clear-waiting [$dhLine]"
+
+        # --- L13, second part: the server started again on its port, its new key and the coded
+        # address opened in the tab that is already open.
+        Stop-DhServer $dhSrv
+        $dhSrv = Start-DhServer $dhPort
+        if ($dhSrv.Key -eq '') { throw "the third server did not come back on its port: $(Get-DhServerErr $dhSrv)" }
+        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = ($dhSrv.Url + '&' + $dhCode.TrimStart('#') + '&ph=W1.1') })
+        $dhBack = Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and $dhNow.panel.phase -eq 'W1.1' -and @($dhNow.lines).Count -gt 0 } 60 500
+        $dhLk = Get-DhLook $dhEdge
+        Add-DhRow 'L13-case-code-after-restart' ($dhBack -and $dhLk.url.EndsWith('/' + $dhCode + '&ph=W1.1')) "after the restart the open tab shows [$($dhLk.name)], panel [$($dhLk.panel.phase)], address [$($dhLk.url -replace '[0-9a-f]{64}', '<key>')]"
+    }
+    finally {
+        Stop-DhServer $dhSrv
+        Close-DhWindow
+        $script:DhLastSnap = $null
+        Stop-DhEdge $dhEdge
+    }
+
+    # --- L13, the browser closed: what its history and sessions hold.
+    $dhQ = Get-DhHistoryCount $dhEdge.Profile 'fquar'
+    $dhO = Get-DhHistoryCount $dhEdge.Profile 'fone'
+    Add-DhRow 'L13-case-no-name-in-history' (($dhQ.Files -gt 0) -and ($dhO.Hits.Count -gt 0) -and ($dhQ.Hits.Count -eq 0)) "$($dhQ.Files) history and session files; holding fquar: [$($dhQ.Hits -join ', ')]"
+    Add-DhRow 'L13-control-search-finds-fone' ($dhO.Hits.Count -gt 0) "holding fone: [$($dhO.Hits -join ', ')]"
 }
 
 # ---------------------------------------------------------------------------
@@ -1722,7 +2211,10 @@ function Invoke-DhCases {
     # The second session: the project page, over the six fixtures above and three more.
     Invoke-DhPageCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe -DhOld @{ fone = $dhF1; fshared = $dhF2; fdone = $dhF3; fquar = $dhF4; fpush = $dhF6 }
 
-    # C12 over both sessions: every window from the first fixtures to the end.
+    # The third session: how the page looks and is worked, over a fixture of its own and three above.
+    Invoke-DhLookCases -DhEdgeExe $dhEdgeExe -DhOld @{ fquar = $dhF4 }
+
+    # C12 over the three sessions: every window from the first fixtures to the end.
     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
 }
 

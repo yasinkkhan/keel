@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 13 findings, 1 in a measured fact (the spec text D17 left out of date); the rest are gaps in the plan: fixtures lacking an unowned, an abandoned and a workstream entry, focus and scroll at a redraw, a project\u0027s code and name switching, the panel width at load",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T01:49:04Z"
+}

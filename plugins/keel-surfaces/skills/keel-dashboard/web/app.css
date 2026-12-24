@@ -31,7 +31,7 @@ body {
 
 #top h1 { margin: 0; font-size: 18px; }
 
-#refresh {
+#refresh, #menu-toggle {
   font: inherit;
   padding: 4px 10px;
   border: 1px solid var(--accent);
@@ -51,6 +51,7 @@ body {
   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) auto;
   min-height: calc(100vh - 50px);
 }
+#layout.menu-closed { grid-template-columns: minmax(0, 1fr) auto; }
 
 #menu {
   background: var(--panel);
@@ -148,8 +149,34 @@ body {
 
 .goals, .nodes, .children { list-style: none; margin: 0; padding: 0; }
 .children { padding-left: 18px; }
-.goal, .node-head, .phase { padding: 2px 0; }
-.goal > span, .node-head > span, .phase > span, .phase > a { margin-right: 8px; }
+.goal, .node-head { padding: 2px 0; }
+.goal > span, .node-head > span, .fold > span, .plain-head > span, .line-name > *, .line-marks > * { margin-right: 8px; }
+
+/* A heading that folds what is under it. */
+.fold {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fold::before { content: "\25BE"; display: inline-block; width: 14px; color: var(--muted); }
+.fold[aria-expanded="false"]::before { content: "\25B8"; }
+.fold-count { color: var(--muted); font-size: 12px; font-weight: normal; }
+.fold:focus-visible, .plain-head:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* A phase line: its id and short name, then its marks. In a narrow tree each group has a row of its
+   own. The tint says done or under way at a glance; the stage is written on the line as well. */
+#tree { container-type: inline-size; }
+.phase { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
+.phase[data-progress="done"] { background: #e6f2e8; }
+.phase[data-progress="under-way"] { background: #fdf1cf; }
+@container (max-width: 860px) {
+  .line-name, .line-marks { display: block; }
+}
 .goal .claimed { color: var(--muted); font-size: 12px; }
 .node[data-role="epic"] > .node-head .id { color: #6b21a8; }
 .node[data-role="workstream"] > .node-head .id { color: var(--accent); }
@@ -157,8 +184,8 @@ body {
 .node .groups, .node-head .needs, .node-head .status { color: var(--muted); font-size: 12px; }
 .id { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
 
-.phase-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
-.phase .stage { color: var(--muted); font-size: 12px; }
+.phase-link, .node-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
+.phase .stage, .phase .waiting { color: var(--muted); font-size: 12px; }
 .phase[data-finished="1"] .short { color: var(--muted); }
 .badge-kind {
   padding: 0 5px;
@@ -223,17 +250,21 @@ body {
 
 /* The side panel */
 
+/* The two limits are the script's as well (PANEL_MIN and PANEL_MAX_SHARE in app.js). */
 #panel {
-  width: 460px;
-  max-width: 45vw;
+  display: flex;
+  width: min(460px, 45vw);
+  min-width: 360px;
+  max-width: 80vw;
   background: var(--panel);
   border-left: 1px solid var(--line);
-  padding: 10px 14px;
-  overflow-y: auto;
   max-height: calc(100vh - 50px);
   position: sticky;
   top: 0;
 }
+#panel-edge { flex: 0 0 8px; cursor: col-resize; touch-action: none; }
+#panel-edge:hover { background: var(--line); }
+#panel-body { flex: 1; min-width: 0; padding: 10px 14px 10px 6px; overflow-y: auto; }
 .panel-head { display: flex; align-items: center; gap: 10px; }
 .panel-head h2 { margin: 0; font-size: 16px; flex: 1; }
 #panel h3 { font-size: 13px; margin: 12px 0 4px; }

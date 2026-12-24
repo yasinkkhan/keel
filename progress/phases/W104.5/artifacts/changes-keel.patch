@@ -1,0 +1,1601 @@
+diff --git a/.claude-plugin/marketplace.json b/.claude-plugin/marketplace.json
+index 625ebc2..88d454d 100644
+--- a/.claude-plugin/marketplace.json
++++ b/.claude-plugin/marketplace.json
+@@ -1,7 +1,7 @@
+ {
+   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+   "name": "keel",
+-  "version": "0.101.0",
++  "version": "0.102.0",
+   "description": "Multi-project planning and delivery marketplace. Ships the keel-workflow pipeline (funnel, orchestrator, plan project/epic/workstream, run-phase, close) plus its keel-project grounding router and keel-surfaces tracker/document companions. One project per folder, siblings under a projects root of your choosing. Windows only (Windows PowerShell 5.1).",
+   "owner": {
+     "name": "Yasin Khan"
+@@ -27,7 +27,7 @@
+       "name": "keel-surfaces",
+       "description": "External surfaces for keel projects: projects the plan onto a per-project tracker (Trello, Jira, GitHub Projects or none), grounds from documents that live outside the project folder, and serves a read-only local dashboard that shows every project in the browser. The only external-write surface and the only sensitive-material surface in the suite. Every write is preview-gated; uncertainty defaults to SKIP. Windows only.",
+       "source": "./plugins/keel-surfaces",
+-      "version": "0.5.0",
++      "version": "0.6.0",
+       "author": { "name": "Yasin Khan" },
+       "category": "productivity"
+     }
+diff --git a/ARCHITECTURE.html b/ARCHITECTURE.html
+index f3ac3a2..60de80e 100644
+--- a/ARCHITECTURE.html
++++ b/ARCHITECTURE.html
+@@ -334,7 +334,7 @@ github.com/&lt;your chosen repo&gt;     signals arrive as issues; fixes return t
+     <thead><tr><th>Plugin</th><th>Version</th><th>Skills</th></tr></thead>
+     <tbody>
+       <tr><td><code>keel-project</code></td><td>0.4.10</td><td><code>keel-project-context</code></td></tr>
+-      <tr><td><code>keel-surfaces</code></td><td>0.5.0</td><td><code>keel-dashboard</code>, <code>keel-documents</code>, <code>keel-tracker</code></td></tr>
++      <tr><td><code>keel-surfaces</code></td><td>0.6.0</td><td><code>keel-dashboard</code>, <code>keel-documents</code>, <code>keel-tracker</code></td></tr>
+       <tr><td><code>keel-workflow</code></td><td>0.93.0</td><td><code>keel-close-workstream</code>, <code>keel-orchestrator</code>, <code>keel-plan-epic</code>, <code>keel-plan-project</code>, <code>keel-plan-workstream</code>, <code>keel-run-phase</code>, <code>using-keel</code></td></tr>
+     </tbody>
+   </table>
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 4a43658..d2cd845 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,40 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+ at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
+ changed and why.
+ 
++## marketplace 0.102.0 - 2026-12-23
++
++- **`keel-surfaces` 0.6.0: the dashboard's project page can be worked, not only read.** A plan of any
++  size was one long page with every goal and phase drawn, a waiting phase named no one until its
++  review date had come, and the next item was text to search for.
++  - **A waiting phase says whom it waits on and when to check again**, on its line in the tree.
++    `/api/project` sends each phase's stored `reviewOn` beside `waitingOn`.
++  - **Goals, epics and workstreams fold**, by a click, Enter or Space: a heading with something
++    under it is a button, and says how many lines it hides while folded. Goals is folded at first
++    and the rest open. The choice is kept in the browser, per project, and survives a redraw and a
++    reload.
++  - **Each id under Next is a link**: a phase's opens its side panel, a workstream's unfolds what
++    hides its heading, brings it into view and leaves the address as it was.
++  - **The menu hides and shows** with a button, and the browser keeps the choice.
++  - **Phase lines carry a tint**: one for delivered and handed over, one for work under way, none for
++    planned and abandoned. The stage is still written on the line.
++  - **In a narrow tree (860 px or less) a phase line puts its id and name above its stage,
++    gates and marks**, where they ran together before. A long line wraps further.
++  - **The side panel is resized by its left edge**, between 360 px and 80% of the window, a width the
++    browser keeps, and Esc closes it.
++  - **A project with quarantine on is named by a code in the page's addresses**, as is one whose
++    setting cannot be read. The browser keeps every address it opens, so its history held the names
++    of the projects whose names are the sensitive part. The code is made from the project's name and
++    folder, is the same at every start, and is written nowhere by the server; `/api/project` and
++    `/api/doc` take a project's name or its code. An address holding such a name is replaced by the
++    code in its own history entry. The folds of such a project last until the page closes or reloads,
++    and are never stored. Names already in a browser's history are not removed.
++  - **The address a restarted server prints works in a tab already open.** Only the fragment changes
++    there, so the page kept the old key and was refused.
++  - **`scripts/test-dashboard.ps1`** has a third session in a fresh browser profile, by real clicks,
++    key presses and drags: cases for the above, most beside a control, the closed browser's history
++    and session files searched for a quarantined project's name among them. Two rows in its second
++    session cover an address holding such a name and a fold entry stored under one.
++
+ ## marketplace 0.101.0 - 2026-12-13
+ 
+ - **`keel-workflow` 0.93.0: the state tool reports as data.** `status -Report [-Remote]` prints the
+diff --git a/README.md b/README.md
+index 5e6ac2f..c973d1b 100644
+--- a/README.md
++++ b/README.md
+@@ -185,7 +185,7 @@ updates the plugin, with no install step. Two consequences worth knowing:
+ | Plugin | Version | Skills |
+ |---|---|---|
+ | `keel-project` | 0.4.10 | `keel-project-context` |
+-| `keel-surfaces` | 0.5.0 | `keel-dashboard`, `keel-documents`, `keel-tracker` |
++| `keel-surfaces` | 0.6.0 | `keel-dashboard`, `keel-documents`, `keel-tracker` |
+ | `keel-workflow` | 0.93.0 | `keel-close-workstream`, `keel-orchestrator`, `keel-plan-epic`, `keel-plan-project`, `keel-plan-workstream`, `keel-run-phase`, `using-keel` |
+ <!-- END GENERATED INVENTORY -->
+ 
+diff --git a/plan/workstreams/W104_read-only-local-web-dashboard.md b/plan/workstreams/W104_read-only-local-web-dashboard.md
+index e351055..a67e887 100644
+--- a/plan/workstreams/W104_read-only-local-web-dashboard.md
++++ b/plan/workstreams/W104_read-only-local-web-dashboard.md
+@@ -968,6 +968,8 @@ the page remembers is kept by the browser. For a project with quarantine on the
+ page's memory alone and is lost at a reload, so this phase adds nothing about it to the browser's
+ profile (E4 D3). The page's address already leaves a project's name in the browser's history; that is
+ as W104.3 built it and is not changed here.
++**SUPERSEDED 2026-12-23 (W104.5's plan review):** the last sentence, by D17, which was added after it: for
++a project with quarantine on this phase does change the address, and W104.5-C13 checks it.
+ 
+ **The requirements this phase is asked to produce, enumerated:**
+ 
+@@ -1040,6 +1042,8 @@ rows):
+ **Waiting risk:** none
+ **Risk:** low - read-only. The server changes in one place: it sends each phase's stored `reviewOn`
+ beside `waitingOn` (R1). The rest is the page.
++**SUPERSEDED 2026-12-23 (W104.5's plan review):** "one place", by D17: the server also makes each project's
++address code and takes it where it takes a name. It still opens and writes no further file (C10).
+ **Out of scope for this phase:** sessions, story and cost (W105, W106); project order, archive and
+ colour schemes (W107); a list that replaces the tree (W105's planning).
+ 
+diff --git a/plugins/keel-surfaces/.claude-plugin/plugin.json b/plugins/keel-surfaces/.claude-plugin/plugin.json
+index cf3a47b..b978e62 100644
+--- a/plugins/keel-surfaces/.claude-plugin/plugin.json
++++ b/plugins/keel-surfaces/.claude-plugin/plugin.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "keel-surfaces",
+-  "version": "0.5.0",
++  "version": "0.6.0",
+   "description": "Tracker projection, external document grounding and a read-only local dashboard for keel projects. The only external-write surface. Windows only.",
+   "author": { "name": "Yasin Khan" }
+ }
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+index 218da09..e6627f6 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
++++ b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: keel-dashboard
+-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree and as lanes, each phase's owner, gates and the reasons it is or is not next, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
++description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree that folds and as lanes, each phase's owner, gates, whom it waits on and the reasons it is or is not next, a link to each next item, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+ ---
+ 
+ # The dashboard
+@@ -15,18 +15,41 @@ A local web page that shows, for every keel project on this machine, what the st
+   human gate with its workstream's title and its scope;
+ - **a project's page**, opened from its name in the menu - its entries above its plan, who is next
+   and each other person's next, the goals and the workstreams that claim them, the plan as a tree
+-  (each phase with its short name, stage, gate verdicts, owner and the reasons it is or is not
+-  next), the workstreams as lanes with an arrow for each declared need, and a side panel with a
+-  phase's scope, prompt and plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
++  (each phase with its short name, stage, whom it waits on and when to check again, gate verdicts,
++  owner and the reasons it is or is not next), the workstreams as lanes with an arrow for each
++  declared need, and a side panel with a phase's scope, prompt and plan. A phase's address
++  (`#p=<project>&ph=<phase>`) opens it directly.
++
++## Working the page
++
++- **Fold a heading.** Goals, each epic and each workstream with something under it fold and unfold
++  by a click, or by Enter or Space; a folded one says how many lines it hides. Goals is folded at
++  first, the rest open.
++- **Follow a next item.** Each id under **Next** is a link: a phase's opens its side panel, a
++  workstream's goes to its heading in the tree, unfolding what hides it.
++- **Hide the menu** with **Hide projects**, and show it again with **Show projects**.
++- **Widen the side panel** by dragging its left edge, between 360 px and 80% of the window. Esc or
++  **Close** closes it.
++- **The tints.** A delivered or handed-over phase line has a green tint, one under way (waiting
++  included) a yellow one, a planned or abandoned one none. The stage is written on every line.
++
+ 
+ It reads a project again within seconds of a change to its state, reads each remote once a minute,
+ and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
+ shown as text, never as markup.
+ 
+-**It writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
++**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
+ a session, runs a phase or changes the state; to act on what it shows, open a session in the
+ project's folder.
+ 
++**What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
++page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
++in each project, under the project's name. A project with `quarantine` on, or whose setting cannot be
++read, is named in its address by a code (`#p=q-<16 hex characters>`) that stays the same at every
++start, and its folds last only until the page closes or is reloaded, so neither its history nor its
++storage gains the name from the page's own links. An address typed with that project's name still
++opens it, and that visit is in the history. Names already in a browser's history are not removed.
++
+ ## Start it
+ 
+ ```
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+index ae17ec4..0d558e5 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+@@ -31,7 +31,7 @@ body {
+ 
+ #top h1 { margin: 0; font-size: 18px; }
+ 
+-#refresh {
++#refresh, #menu-toggle {
+   font: inherit;
+   padding: 4px 10px;
+   border: 1px solid var(--accent);
+@@ -51,6 +51,7 @@ body {
+   grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) auto;
+   min-height: calc(100vh - 50px);
+ }
++#layout.menu-closed { grid-template-columns: minmax(0, 1fr) auto; }
+ 
+ #menu {
+   background: var(--panel);
+@@ -148,8 +149,34 @@ body {
+ 
+ .goals, .nodes, .children { list-style: none; margin: 0; padding: 0; }
+ .children { padding-left: 18px; }
+-.goal, .node-head, .phase { padding: 2px 0; }
+-.goal > span, .node-head > span, .phase > span, .phase > a { margin-right: 8px; }
++.goal, .node-head { padding: 2px 0; }
++.goal > span, .node-head > span, .fold > span, .plain-head > span, .line-name > *, .line-marks > * { margin-right: 8px; }
++
++/* A heading that folds what is under it. */
++.fold {
++  margin: 0;
++  padding: 0;
++  border: 0;
++  background: none;
++  color: inherit;
++  font: inherit;
++  text-align: left;
++  cursor: pointer;
++}
++.fold::before { content: "\25BE"; display: inline-block; width: 14px; color: var(--muted); }
++.fold[aria-expanded="false"]::before { content: "\25B8"; }
++.fold-count { color: var(--muted); font-size: 12px; font-weight: normal; }
++.fold:focus-visible, .plain-head:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
++
++/* A phase line: its id and short name, then its marks. In a narrow tree each group has a row of its
++   own. The tint says done or under way at a glance; the stage is written on the line as well. */
++#tree { container-type: inline-size; }
++.phase { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
++.phase[data-progress="done"] { background: #e6f2e8; }
++.phase[data-progress="under-way"] { background: #fdf1cf; }
++@container (max-width: 860px) {
++  .line-name, .line-marks { display: block; }
++}
+ .goal .claimed { color: var(--muted); font-size: 12px; }
+ .node[data-role="epic"] > .node-head .id { color: #6b21a8; }
+ .node[data-role="workstream"] > .node-head .id { color: var(--accent); }
+@@ -157,8 +184,8 @@ body {
+ .node .groups, .node-head .needs, .node-head .status { color: var(--muted); font-size: 12px; }
+ .id { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+ 
+-.phase-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
+-.phase .stage { color: var(--muted); font-size: 12px; }
++.phase-link, .node-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
++.phase .stage, .phase .waiting { color: var(--muted); font-size: 12px; }
+ .phase[data-finished="1"] .short { color: var(--muted); }
+ .badge-kind {
+   padding: 0 5px;
+@@ -223,17 +250,21 @@ body {
+ 
+ /* The side panel */
+ 
++/* The two limits are the script's as well (PANEL_MIN and PANEL_MAX_SHARE in app.js). */
+ #panel {
+-  width: 460px;
+-  max-width: 45vw;
++  display: flex;
++  width: min(460px, 45vw);
++  min-width: 360px;
++  max-width: 80vw;
+   background: var(--panel);
+   border-left: 1px solid var(--line);
+-  padding: 10px 14px;
+-  overflow-y: auto;
+   max-height: calc(100vh - 50px);
+   position: sticky;
+   top: 0;
+ }
++#panel-edge { flex: 0 0 8px; cursor: col-resize; touch-action: none; }
++#panel-edge:hover { background: var(--line); }
++#panel-body { flex: 1; min-width: 0; padding: 10px 14px 10px 6px; overflow-y: auto; }
+ .panel-head { display: flex; align-items: center; gap: 10px; }
+ .panel-head h2 { margin: 0; font-size: 16px; flex: 1; }
+ #panel h3 { font-size: 13px; margin: 12px 0 4px; }
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+index a72b2ce..78222ce 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+@@ -5,6 +5,12 @@
+ // elements made with createElementNS. Every listener is attached to the one element it serves,
+ // never delegated from a container, and nothing on the page starts, stops or answers anything.
+ //
++// An address names a project by the 'ref' the server gives it: its name, or a code where its
++// quarantine is on or could not be read, because the browser keeps every address it opens. What
++// the page itself keeps in the browser is the key (for the tab), whether the menu is shown, the
++// side panel's width, and which headings are folded in each project whose ref is its name. The
++// folds of any other project are held by this page alone and go when it closes.
++//
+ // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
+ // never puts this string in an API response; the dashboard suite looks for it in the browser's
+ // cache as the control for its no-store check.
+@@ -12,6 +18,11 @@
+ 
+ (function () {
+   var KEY_NAME = 'keel-dashboard-key';
++  var MENU_NAME = 'keel-dashboard-menu';
++  var WIDTH_NAME = 'keel-dashboard-panel-width';
++  var FOLDS_NAME = 'keel-dashboard-folds:';
++  var PANEL_MIN = 360;
++  var PANEL_MAX_SHARE = 0.8;
+   var SVG_NS = 'http://www.w3.org/2000/svg';
+   var GATES = ['ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record'];
+   var FINISHED = { delivered: true, abandoned: true, 'handed-over': true };
+@@ -50,16 +61,62 @@
+     return parts.length ? '#' + parts.join('&') : '';
+   }
+ 
++  // Puts a route in the address in place of the one there, adding no history entry.
++  function replaceRoute(route) {
++    window.history.replaceState(null, '', window.location.pathname + fragmentOf(route));
++  }
++
++  // Takes a key out of the address, at load and whenever the address changes: a server that was
++  // restarted prints a new key, and its address opened in this tab changes the fragment alone.
+   var key = '';
+-  var first = parseFragment(window.location.hash);
+-  if (/^[0-9a-f]{64}$/.test(first.k || '')) {
+-    key = first.k;
++  function takeKey() {
++    var f = parseFragment(window.location.hash);
++    if (!/^[0-9a-f]{64}$/.test(f.k || '')) { return false; }
++    key = f.k;
+     try { window.sessionStorage.setItem(KEY_NAME, key); } catch (e) { /* storage off: the key lives in this page only */ }
+-    window.history.replaceState(null, '', window.location.pathname + fragmentOf({ p: first.p, ph: first.ph }));
+-  } else {
++    replaceRoute({ p: f.p, ph: f.ph });
++    return true;
++  }
++  if (!takeKey()) {
+     try { key = window.sessionStorage.getItem(KEY_NAME) || ''; } catch (e) { key = ''; }
+   }
+ 
++  // ---- what the browser keeps about the view
++  function readKept(name) {
++    try { return window.localStorage.getItem(name); } catch (e) { return null; }
++  }
++
++  function keep(name, value) {
++    try { window.localStorage.setItem(name, value); } catch (e) { /* storage off: the choice lasts as long as the page */ }
++  }
++
++  // Which headings of a project the user folded or unfolded, by heading key; a heading not in it is
++  // as the page first draws it: Goals folded, the rest open.
++  var folds = Object.create(null);
++
++  function foldsOf(name, ref) {
++    if (!folds[name]) {
++      var kept = null;
++      if (ref === name) { try { kept = JSON.parse(readKept(FOLDS_NAME + name) || 'null'); } catch (e) { kept = null; } }
++      folds[name] = (kept && typeof kept === 'object') ? kept : {};
++    }
++    return folds[name];
++  }
++
++  function isFolded(choices, foldKey) {
++    return typeof choices[foldKey] === 'boolean' ? choices[foldKey] : foldKey === 'goals';
++  }
++
++  // A project whose quarantine is on leaves no entry holding its name, one kept from before it was
++  // turned on included. Removed only where there is one, since removing is itself written down.
++  function forgetQuarantined(projects) {
++    projects.forEach(function (p) {
++      if (p.quarantine && readKept(FOLDS_NAME + p.name) !== null) {
++        try { window.localStorage.removeItem(FOLDS_NAME + p.name); } catch (e) { /* storage off */ }
++      }
++    });
++  }
++
+   function currentRoute() {
+     var f = parseFragment(window.location.hash);
+     return { p: f.p || '', ph: f.ph || '' };
+@@ -72,6 +129,9 @@
+   var statusLine = document.getElementById('status');
+   var refreshButton = document.getElementById('refresh');
+   var panelClose = document.getElementById('panel-close');
++  var panelEdge = document.getElementById('panel-edge');
++  var layout = document.getElementById('layout');
++  var menuToggle = document.getElementById('menu-toggle');
+ 
+   var homeList = document.createElement('ul');
+   homeList.id = 'home-list';
+@@ -128,9 +188,9 @@
+     return s;
+   }
+ 
+-  function phaseLink(projectName, phaseId) {
++  function phaseLink(ref, phaseId) {
+     var a = el('a', 'phase-link', phaseId);
+-    a.href = fragmentOf({ p: projectName, ph: phaseId });
++    a.href = fragmentOf({ p: ref, ph: phaseId });
+     return a;
+   }
+ 
+@@ -150,7 +210,7 @@
+       li.setAttribute('data-remote-read', p.remoteReadAt || '');
+ 
+       var head = el('a', 'name', p.name);
+-      head.href = fragmentOf({ p: p.name });
++      head.href = fragmentOf({ p: p.ref });
+       li.appendChild(head);
+       var count = el('span', 'count', p.count);
+       count.title = 'entries that need you';
+@@ -257,6 +317,10 @@
+     var v = { m: m, shared: !!data.shared };
+     v.people = indexBy(m.people, 'id');
+     v.me = m.me || null;
++    v.name = data.name;
++    v.ref = data.ref;
++    v.folds = foldsOf(data.name, data.ref);
++    v.phaseById = indexBy(m.phases, 'id');
+     v.unfinished = indexBy(m.unfinished, 'id');
+     v.nodes = indexBy(m.nodes, 'id');
+     v.phasesOf = {};
+@@ -293,30 +357,122 @@
+     return (v.me && v.me.id === id) ? name + ' (you)' : name;
+   }
+ 
+-  function addNextMarks(v, node, id) {
++  // The marks go in 'box'; the attributes on 'node', the line itself.
++  function addNextMarks(v, node, box, id) {
+     if (v.yourNext && v.yourNext === id) {
+       node.setAttribute('data-your-next', '1');
+-      node.appendChild(el('span', 'mark-next', (v.shared && v.me) ? 'your next' : 'next'));
++      box.appendChild(el('span', 'mark-next', (v.shared && v.me) ? 'your next' : 'next'));
+     }
+     var theirs = v.nextOf[id] || [];
+     if (theirs.length) {
+       node.setAttribute('data-next-of', theirs.map(function (o) { return o.person; }).join(' '));
+-      theirs.forEach(function (o) { node.appendChild(el('span', 'mark-next-of', 'next for ' + (o.name || o.person))); });
++      theirs.forEach(function (o) { box.appendChild(el('span', 'mark-next-of', 'next for ' + (o.name || o.person))); });
+     }
+   }
+ 
+-  function phaseLine(v, projectName, ph) {
++  function progressOf(stage) {
++    if (stage === 'delivered' || stage === 'handed-over') { return 'done'; }
++    if (!stage || stage === 'planned' || stage === 'abandoned') { return 'none'; }
++    return 'under-way';
++  }
++
++  // A heading that folds the list under it: a button holding the heading's own parts, which says how
++  // many lines it hides while folded. The list stays in the page. Folding draws nothing again, so
++  // the button keeps the focus.
++  function foldButton(v, foldKey, parts, list, count) {
++    var button = el('button', 'fold');
++    button.type = 'button';
++    button.setAttribute('data-head', foldKey);
++    parts.forEach(function (part) { button.appendChild(part); });
++    var hiddenCount = el('span', 'fold-count');
++    button.appendChild(hiddenCount);
++    function show() {
++      var folded = isFolded(v.folds, foldKey);
++      button.setAttribute('aria-expanded', folded ? 'false' : 'true');
++      hiddenCount.textContent = folded ? count + ' hidden' : '';
++      list.hidden = folded;
++    }
++    button.addEventListener('click', function () {
++      v.folds[foldKey] = !isFolded(v.folds, foldKey);
++      if (v.ref === v.name) { keep(FOLDS_NAME + v.name, JSON.stringify(v.folds)); }
++      show();
++    });
++    show();
++    return button;
++  }
++
++  // Everything drawn under a node: the epics, workstreams and phase lines below it.
++  function countUnder(v, n) {
++    var count = 0;
++    if (n.role === 'workstream') {
++      count += (v.phasesOf[n.id] || []).filter(function (ph) { return !v.unplaced[ph.id]; }).length;
++    }
++    (v.children[n.id] || []).forEach(function (c) { count += 1 + countUnder(v, c); });
++    return count;
++  }
++
++  // Brings a node's heading into view, unfolding it and each heading above it that hides it.
++  function revealNode(id) {
++    var item = project.querySelector('#plan li.node[data-node="' + CSS.escape(id) + '"]');
++    if (!item) { return; }
++    for (var at = item; at; at = at.parentElement ? at.parentElement.closest('li.node') : null) {
++      var fold = at.querySelector(':scope > .node-head > button.fold[aria-expanded="false"]');
++      if (fold) { fold.click(); }
++    }
++    var heading = item.querySelector(':scope > .node-head [data-head]');
++    heading.scrollIntoView({ block: 'center' });
++    heading.focus({ preventScroll: true });
++  }
++
++  // A link from an id to its place: a phase's is its address, which opens the side panel; a
++  // workstream's or an epic's moves to its heading and leaves the address alone.
++  function placeLink(v, id) {
++    if (v.phaseById[id]) { return phaseLink(v.ref, id); }
++    if (!v.nodes[id]) { return document.createTextNode(id); }
++    var a = el('a', 'node-link', id);
++    a.href = fragmentOf({ p: v.ref });
++    a.addEventListener('click', function (e) {
++      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) { return; }
++      e.preventDefault();
++      revealNode(id);
++    });
++    return a;
++  }
++
++  // A line of text with each of the given ids in it a link.
++  function addLinked(v, node, text, ids) {
++    var at = 0;
++    String(text).replace(/[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*/g, function (word, offset) {
++      if (ids.indexOf(word) < 0) { return word; }
++      node.appendChild(document.createTextNode(text.substring(at, offset)));
++      node.appendChild(placeLink(v, word));
++      at = offset + word.length;
++      return word;
++    });
++    node.appendChild(document.createTextNode(text.substring(at)));
++  }
++
++  function phaseLine(v, ph) {
+     var li = el('li', 'phase');
+     li.setAttribute('data-phase', ph.id);
+     li.setAttribute('data-stage', ph.stage);
+     li.setAttribute('data-kind', ph.kind || 'deliver');
+     li.setAttribute('data-owner', ph.owner || '');
+     if (FINISHED[ph.stage]) { li.setAttribute('data-finished', '1'); }
+-    li.appendChild(phaseLink(projectName, ph.id));
+-    li.appendChild(el('span', 'short', shortName(ph.scope)));
+-    li.appendChild(el('span', 'stage', ph.stage));
+-    if (ph.kind === 'plan') { li.appendChild(el('span', 'badge-kind', 'plan')); }
+-    if (ph.kind === 'replan') { li.appendChild(el('span', 'badge-kind', 're-plan')); }
++    li.setAttribute('data-progress', progressOf(ph.stage));
++    // Two groups, so that a narrow page can give each a row of its own.
++    var name = el('span', 'line-name');
++    var marks = el('span', 'line-marks');
++    li.appendChild(name);
++    li.appendChild(marks);
++    name.appendChild(phaseLink(v.ref, ph.id));
++    name.appendChild(el('span', 'short', shortName(ph.scope)));
++    marks.appendChild(el('span', 'stage', ph.stage));
++    if (ph.stage === 'waiting' && ph.waitingOn) {
++      marks.appendChild(el('span', 'waiting', 'waiting on ' + ph.waitingOn + (ph.reviewOn ? ', check again ' + ph.reviewOn : '')));
++    }
++    if (ph.kind === 'plan') { marks.appendChild(el('span', 'badge-kind', 'plan')); }
++    if (ph.kind === 'replan') { marks.appendChild(el('span', 'badge-kind', 're-plan')); }
+     var gates = el('span', 'gates');
+     GATES.forEach(function (g) {
+       var verdict = (ph.verdicts && ph.verdicts[g]) || '';
+@@ -326,11 +482,11 @@
+       mark.title = g + ': ' + (verdict || 'not recorded');
+       gates.appendChild(mark);
+     });
+-    li.appendChild(gates);
+-    if (v.shared && ph.owner) { li.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
+-    if (ph.stage === 'handed-over' && ph.handedOverTo) { li.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
+-    if (ph.continues) { li.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
+-    addNextMarks(v, li, ph.id);
++    marks.appendChild(gates);
++    if (v.shared && ph.owner) { marks.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
++    if (ph.stage === 'handed-over' && ph.handedOverTo) { marks.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
++    if (ph.continues) { marks.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
++    addNextMarks(v, li, marks, ph.id);
+     var u = v.unfinished[ph.id];
+     if (u && u.reasons && u.reasons.length) {
+       var rs = el('span', 'reasons');
+@@ -339,13 +495,14 @@
+         s.setAttribute('data-reason', r.kind);
+         rs.appendChild(s);
+       });
+-      li.appendChild(rs);
++      marks.appendChild(rs);
+     }
+     return li;
+   }
+ 
+   function renderGoals(v, box) {
+-    box.appendChild(el('h3', null, 'Goals'));
++    var h = el('h3', null);
++    box.appendChild(h);
+     var list = el('ul', 'goals');
+     (v.m.goals || []).forEach(function (g) {
+       var claimed = (v.m.nodes || []).filter(function (n) {
+@@ -360,43 +517,56 @@
+       li.appendChild(el('span', 'claimed', claimed.length ? 'claimed by ' + claimed.join(', ') : 'no workstream'));
+       list.appendChild(li);
+     });
++    var word = el('span', null, 'Goals');
++    var count = (v.m.goals || []).length;
++    h.appendChild(count ? foldButton(v, 'goals', [word], list, count) : word);
+     box.appendChild(list);
+   }
+ 
+-  function renderNodes(v, projectName, parent, list) {
++  function renderNodes(v, parent, list) {
+     (v.children[parent] || []).forEach(function (n) {
+       var li = el('li', 'node');
+       li.setAttribute('data-node', n.id);
+       li.setAttribute('data-role', n.role);
+       var head = el('div', 'node-head');
+-      head.appendChild(el('span', 'id', n.id));
+-      head.appendChild(el('span', 'title', n.title));
++      var inner = el('ul', 'children');
++      var parts = [el('span', 'id', n.id), el('span', 'title', n.title)];
++      var under = countUnder(v, n);
++      if (under) {
++        head.appendChild(foldButton(v, 'node:' + n.id, parts, inner, under));
++      } else {
++        // Nothing to fold: it takes the focus from a link's click, and is no stop for the Tab key.
++        var plain = el('span', 'plain-head');
++        plain.tabIndex = -1;
++        plain.setAttribute('data-head', 'node:' + n.id);
++        parts.forEach(function (part) { plain.appendChild(part); });
++        head.appendChild(plain);
++      }
+       if (n.kind === 'planning') { head.appendChild(el('span', 'badge-kind', 'planning')); }
+       if (n.status) { head.appendChild(el('span', 'status', n.status)); }
+       if (n.needs && n.needs.length) { head.appendChild(el('span', 'needs', 'needs ' + n.needs.join(', '))); }
+       li.appendChild(head);
+-      addNextMarks(v, li, n.id);
++      addNextMarks(v, li, li, n.id);
+       if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
+-      var inner = el('ul', 'children');
+       if (n.role === 'workstream') {
+         (v.phasesOf[n.id] || []).forEach(function (ph) {
+-          if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, projectName, ph)); }
++          if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, ph)); }
+         });
+       }
+-      renderNodes(v, projectName, n.id, inner);
++      renderNodes(v, n.id, inner);
+       li.appendChild(inner);
+       list.appendChild(li);
+     });
+   }
+ 
+-  function renderTree(v, projectName, box) {
++  function renderTree(v, box) {
+     var goals = el('div', 'tree-goals');
+     renderGoals(v, goals);
+     box.appendChild(goals);
+     box.appendChild(el('h3', null, 'Plan'));
+     var plan = el('ul', 'nodes');
+     plan.id = 'plan';
+-    renderNodes(v, projectName, '', plan);
++    renderNodes(v, '', plan);
+     box.appendChild(plan);
+     var apart = (v.m.phases || []).filter(function (ph) { return v.unplaced[ph.id]; });
+     if (apart.length) {
+@@ -404,13 +574,13 @@
+       un.id = 'unplaced';
+       un.appendChild(el('h3', null, 'Not in the order'));
+       var ul = el('ul', 'nodes');
+-      apart.forEach(function (ph) { ul.appendChild(phaseLine(v, projectName, ph)); });
++      apart.forEach(function (ph) { ul.appendChild(phaseLine(v, ph)); });
+       un.appendChild(ul);
+       box.appendChild(un);
+     }
+   }
+ 
+-  function renderLanes(v, projectName, box) {
++  function renderLanes(v, box) {
+     box.appendChild(el('h3', null, 'Lanes'));
+     var wrap = el('div', 'lanes-wrap');
+     var svg = document.createElementNS(SVG_NS, 'svg');
+@@ -435,7 +605,7 @@
+         b.setAttribute('data-stage', ph.stage);
+         if (FINISHED[ph.stage]) { b.setAttribute('data-finished', '1'); }
+         b.title = ph.scope;
+-        b.appendChild(phaseLink(projectName, ph.id));
++        b.appendChild(phaseLink(v.ref, ph.id));
+         b.appendChild(el('span', 'actor', ph.actor));
+         b.appendChild(el('span', 'short', shortName(ph.scope)));
+         var u = v.unfinished[ph.id];
+@@ -499,7 +669,15 @@
+     });
+   }
+ 
++  function redrawArrows() {
++    var wrap = project.querySelector('.lanes-wrap');
++    if (wrap) { drawArrows(wrap); }
++  }
++
+   function renderProject(data) {
++    // Drawing again replaces every element, so a heading that had the focus gets it back.
++    var active = document.activeElement;
++    var focused = active && project.contains(active) ? active.getAttribute('data-head') : null;
+     clear(project);
+     var v = viewModel(data);
+     var head = el('div', 'project-head');
+@@ -534,19 +712,22 @@
+     nx.id = 'next-items';
+     var m = v.m;
+     if (m.next && m.next.id) {
+-      var mine = el('li', 'yours', ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''));
++      var mine = el('li', 'yours');
++      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
+       mine.setAttribute('data-id', m.next.id);
+       nx.appendChild(mine);
+     } else {
+       nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
+     }
+     (m.others || []).forEach(function (o) {
+-      var li = el('li', 'other', (o.name || o.person) + ': ' + o.text);
++      var li = el('li', 'other', (o.name || o.person) + ': ');
++      addLinked(v, li, o.text, o.ids || []);
+       li.setAttribute('data-person', o.person);
+       nx.appendChild(li);
+     });
+     (m.unowned || []).forEach(function (u) {
+-      var li = el('li', 'unowned', 'unowned: ' + u.text);
++      var li = el('li', 'unowned', 'unowned: ');
++      addLinked(v, li, u.text, [u.id]);
+       li.setAttribute('data-id', u.id);
+       nx.appendChild(li);
+     });
+@@ -554,13 +735,18 @@
+ 
+     var tree = el('div', 'tree');
+     tree.id = 'tree';
+-    renderTree(v, data.name, tree);
++    renderTree(v, tree);
+     project.appendChild(tree);
+ 
+     var lanes = el('div', 'lanes');
+     lanes.id = 'lanes';
+     project.appendChild(lanes);
+-    renderLanes(v, data.name, lanes);
++    renderLanes(v, lanes);
++
++    if (focused) {
++      var again = project.querySelector('[data-head="' + CSS.escape(focused) + '"]');
++      if (again) { again.focus({ preventScroll: true }); }
++    }
+   }
+ 
+   // ---- the side panel
+@@ -575,8 +761,8 @@
+     node.textContent = exists ? text : none;
+   }
+ 
+-  function fetchDoc(projectName, phaseId, doc, token, node, none) {
+-    var url = '/api/doc?project=' + encodeURIComponent(projectName) + '&phase=' + encodeURIComponent(phaseId) + '&doc=' + doc;
++  function fetchDoc(ref, phaseId, doc, token, node, none) {
++    var url = '/api/doc?project=' + encodeURIComponent(ref) + '&phase=' + encodeURIComponent(phaseId) + '&doc=' + doc;
+     window.fetch(url, { headers: { 'X-Keel-Key': key }, cache: 'no-store' })
+       .then(function (r) { if (!r.ok) { throw new Error('the server answered ' + r.status); } return r.json(); })
+       .then(function (d) {
+@@ -589,8 +775,8 @@
+       });
+   }
+ 
+-  function openPanel(projectName, phaseId, refetch) {
+-    var id = projectName + '/' + phaseId;
++  function openPanel(ref, phaseId, refetch) {
++    var id = ref + '/' + phaseId;
+     var promptBox = document.getElementById('panel-prompt');
+     var planBox = document.getElementById('panel-plan');
+     if (panelFor !== id) {
+@@ -606,11 +792,11 @@
+     var ph = findPhase(phaseId);
+     document.getElementById('panel-scope').textContent = ph ? ph.scope : 'This phase is not in the project\'s last report.';
+     var link = document.getElementById('panel-link');
+-    link.href = fragmentOf({ p: projectName, ph: phaseId });
++    link.href = fragmentOf({ p: ref, ph: phaseId });
+     if (refetch) {
+       var token = panelToken;
+-      fetchDoc(projectName, phaseId, 'prompt', token, promptBox, 'No prompt file.');
+-      fetchDoc(projectName, phaseId, 'plan', token, planBox, 'No plan.md yet.');
++      fetchDoc(ref, phaseId, 'prompt', token, promptBox, 'No prompt file.');
++      fetchDoc(ref, phaseId, 'plan', token, planBox, 'No plan.md yet.');
+     }
+   }
+ 
+@@ -621,6 +807,27 @@
+     panel.removeAttribute('data-phase');
+   }
+ 
++  function leavePanel() {
++    var route = currentRoute();
++    window.location.hash = fragmentOf({ p: projectData ? projectData.ref : route.p });
++  }
++
++  // The panel's width, kept between its two limits here and in the style sheet alike, so a width
++  // kept from a wider window is cut to this one's.
++  function setPanelWidth(width) {
++    var w = Math.round(Math.max(PANEL_MIN, Math.min(window.innerWidth * PANEL_MAX_SHARE, width)));
++    panel.style.width = w + 'px';
++    return w;
++  }
++
++  // ---- the menu shown or hidden
++  function setMenu(shown) {
++    menu.hidden = !shown;
++    layout.classList.toggle('menu-closed', !shown);
++    menuToggle.setAttribute('aria-expanded', shown ? 'true' : 'false');
++    menuToggle.textContent = shown ? 'Hide projects' : 'Show projects';
++  }
++
+   // ---- reading the server
+   function showRoute() {
+     var route = currentRoute();
+@@ -651,6 +858,9 @@
+         projectData = data;
+         renderProject(data);
+       }
++      // The address holds the project's ref: a name typed or kept from before a project had a code is
++      // replaced by the code, and a code by the name once the project has none.
++      if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph }); }
+       var now = currentRoute();
+       if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
+     });
+@@ -666,6 +876,7 @@
+     getJson('/api/overview')
+       .then(function (data) {
+         var projects = data.projects || [];
++        forgetQuarantined(projects);
+         renderMenu(projects);
+         renderHome(projects);
+         setStatus(data.listError ? data.listError : 'updated ' + timeText(data.at), !!data.listError);
+@@ -689,24 +900,51 @@
+       .then(function () { refreshButton.disabled = false; });
+   });
+ 
+-  panelClose.addEventListener('click', function () {
+-    var route = currentRoute();
+-    window.location.hash = fragmentOf({ p: route.p });
++  panelClose.addEventListener('click', leavePanel);
++
++  window.addEventListener('keydown', function (e) {
++    if (e.key === 'Escape' && currentRoute().ph) { leavePanel(); }
++  });
++
++  // The panel's left edge, dragged.
++  var drag = null;
++  panelEdge.addEventListener('pointerdown', function (e) {
++    if (e.button !== 0) { return; }
++    e.preventDefault();
++    drag = { x: e.clientX, from: panel.getBoundingClientRect().width, width: 0 };
++    panelEdge.setPointerCapture(e.pointerId);
++  });
++  panelEdge.addEventListener('pointermove', function (e) {
++    if (drag) { drag.width = setPanelWidth(drag.from + drag.x - e.clientX); }
++  });
++  function endDrag() {
++    if (drag && drag.width) { keep(WIDTH_NAME, String(drag.width)); redrawArrows(); }
++    drag = null;
++  }
++  panelEdge.addEventListener('pointerup', endDrag);
++  panelEdge.addEventListener('pointercancel', endDrag);
++
++  menuToggle.addEventListener('click', function () {
++    var shown = menu.hidden;
++    setMenu(shown);
++    keep(MENU_NAME, shown ? 'shown' : 'hidden');
++    redrawArrows();
+   });
+ 
+   window.addEventListener('hashchange', function () {
+-    var before = projectData ? projectData.name : '';
++    takeKey();
++    var before = projectData ? projectData.ref : '';
+     showRoute();
+     var route = currentRoute();
+     if (route.p !== before) { projectData = null; projectSig = ''; clear(project); closePanel(); }
+     if (key) { poll(); }
+   });
+ 
+-  window.addEventListener('resize', function () {
+-    var wrap = project.querySelector('.lanes-wrap');
+-    if (wrap) { drawArrows(wrap); }
+-  });
++  window.addEventListener('resize', redrawArrows);
+ 
++  setMenu(readKept(MENU_NAME) !== 'hidden');
++  var keptWidth = Number(readKept(WIDTH_NAME));
++  if (keptWidth > 0) { panel.style.width = keptWidth + 'px'; }
+   showRoute();
+   poll();
+ }());
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/index.html b/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
+index eb2780c..f1c0dc6 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/index.html
+@@ -9,6 +9,7 @@
+ <body>
+ <header id="top">
+   <h1><a id="home-link" href="#">keel</a></h1>
++  <button id="menu-toggle" type="button" aria-controls="menu" aria-expanded="true">Hide projects</button>
+   <button id="refresh" type="button" title="Read each project's git remote now, instead of at the next minute">Read remotes now</button>
+   <span id="status" role="status">starting</span>
+ </header>
+@@ -21,16 +22,19 @@
+     <section id="project" hidden></section>
+   </main>
+   <aside id="panel" hidden aria-label="Phase">
+-    <div class="panel-head">
+-      <h2 id="panel-id"></h2>
+-      <a id="panel-link" href="#">link to this phase</a>
+-      <button id="panel-close" type="button">Close</button>
++    <div id="panel-edge" role="separator" aria-orientation="vertical" title="Drag to change the panel's width"></div>
++    <div id="panel-body">
++      <div class="panel-head">
++        <h2 id="panel-id"></h2>
++        <a id="panel-link" href="#">link to this phase</a>
++        <button id="panel-close" type="button">Close</button>
++      </div>
++      <p id="panel-scope"></p>
++      <h3>Prompt</h3>
++      <pre id="panel-prompt" data-exists="0"></pre>
++      <h3>Plan</h3>
++      <pre id="panel-plan" data-exists="0"></pre>
+     </div>
+-    <p id="panel-scope"></p>
+-    <h3>Prompt</h3>
+-    <pre id="panel-prompt" data-exists="0"></pre>
+-    <h3>Plan</h3>
+-    <pre id="panel-plan" data-exists="0"></pre>
+   </aside>
+ </div>
+ <script src="app.js"></script>
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1 b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+index d2d2d39..e6d636e 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
++++ b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+@@ -33,6 +33,13 @@
+     all taken from that project's last 'status -Report'. The project's root, each phase's stored
+     promptPath and the folders the report names stay in this process; the page never sees a path.
+ 
++    THE NAME IN AN ADDRESS. A browser keeps the addresses it opens, so each project is sent with a
++    'ref', the text the page puts in an address: the project's name, or, where 'list -Json' says its
++    quarantine is on or could not be read, a code: 'q-' and 16 hex characters made from the name and
++    the root. The code is made in memory at each reading of the list, so it is the same after a
++    restart. Both routes above take a project's name or its code, whichever its ref is now; a
++    project's exact name wins.
++
+     DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
+     phase as text, and these two are the only files this server opens besides its own page files:
+     'plan' is plan.md in the folder the project's last report names for that phase; 'prompt' is the
+@@ -234,6 +241,7 @@ function New-KdProject {
+     param([string]$KdName)
+     return [pscustomobject]@{
+         Name = $KdName; Root = ''; RootExists = $false; Shared = $false; Concluded = $false; Quarantine = $false
++        Code = ''; Ref = $KdName
+         Title = ''; Updated = ''; ChangePath = ''; MarkAtStart = [long]0; NextMarkCheck = [DateTime]::MinValue
+         LocalEntries = @(); RemoteEntries = @(); Human = @()
+         Model = $null; DocRoot = ''; Docs = $null
+@@ -251,6 +259,24 @@ $script:KdNextList = [DateTime]::MinValue
+ $script:KdListError = $null
+ $KdMaxRuns = 2
+ 
++# A project's code: the same at every start for one name and root, and it does not show the name.
++function Get-KdCode {
++    param([string]$KdName, [string]$KdRoot)
++    $kdSha = [System.Security.Cryptography.SHA256]::Create()
++    try { $kdHash = $kdSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("keel-dashboard address`n$KdName`n$KdRoot")) }
++    finally { $kdSha.Dispose() }
++    return 'q-' + (-join ($kdHash[0..7] | ForEach-Object { $_.ToString('x2') }))
++}
++
++# The project a request names, by its exact name or else by its code; $null when there is none.
++function Find-KdProject {
++    param([string]$KdGiven)
++    if ([string]::IsNullOrEmpty($KdGiven)) { return $null }
++    if ($script:KdProjects.ContainsKey($KdGiven)) { return $script:KdProjects[$KdGiven] }
++    foreach ($kdP in @($script:KdProjects.Values)) { if ($kdP.Code -ne '' -and $kdP.Code -ceq $KdGiven) { return $kdP } }
++    return $null
++}
++
+ function Use-KdList {
+     param($KdResult)
+     $kdNow = [DateTime]::UtcNow
+@@ -273,7 +299,12 @@ function Use-KdList {
+         $kdP.RootExists = [bool](Get-KdProp $kdItem 'rootExists' $false)
+         $kdP.Shared = [bool](Get-KdProp $kdItem 'shared' $false)
+         $kdP.Concluded = [bool](Get-KdProp $kdItem 'concluded' $false)
+-        $kdP.Quarantine = [bool](Get-KdProp $kdItem 'quarantine' $false)
++        # True, false, or null when the project's keel.json could not be read; only false is a name
++        # that may stand in an address.
++        $kdQuar = Get-KdProp $kdItem 'quarantine' $null
++        $kdP.Quarantine = [bool]$kdQuar
++        $kdP.Code = Get-KdCode $kdName $kdP.Root
++        $kdP.Ref = $(if ($null -eq $kdQuar -or [bool]$kdQuar) { $kdP.Code } else { $kdName })
+         if (-not $kdP.RootExists) {
+             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
+             $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
+@@ -391,7 +422,7 @@ function Set-KdModel {
+             runOrder = (Get-KdProp $kdPh 'runOrder' $null); order = (Get-KdProp $kdPh 'order' $null)
+             stage = [string](Get-KdProp $kdPh 'stage' ''); owner = [string](Get-KdProp $kdPh 'owner' '')
+             continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
+-            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
++            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); reviewOn = [string](Get-KdProp $kdPh 'reviewOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
+             needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
+         }
+     })
+@@ -502,6 +533,7 @@ function Get-KdProjectJson {
+     $kdEntries = @(Get-KdEntries $KdP)
+     $kdDoc = [ordered]@{
+         name         = $KdP.Name
++        ref          = $KdP.Ref
+         title        = $KdP.Title
+         rootExists   = $KdP.RootExists
+         shared       = $KdP.Shared
+@@ -528,8 +560,8 @@ function Send-KdDoc {
+     $kdDocName = [string]$kdQ['doc']
+     if ($kdDocName -cne 'plan' -and $kdDocName -cne 'prompt') { Send-KdText $KdCtx 400 'doc must be plan or prompt'; return }
+     if ($kdPhase -cnotmatch '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$') { Send-KdText $KdCtx 400 'phase must be a phase id'; return }
+-    if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
+-    $kdP = $script:KdProjects[$kdName]
++    $kdP = Find-KdProject $kdName
++    if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
+     if ($null -eq $kdP.Docs -or -not $kdP.Docs.ContainsKey($kdPhase)) { Send-KdText $KdCtx 404 'no such phase in the last report'; return }
+     $kdD = $kdP.Docs[$kdPhase]
+     $kdFile = ''
+@@ -565,6 +597,7 @@ function Get-KdOverviewJson {
+         $kdEntries = @(Get-KdEntries $kdP)
+         $kdItems += [ordered]@{
+             name         = $kdP.Name
++            ref          = $kdP.Ref
+             title        = $kdP.Title
+             rootExists   = $kdP.RootExists
+             shared       = $kdP.Shared
+@@ -666,9 +699,9 @@ function Invoke-KdRequest {
+         }
+         if ($kdPath -eq '/api/overview') { Send-KdJson $KdCtx 200 (Get-KdOverviewJson); return }
+         if ($kdPath -eq '/api/project') {
+-            $kdName = [string]$kdReq.QueryString['name']
+-            if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
+-            Send-KdJson $KdCtx 200 (Get-KdProjectJson $script:KdProjects[$kdName])
++            $kdP = Find-KdProject ([string]$kdReq.QueryString['name'])
++            if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
++            Send-KdJson $KdCtx 200 (Get-KdProjectJson $kdP)
+             return
+         }
+         if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }
+diff --git a/reference/INDEX.md b/reference/INDEX.md
+index 62f23a3..35f7bde 100644
+--- a/reference/INDEX.md
++++ b/reference/INDEX.md
+@@ -4,7 +4,7 @@
+ command under "Rebuilding the index" in the keel-project-context skill, which gives the path
+ to keel-index.ps1 for the copy of keel installed on this machine.
+ 
+-Inputs hash: f931595bbe41aebc
++Inputs hash: 81aa81531c51747f
+ 
+ Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
+ This index says what EXISTS and where. It never says what is currently TRUE - for that,
+@@ -83,7 +83,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
+ - 9. Was it worth it
+ 
+ ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
+-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (89504 bytes, modified 2026-12-23, sha 7de8a04571c4)
++W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (89908 bytes, modified 2026-12-23, sha 6147a05cc0d9)
+ - 1. The finding
+ - 2. Scope decision - what this workstream does not repair
+ - 3. Decisions
+diff --git a/scripts/test-dashboard.ps1 b/scripts/test-dashboard.ps1
+index 3805419..c141fb2 100644
+--- a/scripts/test-dashboard.ps1
++++ b/scripts/test-dashboard.ps1
+@@ -36,7 +36,7 @@
+            shows with its read time and survives a local reading; a not-committed warning leaves
+            within 70 s of a commit made with git alone / it is shown before the commit
+       C12  no file under the scratch home or a fixture folder changes in any window between the
+-           suite's own acts, over both sessions, a window after a stale-stat act included / a file
++           suite's own acts, over the three sessions, a window after a stale-stat act included / a file
+            planted in a window is found
+     THE PROJECT PAGE, a second server session over those six fixtures and three more: freason (one
+     person, no order, its first workstream added by the wrapper at v0.85.0), fplan (shared, two
+@@ -66,11 +66,42 @@
+       C12  a document asked for by a path, an absolute path, the quarantine folder, an unknown
+            phase or an unknown document, or a phase whose stored prompt path leads out of the
+            project, is refused with none of the secret or document markers / a known plan is served
++      L3, L13  an address holding a quarantined project's name is replaced by its code with no
++           history entry added, and a fold entry stored under its name is removed / one stored
++           under another project's name stays
++    HOW THE PAGE LOOKS AND IS WORKED, a third server session in a fresh browser profile, by real
++    clicks, key presses and drags, over flook (shared, two persons, a phase delivered, one waiting,
++    one under way, one planned, one abandoned, an epic, a workstream with no phase), fquar, fone and
++    fdone:
++      L1   a waiting phase's line names whom it waits on and when to check again, as stored / after
++           clear-waiting it names neither
++      L2   Goals is folded at first, an epic and a workstream are open; each folds and unfolds by a
++           click, Enter and Space, and says how many lines it hides, as counted from the report,
++           only while folded
++      L3   a fold and its focus survive a redraw, the fold a reload, and another project keeps its
++           own; in a quarantined project a fold survives a redraw and not a reload, and the
++           browser's storage never holds its name while it holds flook's
++      L4   the menu hides and shows by a click, Enter and Space, and a reload keeps it / a fresh
++           profile shows it
++      L5   each id the report names under next, others and unowned is a link: a phase's opens the
++           side panel, a workstream's unfolds what hides its heading, brings it into view and leaves
++           the address alone / a concluded project shows no link
++      L6   the tints of delivered, under-way and planned lines differ, an abandoned one is as a
++           planned one / with the tint rules taken out the comparison fails
++      L7   in a tree 680 px wide every phase line has its id and name on one row and its stage and
++           gates below, nothing past the tree's edge / at 1200 px a short line is one row
++      L8   the side panel's edge drags between 360 px and 80% of the window, a reload keeps the
++           width, a narrower window cuts it, and Esc closes the panel / Esc with none open leaves
++           the address alone
++      L13  a quarantined project opened by the menu, by Next and by its coded address leaves its
++           name in no history or session file of the closed browser / the same search finds fone;
++           its coded address opens it after the server starts again, in a tab already open; a
++           project whose quarantine cannot be read has a coded address too
+     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
+     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
+ 
+-    NOT COVERED: browsers other than Edge, and how the page looks at any width, the lanes' arrows
+-    among it (their count and ends are read, their drawing is not); the server's own search for
++    NOT COVERED: browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
++    lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
+     keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
+     requests; what a real project shows, which is read in real use, not here.
+ 
+@@ -1056,6 +1087,22 @@ function Invoke-DhPageCases {
+         [void](Invoke-DhJs $dhEdge "(function(){ var s = document.getElementById('kd-planted-start'); if (s) { s.parentNode.removeChild(s); } return JSON.stringify('removed'); })()")
+         Add-DhRow 'C6-control-start-selector-finds-planted' ((@($dhStP.hits).Count -eq 1) -and ([string]@($dhStP.hits)[0] -like 'SPAN#kd-planted-start*')) "with a planted Start span ($dhPlant): hits [$(@($dhStP.hits) -join '; ')]"
+ 
++        # --- L13 and L3: this profile holds fquar's name, from the address used above. That address
++        # is replaced by the coded one in its own history entry, and a fold entry stored under the
++        # name, as from before its quarantine was turned on, is removed.
++        Set-DhRoute $dhEdge '#p=fone'
++        [void](Wait-DhUntil { (Get-DhProj $dhEdge).name -eq 'fone' } 20 250)
++        $dhH0 = Invoke-DhJs $dhEdge 'JSON.stringify(window.history.length)'
++        Set-DhRoute $dhEdge '#p=fquar'
++        $dhSwapped = Wait-DhUntil { $script:DhPj = Get-DhProj $dhEdge; ($script:DhPj.name -eq 'fquar') -and ($script:DhPj.url -cmatch '/#p=q-[0-9a-f]{16}$') } 20 250
++        $dhH1 = Invoke-DhJs $dhEdge 'JSON.stringify(window.history.length)'
++        Add-DhRow 'L13-case-name-replaced-by-code' ($dhSwapped -and ($dhH1 -eq $dhH0 + 1)) "address after '#p=fquar' was opened [$($script:DhPj.url)]; history entries $dhH0 -> $dhH1 (wanted one more, the one opened)"
++        [void](Invoke-DhJs $dhEdge "(function(){ ['fquar', 'fone'].forEach(function (n) { window.localStorage.setItem('keel-dashboard-folds:' + n, JSON.stringify({ goals: false })); }); return JSON.stringify('stored'); })()")
++        $dhKeptExpr = "JSON.stringify(['fquar', 'fone'].filter(function (n) { return window.localStorage.getItem('keel-dashboard-folds:' + n) !== null; }).join(','))"
++        [void](Wait-DhUntil { (Invoke-DhJs $dhEdge $dhKeptExpr) -eq 'fone' } 15 250)
++        $dhKeptNames = Invoke-DhJs $dhEdge $dhKeptExpr
++        Add-DhRow 'L3-case-stored-entry-removed' ($dhKeptNames -eq 'fone') "fold entries stored under fquar and fone; left after the next readings: [$dhKeptNames] (wanted fone's alone)"
++
+         # --- C2: fplan's tree against its stored state.
+         $dhPv = $dhViews['fplan']
+         $dhState = Get-DhProp $dhPlanRep 'state' $null
+@@ -1269,6 +1316,448 @@ function Invoke-DhPageCases {
+     }
+ }
+ 
++# ---------------------------------------------------------------------------
++# The third session: how the page looks and is worked, in a browser profile of its own
++# ---------------------------------------------------------------------------
++
++# What the rows of the third session read: headings that fold, phase lines and where each part of
++# them is drawn, the links under Next, the menu, the panel, the focus and what the browser keeps.
++$DhLookExpr = @'
++JSON.stringify((function () {
++  function txt(e) { return e ? e.textContent : ''; }
++  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
++  function all(root, sel, f) { return Array.prototype.map.call(root.querySelectorAll(sel), f); }
++  function box(e) {
++    var r = e ? e.getClientRects() : [];
++    if (!r.length) { return { shown: false, top: 0, mid: 0, bottom: 0, right: 0 }; }
++    var whole = e.getBoundingClientRect();
++    return { shown: true, top: r[0].top, mid: (r[0].top + r[0].bottom) / 2, bottom: whole.bottom, right: whole.right };
++  }
++  function kept(s) { var o = {}; for (var i = 0; i < s.length; i++) { o[s.key(i)] = s.getItem(s.key(i)); } return JSON.stringify(o); }
++  var tree = document.getElementById('tree');
++  var panel = document.getElementById('panel');
++  var menu = document.getElementById('menu');
++  var toggle = document.getElementById('menu-toggle');
++  var active = document.activeElement;
++  return {
++    name: txt(document.getElementById('project-name')),
++    url: window.location.href, history: window.history.length,
++    heads: all(document, '#tree [data-head]', function (h) {
++      var item = h.closest('li.node'); var list = item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
++      var r = h.getBoundingClientRect();
++      return { key: attr(h, 'data-head'), tag: h.tagName, expanded: attr(h, 'aria-expanded'), count: txt(h.querySelector('.fold-count')),
++               listShown: !!list && list.getClientRects().length > 0, inWindow: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight };
++    }),
++    treeWidth: tree ? tree.getBoundingClientRect().width : 0, treeRight: tree ? tree.getBoundingClientRect().right : 0,
++    lines: all(document, '#tree li.phase', function (li) {
++      var right = 0; all(li, '*', function (e) { right = Math.max(right, box(e).right); });
++      return { id: attr(li, 'data-phase'), stage: attr(li, 'data-stage'), text: li.textContent, back: window.getComputedStyle(li).backgroundColor, right: right,
++               link: box(li.querySelector('.phase-link')), short: box(li.querySelector('.short')), stageBox: box(li.querySelector('.stage')), gates: box(li.querySelector('.gates')) };
++    }),
++    next: all(document, '#next-items a', function (a) { return { text: a.textContent, href: attr(a, 'href') }; }),
++    menuShown: !!menu && menu.getClientRects().length > 0, toggle: attr(toggle, 'aria-expanded'),
++    menuHrefs: all(document, '#menu li.project', function (li) { return { p: attr(li, 'data-project'), href: attr(li.querySelector('a.name'), 'href') }; }),
++    panel: { hidden: panel ? panel.hidden : true, phase: attr(panel, 'data-phase'), width: panel ? panel.getBoundingClientRect().width : 0, right: panel ? panel.getBoundingClientRect().right : 0 },
++    focus: attr(active, 'data-head'),
++    kept: kept(window.localStorage) + kept(window.sessionStorage)
++  };
++})())
++'@
++
++function Get-DhLook { param($DhEdge) return (Invoke-DhJs $DhEdge $DhLookExpr) }
++
++# One heading or one phase line of a reading; $null when the page has none.
++function Get-DhOne {
++    param($DhList, [string]$DhField, [string]$DhValue)
++    foreach ($dhX in @($DhList)) { if ($null -ne $dhX -and [string]$dhX.$DhField -ceq $DhValue) { return $dhX } }
++    return $null
++}
++
++# A heading as 'expanded|count|list shown', or 'absent'.
++function Get-DhHeadText {
++    param($DhLook, [string]$DhKey)
++    $dhH = Get-DhOne $DhLook.heads 'key' $DhKey
++    if ($null -eq $dhH) { return 'absent' }
++    return ('{0}|{1}|{2}' -f $dhH.expanded, $dhH.count, $dhH.listShown)
++}
++
++# The middle of the first element a selector finds, brought into view; $null when there is none.
++function Get-DhSpot {
++    param($DhEdge, [string]$DhSelector)
++    $dhSel = ConvertTo-Json -InputObject $DhSelector
++    return (Invoke-DhJs $DhEdge ("(function(){ var e = document.querySelector($dhSel); if (!e) { return 'null'; } e.scrollIntoView({ block: 'center' }); var r = e.getClientRects()[0]; if (!r) { return 'null'; } return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()"))
++}
++
++function Send-DhMouse {
++    param($DhEdge, [string]$DhType, [double]$DhX, [double]$DhY, [int]$DhButtons)
++    [void](Invoke-DhCdp $DhEdge 'Input.dispatchMouseEvent' @{ type = $DhType; x = $DhX; y = $DhY; button = 'left'; buttons = $DhButtons; clickCount = $(if ($DhType -eq 'mouseMoved') { 0 } else { 1 }) })
++}
++
++# A real click, a real key press on an element, and a real drag. Each answers whether the element
++# was there, so a page without it fails its row and the run goes on.
++function Invoke-DhClick {
++    param($DhEdge, [string]$DhSelector)
++    $dhAt = Get-DhSpot $DhEdge $DhSelector
++    if ($null -eq $dhAt) { return $false }
++    Send-DhMouse $DhEdge 'mousePressed' $dhAt.x $dhAt.y 1
++    Send-DhMouse $DhEdge 'mouseReleased' $dhAt.x $dhAt.y 0
++    return $true
++}
++
++function Send-DhKey {
++    param($DhEdge, [string]$DhKey)
++    $dhKeys = @{ Enter = @('Enter', 13, "`r"); Space = @(' ', 32, ' '); Escape = @('Escape', 27, '') }
++    $dhD = $dhKeys[$DhKey]
++    $dhP = @{ type = $(if ($dhD[2]) { 'keyDown' } else { 'rawKeyDown' }); key = $dhD[0]; code = $DhKey; windowsVirtualKeyCode = $dhD[1] }
++    if ($dhD[2]) { $dhP.text = $dhD[2] }
++    [void](Invoke-DhCdp $DhEdge 'Input.dispatchKeyEvent' $dhP)
++    [void](Invoke-DhCdp $DhEdge 'Input.dispatchKeyEvent' @{ type = 'keyUp'; key = $dhD[0]; code = $DhKey; windowsVirtualKeyCode = $dhD[1] })
++}
++
++function Invoke-DhKeyOn {
++    param($DhEdge, [string]$DhSelector, [string]$DhKey)
++    $dhSel = ConvertTo-Json -InputObject $DhSelector
++    if (-not (Invoke-DhJs $DhEdge ("(function(){ var e = document.querySelector($dhSel); if (!e) { return 'false'; } e.focus(); return JSON.stringify(document.activeElement === e); })()"))) { return $false }
++    Send-DhKey $DhEdge $DhKey
++    return $true
++}
++
++function Invoke-DhDragPanel {
++    param($DhEdge, [double]$DhToX)
++    $dhAt = Get-DhSpot $DhEdge '#panel-edge'
++    if ($null -eq $dhAt) { return $false }
++    Send-DhMouse $DhEdge 'mousePressed' $dhAt.x $dhAt.y 1
++    foreach ($dhPart in @(0.3, 0.7, 1.0)) { Send-DhMouse $DhEdge 'mouseMoved' ($dhAt.x + ($DhToX - $dhAt.x) * $dhPart) $dhAt.y 1 }
++    Send-DhMouse $DhEdge 'mouseReleased' $DhToX $dhAt.y 0
++    return $true
++}
++
++function Set-DhWindow {
++    param($DhEdge, [int]$DhWidth, [int]$DhHeight)
++    [void](Invoke-DhCdp $DhEdge 'Emulation.setDeviceMetricsOverride' @{ width = $DhWidth; height = $DhHeight; deviceScaleFactor = 1; mobile = $false })
++}
++
++# Loads the page again at its present address and waits until it shows the project again.
++function Invoke-DhReload {
++    param($DhEdge, [string]$DhName)
++    [void](Invoke-DhJs $DhEdge "(function(){ window.kdBeforeReload = 1; return JSON.stringify('ok'); })()")
++    [void](Invoke-DhCdp $DhEdge 'Page.reload')
++    return (Wait-DhUntil {
++            try { (Invoke-DhJs $DhEdge "JSON.stringify(!window.kdBeforeReload && !!document.getElementById('project-name'))") -and ((Get-DhLook $DhEdge).name -eq $DhName) -and (@((Get-DhLook $DhEdge).lines).Count -gt 0) } catch { $false }
++        } 20 250)
++}
++
++# How many files of a browser profile's history and sessions hold a word, as UTF-8 or UTF-16.
++function Get-DhHistoryCount {
++    param([string]$DhProfile, [string]$DhWord)
++    $dhLatin = [System.Text.Encoding]::GetEncoding(28591)
++    $dhForms = @($DhWord, $dhLatin.GetString([System.Text.Encoding]::Unicode.GetBytes($DhWord)))
++    $dhFiles = @(Get-ChildItem -LiteralPath (Join-Path $DhProfile 'Default') -Filter 'History*' -Force -File -ErrorAction SilentlyContinue)
++    $dhFiles += @(Get-ChildItem -LiteralPath (Join-Path $DhProfile 'Default\Sessions') -Recurse -Force -File -ErrorAction SilentlyContinue)
++    $dhHits = @()
++    foreach ($dhF in $dhFiles) {
++        $dhText = $dhLatin.GetString([System.IO.File]::ReadAllBytes($dhF.FullName))
++        if (@($dhForms | Where-Object { $dhText.Contains($_) }).Count -gt 0) { $dhHits += $dhF.Name }
++    }
++    return [pscustomobject]@{ Files = $dhFiles.Count; Hits = $dhHits }
++}
++
++# flook: shared, two persons, ordered: W1 at the root with a phase delivered, one waiting, one under
++# way, one planned and one abandoned; an epic holding W2, whose phase is the other person's, and W3,
++# which has no phase, so planning it is an unowned item.
++function New-DhLookFixture {
++    $dhL = Join-Path $script:DhRoot 'fx\flook'
++    New-DhRepo $dhL
++    [void](Assert-DhK @('init-project', '-Path', $dhL, '-Title', 'look fixture'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G1', '-Text', 'the first goal'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G2', '-Text', 'the second goal'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W1', '-Title', 'root work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.1', '-Scope', 'done part', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.2', '-Scope', 'waiting part', '-Actor', 'external', '-RunOrder', '2'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.3', '-Scope', 'a part with a longer name, near the sixty characters shown', '-Actor', 'agent', '-RunOrder', '3'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.4', '-Scope', 'planned part', '-Actor', 'agent', '-RunOrder', '4'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.5', '-Scope', 'dropped part', '-Actor', 'agent', '-RunOrder', '5'))
++    [void](Assert-DhK @('add-epic', '-Path', $dhL, '-Id', 'E1', '-Title', 'look epic', '-Groups', 'the later work', '-Parent', 'root'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W2', '-Title', 'epic work', '-Parent', 'E1', '-Goals', 'G1', '-Express'))
++    [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', 'W3', '-Title', 'work with no phase', '-Parent', 'E1', '-Goals', 'G2', '-Express'))
++    Save-DhCommit $dhL 'project'
++    [void](Assert-DhK @('share-progress', '-Path', $dhL))
++    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Person Bee'))
++    [void](Assert-DhK @('join', '-Path', $dhL) -DhAs $script:DhHomeB)
++    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Dashboard Suite'))
++    $dhBee = Get-DhPersonOf $dhL $script:DhHomeB
++    if ($dhBee -eq '') { throw 'flook: the second person was not found' }
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.1', '-Scope', 'part of another person', '-Actor', 'agent', '-RunOrder', '1', '-Owner', $dhBee))
++    Complete-DhPhase $dhL 'W1.1'
++    [void](Assert-DhK @('set-waiting', '-Path', $dhL, '-Phase', 'W1.2', '-WaitingOn', 'the kdlook office', '-ReviewOn', '2099-03-04'))
++    [void](Assert-DhK @('set-stage', '-Path', $dhL, '-Phase', 'W1.3', '-Stage', 'grounding'))
++    [void](Assert-DhK @('abandon', '-Path', $dhL, '-Phase', 'W1.5', '-Detail', 'fixture'))
++    Save-DhCommit $dhL 'work'
++    return $dhL
++}
++
++function Invoke-DhLookCases {
++    param([string]$DhEdgeExe, [hashtable]$DhOld)
++    $script:DhLastSnap = Get-DhSnap
++    $script:DhLastAct = 'after the second session'
++    $dhFx = Invoke-DhAct 'build the look fixture' { New-DhLookFixture }
++    $dhRep = Invoke-DhAct 'read the look fixture' { Get-DhReport $dhFx }
++    $dhState = Get-DhProp $dhRep 'state' $null
++    $dhPhases = @(Get-DhProp $dhState 'phases' @())
++    $dhNodes = @(Get-DhProp $dhState 'nodes' @())
++    $dhNextId = [string](Get-DhProp (Get-DhProp $dhRep 'next' $null) 'id' '')
++    $dhOtherIds = @(foreach ($dhO in @(Get-DhProp $dhRep 'others' @())) { @($dhO.ids) })
++    $dhFreeIds = @(foreach ($dhO in @(Get-DhProp $dhRep 'unowned' @())) { [string]$dhO.id })
++    $dhStages = (@($dhPhases | ForEach-Object { "$($_.id)=$($_.stage)" }) -join ' ')
++    Add-DhRow 'HARNESS-flook-report' (($dhStages -eq 'W1.1=delivered W1.2=waiting W1.3=grounding W1.4=planned W1.5=abandoned W2.1=planned') -and ($dhNextId -ne '') -and ($dhOtherIds -contains 'W2.1') -and ($dhFreeIds -contains 'W3')) "flook: [$dhStages]; next [$dhNextId], others [$($dhOtherIds -join ',')], unowned [$($dhFreeIds -join ',')]"
++
++    # What a folded heading hides, from the report: the goals; a workstream's phases; every epic,
++    # workstream and phase below an epic.
++    $dhUnderE = @($dhNodes | Where-Object { [string]$_.parent -eq 'E1' } | ForEach-Object { [string]$_.id })
++    $dhWantCount = [ordered]@{
++        'goals'   = @(Get-DhProp $dhState 'goals' @()).Count
++        'node:E1' = $dhUnderE.Count + @($dhPhases | Where-Object { $dhUnderE -contains [string]$_.ws }).Count
++        'node:W1' = @($dhPhases | Where-Object { [string]$_.ws -eq 'W1' }).Count
++    }
++
++    $dhPort = Get-DhFreePort 47900 47999
++    $dhSrv = Start-DhServer $dhPort
++    $dhEdge = $null
++    try {
++        if ($dhSrv.Key -eq '') { throw "the third server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
++        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-3'
++        [void](Invoke-DhCdp $dhEdge 'Emulation.setFocusEmulationEnabled' @{ enabled = $true })
++        Set-DhWindow $dhEdge 1400 800
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
++        $dhUse = @('flook', 'fquar', 'fone', 'fdone')
++        $dhAllRead = Wait-DhUntil {
++            $dhPg = Get-DhPage $dhEdge
++            @($dhUse | Where-Object { $dhRow = Get-DhMenuRow $dhPg $_; $null -eq $dhRow -or [string]::IsNullOrEmpty($dhRow.local) }).Count -eq 0
++        } 180 1000
++        Add-DhRow 'HARNESS-third-page-shows-its-fixtures' $dhAllRead "fixtures read: $dhAllRead"
++        if (-not $dhAllRead) { throw "the third page did not show its fixtures read in 180 s: $(Get-DhServerErr $dhSrv)" }
++        $dhGo = {
++            param([string]$DhName)
++            Set-DhRoute $dhEdge "#p=$DhName"
++            [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq $DhName -and @($dhNow.lines).Count -gt 0 } 20 250)
++            Get-DhLook $dhEdge
++        }
++        $dhShortOf = { param($DhLook, [string]$DhId) $dhLn = Get-DhOne $DhLook.lines 'id' $DhId; if ($null -eq $dhLn) { '' } else { [string]$dhLn.text } }
++
++        # --- L4: the menu, shown in a fresh profile, hidden and shown by a click and two keys.
++        $dhLk = Get-DhLook $dhEdge
++        Add-DhRow 'L4-control-menu-shown-at-first' ($dhLk.menuShown -eq $true) "in a fresh profile the menu is drawn: $($dhLk.menuShown)"
++        $dhSeq = @()
++        [void](Invoke-DhClick $dhEdge '#menu-toggle'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
++        [void](Invoke-DhKeyOn $dhEdge '#menu-toggle' 'Enter'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
++        [void](Invoke-DhKeyOn $dhEdge '#menu-toggle' 'Space'); $dhLk = Get-DhLook $dhEdge; $dhSeq += "$($dhLk.menuShown)/$($dhLk.toggle)"
++        Add-DhRow 'L4-case-menu-toggles' (($dhSeq -join ' ') -eq 'False/false True/true False/false') "drawn/aria-expanded after a click, Enter and Space: [$($dhSeq -join ' ')]"
++        [void](& $dhGo 'flook')
++        [void](Invoke-DhReload $dhEdge 'flook')
++        $dhLk = Get-DhLook $dhEdge
++        Add-DhRow 'L4-case-menu-kept-over-reload' (($dhLk.menuShown -eq $false) -and ($dhLk.toggle -eq 'false')) "after a reload with the menu hidden, drawn: $($dhLk.menuShown), aria-expanded [$($dhLk.toggle)]"
++        [void](Invoke-DhClick $dhEdge '#menu-toggle')
++
++        # --- L2: Goals folded at first and the rest open; each kind of heading by a click and two keys.
++        $dhLk = Get-DhLook $dhEdge
++        $dhFirst = @($dhWantCount.Keys | ForEach-Object { "$_=" + (Get-DhHeadText $dhLk $_) }) -join ' '
++        $dhFirstWant = "goals=false|$($dhWantCount['goals']) hidden|False node:E1=true||True node:W1=true||True"
++        Add-DhRow 'L2-case-first-shown' ($dhFirst -eq $dhFirstWant) "aria-expanded|count|list drawn, shown [$dhFirst], wanted [$dhFirstWant]"
++        $dhBad = @()
++        foreach ($dhKey in @($dhWantCount.Keys)) {
++            $dhSel = "button[data-head=`"$dhKey`"]"
++            $dhOpen = ($dhKey -ne 'goals')
++            foreach ($dhBy in @('click', 'Enter', 'Space', 'click')) {
++                if ($dhBy -eq 'click') { $dhDid = Invoke-DhClick $dhEdge $dhSel } else { $dhDid = Invoke-DhKeyOn $dhEdge $dhSel $dhBy }
++                $dhOpen = -not $dhOpen
++                $dhWant = $(if ($dhOpen) { 'true||True' } else { "false|$($dhWantCount[$dhKey]) hidden|False" })
++                $dhGot = Get-DhHeadText (Get-DhLook $dhEdge) $dhKey
++                if (-not $dhDid -or $dhGot -ne $dhWant) { $dhBad += "$dhKey after ${dhBy}: [$dhGot] wanted [$dhWant]" }
++            }
++        }
++        Add-DhRow 'L2-case-toggles-and-counts' ($dhBad.Count -eq 0) "three headings, each by click, Enter, Space and click; hidden counts from the report [$((@($dhWantCount.Keys | ForEach-Object { "$_=$($dhWantCount[$_])" })) -join ' ')]; wrong: [$($dhBad -join ' || ')]"
++
++        # --- L1: the waiting line.
++        $dhW = Get-DhOne $dhPhases 'id' 'W1.2'
++        $dhWho = [string](Get-DhProp $dhW 'waitingOn' ''); $dhWhen = [string](Get-DhProp $dhW 'reviewOn' '')
++        $dhLine = & $dhShortOf (Get-DhLook $dhEdge) 'W1.2'
++        Add-DhRow 'L1-case-waiting-line' (($dhWho -ne '') -and ($dhWhen -ne '') -and $dhLine.Contains($dhWho) -and $dhLine.Contains($dhWhen)) "stored waitingOn [$dhWho], reviewOn [$dhWhen]; W1.2's line [$dhLine]"
++
++        # --- L6: the tints, and the same comparison with their rules taken out of the style sheet.
++        $dhTint = {
++            $dhNow = Get-DhLook $dhEdge
++            $dhB = @{}
++            foreach ($dhId in @('W1.1', 'W1.2', 'W1.3', 'W1.4', 'W1.5')) { $dhLn = Get-DhOne $dhNow.lines 'id' $dhId; $dhB[$dhId] = $(if ($null -eq $dhLn) { 'absent' } else { [string]$dhLn.back }) }
++            [pscustomobject]@{
++                Ok   = ($dhB['W1.1'] -ne $dhB['W1.3']) -and ($dhB['W1.1'] -ne $dhB['W1.4']) -and ($dhB['W1.3'] -ne $dhB['W1.4']) -and ($dhB['W1.2'] -eq $dhB['W1.3']) -and ($dhB['W1.5'] -eq $dhB['W1.4'])
++                Text = "delivered $($dhB['W1.1']), waiting $($dhB['W1.2']), grounding $($dhB['W1.3']), planned $($dhB['W1.4']), abandoned $($dhB['W1.5'])"
++            }
++        }
++        $dhT = & $dhTint
++        Add-DhRow 'L6-case-tints' $dhT.Ok $dhT.Text
++        $dhCut = Invoke-DhJs $dhEdge "(function(){ var n = 0; var s = document.styleSheets[0]; for (var i = s.cssRules.length - 1; i >= 0; i--) { if ((s.cssRules[i].selectorText || '').indexOf('data-progress') >= 0) { s.deleteRule(i); n++; } } return JSON.stringify(n); })()"
++        $dhT = & $dhTint
++        Add-DhRow 'L6-control-without-the-tint-rules' (-not $dhT.Ok) "with $dhCut tint rule(s) removed the comparison holds: $($dhT.Ok); $($dhT.Text)"
++        [void](Invoke-DhReload $dhEdge 'flook')
++
++        # --- L7: the lines at a tree width of 680 px and of 1200 px.
++        $dhWide = { param([int]$DhPx) [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('project').style.width = '${DhPx}px'; return JSON.stringify('ok'); })()"); Get-DhLook $dhEdge }
++        $dhLk = & $dhWide 680
++        $dhBad = @()
++        foreach ($dhLn in @($dhLk.lines)) {
++            if (-not ($dhLn.link.shown -and $dhLn.short.shown -and $dhLn.stageBox.shown -and $dhLn.gates.shown)) { $dhBad += "$($dhLn.id) not drawn whole"; continue }
++            if ([Math]::Abs($dhLn.link.mid - $dhLn.short.mid) -gt 6) { $dhBad += "$($dhLn.id): id and name on two rows" }
++            if ($dhLn.stageBox.mid -lt $dhLn.link.bottom -or $dhLn.gates.mid -lt $dhLn.link.bottom) { $dhBad += "$($dhLn.id): stage or gates beside the id" }
++            if ($dhLn.right -gt $dhLk.treeRight + 1) { $dhBad += "$($dhLn.id): $($dhLn.right) past the tree's $($dhLk.treeRight)" }
++        }
++        Add-DhRow 'L7-case-rows-at-680' (($dhLk.treeWidth -eq 680) -and (@($dhLk.lines).Count -eq 6) -and ($dhBad.Count -eq 0)) "tree $($dhLk.treeWidth) px, $(@($dhLk.lines).Count) lines (wanted 6); wrong: [$($dhBad -join ' || ')]"
++        $dhLk = & $dhWide 1200
++        $dhLn = Get-DhOne $dhLk.lines 'id' 'W1.4'
++        $dhMids = $(if ($null -eq $dhLn) { @(0, 99) } else { @($dhLn.link.mid, $dhLn.short.mid, $dhLn.stageBox.mid, $dhLn.gates.mid) })
++        $dhSpread = ($dhMids | Measure-Object -Maximum).Maximum - ($dhMids | Measure-Object -Minimum).Minimum
++        Add-DhRow 'L7-control-one-row-at-1200' (($dhLk.treeWidth -eq 1200) -and ($dhSpread -le 6)) "tree $($dhLk.treeWidth) px; the middles of W1.4's id, name, stage and gates lie $dhSpread px apart"
++        [void](& $dhWide 900)
++        [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('project').style.width = ''; return JSON.stringify('ok'); })()")
++
++        # --- L5: the links under Next.
++        $dhLk = Get-DhLook $dhEdge
++        $dhWantIds = @(@($dhNextId) + $dhOtherIds + $dhFreeIds | Where-Object { $_ -ne '' })
++        $dhGotIds = @(@($dhLk.next) | ForEach-Object { [string]$_.text })
++        $dhBad = @()
++        foreach ($dhId in @($dhWantIds)) {
++            $dhA = Get-DhOne $dhLk.next 'text' $dhId
++            if ($null -eq $dhA) { $dhBad += "$dhId is no link" }
++            elseif ($null -ne (Get-DhOne $dhPhases 'id' $dhId) -and $dhA.href -ne "#p=flook&ph=$dhId") { $dhBad += "$dhId leads to [$($dhA.href)]" }
++        }
++        Add-DhRow 'L5-case-each-id-a-link' (($dhBad.Count -eq 0) -and ($dhGotIds.Count -eq $dhWantIds.Count)) "the report's next, others and unowned [$($dhWantIds -join ' ')]; links [$($dhGotIds -join ' ')]; wrong: [$($dhBad -join ' || ')]"
++        [void](Invoke-DhClick $dhEdge '#next-items li.other a')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W2.1' } 15 250)
++        $dhLk = Get-DhLook $dhEdge
++        Add-DhRow 'L5-case-phase-link-opens-panel' (($dhLk.panel.hidden -eq $false) -and ($dhLk.panel.phase -eq 'W2.1') -and $dhLk.url.EndsWith('#p=flook&ph=W2.1')) "after a click on W2.1's link the panel shows [$($dhLk.panel.phase)], address [$($dhLk.url)]"
++        [void](& $dhGo 'flook')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.hidden } 15 250)
++        Set-DhWindow $dhEdge 1400 320
++        [void](Invoke-DhClick $dhEdge 'button[data-head="node:E1"]')
++        $dhWas = Get-DhLook $dhEdge
++        [void](Invoke-DhClick $dhEdge '#next-items li.unowned a')
++        $dhLk = Get-DhLook $dhEdge
++        $dhH3 = Get-DhOne $dhLk.heads 'key' 'node:W3'
++        Add-DhRow 'L5-case-workstream-link-unfolds' (((Get-DhHeadText $dhWas 'node:E1') -like 'false|*') -and ((Get-DhHeadText $dhLk 'node:E1') -eq 'true||True') -and ($null -ne $dhH3) -and $dhH3.inWindow -and ($dhLk.focus -eq 'node:W3') -and ($dhLk.url -eq $dhWas.url)) "E1 before the click [$(Get-DhHeadText $dhWas 'node:E1')], after [$(Get-DhHeadText $dhLk 'node:E1')]; W3's heading in the window: $(if ($null -ne $dhH3) { $dhH3.inWindow } else { 'absent' }); focus [$($dhLk.focus)]; address unchanged: $($dhLk.url -eq $dhWas.url)"
++        Set-DhWindow $dhEdge 1400 800
++
++        # --- L3: a fold over a redraw and a reload, in a project of its own name.
++        [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
++        $dhF0 = Get-DhHeadText (Get-DhLook $dhEdge) 'node:W1'
++        [void](Invoke-DhAct 'rename a phase of flook' { Assert-DhK @('revise-phase', '-Path', $dhFx, '-Phase', 'W1.4', '-Scope', 'renamed part') })
++        $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.4').Contains('renamed part') } 30 500
++        $dhLk = Get-DhLook $dhEdge
++        $dhF1 = Get-DhHeadText $dhLk 'node:W1'
++        $dhFocus1 = $dhLk.focus
++        [void](Invoke-DhReload $dhEdge 'flook')
++        $dhF2 = Get-DhHeadText (Get-DhLook $dhEdge) 'node:W1'
++        $dhOne = Get-DhHeadText (& $dhGo 'fone') 'node:W1'
++        Add-DhRow 'L3-case-fold-kept' ($dhDrawn -and ($dhF0 -eq 'false|5 hidden|False') -and ($dhF1 -eq $dhF0) -and ($dhF2 -eq $dhF0) -and ($dhFocus1 -eq 'node:W1') -and ($dhOne -eq 'true||True')) "flook W1 folded [$dhF0], after a redraw [$dhF1] with the focus on [$dhFocus1], after a reload [$dhF2]; fone W1 [$dhOne]"
++
++        # --- L5 control: a concluded project names nothing next.
++        $dhLk = & $dhGo 'fdone'
++        Add-DhRow 'L5-control-nothing-next-no-link' (($dhLk.name -eq 'fdone') -and (@($dhLk.next).Count -eq 0)) "links under Next of [$($dhLk.name)]: $(@($dhLk.next).Count)"
++
++        # --- L13, first part: the quarantined project by the menu's link, by Next and by the address
++        # the menu gives it, never by an address the suite writes with its name.
++        [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="fquar"] a.name')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fquar' } 20 250)
++        $dhM = Get-DhLook $dhEdge
++        $dhCode = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fquar') 'href' '')
++        [void](Invoke-DhClick $dhEdge '#next-items li.yours a')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
++        $dhN = Get-DhLook $dhEdge
++        Add-DhRow 'L13-case-opened-by-code' (($dhM.name -eq 'fquar') -and ($dhCode -cmatch '^#p=q-[0-9a-f]{16}$') -and $dhM.url.EndsWith('/' + $dhCode) -and ($dhN.panel.phase -eq 'W1.1') -and $dhN.url.EndsWith('/' + $dhCode + '&ph=W1.1')) "by the menu: [$($dhM.name)] at [$($dhM.url)]; the menu's address [$dhCode]; by Next: panel [$($dhN.panel.phase)] at [$($dhN.url)]"
++        $dhGoneRef = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fgone') 'href' '')
++        $dhOneRef = [string](Get-DhProp (Get-DhOne $dhM.menuHrefs 'p' 'fone') 'href' '')
++        Add-DhRow 'L13-case-unreadable-setting-coded' (($dhGoneRef -cmatch '^#p=q-[0-9a-f]{16}$') -and ($dhGoneRef -cne $dhCode) -and ($dhOneRef -ceq '#p=fone')) "fgone, whose folder is missing and whose quarantine is so unknown: [$dhGoneRef]; fone, whose quarantine is off: [$dhOneRef]"
++        Set-DhRoute $dhEdge '#p=fone'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fone' } 20 250)
++        Set-DhRoute $dhEdge $dhCode
++        [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and @($dhNow.lines).Count -gt 0 } 20 250)
++
++        # --- L3, a quarantined project: a fold over a redraw, not over a reload, and no name kept.
++        [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
++        [void](Invoke-DhAct 'rename the phase of fquar' { Assert-DhK @('revise-phase', '-Path', $DhOld.fquar, '-Phase', 'W1.1', '-Scope', 'renamed sensitive part') })
++        $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.1').Contains('renamed sensitive') } 30 500
++        $dhLk = Get-DhLook $dhEdge
++        $dhF1 = Get-DhHeadText $dhLk 'node:W1'
++        [void](Invoke-DhReload $dhEdge 'fquar')
++        $dhLk2 = Get-DhLook $dhEdge
++        $dhF2 = Get-DhHeadText $dhLk2 'node:W1'
++        $dhNamed = $dhLk.kept.Contains('fquar') -or $dhLk2.kept.Contains('fquar')
++        Add-DhRow 'L3-case-quarantined-fold-not-kept' ($dhDrawn -and ($dhF1 -eq 'false|1 hidden|False') -and ($dhF2 -eq 'true||True') -and (-not $dhNamed)) "fquar W1 after a redraw [$dhF1], after a reload [$dhF2]; its name in localStorage or sessionStorage: $dhNamed"
++        Add-DhRow 'L3-case-storage-search-finds-flook' ($dhLk2.kept.Contains('flook')) "the same search for flook, a project of its own name: $($dhLk2.kept.Contains('flook'))"
++
++        # --- L8: the side panel's width and Esc.
++        [void](& $dhGo 'flook')
++        Send-DhKey $dhEdge 'Escape'
++        Start-Sleep -Milliseconds 500
++        $dhUrl0 = (Get-DhLook $dhEdge).url
++        Add-DhRow 'L8-control-esc-with-no-panel' ($dhUrl0.EndsWith('/#p=flook')) "address after Esc with no panel open [$dhUrl0]"
++        Set-DhRoute $dhEdge '#p=flook&ph=W1.1'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
++        $dhLk = Get-DhLook $dhEdge
++        $dhWidths = @([Math]::Round($dhLk.panel.width))
++        $dhWantW = @(460)
++        # The pointer holds the middle of the edge, 5 px inside the panel: its border and half of 8 px.
++        foreach ($dhX in @(800, 5, 1395, 500)) {
++            [void](Invoke-DhDragPanel $dhEdge $dhX)
++            $dhLk = Get-DhLook $dhEdge
++            $dhWidths += [Math]::Round($dhLk.panel.width)
++            $dhWantW += [Math]::Round([Math]::Max(360, [Math]::Min(1120, $dhLk.panel.right - $dhX + 5)))
++        }
++        [void](Invoke-DhReload $dhEdge 'flook')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
++        $dhWidths += [Math]::Round((Get-DhLook $dhEdge).panel.width)
++        $dhWantW += $dhWantW[4]
++        Set-DhWindow $dhEdge 1000 800
++        [void](Invoke-DhReload $dhEdge 'flook')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.phase -eq 'W1.1' } 15 250)
++        $dhWidths += [Math]::Round((Get-DhLook $dhEdge).panel.width)
++        $dhWantW += 800
++        $dhOff = @(for ($dhI = 0; $dhI -lt $dhWantW.Count; $dhI++) { if ([Math]::Abs($dhWidths[$dhI] - $dhWantW[$dhI]) -gt 2) { $dhI } })
++        Add-DhRow 'L8-case-panel-width' (($dhOff.Count -eq 0) -and ($dhWantW[2] -eq 1120) -and ($dhWantW[3] -eq 360) -and ($dhWantW[1] -gt 460) -and ($dhWantW[1] -lt 1000)) "at first, dragged to the middle, past the widest, past the narrowest and to a wide place in a 1400 px window, after a reload, after one in a 1000 px window: [$($dhWidths -join ' ')], wanted [$($dhWantW -join ' ')]"
++        Set-DhWindow $dhEdge 1400 800
++        Send-DhKey $dhEdge 'Escape'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).panel.hidden } 5 250)
++        $dhLk = Get-DhLook $dhEdge
++        Add-DhRow 'L8-case-esc-closes' (($dhLk.panel.hidden -eq $true) -and $dhLk.url.EndsWith('/#p=flook')) "after Esc the panel is hidden: $($dhLk.panel.hidden), address [$($dhLk.url)]"
++
++        # --- L1 control: the wait cleared.
++        [void](Invoke-DhAct 'clear the wait of flook W1.2' { Assert-DhK @('clear-waiting', '-Path', $dhFx, '-Phase', 'W1.2') })
++        $dhCleared = Wait-DhUntil { $dhLn = Get-DhOne (Get-DhLook $dhEdge).lines 'id' 'W1.2'; $null -ne $dhLn -and $dhLn.stage -ne 'waiting' } 30 500
++        $dhLine = & $dhShortOf (Get-DhLook $dhEdge) 'W1.2'
++        Add-DhRow 'L1-control-wait-cleared' ($dhCleared -and (-not $dhLine.Contains($dhWho)) -and (-not $dhLine.Contains($dhWhen))) "W1.2's line after clear-waiting [$dhLine]"
++
++        # --- L13, second part: the server started again on its port, its new key and the coded
++        # address opened in the tab that is already open.
++        Stop-DhServer $dhSrv
++        $dhSrv = Start-DhServer $dhPort
++        if ($dhSrv.Key -eq '') { throw "the third server did not come back on its port: $(Get-DhServerErr $dhSrv)" }
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = ($dhSrv.Url + '&' + $dhCode.TrimStart('#') + '&ph=W1.1') })
++        $dhBack = Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and $dhNow.panel.phase -eq 'W1.1' -and @($dhNow.lines).Count -gt 0 } 60 500
++        $dhLk = Get-DhLook $dhEdge
++        Add-DhRow 'L13-case-code-after-restart' ($dhBack -and $dhLk.url.EndsWith('/' + $dhCode + '&ph=W1.1')) "after the restart the open tab shows [$($dhLk.name)], panel [$($dhLk.panel.phase)], address [$($dhLk.url -replace '[0-9a-f]{64}', '<key>')]"
++    }
++    finally {
++        Stop-DhServer $dhSrv
++        Close-DhWindow
++        $script:DhLastSnap = $null
++        Stop-DhEdge $dhEdge
++    }
++
++    # --- L13, the browser closed: what its history and sessions hold.
++    $dhQ = Get-DhHistoryCount $dhEdge.Profile 'fquar'
++    $dhO = Get-DhHistoryCount $dhEdge.Profile 'fone'
++    Add-DhRow 'L13-case-no-name-in-history' (($dhQ.Files -gt 0) -and ($dhO.Hits.Count -gt 0) -and ($dhQ.Hits.Count -eq 0)) "$($dhQ.Files) history and session files; holding fquar: [$($dhQ.Hits -join ', ')]"
++    Add-DhRow 'L13-control-search-finds-fone' ($dhO.Hits.Count -gt 0) "holding fone: [$($dhO.Hits -join ', ')]"
++}
++
+ # ---------------------------------------------------------------------------
+ # The cases
+ # ---------------------------------------------------------------------------
+@@ -1722,7 +2211,10 @@ function Invoke-DhCases {
+     # The second session: the project page, over the six fixtures above and three more.
+     Invoke-DhPageCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe -DhOld @{ fone = $dhF1; fshared = $dhF2; fdone = $dhF3; fquar = $dhF4; fpush = $dhF6 }
+ 
+-    # C12 over both sessions: every window from the first fixtures to the end.
++    # The third session: how the page looks and is worked, over a fixture of its own and three above.
++    Invoke-DhLookCases -DhEdgeExe $dhEdgeExe -DhOld @{ fquar = $dhF4 }
++
++    # C12 over the three sessions: every window from the first fixtures to the end.
+     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
+ }
+ 

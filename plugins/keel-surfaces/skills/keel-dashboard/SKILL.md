@@ -1,6 +1,6 @@
 ---
 name: keel-dashboard
-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree and as lanes, each phase's owner, gates and the reasons it is or is not next, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree that folds and as lanes, each phase's owner, gates, whom it waits on and the reasons it is or is not next, a link to each next item, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
@@ -15,17 +15,40 @@ A local web page that shows, for every keel project on this machine, what the st
   human gate with its workstream's title and its scope;
 - **a project's page**, opened from its name in the menu - its entries above its plan, who is next
   and each other person's next, the goals and the workstreams that claim them, the plan as a tree
-  (each phase with its short name, stage, gate verdicts, owner and the reasons it is or is not
-  next), the workstreams as lanes with an arrow for each declared need, and a side panel with a
-  phase's scope, prompt and plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
+  (each phase with its short name, stage, whom it waits on and when to check again, gate verdicts,
+  owner and the reasons it is or is not next), the workstreams as lanes with an arrow for each
+  declared need, and a side panel with a phase's scope, prompt and plan. A phase's address
+  (`#p=<project>&ph=<phase>`) opens it directly.
+
+## Working the page
+
+- **Fold a heading.** Goals, each epic and each workstream with something under it fold and unfold
+  by a click, or by Enter or Space; a folded one says how many lines it hides. Goals is folded at
+  first, the rest open.
+- **Follow a next item.** Each id under **Next** is a link: a phase's opens its side panel, a
+  workstream's goes to its heading in the tree, unfolding what hides it.
+- **Hide the menu** with **Hide projects**, and show it again with **Show projects**.
+- **Widen the side panel** by dragging its left edge, between 360 px and 80% of the window. Esc or
+  **Close** closes it.
+- **The tints.** A delivered or handed-over phase line has a green tint, one under way (waiting
+  included) a yellow one, a planned or abandoned one none. The stage is written on every line.
+
 
 It reads a project again within seconds of a change to its state, reads each remote once a minute,
 and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
 shown as text, never as markup.
 
-**It writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
+**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
 a session, runs a phase or changes the state; to act on what it shows, open a session in the
 project's folder.
+
+**What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
+page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
+in each project, under the project's name. A project with `quarantine` on, or whose setting cannot be
+read, is named in its address by a code (`#p=q-<16 hex characters>`) that stays the same at every
+start, and its folds last only until the page closes or is reloaded, so neither its history nor its
+storage gains the name from the page's own links. An address typed with that project's name still
+opens it, and that visit is in the history. Names already in a browser's history are not removed.
 
 ## Start it
 

@@ -9,6 +9,7 @@
 <body>
 <header id="top">
   <h1><a id="home-link" href="#">keel</a></h1>
+  <button id="menu-toggle" type="button" aria-controls="menu" aria-expanded="true">Hide projects</button>
   <button id="refresh" type="button" title="Read each project's git remote now, instead of at the next minute">Read remotes now</button>
   <span id="status" role="status">starting</span>
 </header>
@@ -21,16 +22,19 @@
     <section id="project" hidden></section>
   </main>
   <aside id="panel" hidden aria-label="Phase">
-    <div class="panel-head">
-      <h2 id="panel-id"></h2>
-      <a id="panel-link" href="#">link to this phase</a>
-      <button id="panel-close" type="button">Close</button>
+    <div id="panel-edge" role="separator" aria-orientation="vertical" title="Drag to change the panel's width"></div>
+    <div id="panel-body">
+      <div class="panel-head">
+        <h2 id="panel-id"></h2>
+        <a id="panel-link" href="#">link to this phase</a>
+        <button id="panel-close" type="button">Close</button>
+      </div>
+      <p id="panel-scope"></p>
+      <h3>Prompt</h3>
+      <pre id="panel-prompt" data-exists="0"></pre>
+      <h3>Plan</h3>
+      <pre id="panel-plan" data-exists="0"></pre>
     </div>
-    <p id="panel-scope"></p>
-    <h3>Prompt</h3>
-    <pre id="panel-prompt" data-exists="0"></pre>
-    <h3>Plan</h3>
-    <pre id="panel-plan" data-exists="0"></pre>
   </aside>
 </div>
 <script src="app.js"></script>

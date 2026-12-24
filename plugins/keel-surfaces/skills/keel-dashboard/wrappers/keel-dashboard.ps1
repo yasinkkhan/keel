@@ -33,6 +33,13 @@
     all taken from that project's last 'status -Report'. The project's root, each phase's stored
     promptPath and the folders the report names stay in this process; the page never sees a path.
 
+    THE NAME IN AN ADDRESS. A browser keeps the addresses it opens, so each project is sent with a
+    'ref', the text the page puts in an address: the project's name, or, where 'list -Json' says its
+    quarantine is on or could not be read, a code: 'q-' and 16 hex characters made from the name and
+    the root. The code is made in memory at each reading of the list, so it is the same after a
+    restart. Both routes above take a project's name or its code, whichever its ref is now; a
+    project's exact name wins.
+
     DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
     phase as text, and these two are the only files this server opens besides its own page files:
     'plan' is plan.md in the folder the project's last report names for that phase; 'prompt' is the
@@ -234,6 +241,7 @@ function New-KdProject {
     param([string]$KdName)
     return [pscustomobject]@{
         Name = $KdName; Root = ''; RootExists = $false; Shared = $false; Concluded = $false; Quarantine = $false
+        Code = ''; Ref = $KdName
         Title = ''; Updated = ''; ChangePath = ''; MarkAtStart = [long]0; NextMarkCheck = [DateTime]::MinValue
         LocalEntries = @(); RemoteEntries = @(); Human = @()
         Model = $null; DocRoot = ''; Docs = $null
@@ -250,6 +258,24 @@ $script:KdListWanted = $true
 $script:KdNextList = [DateTime]::MinValue
 $script:KdListError = $null
 $KdMaxRuns = 2
+
+# A project's code: the same at every start for one name and root, and it does not show the name.
+function Get-KdCode {
+    param([string]$KdName, [string]$KdRoot)
+    $kdSha = [System.Security.Cryptography.SHA256]::Create()
+    try { $kdHash = $kdSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes("keel-dashboard address`n$KdName`n$KdRoot")) }
+    finally { $kdSha.Dispose() }
+    return 'q-' + (-join ($kdHash[0..7] | ForEach-Object { $_.ToString('x2') }))
+}
+
+# The project a request names, by its exact name or else by its code; $null when there is none.
+function Find-KdProject {
+    param([string]$KdGiven)
+    if ([string]::IsNullOrEmpty($KdGiven)) { return $null }
+    if ($script:KdProjects.ContainsKey($KdGiven)) { return $script:KdProjects[$KdGiven] }
+    foreach ($kdP in @($script:KdProjects.Values)) { if ($kdP.Code -ne '' -and $kdP.Code -ceq $KdGiven) { return $kdP } }
+    return $null
+}
 
 function Use-KdList {
     param($KdResult)
@@ -273,7 +299,12 @@ function Use-KdList {
         $kdP.RootExists = [bool](Get-KdProp $kdItem 'rootExists' $false)
         $kdP.Shared = [bool](Get-KdProp $kdItem 'shared' $false)
         $kdP.Concluded = [bool](Get-KdProp $kdItem 'concluded' $false)
-        $kdP.Quarantine = [bool](Get-KdProp $kdItem 'quarantine' $false)
+        # True, false, or null when the project's keel.json could not be read; only false is a name
+        # that may stand in an address.
+        $kdQuar = Get-KdProp $kdItem 'quarantine' $null
+        $kdP.Quarantine = [bool]$kdQuar
+        $kdP.Code = Get-KdCode $kdName $kdP.Root
+        $kdP.Ref = $(if ($null -eq $kdQuar -or [bool]$kdQuar) { $kdP.Code } else { $kdName })
         if (-not $kdP.RootExists) {
             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
             $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
@@ -391,7 +422,7 @@ function Set-KdModel {
             runOrder = (Get-KdProp $kdPh 'runOrder' $null); order = (Get-KdProp $kdPh 'order' $null)
             stage = [string](Get-KdProp $kdPh 'stage' ''); owner = [string](Get-KdProp $kdPh 'owner' '')
             continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
-            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
+            waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); reviewOn = [string](Get-KdProp $kdPh 'reviewOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
             needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
         }
     })
@@ -502,6 +533,7 @@ function Get-KdProjectJson {
     $kdEntries = @(Get-KdEntries $KdP)
     $kdDoc = [ordered]@{
         name         = $KdP.Name
+        ref          = $KdP.Ref
         title        = $KdP.Title
         rootExists   = $KdP.RootExists
         shared       = $KdP.Shared
@@ -528,8 +560,8 @@ function Send-KdDoc {
     $kdDocName = [string]$kdQ['doc']
     if ($kdDocName -cne 'plan' -and $kdDocName -cne 'prompt') { Send-KdText $KdCtx 400 'doc must be plan or prompt'; return }
     if ($kdPhase -cnotmatch '^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$') { Send-KdText $KdCtx 400 'phase must be a phase id'; return }
-    if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
-    $kdP = $script:KdProjects[$kdName]
+    $kdP = Find-KdProject $kdName
+    if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
     if ($null -eq $kdP.Docs -or -not $kdP.Docs.ContainsKey($kdPhase)) { Send-KdText $KdCtx 404 'no such phase in the last report'; return }
     $kdD = $kdP.Docs[$kdPhase]
     $kdFile = ''
@@ -565,6 +597,7 @@ function Get-KdOverviewJson {
         $kdEntries = @(Get-KdEntries $kdP)
         $kdItems += [ordered]@{
             name         = $kdP.Name
+            ref          = $kdP.Ref
             title        = $kdP.Title
             rootExists   = $kdP.RootExists
             shared       = $kdP.Shared
@@ -666,9 +699,9 @@ function Invoke-KdRequest {
         }
         if ($kdPath -eq '/api/overview') { Send-KdJson $KdCtx 200 (Get-KdOverviewJson); return }
         if ($kdPath -eq '/api/project') {
-            $kdName = [string]$kdReq.QueryString['name']
-            if ([string]::IsNullOrEmpty($kdName) -or -not $script:KdProjects.ContainsKey($kdName)) { Send-KdText $KdCtx 404 'no such project'; return }
-            Send-KdJson $KdCtx 200 (Get-KdProjectJson $script:KdProjects[$kdName])
+            $kdP = Find-KdProject ([string]$kdReq.QueryString['name'])
+            if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
+            Send-KdJson $KdCtx 200 (Get-KdProjectJson $kdP)
             return
         }
         if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }

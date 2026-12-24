@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "A new suite row in the second browser session was never run alone before the full runs: its page script held a badly escaped quote, which PowerShell parses and the browser refuses, so both full suite runs stopped there and were run again.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T02:14:07Z"
+}

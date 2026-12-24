@@ -968,6 +968,8 @@ the page remembers is kept by the browser. For a project with quarantine on the 
 page's memory alone and is lost at a reload, so this phase adds nothing about it to the browser's
 profile (E4 D3). The page's address already leaves a project's name in the browser's history; that is
 as W104.3 built it and is not changed here.
+**SUPERSEDED 2026-12-23 (W104.5's plan review):** the last sentence, by D17, which was added after it: for
+a project with quarantine on this phase does change the address, and W104.5-C13 checks it.
 
 **The requirements this phase is asked to produce, enumerated:**
 
@@ -1040,6 +1042,8 @@ rows):
 **Waiting risk:** none
 **Risk:** low - read-only. The server changes in one place: it sends each phase's stored `reviewOn`
 beside `waitingOn` (R1). The rest is the page.
+**SUPERSEDED 2026-12-23 (W104.5's plan review):** "one place", by D17: the server also makes each project's
+address code and takes it where it takes a name. It still opens and writes no further file (C10).
 **Out of scope for this phase:** sessions, story and cost (W105, W106); project order, archive and
 colour schemes (W107); a list that replaces the tree (W105's planning).
 

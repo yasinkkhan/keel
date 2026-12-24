@@ -4,6 +4,40 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.102.0 - 2026-12-23
+
+- **`keel-surfaces` 0.6.0: the dashboard's project page can be worked, not only read.** A plan of any
+  size was one long page with every goal and phase drawn, a waiting phase named no one until its
+  review date had come, and the next item was text to search for.
+  - **A waiting phase says whom it waits on and when to check again**, on its line in the tree.
+    `/api/project` sends each phase's stored `reviewOn` beside `waitingOn`.
+  - **Goals, epics and workstreams fold**, by a click, Enter or Space: a heading with something
+    under it is a button, and says how many lines it hides while folded. Goals is folded at first
+    and the rest open. The choice is kept in the browser, per project, and survives a redraw and a
+    reload.
+  - **Each id under Next is a link**: a phase's opens its side panel, a workstream's unfolds what
+    hides its heading, brings it into view and leaves the address as it was.
+  - **The menu hides and shows** with a button, and the browser keeps the choice.
+  - **Phase lines carry a tint**: one for delivered and handed over, one for work under way, none for
+    planned and abandoned. The stage is still written on the line.
+  - **In a narrow tree (860 px or less) a phase line puts its id and name above its stage,
+    gates and marks**, where they ran together before. A long line wraps further.
+  - **The side panel is resized by its left edge**, between 360 px and 80% of the window, a width the
+    browser keeps, and Esc closes it.
+  - **A project with quarantine on is named by a code in the page's addresses**, as is one whose
+    setting cannot be read. The browser keeps every address it opens, so its history held the names
+    of the projects whose names are the sensitive part. The code is made from the project's name and
+    folder, is the same at every start, and is written nowhere by the server; `/api/project` and
+    `/api/doc` take a project's name or its code. An address holding such a name is replaced by the
+    code in its own history entry. The folds of such a project last until the page closes or reloads,
+    and are never stored. Names already in a browser's history are not removed.
+  - **The address a restarted server prints works in a tab already open.** Only the fragment changes
+    there, so the page kept the old key and was refused.
+  - **`scripts/test-dashboard.ps1`** has a third session in a fresh browser profile, by real clicks,
+    key presses and drags: cases for the above, most beside a control, the closed browser's history
+    and session files searched for a quarantined project's name among them. Two rows in its second
+    session cover an address holding such a name and a fold entry stored under one.
+
 ## marketplace 0.101.0 - 2026-12-13
 
 - **`keel-workflow` 0.93.0: the state tool reports as data.** `status -Report [-Remote]` prints the
