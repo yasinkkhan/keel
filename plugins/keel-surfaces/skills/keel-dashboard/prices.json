@@ -1,0 +1,35 @@
+{
+  "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "read": "2026-12-24",
+  "unit": "US dollars per million tokens, list price",
+  "notes": [
+    "A row with speed standard is copied from the page's model pricing table.",
+    "A row with speed fast takes input and output from the page's fast mode table; its cache rates are that input price times the model's caching multipliers, which the page says apply on top: 1.25 for a 5-minute write, 2 for a 1-hour write, and the model's own multiplier for a read.",
+    "promptOver and promptUpTo bound the prompt size a row holds for, cache reads and writes included.",
+    "A usage with no row here, such as US-only inference or batch, is counted as unpriced and never priced."
+  ],
+  "webSearchPerThousand": 10,
+  "rates": [
+    { "model": "claude-fable-5-2", "speed": "standard", "input": 8, "cacheWrite5m": 10, "cacheWrite1h": 16, "cacheRead": 0.20, "output": 40 },
+    { "model": "claude-fable-5-1", "speed": "standard", "input": 10, "cacheWrite5m": 12.50, "cacheWrite1h": 20, "cacheRead": 0.25, "output": 50 },
+    { "model": "claude-fable-5", "speed": "standard", "input": 10, "cacheWrite5m": 12.50, "cacheWrite1h": 20, "cacheRead": 1, "output": 50 },
+    { "model": "claude-opus-5-6", "speed": "standard", "input": 4, "cacheWrite5m": 5, "cacheWrite1h": 8, "cacheRead": 0.20, "output": 20 },
+    { "model": "claude-opus-5-5", "speed": "standard", "input": 4, "cacheWrite5m": 5, "cacheWrite1h": 8, "cacheRead": 0.20, "output": 20 },
+    { "model": "claude-opus-5", "speed": "standard", "input": 5, "cacheWrite5m": 6.25, "cacheWrite1h": 10, "cacheRead": 0.50, "output": 25 },
+    { "model": "claude-opus-4-8", "speed": "standard", "input": 5, "cacheWrite5m": 6.25, "cacheWrite1h": 10, "cacheRead": 0.50, "output": 25 },
+    { "model": "claude-opus-4-7", "speed": "standard", "input": 5, "cacheWrite5m": 6.25, "cacheWrite1h": 10, "cacheRead": 0.50, "output": 25 },
+    { "model": "claude-opus-4-6", "speed": "standard", "input": 5, "cacheWrite5m": 6.25, "cacheWrite1h": 10, "cacheRead": 0.50, "output": 25 },
+    { "model": "claude-opus-4-5", "speed": "standard", "input": 5, "cacheWrite5m": 6.25, "cacheWrite1h": 10, "cacheRead": 0.50, "output": 25 },
+    { "model": "claude-sonnet-5-6", "speed": "standard", "input": 2, "cacheWrite5m": 2.50, "cacheWrite1h": 4, "cacheRead": 0.10, "output": 10 },
+    { "model": "claude-sonnet-5-5", "speed": "standard", "input": 2, "cacheWrite5m": 2.50, "cacheWrite1h": 4, "cacheRead": 0.10, "output": 10 },
+    { "model": "claude-sonnet-5", "speed": "standard", "input": 2, "cacheWrite5m": 2.50, "cacheWrite1h": 4, "cacheRead": 0.20, "output": 10 },
+    { "model": "claude-sonnet-4-6", "speed": "standard", "input": 3, "cacheWrite5m": 3.75, "cacheWrite1h": 6, "cacheRead": 0.30, "output": 15 },
+    { "model": "claude-haiku-5-5", "speed": "standard", "promptUpTo": 100000, "input": 0.10, "cacheWrite5m": 0.125, "cacheWrite1h": 0.20, "cacheRead": 0.01, "output": 0.50 },
+    { "model": "claude-haiku-5-5", "speed": "standard", "promptOver": 100000, "input": 0.50, "cacheWrite5m": 0.625, "cacheWrite1h": 1, "cacheRead": 0.05, "output": 2.50 },
+    { "model": "claude-haiku-4-5", "speed": "standard", "input": 1, "cacheWrite5m": 1.25, "cacheWrite1h": 2, "cacheRead": 0.10, "output": 5 },
+    { "model": "claude-fable-5-2", "speed": "fast", "input": 16, "cacheWrite5m": 20, "cacheWrite1h": 32, "cacheRead": 0.40, "output": 80 },
+    { "model": "claude-opus-5-6", "speed": "fast", "input": 8, "cacheWrite5m": 10, "cacheWrite1h": 16, "cacheRead": 0.40, "output": 40 },
+    { "model": "claude-opus-5-5", "speed": "fast", "input": 8, "cacheWrite5m": 10, "cacheWrite1h": 16, "cacheRead": 0.40, "output": 40 },
+    { "model": "claude-opus-5", "speed": "fast", "input": 10, "cacheWrite5m": 12.50, "cacheWrite1h": 20, "cacheRead": 1, "output": 50 }
+  ]
+}

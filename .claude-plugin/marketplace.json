@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "keel",
-  "version": "0.102.0",
+  "version": "0.103.0",
   "description": "Multi-project planning and delivery marketplace. Ships the keel-workflow pipeline (funnel, orchestrator, plan project/epic/workstream, run-phase, close) plus its keel-project grounding router and keel-surfaces tracker/document companions. One project per folder, siblings under a projects root of your choosing. Windows only (Windows PowerShell 5.1).",
   "owner": {
     "name": "Yasin Khan"
@@ -27,7 +27,7 @@
       "name": "keel-surfaces",
       "description": "External surfaces for keel projects: projects the plan onto a per-project tracker (Trello, Jira, GitHub Projects or none), grounds from documents that live outside the project folder, and serves a read-only local dashboard that shows every project in the browser. The only external-write surface and the only sensitive-material surface in the suite. Every write is preview-gated; uncertainty defaults to SKIP. Windows only.",
       "source": "./plugins/keel-surfaces",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "author": { "name": "Yasin Khan" },
       "category": "productivity"
     }

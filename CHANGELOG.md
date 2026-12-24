@@ -4,6 +4,34 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.103.0 - 2026-12-24
+
+- **`keel-surfaces` 0.7.0: a record of each Claude Code session, kept after its transcript is gone.**
+  Claude Code deletes a transcript after a while, and with it what a session cost and which phase it
+  worked on. The dashboard's page does not show these records yet; this release makes them and keeps
+  them.
+  - **`keel-sessions.ps1`**, in the `keel-dashboard` skill's `wrappers` folder, reads the transcripts
+    of one project and writes one JSON file per session under
+    `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, outside every project. Nothing runs it by
+    itself; the skill gives the command.
+  - **A record holds** the session's times, the accepted state-tool commands it ran, its models, modes and
+    efforts, the context it used, its tokens, and their cost at list price, split by phase and by main
+    thread and subagents. It holds no text of the session.
+  - **A session belongs to a project by the first working directory in its transcript**: the project's
+    folder, one below it, or a linked worktree of it.
+  - **A response is counted once**, however many lines or forked sessions hold it. Each record keeps
+    a short hash of the ids of the responses it counted, so this still holds after a transcript is
+    deleted, and the name, size and time of each file it read, so that an unchanged session is not
+    read again.
+  - **`prices.json`** holds the list prices, with their source and the date they were read. A response
+    with no rate is counted by model as unpriced and adds nothing to the cost.
+  - **Known limits.** The cost is a little under Claude Code's own figure, which includes requests no
+    transcript records. A state-tool command run from inside a script file, or whose printed line was
+    cut or sent to a file, is not seen, and its cost goes to the next command that is, or to the
+    project's own share.
+  - **`scripts/test-dashboard-sessions.ps1`** is its suite, over made-up transcripts, run by section 30
+    of `scripts/check-suite-docs.ps1 -Strict`.
+
 ## marketplace 0.102.0 - 2026-12-23
 
 - **`keel-surfaces` 0.6.0: the dashboard's project page can be worked, not only read.** A plan of any

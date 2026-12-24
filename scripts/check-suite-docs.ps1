@@ -10,8 +10,8 @@
     and Claude Code hooks via powershell.exe -NoProfile, which is 5.1, not pwsh 7.x.
 
       -CommitGate        check only what is STAGED (used by .githooks/pre-commit)
-      -PushGate          every check except the fourteen suites (used by .githooks/pre-push)
-      -Strict            every check, including the fourteen suites (run by .github/workflows/suites.yml
+      -PushGate          every check except the fifteen suites (used by .githooks/pre-push)
+      -Strict            every check, including the fifteen suites (run by .github/workflows/suites.yml
                          on GitHub after a push to main that changes code, and by hand)
       -PrivateNamesOnly  run section 16 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
@@ -2661,11 +2661,67 @@ if ($Strict) {
     }
 }
 
-# The fourteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28 and 29)
+# --- 30. the session reader still behaves: run its committed suite ----------
+#
+# The fifteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28 and 29.
+# scripts/test-dashboard-sessions.ps1 runs the reader that keeps one record per Claude Code session
+# (keel-surfaces' keel-dashboard skill, wrappers/keel-sessions.ps1) over made-up transcripts in a
+# scratch home: whose sessions are recorded, that a response is counted once, which phase its cost
+# goes to, that no text of a session is kept, that a record outlives its transcript, and that only
+# records are written. A wrong record cannot be taken again once its transcript is gone.
+# -Strict ONLY, like the other suites.
+if ($Strict) {
+    $dsSuitePath = Join-Path $RepoRoot 'scripts\test-dashboard-sessions.ps1'
+    if (-not (Test-Path -LiteralPath $dsSuitePath)) {
+        Problem 'scripts/test-dashboard-sessions.ps1 is missing. The session reader ships with the suite that re-checks it (charter P11).'
+    }
+    else {
+        # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+        # The EXIT CODE decides.
+        $dsSuitePrior = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $dsSuiteOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $dsSuitePath
+        $dsSuiteCode   = $LASTEXITCODE
+        $ErrorActionPreference = $dsSuitePrior
+
+        if ($dsSuiteCode -ne 0) {
+            Problem "scripts/test-dashboard-sessions.ps1 reported failures (exit $dsSuiteCode). The session reader does not behave as specified."
+            foreach ($dsSuiteLine in @($dsSuiteOutput)) {
+                if (-not [string]::IsNullOrWhiteSpace($dsSuiteLine)) { Note $dsSuiteLine }
+            }
+        }
+        else {
+            # A DECLARED coupling to another script's output wording, taken openly as the sibling
+            # sections take theirs: the count is parsed from the suite's summary line, and an
+            # unparseable summary is a PROBLEM, never a zero and never a silent skip. Explicit
+            # loop, not a Where-Object, for the reason section 20 gives.
+            $dsSuiteCases = -1
+            $dsSuiteFails = -1
+            foreach ($dsSuiteLine in @($dsSuiteOutput)) {
+                if ($dsSuiteLine -match '^test-dashboard-sessions:\s+(\d+)\s+case\(s\),\s+(\d+)\s+failure\(s\)') {
+                    $dsSuiteCases = [int]$Matches[1]
+                    $dsSuiteFails = [int]$Matches[2]
+                }
+            }
+            if ($dsSuiteCases -lt 0) {
+                Problem ("scripts/test-dashboard-sessions.ps1 exited 0 but its summary line could not be parsed, so this gate cannot say how many cases actually ran. " +
+                         "Expected a line matching: test-dashboard-sessions: <n> case(s), <n> failure(s). If the suite's output format moved, move this pattern with it.")
+                foreach ($dsSuiteLine in @($dsSuiteOutput)) {
+                    if (-not [string]::IsNullOrWhiteSpace($dsSuiteLine)) { Note $dsSuiteLine }
+                }
+            }
+            else {
+                Ran ("session reader suite: {0} case(s), {1} failure(s) (scripts/test-dashboard-sessions.ps1)" -f $dsSuiteCases, $dsSuiteFails)
+            }
+        }
+    }
+}
+
+# The fifteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28, 29 and 30)
 # run at -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
 # suite never reads like a clean one: the ran ledger then holds no suite's case count at all.
 if ($PushGate -and -not $Strict) {
-    Ran 'suites: the fourteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
+    Ran 'suites: the fifteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
 }
 
 # --- 27. the workflow's records-only skip equals the records paths ----------

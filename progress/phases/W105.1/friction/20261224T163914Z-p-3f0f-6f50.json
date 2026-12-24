@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 12 findings, 2 in a design rule that would give a wrong figure (a record frozen when one subagent file goes; a synthetic record read as the context), the rest gaps in what the plan states or tests. All answered in plan.md; the hashes go to the human gate.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T16:39:14Z"
+}

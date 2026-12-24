@@ -1,0 +1,8 @@
+{
+    "question":  "Does Claude Code\u0027s transcript folder follow a setting other than the user profile?",
+    "answer":  "Not handled: the reader reads .claude/projects under the user profile, as the spec says.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T16:33:21Z"
+}

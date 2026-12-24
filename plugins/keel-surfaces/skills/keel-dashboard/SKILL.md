@@ -93,6 +93,40 @@ Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $
 Once it is stopped nothing listens on the port, and an open page shows the failed fetch in its
 status line and keeps the last reading it had.
 
+## Keep a record of each session
+
+Claude Code deletes a session's transcript after a while. A second script, `keel-sessions.ps1`, reads
+the transcripts of one project's sessions and keeps a small record of each, which outlives the
+transcript. **The page does not show these records yet**, and nothing runs the script by itself: run
+it by hand, in the project's folder, as often as transcripts would otherwise be lost.
+
+```
+$state = powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<path of keel-state.ps1>" status -Report | Out-String | ConvertFrom-Json
+$phases = @($state.state.phases | ForEach-Object { $_.id }) -join ','
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/skills/keel-dashboard/wrappers/keel-sessions.ps1" -Project $state.project -Root $state.root -Phases $phases
+```
+
+These lines are PowerShell. `-Phases` must hold every phase of the project, delivered ones included:
+cost is split by those ids, and a short list gives a wrong split. The script prints every record as
+one JSON document; exit 2 names a bad argument, and nothing is written.
+
+- **What a record holds:** the session's times and days, how it was started, the state-tool commands it ran
+  that were accepted (verb, phase, gate, time), its models, modes and efforts, how much context it
+  used, its tokens, and their cost at list price, split by phase and by main thread and subagents.
+- **What it never holds:** any text of the session. No message, reply, title, command or result.
+- **It also keeps**, and does not print, a short hash of the ids of each response it counted, so that a
+  forked session's copied responses are never counted twice, and the name, size and time of each file it read,
+  so that an unchanged session is not read again.
+- **Where:** `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, one file per session, on this machine
+  only. The script never deletes one.
+- **The rates** are in `prices.json` beside this file, with their source and the date they were read.
+  A response whose model, speed or prompt size has no rate there is counted as unpriced, by model, and
+  adds nothing to the cost. When the rates change, each session whose transcript is still there is
+  priced again; the others keep the cost and the date they had.
+
+The cost is a little under Claude Code's own figure, which includes requests no transcript records.
+The script's header lists what else it cannot see.
+
 ## Must not
 
 - **Edit what it shows by hand to change the page.** The page is a reading of the state tool; change

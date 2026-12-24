@@ -1,0 +1,61 @@
+{
+    "gate":  "verify",
+    "verdict":  "PASS",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-24T17:23:02Z",
+                    "boundTo":  "PASS",
+                    "folder":  {
+                                   "plan.md":  "c5e2287fdb9ec620b4fb99e5889c5b7aad56351408b9af5d66d28f3748264dd5",
+                                   "changes-keel.patch":  "8d3a8429c9cdee0932eee3dc01f4a1c10e22087ab833b8ade5d950df9cf13690",
+                                   "investigation.md":  "98e0a4caa4f545b311c81f8c8c2608888376f49b49aa6fdb189d8b2395ebb707",
+                                   "grounding.md":  "da97bbaf56da0670fe089bfa7dea993b39d5c231055eac9356f73be8ff7ca4cc",
+                                   "verify-report.md":  "117a15459c13938b6920633a183e4ce2d9c53363c5b8aeb17b119a99e331a56a"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "7d4ace5c14798cf5bec6a993528c66cd719be0d7",
+                                      "count":  27,
+                                      "digest":  "b21c80242b34fc20aa3b62a213816863b5bd68134ef907c55a14d7f8ee88bdf4",
+                                      "files":  {
+                                                    "README.md":  "90b0c59b46cd6fdd3bc3d1771f44bb7dc5ba3026",
+                                                    "progress/phases/W105.1/artifacts/changes-keel.patch":  "919d2ebd349a65497f5931b8f836048b321bb45c",
+                                                    "progress/phases/W105.1/artifacts/grounding.md":  "d1f066690562a3cc4c9cbef5313ff43f669c8968",
+                                                    "plugins/keel-surfaces/.claude-plugin/plugin.json":  "0ec858d795adc385a6900721404e23138c99efc8",
+                                                    ".claude-plugin/marketplace.json":  "dd6e552e3d12295230cecc8e5559e18504b8212a",
+                                                    "ARCHITECTURE.html":  "0f19282dda9236d484295ca60548d8f6c4f5c3b0",
+                                                    "progress/phases/W105.1/questions/20261224T163315Z-p-3f0f-3b2f.json":  "be27ac9d8e0e29874003c17b58616e9e26c90222",
+                                                    "progress/phases/W105.1/questions/20261224T163308Z-p-3f0f-4170.json":  "8199c23a243b72cf5b6e026c4a4467ba03561d1d",
+                                                    "progress/phases/W105.1/gates/implement/20261224T165704Z-p-3f0f-45c6.json":  "3430f580f5a21150cd6d06cd8846c1efea97a7b4",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-sessions.ps1":  "a699ba98e8e375c08b5cb69c16eb8f3d0e0f33a7",
+                                                    "progress/phases/W105.1/gates/ground/20261224T163302Z-p-3f0f-2f42.json":  "8ed4fb0807cf0cb9c98885b412789362d6b6f349",
+                                                    "scripts/check-suite-docs.ps1":  "1af9f064882a65821bf797e9eec5f48f5d45da6c",
+                                                    "progress/phases/W105.1/gates/plan/20261224T163921Z-p-3f0f-16e6.json":  "49bd4f0e6b0321f5d2680688307dd37b7d3377d9",
+                                                    "CHANGELOG.md":  "f9cbddb20516e634c7fe0ad49f2d8da5b9f9cb31",
+                                                    "scripts/test-dashboard-sessions.ps1":  "9bbda66bcb7e8ea45bca3e99e791212a213e0327",
+                                                    "progress/phases/W105.1/artifacts/investigation.md":  "25535fd1d8af94e3f207a71cf916cf73956bed88",
+                                                    "progress/phases/W105.1/artifacts/plan.md":  "ea0a0f04705d84788aac84242be5cf570aaa2c6f",
+                                                    "progress/phases/W105.1/friction/20261224T170926Z-p-3f0f-291c.json":  "b8d598467ba80242891e7c87f202f0a5d8f49abd",
+                                                    "progress/phases/W105.1/run.json":  "040ab9862b90dac9af837e1b3ea87d70f2a6ea8c",
+                                                    "progress/phases/W105.1/friction/20261224T163914Z-p-3f0f-6f50.json":  "0381f68558ac580413883e43127f91278e00752c",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/prices.json":  "31fe9c78fc29527ff413b1e6a24deaf119520646",
+                                                    "progress/phases/W105.1/artifacts/verify-report.md":  "837039e51993a76b19789bae4e648b088e8399f8",
+                                                    "progress/phases/W105.1/gates/implement/20261224T171202Z-p-3f0f-236d.json":  "08db71142ca177e9752185d80ff1a4ad833d7b5c",
+                                                    "progress/phases/W105.1/friction/20261224T163908Z-p-3f0f-3185.json":  "019b6b1fa39586b240f2828dc65c5c895d81409f",
+                                                    "progress/phases/W105.1/questions/20261224T163321Z-p-3f0f-0309.json":  "237777fe05fd90a859a6349330019b7aad0312c3",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/SKILL.md":  "02c59e6549ce8d1386e3150eca05a6a390f24ddc",
+                                                    "progress/phases/W105.1/gates/investigate/20261224T163327Z-p-3f0f-557b.json":  "aee773cdef3781035a8c44a7e9e45b56420b0b8e"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T17:23:02Z"
+}

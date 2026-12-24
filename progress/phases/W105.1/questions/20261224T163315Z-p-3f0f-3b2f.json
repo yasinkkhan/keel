@@ -1,0 +1,8 @@
+{
+    "question":  "Why is Claude Code\u0027s own cost figure above ours?",
+    "answer":  "It includes requests no transcript records a response for (compaction summaries, and requests that read the cache and write almost nothing); the two far-off sessions had their counter restart on reopening. Which feature sends the near-empty requests is not known.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T16:33:15Z"
+}
