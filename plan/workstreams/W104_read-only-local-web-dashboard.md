@@ -11,6 +11,7 @@ whose `progress/phases/W104.0/artifacts/grounding.md` and `investigation.md` hol
 (issue 52, the verb list never names `status -Json`) is folded into W104.1 (D5)
 
 <!-- keel:phases W104.1,W104.2,W104.3,W104.4 run=W104.1,W104.2,W104.3,W104.4 -->
+<!-- keel:phases W104.1,W104.2,W104.3,W104.5 run=W104.1,W104.2,W104.3,W104.5 - amended 2026-12-23 by re-plan W108.1 (D15, D16); the line above is the plan as first written -->
 
 ---
 
@@ -152,6 +153,8 @@ private-names list. "Wrapper" is `plugins/keel-workflow/skills/keel-orchestrator
 | **D12** | 2026-12-09 | Every response the server sends carries `Cache-Control: no-store`, apart from the static script and style files; projects with quarantine on are shown with a badge and the server never opens `%USERPROFILE%\.keel\quarantine\`. | **Proposed by the planning session**, from E4 D3 (decided by the operator at W103.1's Q3). The static files carry no project data, which is what lets W104.2-C6 run a control. |
 | **D13** | 2026-12-09 | The page puts every text it shows from state or a document (titles, scopes, actionable lines, prompts, plans) into the page as text, never parsed as HTML. | **Proposed by the planning session**, from E4 D8 ("message text never parsed as HTML"), which keeps the copy's guard whole; scopes and documents hold `<` and `>`. |
 | **D14** | 2026-12-13 | Amends W104.3's scope (the W104.3 prompt's out-of-scope line "Any change to the state tool's text forms or data forms"): W104.3 also adds two fields to `status -Report`, `me` (this machine's person, id and name, or null where it is registered as no one or the project keeps its progress on one machine) and `people` (each person's id and name), with suite rows; no text `status` prints changes, and `keel-workflow` stays at its unreleased 0.93.0. W104.3-C6 and C9 read who this machine is from `me` and names from `people`; their wording is unchanged. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-13, approving option A put to them at W104.3's investigate gate ("proceed with recommendation"). W104.3's grounding measured that the report names no person for this machine: the registered person's name occurs once in keel's report, inside a handoff line, against 15 times in plain `status`, and the not-registered note is not an actionable line, so C6 and C9 could not be met from the report (D10). Rejected: B, a separate phase that widens the report first; C, weakening C6 and C9. |
+| **D15** | 2026-12-23 | Amends D1: W104.4 (real use) is abandoned unstarted, and W104.5, which adds what the read-only page lacks, is W104's last phase. Checks written from D1's real-use phase: **W104.4-C1**, **W104.4-C2**, **W104.4-C3** and **W104.4-C4** are withdrawn here; the trial that ends W107 is planned with checks that ask the same of the whole dashboard. What sections 2 and 7 leave to W104.4 (other widths and browsers; whether the page is slow to follow a change) goes to that trial, and the status line's "W104.4 next" is read as W104.5. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-23, choosing one trial after everything is built (E4 D13). |
+| **D16** | 2026-12-23 | Amends D7: W104 cuts a second release at W104.5's enact, `keel-surfaces` 0.6.0 and marketplace 0.102.0; `keel-workflow` stays at 0.93.0. Checks written from D7: **W104.1-C9**, **W104.2-C11** and **W104.3-C7** belong to delivered phases and are unchanged, as is **W104.3-C8**, which reads the first release's tag; the second release has checks of its own, W104.5-C11 and W104.5-C12. | **Proposed by the planning session**, from E4 D16. New page behaviour is a minor bump; the state tool does not change, since the stored state it reports already holds each phase's review date. |
 
 ## 4. Phase table
 
@@ -167,6 +170,19 @@ the page reads the data forms, the project page extends the server and the suite
 the release.
 
 The next runnable phase is **W104.1**.
+
+#### Phase table as amended by re-plan W108.1, 2026-12-23 (D15, D16)
+
+The table above is the plan as first written. From 2026-12-23 the phases are:
+
+| Phase | Scope | Actor | Repos | Due | Answer lands | Enact step |
+|---|---|---|---|---|---|---|
+| **W104.1**, **W104.2**, **W104.3** | Delivered; scopes as in the table above | agent | keel | - | as above | done |
+| **W104.4** | Abandoned unstarted (D15) | self | - | - | none | none |
+| **W104.5** | What the read-only page lacks: a waiting phase says who it waits on and when to check again; Goals, epics and workstreams fold, Goals folded at first; the menu collapses; each next item is a link; phase lines tinted by progress and laid out for a narrow window; the side panel resizes and closes on Esc; suite rows; a second release | agent | keel | - | `plugins/keel-surfaces/skills/keel-dashboard/`, `scripts/test-dashboard.ps1`, `CHANGELOG.md`, the manifests, `README.md` and `ARCHITECTURE.html` regenerated, the tag `v0.102.0` and the `release` branch | push to `main`, the tag and `release`; read GitHub's suites run |
+
+**Run order as amended: W104.1 (1), W104.2 (2), W104.3 (3), W104.5 (5).** The next runnable phase is
+**W104.5**.
 
 ## 5. Phases in detail
 
@@ -942,6 +958,84 @@ not show the project page is present.
 Docs impact: none
 
 Remaining phases: unchanged
+
+### Phase W104.5 - what the read-only page lacks (added by re-plan W108.1, 2026-12-23)
+
+Four items come from the second report on issue 48 (epic E4, section 9) and the rest were marked keep
+at W103.1 and not built by W104.3. The page stays read-only and the server still writes nothing: what
+the page remembers is kept by the browser. For a project with quarantine on the folding is kept in the
+page's memory alone and is lost at a reload, so this phase adds nothing about it to the browser's
+profile (E4 D3). The page's address already leaves a project's name in the browser's history; that is
+as W104.3 built it and is not changed here.
+
+**The requirements this phase is asked to produce, enumerated:**
+
+| # | Requirement | Covered by |
+|---|---|---|
+| R1 | a waiting phase says who it waits on and when to check again | W104.5-C1 |
+| R2 | Goals, epics and workstreams fold; Goals folded at first; remembered per project | W104.5-C2, W104.5-C3 |
+| R3 | the menu collapses and remembers it | W104.5-C4 |
+| R4 | each next item is a link | W104.5-C5 |
+| R5 | phase lines tinted by progress | W104.5-C6 |
+| R6 | phase lines laid out for a narrow window | W104.5-C7 |
+| R7 | the side panel resizes, remembers its width and closes on Esc | W104.5-C8 |
+| R8 | suite rows, each shown able to fail | W104.5-C9 |
+| R9 | a second release | W104.5-C11, W104.5-C12 |
+
+W104.5-C10 bounds the phase.
+
+**Actor:** agent
+
+**Checks - each must be able to fail** (each unmeasured until the phase runs; the controls are suite
+rows):
+
+- **W104.5-C1** - A fixture's waiting phase shows, on its tree line, the `waitingOn` and `reviewOn`
+  its stored state holds. Control: after `clear-waiting` neither is shown.
+- **W104.5-C2** - In a fresh browser profile Goals is folded and epics and workstreams are open. A
+  click, Enter and Space each toggle a Goals, an epic and a workstream heading; a folded heading says
+  how many items it hides, equal to the count in the report. Control: an unfolded heading says none.
+- **W104.5-C3** - A fold survives a redraw caused by a state change and a page reload, and folding one
+  project leaves another as it was. For a quarantine fixture a fold survives a redraw and not a reload,
+  and neither `localStorage` nor `sessionStorage` holds a key or value naming the project. Control:
+  the same search finds the name of a project without quarantine.
+- **W104.5-C4** - The menu collapses and opens from the keyboard and by click, and a reload keeps the
+  choice. Control: a fresh profile shows it open.
+- **W104.5-C5** - Under "Next", each id in the report's `next`, `others` and `unowned` is a link: a
+  phase's opens its side panel; a workstream's brings its heading into view, unfolding what hides it.
+  Control: a fixture with nothing next shows no link.
+- **W104.5-C6** - The computed background of a delivered line, of a line under way and of a planned
+  line are three different values, and an abandoned line's equals the planned one's. Control: the row
+  fails when the tint rules are removed.
+- **W104.5-C7** - With the tree 680 px wide every phase line, a short one included, is laid out in
+  rows: its id and short name on the first, its stage and gate marks starting lower, and nothing
+  wider than the tree. At 1200 px a short line's id, name, stage and gate marks share one row.
+  Control: the `v0.101.0` stylesheet keeps a short line in one row at 680 px, so the row fails there.
+- **W104.5-C8** - Dragging the panel's edge changes its width, held between 360 px and 80% of the
+  window; a reload keeps it; Esc closes the panel and drops the phase from the address. Control: Esc
+  with no panel open leaves the address as it was.
+- **W104.5-C9** - The whole suite passes. Run with `-AgainstServer` on the `v0.101.0` copy of the
+  skill, it reaches its end, every new `-case-` row fails and no row that release passed fails. A new row that
+  holds on that release too is named `-control-`.
+- **W104.5-C10** - The diff of `keel-dashboard.ps1` against `v0.101.0` adds no call that opens or
+  writes a file; the suite's `C12-case-server-writes-nothing` row passes; W104.2-C4's and W104.2-C13's
+  searches, re-run, find no new read of a state file and no text parsed as HTML; the suite's no-Start
+  row passes; nothing under `plugins/keel-workflow/` changes. Controls: as those checks' and rows'.
+- **W104.5-C11** - `CHANGELOG.md` has the `## marketplace 0.102.0` entry; versions read `keel-surfaces`
+  0.6.0, `keel-workflow` 0.93.0, marketplace 0.102.0; each statement in the entry holds when re-taken;
+  the skill's description and `SKILL.md` match the page. (from D16)
+- **W104.5-C12** - `git ls-remote origin` shows the tag `v0.102.0`, `release` and `main` at the release
+  commit, and GitHub's suites run for it concluded `success`. `post-enact`: they exist only after the
+  push.
+
+**Repos:** keel
+**Due:** -
+**Enact:** push to `main`, the tag `v0.102.0` and the `release` branch. **Reversible:** partial ·
+**Observable:** yes
+**Waiting risk:** none
+**Risk:** low - read-only. The server changes in one place: it sends each phase's stored `reviewOn`
+beside `waitingOn` (R1). The rest is the page.
+**Out of scope for this phase:** sessions, story and cost (W105, W106); project order, archive and
+colour schemes (W107); a list that replaces the tree (W105's planning).
 
 ## 6. Out of scope
 

@@ -1,10 +1,10 @@
 {
-    "stage":  "planned",
+    "stage":  "abandoned",
     "waitingOn":  null,
     "reviewOn":  null,
     "iterations":  0,
-    "abandonedReason":  null,
+    "abandonedReason":  "Replaced by one trial of the whole dashboard at the end of W107 (E4 D13, W104 D15); no work had started",
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-10T11:04:31Z"
+    "at":  "2026-12-24T01:23:29Z"
 }

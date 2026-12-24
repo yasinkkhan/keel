@@ -1,0 +1,20 @@
+{
+    "id":  "W108",
+    "role":  "workstream",
+    "title":  "The dashboard re-planned from a second report: everything that applies built before one trial",
+    "parent":  "E4",
+    "goals":  [
+
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-24T00:56:38Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  1.84375,
+    "kind":  "planning",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T00:57:37Z"
+}

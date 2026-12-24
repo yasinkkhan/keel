@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 10 findings, 2 in a measured fact: per-tab storage reaches the disk, and W104.5-C7 already held on the released page; the rest gaps or wording in the drafted texts; all repaired",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T01:04:33Z"
+}

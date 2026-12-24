@@ -1,0 +1,10 @@
+{
+    "stage":  "delivered",
+    "waitingOn":  null,
+    "reviewOn":  null,
+    "iterations":  2,
+    "abandonedReason":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T01:25:02Z"
+}

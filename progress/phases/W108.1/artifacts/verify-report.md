@@ -1,0 +1,20 @@
+# Verify report - W108.1
+
+Positive control: the `status` filter for unfinished phases that prints only `W108.1 #1 agent verifying re-plan` for W108 prints `W104.4 #4 self planned` for W104, so it does show an unfinished phase where one exists; and `diff <old spec> <new spec>` counting `^<` lines printed 0, while the same command with the two files swapped printed 94
+
+| Check | Result | run-by: | Evidence |
+|---|---|---|---|
+| W108.1-C1 | PASS | run-by: agent | `git diff --numstat HEAD` printed `68 0` for the epic and `94 0` for the spec. `git diff -U0 HEAD -- plan` has six hunks, all insertions: `-171,0 +172,4`, `-188,0 +193,64`, `-13,0 +14`, `-154,0 +156,2`, `-170,0 +174,13`, `-945,0 +962,78`. Rows epic D13 to D16 and spec D15, D16 each hold 2026-12-23 and "Decided by the operator" or "Proposed by the planning session"; the marker line, epic section 9, the amended table and the W104.5 block each name re-plan W108.1 and 2026-12-23. |
+| W108.1-C2 | PASS | run-by: agent | The spec loses 0 lines (control above) and its W104.5 block goes in after old line 945, the end of W104.3's delivery record, so no delivered block is split. `git status --short --untracked-files=all` lists the two amended documents, `progress/nodes/W108.json` and files under `progress/phases/W108.1/` only: no file of a delivered phase. |
+| W108.1-C3 | PASS | run-by: agent | A script over all 53 checks in the spec, reading each `(from ...)` tag and leaving out `E4 D<n>`, printed `D1 []` and `D7 ['W104.1-C9', 'W104.2-C11', 'W104.3-C7']`. D16 now names those three as unchanged, and W104.3-C8, whose text does read `refs/tags/v0.101.0`. No check is tagged from D1; the four checks of its real-use phase, W104.4-C1 to C4, are each named and withdrawn in D15. For E4 D7, `grep -rnoE '\((from\|From)[^)]*E4 D(7\|1)\b[^)]*\)' plan` printed nothing; the same tag form does match in the spec (`(from E4 D8)`, 2). |
+| W108.1-C4 | PASS | run-by: agent | `Get-ReplanHolds` (`keel-state.ps1` line 3739) holds the other unfinished phases of the workstream that has the open re-plan. The one phase file of kind `replan` in `progress/phases/*/phase.json` is W108.1, and W108 has no other unfinished phase (control above). `grep -ciE 'held'` over `status` printed 0. So "None" is true. `git status --short plan/prompts` printed nothing: no prompt changed. |
+| W108.1-C5 | INCONCLUSIVE | run-by: agent | First half holds both ways. plan.md: W104.4 order 4, self, repos none, `abandon`; W104.5 order 5, deliver, agent, keel, `add-phase` with the scope cell of text E. Amended table: W104.4 abandoned, self, `-`; W104.5 agent, keel, order 5; W104.1 to W104.3 delivered, no action. The W107.0 row rests on epic D13. plan.md's texts A to F equal the added lines (non-blank, sorted, 140 each, `diff` exit 0), and `cmp` of `changes-keel.patch` with the live diff exits 0. The declared post-enact half is answered at record: `status` still shows W104.4 `planned` and no W104.5. |
+| W108.1-C6 | PASS | run-by: agent | `runOrder` in `progress/phases/W104.*/phase.json` printed 0, 1, 2, 3, 4, once each; W104.5 is to take 5. W107 holds one phase at 0, W108 one at 1. |
+| W108.1-C7 | PASS | run-by: agent | The spec reads "Run order as amended: W104.1 (1), W104.2 (2), W104.3 (3), W104.5 (5). The next runnable phase is W104.5", and the second `keel:phases` line has `run=W104.1,W104.2,W104.3,W104.5`. `status` shows W104.1 to W104.3 delivered, and D15 abandons W104.4, so 5 is the lowest left. `order` places W104 at #2, right after W108. |
+
+## Overall
+INCONCLUSIVE - every check holds except the declared post-enact half of W108.1-C5, which cannot be answered until the state rows are registered.
+
+## Anything else I noticed
+- The three repairs hold against their sources. Epic D13's trial names an installed copy "whose version is named", as W104.4-C1 asks. Section 9's "One view of the plan" and `entrypoint` rows match the second report's words.
+- I found no defect in the rest of the added text. I read section 9 against the second report. I ran neither the page nor the suite.

@@ -127,6 +127,8 @@ then W104's planning phase, W104.0.
 **Ledger amendments:**
 
 - 2026-12-09: W103.1 delivered; record `progress/phases/W103.1/artifacts/delivery-record.md`.
+- 2026-12-23: W108.1 delivered (re-plan; D13 to D16, section 9); record
+  `progress/phases/W108.1/artifacts/delivery-record.md`.
 
 ## 5. Workstream manifest
 
@@ -169,6 +171,10 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 | **D10** | 2026-12-09 | The copy's lessons go into every build workstream's planning: no raw sockets; drive a new headless tab, not the first; repair a flaky row only once its failure rate is measured before and after; stop the server by its process; write no figure a release does not need in its prose. | **Proposed by the planning session**, from issue 48, "Lessons". |
 | **D11** | 2026-12-09 | The server writes only its own settings file, outside every project, to a temp file then replaced; it never writes a project's state, a transcript or a project folder. Sessions it starts are Claude sessions and write as any session does. | **Proposed by the planning session**, from issue 48, "Rules that held", and charter P15 (state written only through `keel-state.ps1`). |
 | **D12** | 2026-12-10 | Amends D1: the once-a-minute GitHub reading D4 allows is a whole fresh report, and the page replaces every line of that project with it, so a line that changes with no progress-file write (the not-committed warning after a commit, an OVERDUE or CHASE line once a date passes) is at most about a minute old. D1's 2-second check stays as written. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-10, approving option A put to them at W104.0's plan gate ("A, proceed with recommendation"; the question as put is in `progress/phases/W104.0/artifacts/plan.md`). W104.0's second plan review found those lines change with no progress-file write. Rejected: B, also re-reading when a git file or the date changes; C, D1 alone. Cost kept: each reading takes about 9 s on keel (plain `status`, measured at W104.0). |
+| **D13** | 2026-12-23 | Amends D7 and the "done" of section 1: the dashboard gets one trial, a `self` phase that ends W107, after everything in section 9 that applies is built. No other build workstream ends with real use. Each still ships as its own release. The trial carries what the four trials asked for: at least two sittings on separate days over the operator's own projects, from an installed copy whose version is named, two page sessions in two projects at once, what the page showed wrong, missed and got right, and each defect filed as a signal. It also judges what W104 left to its own trial: how the page looks at other widths and in browsers other than Edge, and whether it follows a change fast enough on keel. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-23, choosing option B in their own word ("B"). Rejected: A, a small build phase and then the trial of the read-only page, which was recommended; C, the trial at once. Cost kept: a problem in the basic page surfaces only after three more parts stand on it. |
+| **D14** | 2026-12-23 | The second report on issue 48 is placed item by item in section 9, which each of W104, W105, W106 and W107 plans from beside section 4. | **Proposed by the planning session**, following D13. The report is a downstream copy's; its source is not public, so each technical claim in it is re-measured on this machine by the workstream that uses it. |
+| **D15** | 2026-12-23 | Two items wider than section 1 are not yet in any workstream and are put to the operator at W107's planning: a plain session started in any existing folder, and a new project started from the home page. | **Proposed by the planning session.** The first lets whoever holds the page's key start Claude anywhere on the machine, where the plan so far stops at a project's own folder; that is a risk for the operator to weigh. |
+| **D16** | 2026-12-23 | W104 ships twice: marketplace 0.101.0, and a second release with W104.5. | **Proposed by the planning session**, reading D7's release half as one release per finished slice. |
 
 ## 7. Open questions
 
@@ -186,3 +192,67 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 | Date | Covered | Left open |
 |---|---|---|
 | 2026-12-09 | W103.1: inventory measured; six questions put to the operator and answered; 4 of 4 build areas decomposed into W104 to W107 | section 7 |
+
+## 9. The second report on issue 48, placed (added 2026-12-23 by re-plan W108.1)
+
+The report is a comment on issue 48 dated 2026-12-23. "Keep" means as reported; "adapt" says what
+keel changes, or which part keel's page already has; "ask" means in no workstream until the operator
+decides (D15); "left out" means not built. No item was already there whole; "Next" was in part.
+
+### What the copy gained
+
+| Item | Mark | Where | What keel does |
+|---|---|---|---|
+| A waiting phase shows when to check on it again | adapt | W104.5 | shows who it waits on too |
+| The left menu collapses and remembers it | keep | W104.5 | |
+| Goals start folded | keep | W104.5 | with the folding W103.1 marked keep and W104.3 did not build |
+| Next, per project, taking you to it | adapt | W104.5 | "Next" is there; its entries become links, each other person's and unowned ones included |
+| Story boxes start folded | keep | W105 | |
+| Context used on each card, with compactions and the peak, no percentage | keep | W105 | |
+| One view of the plan: sessions by day, a Next marker, unfinished phases in run order | adapt | W105 | a phase started and then moved later by a re-plan is drawn at its new place, marked started; keel orders workstreams, not only phases, and has owners; whether the list replaces the tree is put to the operator at W105's planning |
+| Sessions shown with the phases they touched; the rest one per line | keep | W105 | this machine's sessions only, in a shared project |
+| Mode, model and effort on every card and panel | keep | W105 cards, W106 panel | |
+| The model list read from Claude Code's `initialize` answer, with each model's effort levels | keep | W106 | |
+| What a stopped session was doing | keep | W106 | |
+| Controls only where they work; a refusal beside its control; End in one click; "done in session" | keep | W106 | End in one click replaces the confirm in the first report |
+| Long messages whole; every other cut says how much it left out | keep | W106 | |
+| Answering questions from the reply box, one box per question | keep | W106 | |
+| Up to 20 pasted images per message | adapt | W106 | needs a body cap of its own beside D8's |
+| The open session gets the whole panel; the reply box grows; buttons read Start and Continue | keep | W106 | |
+| Page sessions told they run in the page, and how to restart there | keep | W106 | |
+| The new-session box takes images too | keep | W107 | |
+| Plain sessions in any existing folder | ask | W107 | D15 |
+| A new project from the home page | ask | W107 | D15; keel's entry would be its own project planning |
+| The external per-ticket pipeline | left out | none | section 2 |
+
+### What the first report listed as not built
+
+| Item | Mark | Where | What keel does |
+|---|---|---|---|
+| Project order, by grip or arrow keys | keep | W107 | the home list follows it |
+| Archive a project | keep | W107 | page only, as section 2 says; its needs-attention entries stay on the home list, labelled "archived", so archiving never hides owed work |
+| An unplanned session in a project | keep | W107 | a first message that is exactly a phase's start words is refused |
+| Colour schemes, three dark and two light | keep | W107 | every colour a custom property; a borrowed palette only under its licence, with its notice |
+| A real-use phase | adapt | W107 | once, at the end (D13) |
+| Budgets and caps, a pause control, comments on plan text, stages driven by buttons | left out | none | section 2; the copy has not built them either |
+
+### What the copy learned
+
+| Lesson | Where |
+|---|---|
+| Prove each new suite row can fail: run the changed suite against the previous release's server and page | every build phase from W104.5 |
+| Write new rows to read an older server's answer without a strict-mode error | every build phase from W104.5 |
+| Keep polls off slow reads; read a file again only when its size or time changes; read a grown transcript from where the last read stopped | W105, W106 |
+| Context used comes from the last main-thread response; a `compact_boundary` record resets it; the window size is never in a transcript | W105 |
+| `entrypoint` is `sdk-cli` for a headless start and `cli` for a terminal one; after a restart a stopped page session is found by that and an exact match of its first prompt | W105, W106; answers section 7's question once re-measured here |
+| `--resume` appends to the same file, `--fork-session` makes a second | W105, W106 |
+| Remove every `CLAUDE*` variable and `NO_COLOR` from a hosted session's environment; in the suite, any marker variable too | W106 |
+| An unknown flag is refused before anything starts, so a start that reaches `init` and a `result` proves its flags; a made-up flag is the control | W106 |
+| A process ending is not the work finishing: read the state from the transcript's tail, counting only `user` and `assistant` records, since others (`last-prompt`, `cost-state`) are written after the last message | W105, W106 |
+| Never cut message text silently | W106 |
+| Ask the CLI for its models off the request loop, with a timeout, and with a switch that keeps the suite off the real CLI | W106 |
+| `ConvertTo-Json -Depth` flattens an array at its limit; `,array` returns are wrapped twice by `@()` callers; helpers that unroll hide shape bugs | every build phase from W104.5 |
+| A claude.ai connector can hide a plugin's MCP server in a headless session; check `init`'s server list, and deny the connector by name with `--settings '{"deniedMcpServers":[...]}'` | W106 |
+
+**Done means, amended (D13):** W104 no longer needs a real-use phase, and also needs W104.5 released.
+W105 and W106 need no real-use record. W107 also needs the trial of the whole dashboard recorded.

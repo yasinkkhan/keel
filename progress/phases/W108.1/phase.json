@@ -1,0 +1,23 @@
+{
+    "id":  "W108.1",
+    "ws":  "W108",
+    "scope":  "Re-plan epic E4 from the second report on issue 48: each reported item marked keep, adapt, already there or left out; the read-only page\u0027s gaps added to W104 as a build phase and its trial removed; the items for W105, W106 and W107 recorded in the epic; one trial of the whole dashboard at the end of W107",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-24T00:57:30Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "replan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T00:57:30Z"
+}

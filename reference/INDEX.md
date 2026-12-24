@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 16bf605929a844ec
+Inputs hash: d9e66dccfefa70b6
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (17689 bytes, modified 2026-12-10, sha 11aad5f84135)
+E4 - keel has a local web dashboard  (25593 bytes, modified 2026-12-23, sha 60d3dfd5d271)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -47,6 +47,10 @@ E4 - keel has a local web dashboard  (17689 bytes, modified 2026-12-10, sha 11aa
 - 6. Decisions
 - 7. Open questions
 - 8. Session log
+- 9. The second report on issue 48, placed (added 2026-12-23 by re-plan W108.1)
+- What the copy gained
+- What the first report listed as not built
+- What the copy learned
 
 ## spec
 
@@ -79,7 +83,7 @@ W102 - Six open defects fixed in the repo scripts and the state tool  (69042 byt
 - 9. Was it worth it
 
 ### `plan/workstreams/W104_read-only-local-web-dashboard.md`
-W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (80326 bytes, modified 2026-12-13, sha d4fcdf1640ca)
+W104 - A read-only local web dashboard of every project's plan and what needs attention, read through the state tool  (88269 bytes, modified 2026-12-23, sha 87eef36702c4)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -93,6 +97,7 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - Delivery record - W104.1 (appended 2026-12-10, from `progress/phases/W104.1/artifacts/delivery-record.md`)
 - Delivery record - W104.2 (appended 2026-12-10, from `progress/phases/W104.2/artifacts/delivery-record.md`)
 - Delivery record - W104.3 (appended 2026-12-13, from `progress/phases/W104.3/artifacts/delivery-record.md`)
+- Phase W104.5 - what the read-only page lacks (added by re-plan W108.1, 2026-12-23)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -277,6 +282,18 @@ W104.3 - the project page and the release  (16162 bytes, modified 2026-12-10, sh
 
 ### `plan/prompts/W104.4-prompt.md`
 W104.4 - real use  (9085 bytes, modified 2026-12-13, sha f1ab32a110f0)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- If this phase waits
+- Do not
+
+### `plan/prompts/W104.5-prompt.md`
+W104.5 - what the read-only page lacks  (9253 bytes, modified 2026-12-23, sha d5fbad9f5f92)
 - Start here
 - What this phase changes
 - What is already true
