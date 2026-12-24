@@ -1,7 +1,7 @@
 {
     "id":  "W104.5",
     "ws":  "W104",
-    "scope":  "What the read-only page lacks: a waiting phase says who it waits on and when to check again; Goals, epics and workstreams fold, Goals folded at first; the menu collapses; each next item is a link; phase lines tinted by progress and laid out for a narrow window; the side panel resizes and closes on Esc; suite rows; a second release",
+    "scope":  "What the read-only page lacks: a waiting phase says who it waits on and when to check again; Goals, epics and workstreams fold, Goals folded at first; the menu collapses; each next item is a link; phase lines tinted by progress and laid out for a narrow window; the side panel resizes and closes on Esc; a project with quarantine on is named by a code in the page\u0027s address; suite rows; a second release",
     "actor":  "agent",
     "runOrder":  5,
     "repos":  [
@@ -10,7 +10,7 @@
     "due":  null,
     "promptPath":  "plan/prompts/W104.5-prompt.md",
     "created":  "2026-12-24T01:23:35Z",
-    "revisedAt":  null,
+    "revisedAt":  "2026-12-24T01:28:44Z",
     "owner":  "p-3f0f",
     "needs":  [
 
@@ -18,5 +18,5 @@
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:24:55Z"
+    "at":  "2026-12-24T01:28:44Z"
 }
