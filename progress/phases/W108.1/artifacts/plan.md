@@ -255,3 +255,24 @@ beside `waitingOn` (R1). The rest is the page.
 colour schemes (W107); a list that replaces the tree (W105's planning).
 
 ~~~
+
+## 8. Process lessons
+
+- 2026-12-23: a check drafted for work that extends a released page is first tried against that
+  release. W104.5-C7 as first drafted already held on the `v0.101.0` stylesheet, its control
+  included, so it could not have shown the narrow layout missing; the plan reviewer found it by
+  rendering two lines, which the drafting session could have done.
+
+## 9. Was it worth it
+
+Judged 2026-12-23 at the close of W108.
+
+**Did it achieve what it was for?** Yes. The standard is the charter's *What "done" means* (rung 2):
+the charter has no *Why this is worth doing* section, and a planning workstream claims no goals, so
+W108 is judged against what its scope planned. The epic's section 9 places each reported item, W104.5
+is registered and next with its prompt, and W107 carries the one trial. That is a weak test: it shows
+the plan was written, not that it is the better plan.
+
+**Is the order still right?** Yes. What changed: the dashboard has no real use until W107 ends, so the
+closes of W104, W105 and W106 cannot judge from use whether it is worth having; that waits for the
+trial. The highest-value next thing is W104.5. Nothing is proposed for dropping.

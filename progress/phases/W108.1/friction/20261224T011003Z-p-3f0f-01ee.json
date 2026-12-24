@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: 1 failing check, in a measured fact: D16 listed one of the three checks written from W104 D7; 3 omissions noted (installed copy in the trial, two reported details), all repaired",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:10:03Z"
-}
