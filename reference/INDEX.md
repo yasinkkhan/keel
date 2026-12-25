@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 64623c6e8b8a5552
+Inputs hash: 8d30adae0570bb42
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -122,7 +122,7 @@ W105 - The dashboard shows each workstream's session history and each phase's co
 - 9. Was it worth it
 
 ### `plan/workstreams/W106_sessions-from-the-page.md`
-W106 - Phase sessions are started, answered and reopened from the dashboard  (47441 bytes, modified 2026-12-24, sha 0fe096790ddf)
+W106 - Phase sessions are started, answered and reopened from the dashboard  (51821 bytes, modified 2026-12-25, sha 0ddffba1c9b8)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -132,6 +132,7 @@ W106 - Phase sessions are started, answered and reopened from the dashboard  (47
 - Phase W106.2 - the page
 - Phase W106.3 - after a stop, images, and the release
 - Delivery record - W106.0 (appended 2026-12-24, from `progress/phases/W106.0/artifacts/delivery-record.md`)
+- Delivery record - W106.1 (appended 2026-12-25, from `progress/phases/W106.1/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -362,6 +363,17 @@ W105.2 - the list, the cost and the release  (13800 bytes, modified 2026-12-24, 
 
 ### `plan/prompts/W106.1-prompt.md`
 W106.1 - the runner  (17351 bytes, modified 2026-12-24, sha 79bbdce5a52b)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W106.2-prompt.md`
+W106.2 - the page  (15208 bytes, modified 2026-12-25, sha d164a6b0ce79)
 - Start here
 - What this phase changes
 - What is already true

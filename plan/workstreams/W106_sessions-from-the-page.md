@@ -134,6 +134,7 @@ pages advisor 1 read; Anthropic's own Agent SDK passes it.
 | **D15** | 2026-12-24 | The runner gets a suite of its own, `scripts/test-dashboard-runner.ps1`, with a stand-in for `claude.exe`; page rows go in `scripts/test-dashboard.ps1`. Paid rows run only under `-Live`, on Haiku, in a scratch project, each session capped at 0.50 dollars, and never in a check at commit, push or on GitHub. They run under the operator's own Windows profile, where Claude Code is signed in; every other row runs under a scratch one. | **Proposed by the planning session**, from E4 D9. The suite copies no sign-in to another profile. |
 | **D16** | 2026-12-24 | One release, cut at W106.3: `keel-surfaces` 0.8.0 and marketplace 0.104.0; `keel-workflow` stays at 0.93.0. W106.1 bumps both once; W106.1 and W106.2 push to `main` with no tag. | **Proposed by the planning session**, from E4 D7 and `CONTRIBUTING.md` "Versioning". |
 | **D17** | 2026-12-24 | The panel lists the MCP servers `init` names, each with its status. Names listed in the settings file under `denyServers` are denied to every page session with `--settings`; the operator adds one there when a connector hides a plugin's server. | **Proposed by the planning session**, from E4 section 9's lesson and section 1. Rejected: working out by itself which connector hides which server, which nothing measured here tells. |
+| **D18** | 2026-12-25 | A close-out or a workstream to plan that the project lists as belonging to nobody is refused on the page, with that reason. It is started from a terminal, as before. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-25, approving option 1 put to them at W106.1's human gate ("proceed with recommendation"). It reads D1's "whatever the project names as next" as written: the state tool names an unowned item to nobody. Rejected: starting it from the page, which would let two people start the same work at once. Cost kept: a trip to a terminal, for work with no planning phase of its own in a shared project. |
 
 ## 4. Phase table
 
@@ -532,6 +533,67 @@ text was edited for them.
 
 **Next phase's prompt:** `plan/prompts/W106.1-prompt.md`, registered with `revise-phase -Phase W106.1
 -PromptPath plan/prompts/W106.1-prompt.md`. No prompt is written for W106.2 or W106.3.
+
+Docs impact: none
+
+Remaining phases: unchanged
+
+### Delivery record - W106.1 (appended 2026-12-25, from `progress/phases/W106.1/artifacts/delivery-record.md`)
+
+**Phase:** W106.1, the runner. Delivered 2026-12-25.
+
+**Evidence, repo keel:** commit `f686a47` on `main`, and `changes-keel.patch` beside this record, taken before it.
+
+**What it produced:** the dashboard's server starts, continues, answers, interrupts and ends Claude Code sessions, in
+`keel-runner.ps1` beside `keel-dashboard.ps1`; nine guarded routes; the settings file; `pageSessions` in the overview and
+`start` on each unfinished item of a project; the suite `scripts/test-dashboard-runner.ps1` (72 rows, and 12 paid ones
+under `-Live`) and section 31 of `scripts/check-suite-docs.ps1`. `keel-surfaces` 0.8.0, marketplace 0.104.0, no release.
+The page has no control for any of it until W106.2.
+
+**The paid rows** (`-Live`, 2026-12-25, Haiku, `live-run.txt`), 12 of 12 passed:
+
+| Row | What came back |
+|---|---|
+| a made-up flag is refused (control) | exit 1 |
+| the choices are read | after 1 s |
+| a start loads keel's entry skill | `keel-workflow:using-keel`, then the orchestrator, in a scratch keel project |
+| a start reaches a result | success, 14 servers named |
+| a permission is allowed | the file it asked to write was there |
+| a question with several choices | "Town: Oslo; fruits: Apple, Plum." |
+| a stop withdraws a waiting permission | the session then waited on a reply |
+| the mode is switched | acceptEdits |
+| a session resumed by id remembers | the word it was given |
+| a permission left waiting ten minutes | still answered, after 610 s |
+| a server killed in the middle of a turn | 2 processes before, none after |
+| nothing left behind | nothing naming the scratch project in `.keel` or `.claude` |
+
+Cost: 0.0494 dollars together (0.0218 the first session, 0.0134 the second, 0.0142 the second resumed), less the turn that
+was killed, whose cost Claude Code did not report.
+
+**A session in a plain terminal does leave a file in `.claude\sessions`**, with entrypoint `cli`, as one in an editor does
+with `claude-vscode`. The server counted both (`real-reading.txt`; the verifier's second run agreed).
+
+**What later phases should know:**
+
+- **A denial's words can be taken for tool output.** Haiku, refused with "No. This is a test: do nothing more ...", wrote
+  that the tool had returned that text instead of its result, and went on. The words arrive as the tool's result. So
+  on the page, Stop and a reply are the sure way to change a session's course, and Deny refuses that one request.
+- **The paid rows leave empty folders** at `%TEMP%\claude\<code>\<session id>\started`, one per session, which the suite does not
+  clean (verifier's first note). Those of this run were removed by hand. W106.3, which changes the `-Live` rows,
+  should clean them by session id.
+
+**Items the verify report noted without deciding on them:** the empty folders are the point above. The second, a page suite run the
+verifier's own cleanup had broken, was run again by the verifier and passed; nothing is owed.
+
+**How it went:** plan review round 1 returned 10 findings, nine answered in the plan and one put to the operator. Verify round 1,
+by a fresh verifier, passed all 17 checks. The operator approved on 2026-12-25 and decided that an unowned close-out or
+workstream to plan stays refused on the page, recorded as D18 of the spec.
+
+**GitHub's suites run** for `f686a47` had started and not ended when this was written; no check of this phase rests on it.
+The page of the run: `gh run view 51812633886`.
+
+**Next phase's prompt:** `plan/prompts/W106.2-prompt.md`, registered with `revise-phase -Phase W106.2 -PromptPath
+plan/prompts/W106.2-prompt.md`.
 
 Docs impact: none
 
