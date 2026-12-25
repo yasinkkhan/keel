@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: df8bcbbb4f4c3867
+Inputs hash: 36bd24190a525057
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -105,7 +105,7 @@ W104 - A read-only local web dashboard of every project's plan and what needs at
 - 9. Was it worth it
 
 ### `plan/workstreams/W105_session-history-and-cost.md`
-W105 - The dashboard shows each workstream's session history and each phase's cost at list price  (38337 bytes, modified 2026-12-24, sha e1cdcb7375ba)
+W105 - The dashboard shows each workstream's session history and each phase's cost at list price  (42203 bytes, modified 2026-12-24, sha 368a15a9e0fb)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -115,6 +115,7 @@ W105 - The dashboard shows each workstream's session history and each phase's co
 - Phase W105.2 - the list, the cost and the release
 - Delivery record - W105.0 (appended 2026-12-24, from `progress/phases/W105.0/artifacts/delivery-record.md`)
 - Delivery record - W105.1 (appended 2026-12-24, from `progress/phases/W105.1/artifacts/delivery-record.md`)
+- Delivery record - W105.2 (appended 2026-12-24, from `progress/phases/W105.2/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
