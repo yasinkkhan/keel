@@ -1,5 +1,5 @@
 <#
-    test-dashboard.ps1 - the suite for keel's read-only local dashboard:
+    test-dashboard.ps1 - the suite for what keel's local dashboard shows:
     plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1 and its page in web/.
 
     WHY THIS EXISTS. The dashboard is a local web server that reads every project through the state
@@ -7,7 +7,8 @@
     listen on the loopback address only, refuse any request without its per-start key, show exactly
     what the state tool reports, follow a change within seconds, take the remote reading once a
     minute and on its button, show every text as text, keep no copy of project data in the
-    browser's cache, and write nothing. Each of those is a row here.
+    browser's cache, and write nothing of its own while it is only read. Each of those is a row here;
+    the sessions it starts are scripts/test-dashboard-runner.ps1's.
 
     WHAT IT COVERS. Each case beside a control on the same input that must behave differently:
       C2   listening on 127.0.0.1 only; no key, a wrong key and the key in the query string get 403 /

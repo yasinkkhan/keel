@@ -1,6 +1,6 @@
 ---
 name: keel-dashboard
-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server writes no file and never starts or drives a session; the session reader it runs keeps one small record per session under .keel, with no text of the session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". The server can also start and drive a Claude Code session for what a project names as next, on a request to its guarded routes; the page has no control for that yet. It changes no project and no state: it writes its own settings file, and the session reader it runs keeps one small record per session, both under .keel and with no text of a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
@@ -66,10 +66,10 @@ project's sessions once after it starts, and then at most once a minute and only
 changed in the project's own transcript folders or in one whose name begins as theirs do. The first
 reading of a project can take a minute. Every text is shown as text, never as markup.
 
-**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. The session
-reader it runs writes its records, and only those; see "The record of each session" below. The server
-never starts a session, runs a phase or changes the state; to act on what it shows, open a session in
-the project's folder.
+**The server writes one file**, its settings (see "Sessions the server starts"): not a state file, not a
+project file, not a log, not a cache. The session reader it runs writes its records, and only those; see
+"The record of each session" below. The server never changes a project's state itself. The page has no
+control that starts a session yet; to act on what it shows, open a session in the project's folder.
 
 **What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
 page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
@@ -78,6 +78,28 @@ read, is named in its address by a code (`#p=q-<16 hex characters>`) that stays 
 start, and its folds last only until the page closes or is reloaded, so neither its history nor its
 storage gains the name from the page's own links. An address typed with that project's name still
 opens it, and that visit is in the history. Names already in a browser's history are not removed.
+
+## Sessions the server starts
+
+The server's `/api/session/` routes start Claude Code sessions, pass on what they say and ask, and take
+replies, answers, a stop, a change of mode and an end. The page does not call them yet.
+
+- **What can start:** the phase, close-out or workstream to plan that the project names as next, and a
+  phase that is only later in the order or tied. Anything else is refused with the state tool's reason.
+- **What it is told:** the server writes the first message from the item: `start phase <id>`,
+  `resume <id>`, `close out <workstream>` or `plan <workstream>`, so that keel's gates run as in any session.
+- **A project that is already open** in a session, this server's or one in an editor or a terminal, starts
+  another only after a warning that names it and a confirm. Two sessions in one folder can overwrite
+  each other's files. A session that a running process holds is never opened a second time.
+- **They end with the server.** Stopping it, or closing its terminal, ends every session it started, at
+  once and in the middle of a turn. Work already in files stays.
+- **They use the account Claude Code is signed in with**, and cost what any session costs.
+- **The settings file**, `%USERPROFILE%\.keel\dashboard\settings.json`, holds the last mode, model and
+  effort chosen and one line per session started: its id, project, item, which of the four messages, and
+  the time. It holds no text of a session. A file that cannot be read is left as it is, and nothing
+  starts until it is mended or removed.
+- **To keep an MCP server out of these sessions**, for example a connector that hides a plugin's server of the
+  same kind, add its name to that file by hand: `"denyServers": ["<name>"]`.
 
 ## Start it
 
@@ -92,8 +114,13 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CLAUDE_PLUGIN_ROOT}/s
   machine and wants the page opened in their default browser.
 - `-Port <n>` picks another port; the default is 47800. Exit 3 means the port could not be used:
   another program holds it, or a dashboard is already running there.
+- `-Claude <path>` names the `claude.exe` to start sessions with. Without it the server takes the first
+  one on the `PATH`, then `.local\bin\claude.exe` in the user folder.
 
-Run it in the background: the server runs until it is stopped, so a foreground call never returns.
+**Where to run it.** For a server that is to start sessions, give the operator the command, with its paths
+filled in, to run in a terminal of their own: one started from a Claude Code session can end when that
+session does, and its sessions with it. To read the page alone, run it from here in the background; it runs
+until it is stopped, so a foreground call never returns.
 
 ## The address and its key
 
@@ -113,7 +140,7 @@ names the address without the key, because the browser was opened with it.
 Stop-Process -Id <pid>
 ```
 
-with the process id from the first line. If that line is lost, find the server by its command line:
+with the process id from the first line. **This ends every session the server started.** If that line is lost, find the server by its command line:
 
 ```
 Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*keel-dashboard.ps1*' } | Select-Object ProcessId, CommandLine

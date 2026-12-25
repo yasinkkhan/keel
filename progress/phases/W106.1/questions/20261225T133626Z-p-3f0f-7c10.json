@@ -1,0 +1,8 @@
+{
+    "question":  "What happens to a start while the settings file cannot be read?",
+    "answer":  "It is refused and says why: the names of servers to deny are in that file, and the session\u0027s line could not be kept, so it could not be resumed.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T13:36:26Z"
+}

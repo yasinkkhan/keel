@@ -1,5 +1,5 @@
 <#
-    keel-dashboard.ps1 - keel's read-only local dashboard.
+    keel-dashboard.ps1 - keel's local dashboard.
 
     Serves a page on http://127.0.0.1:<port>/ that lists every project keel knows on this machine
     and one list of what needs the operator across them. Everything it shows comes from the state
@@ -7,7 +7,17 @@
     carries the lines 'status -Actionable' prints, each with its kind. It reads a project again only
     when the write time of the path its report names has moved (checked every 2 s), and takes the
     reading of the git remote ('status -Report -Remote') once a minute per project and when the page
-    asks. It writes no file and opens no transcript.
+    asks. It opens no transcript, and writes one file, its settings (see STARTING SESSIONS).
+
+    STARTING SESSIONS. On a request that names an item, never a text, it starts a Claude Code session
+    for what the project names as next, or for a phase that may start out of order, passes what it
+    says and asks to the page, and takes replies, answers, a stop, a change of mode and an end. It
+    refuses every other item with the reasons the state tool gave; asks for a confirm where the project
+    is already open in a session, this page's or not; and never resumes a session that a running
+    process holds. Its sessions end when it does, however it ends, so start it from a terminal and not
+    from a Claude Code session. keel-runner.ps1 beside this script holds all of it, and its header says
+    what is started, with which arguments and environment, and what %USERPROFILE%\.keel\dashboard\
+    settings.json holds.
 
     THE SESSIONS. What each Claude Code session of a project did and cost comes from a script of its
     own, keel-sessions.ps1 beside this one, run as a child: one at a time for all projects, beside the
@@ -23,16 +33,19 @@
                          clone of the keel repository is used if it exists; an installed copy keeps
                          each plugin in a folder of its own, so there it must be given.
       -SessionReader <path>  another session reader than keel-sessions.ps1 beside this script
+      -Claude <path>     the claude.exe to start sessions with. Without it, the first one on the PATH,
+                         else .local\bin\claude.exe in the user folder; with none, starts are refused.
 
-    Exit 2: -Port, -StateTool or -SessionReader cannot be used. Exit 3: the listener could not start (the port is
+    Exit 2: -Port, -StateTool, -SessionReader or -Claude cannot be used, or keel-runner.ps1 is missing. Exit 3: the listener could not start (the port is
     taken, say). Otherwise it runs until its process is stopped.
 
     THE GUARD. It listens on 127.0.0.1 alone. At each start it makes a 64-hex key, which reaches the
     page only in the address's fragment (#k=...), so it never travels in a request line or a log.
     Every /api/ request must carry the key in the X-Keel-Key header; a key in the query string is
     never read. A POST must also carry this server's own Origin and Content-Type application/json,
-    and a body of at most 4096 bytes (413 over it). Only /api/refresh takes a POST; any other POST,
-    and any method but GET, HEAD and POST, is 405. No response carries a CORS header. Every response
+    and a body of at most 4096 bytes, but 1 MB for a reply and 256 KB for an answer (413 over it).
+    /api/refresh, /api/choices and the /api/session/ routes take a POST and nothing else; any other
+    POST, and any method but GET, HEAD and POST, is 405. No response carries a CORS header. Every response
     but the two static files says Cache-Control: no-store; the static script and style carry no
     project data and are sent with no-cache.
 
@@ -67,7 +80,8 @@ param(
     [int]$Port = 47800,
     [switch]$NoBrowser,
     [string]$StateTool = '',
-    [string]$SessionReader = ''
+    [string]$SessionReader = '',
+    [string]$Claude = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -104,6 +118,25 @@ if (-not (Test-Path -LiteralPath $KdReader -PathType Leaf)) {
 }
 $KdReader = (Resolve-Path -LiteralPath $KdReader).Path
 
+$KdClaude = ''
+if (-not [string]::IsNullOrWhiteSpace($Claude)) {
+    if (-not (Test-Path -LiteralPath $Claude -PathType Leaf)) {
+        [Console]::Error.WriteLine("keel-dashboard: -Claude '$Claude' is not a file.")
+        exit 2
+    }
+    $KdClaude = (Resolve-Path -LiteralPath $Claude).Path
+}
+$KdRunner = Join-Path $PSScriptRoot 'keel-runner.ps1'
+if (-not (Test-Path -LiteralPath $KdRunner -PathType Leaf)) {
+    [Console]::Error.WriteLine("keel-dashboard: keel-runner.ps1 is missing beside this script.")
+    exit 2
+}
+
+# The environment this server was given, for the sessions it starts: copied before the git settings
+# below are added.
+$KdGiven = @{}
+foreach ($kdE in [Environment]::GetEnvironmentVariables().GetEnumerator()) { $KdGiven[[string]$kdE.Key] = [string]$kdE.Value }
+
 $KdWeb = Join-Path (Split-Path -Parent $PSScriptRoot) 'web'
 # The only files served, by request path. Nothing is served from a path built from a request.
 $KdStatic = @{
@@ -119,7 +152,7 @@ $KdBodyCap = 4096
 # may rewrite .git\index to refresh a stale stat. This server only reads, so its children run with
 # git's optional locks off, which stops the write 'git status' makes, and with diff.autoRefreshIndex
 # false, which stops the one 'git diff' makes whatever the locks say. Both are set in this process's
-# environment, which every child inherits; the setting is added after any GIT_CONFIG_COUNT entries
+# environment, which every child but a session inherits; the setting is added after any GIT_CONFIG_COUNT entries
 # already there, never in place of them.
 $env:GIT_OPTIONAL_LOCKS = '0'
 $KdCfgN = 0
@@ -279,6 +312,8 @@ function New-KdProject {
         LastRemoteStart = [DateTime]::MinValue
         SessText = ''; SessMark = ''; SessError = $null; SessHeads = @(); SessStamp = $null
         SessStart = [DateTime]::MinValue; SessNextCheck = [DateTime]::MinValue
+        # The phase each session last moved, by the session's id, from the session records.
+        SessLast = @{}
     }
 }
 
@@ -568,6 +603,12 @@ function Use-KdSessions {
     if ($kdHeads.Count -gt 0) { $KdP.SessHeads = $kdHeads }
     [void]$kdDoc.Remove('heads')
     [void]$kdDoc.Remove('read')
+    $kdLast = @{}
+    foreach ($kdR in @($kdDoc['records'])) {
+        if ($kdR -isnot [System.Collections.IDictionary]) { continue }
+        foreach ($kdC in @($kdR['commands'])) { if ($kdC -is [System.Collections.IDictionary] -and [string]$kdC['id'] -ne '') { $kdLast[[string]$kdR['session']] = [string]$kdC['id'] } }
+    }
+    $KdP.SessLast = $kdLast
     $kdText = $KdSer.Serialize($kdDoc)
     $kdSha = [System.Security.Cryptography.SHA256]::Create()
     try { $kdHash = $kdSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($kdText)) } finally { $kdSha.Dispose() }
@@ -664,6 +705,8 @@ function Update-KdTick {
     Update-KdSessions
 }
 
+. $KdRunner
+
 # ---------------------------------------------------------------------------
 # Answering requests
 # ---------------------------------------------------------------------------
@@ -682,6 +725,7 @@ function Get-KdEntries {
 function Get-KdProjectJson {
     param($KdP)
     $kdEntries = @(Get-KdEntries $KdP)
+    Set-KrStarts $KdP
     $kdDoc = [ordered]@{
         name         = $KdP.Name
         ref          = $KdP.Ref
@@ -765,7 +809,7 @@ function Get-KdOverviewJson {
             error        = $kdP.Error
         }
     }
-    $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; at = [DateTime]::UtcNow.ToString('o') }
+    $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; pageSessions = @(Get-KrOverview); settingsError = (Get-KrSettingsError); at = [DateTime]::UtcNow.ToString('o') }
     return [string](ConvertTo-Json -InputObject $kdDoc -Depth 8 -Compress)
 }
 
@@ -806,9 +850,9 @@ function Test-KdKey {
 
 # The body, or $null when it is over the cap: at most one byte past the cap is ever read.
 function Read-KdBody {
-    param($KdReq)
-    if ($KdReq.ContentLength64 -gt $KdBodyCap) { return $null }
-    $kdBuf = New-Object byte[] ($KdBodyCap + 1)
+    param($KdReq, [int]$KdCap)
+    if ($KdReq.ContentLength64 -gt $KdCap) { return $null }
+    $kdBuf = New-Object byte[] ($KdCap + 1)
     $kdTotal = 0
     $kdStream = $KdReq.InputStream
     while ($kdTotal -lt $kdBuf.Length) {
@@ -816,8 +860,21 @@ function Read-KdBody {
         if ($kdN -le 0) { break }
         $kdTotal += $kdN
     }
-    if ($kdTotal -gt $KdBodyCap) { return $null }
+    if ($kdTotal -gt $KdCap) { return $null }
     return [System.Text.Encoding]::UTF8.GetString($kdBuf, 0, $kdTotal)
+}
+
+# The guard of every POST route, after the key: the method, the Origin, the type and the cap. The
+# body's text, or $null once a refusal was sent.
+function Read-KdPost {
+    param($KdCtx, [int]$KdCap)
+    $kdReq = $KdCtx.Request
+    if ($kdReq.HttpMethod -ne 'POST') { Send-KdText $KdCtx 405 'method not allowed'; return $null }
+    if ([string]$kdReq.Headers['Origin'] -cne $KdOrigin) { Send-KdText $KdCtx 403 'forbidden: wrong origin'; return $null }
+    if ((([string]$kdReq.ContentType -split ';')[0]).Trim() -ne 'application/json') { Send-KdText $KdCtx 403 'forbidden: the body must be application/json'; return $null }
+    $kdBody = Read-KdBody $kdReq $KdCap
+    if ($null -eq $kdBody) { Send-KdText $KdCtx 413 "the body is over $KdCap bytes"; return $null }
+    return $kdBody
 }
 
 function Invoke-KdRequest {
@@ -827,17 +884,13 @@ function Invoke-KdRequest {
     $kdPath = $kdReq.Url.AbsolutePath
 
     if ($kdMethod -ne 'GET' -and $kdMethod -ne 'HEAD' -and $kdMethod -ne 'POST') { Send-KdText $KdCtx 405 'method not allowed'; return }
-    if ($kdMethod -eq 'POST' -and $kdPath -ne '/api/refresh') { Send-KdText $KdCtx 405 'method not allowed'; return }
+    if ($kdMethod -eq 'POST' -and $kdPath -ne '/api/refresh' -and -not $KrRoutes.ContainsKey($kdPath)) { Send-KdText $KdCtx 405 'method not allowed'; return }
 
     if ($kdPath.StartsWith('/api/')) {
         if (-not (Test-KdKey ([string]$kdReq.Headers['X-Keel-Key']))) { Send-KdText $KdCtx 403 'forbidden: the key is missing or wrong'; return }
         if ($kdPath -eq '/api/refresh') {
-            if ($kdMethod -ne 'POST') { Send-KdText $KdCtx 405 'method not allowed'; return }
-            if ([string]$kdReq.Headers['Origin'] -cne $KdOrigin) { Send-KdText $KdCtx 403 'forbidden: wrong origin'; return }
-            $kdType = [string]$kdReq.ContentType
-            if ((($kdType -split ';')[0]).Trim() -ne 'application/json') { Send-KdText $KdCtx 403 'forbidden: the body must be application/json'; return }
-            $kdBody = Read-KdBody $kdReq
-            if ($null -eq $kdBody) { Send-KdText $KdCtx 413 'the body is over 4096 bytes'; return }
+            $kdBody = Read-KdPost $KdCtx $KdBodyCap
+            if ($null -eq $kdBody) { return }
             $kdObj = $null
             try { $kdObj = $kdBody | ConvertFrom-Json } catch { $kdObj = $null }
             if ($null -eq $kdObj -or $kdObj -isnot [System.Management.Automation.PSCustomObject]) { Send-KdText $KdCtx 400 'the body must be a JSON object'; return }
@@ -847,6 +900,11 @@ function Invoke-KdRequest {
             }
             $script:KdListWanted = $true
             Send-KdJson $KdCtx 200 ('{"queued":' + $kdQueued + '}')
+            return
+        }
+        if ($KrRoutes.ContainsKey($kdPath)) {
+            $kdBody = Read-KdPost $KdCtx $KrRoutes[$kdPath]
+            if ($null -ne $kdBody) { Invoke-KrRoute $KdCtx $kdPath.ToLowerInvariant() $kdBody }
             return
         }
         if ($kdPath -eq '/api/overview') { Send-KdJson $KdCtx 200 (Get-KdOverviewJson); return }
@@ -880,12 +938,13 @@ function Invoke-KdRequest {
 }
 
 # ---------------------------------------------------------------------------
-# The loop: one thread. It waits up to 200 ms for a request, answers it from memory, then ticks.
+# The loop: one thread. It waits up to 200 ms for a request, answers it from memory, then ticks. While
+# a session's output is left to read it does not wait.
 # ---------------------------------------------------------------------------
 $kdCtxTask = $KdListener.GetContextAsync()
 while ($KdListener.IsListening) {
     try {
-        if ($kdCtxTask.Wait(200)) {
+        if ($kdCtxTask.Wait($(if ($script:KrBusy) { 0 } else { 200 }))) {
             $kdCtx = $kdCtxTask.Result
             $kdCtxTask = $KdListener.GetContextAsync()
             try { Invoke-KdRequest $kdCtx }
@@ -894,6 +953,7 @@ while ($KdListener.IsListening) {
                 try { $kdCtx.Response.Abort() } catch { }
             }
         }
+        Update-KrSessions
         Update-KdTick
     }
     catch {

@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "A listing of the open-session files\u0027 values printed Claude Code\u0027s local peer tokens into the session; the spec said only never to print a session\u0027s text. List keys, not values, of files under .claude.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T13:36:32Z"
+}

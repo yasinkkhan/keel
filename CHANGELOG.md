@@ -4,6 +4,39 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.104.0 - 2026-12-25
+
+- **`keel-surfaces` 0.8.0: the dashboard's server can start and drive Claude Code sessions.** To act on what
+  the page showed, a terminal had to be opened in the project's folder and the item's name typed there.
+  The page has no control for this yet; what follows is the server's.
+  - **It starts a session for what a project names as next** (a phase, a close-out or a workstream to
+    plan), or for a phase whose only reason is that another comes first or is tied with it. It refuses the
+    rest with the state tool's reasons. A request names an item and never a text: the server writes the
+    first message. `/api/project` says of each unfinished item whether it may start, or why not.
+  - **A project that is already open draws a warning** that names each open session, where it runs and
+    what it works on where that is known; a confirm starts anyway. Sessions in an editor or a terminal
+    count. A session that a running process holds is never resumed.
+  - **What a session says and asks is passed on, and answered**: replies, permission requests, questions
+    with one or several choices, a stop, a change of permission mode and an end. `/api/overview` lists the
+    sessions with their status and nothing any of them said.
+  - **The mode, model and effort are chosen from what the installed Claude Code offers.** The mode that
+    skips every permission is never offered. The last choice is kept.
+  - **The new routes are all POST**, behind the key, the server's own Origin and the JSON type, each with
+    a cap on its body.
+  - **The server now writes one file**, `%USERPROFILE%\.keel\dashboard\settings.json`: the last choices,
+    one line per session it started, and `denyServers`, the names of MCP servers to keep out of these
+    sessions. It holds no text of a session.
+  - **Sessions end with the server**, however it ends, so start it from a terminal and not from a Claude
+    Code session.
+  - **`-Claude <path>`** names the `claude.exe` to use. **`keel-runner.ps1`**, in the skill's `wrappers`
+    folder, holds all of this; the server exits 2 without it.
+  - **Known limits.** Sessions are hosted through `--permission-prompt-tool stdio`, which Claude Code's
+    public pages do not describe, so an update of Claude Code may change it. A session open on another
+    machine is not seen.
+  - **`scripts/test-dashboard-runner.ps1`** is the suite, with a stand-in for Claude Code, run by section
+    31 of `scripts/check-suite-docs.ps1 -Strict`. `-Live` runs paid rows against the installed Claude
+    Code, by hand only.
+
 ## marketplace 0.103.0 - 2026-12-24
 
 - **`keel-surfaces` 0.7.0: a project's page in the dashboard opens on what each Claude Code session did

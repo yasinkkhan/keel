@@ -1,0 +1,13 @@
+C5's one reading of the real thing, 2026-12-25: the built server, listing this project alone and with a stand-in for claude.exe, was asked to start an item while editor sessions and one plain terminal session were open here. Output of real-reading.ps1, whole:
+
+settings file before: True
+projects listed: keel
+status: 409
+kind: open
+  where=editor started=2026-12-24T19:33:20.8210000Z item=[] phase=[] isTheTerminalStartedHere=False
+  where=terminal started=2026-12-25T14:10:06.8220000Z item=[] phase=[] isTheTerminalStartedHere=True
+  where=editor started=2026-12-25T13:28:11.4920000Z item=[] phase=[] isTheTerminalStartedHere=False
+  where=editor started=2026-12-25T01:52:04.2370000Z item=[] phase=[] isTheTerminalStartedHere=False
+  where=editor started=2026-12-25T02:09:37.8280000Z item=[] phase=[] isTheTerminalStartedHere=False
+words: this project is already open: a session in an editor, started 2026-12-24T19:33:20.8210000Z, what it works on is not known; a session in a terminal, started 2026-12-25T14:10:06.8220000Z, what it works on is not known; a session in an editor, started 2026-12-25T13:28:11.4920000Z, what it works on is not known; a session in an editor, started 2026-12-25T01:52:04.2370000Z, what it works on is not known; a session in an editor, started 2026-12-25T02:09:37.8280000Z, what it works on is not known. Two sessions in one folder can overwrite each other's files.
+settings file after: True

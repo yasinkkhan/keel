@@ -1,0 +1,67 @@
+{
+    "gate":  "verify",
+    "verdict":  "PASS",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-25T15:09:23Z",
+                    "boundTo":  "PASS",
+                    "folder":  {
+                                   "grounding.md":  "d89322d09abe634450eec224eecf67e435eec328c7cedbe534b892acfcfc4864",
+                                   "changes-keel.patch":  "3d9a9ae1d6a39efcc75cbab3bc6728eea4db3db1b94c62373b0c975df6fb451e",
+                                   "live-run.txt":  "226651097dd96534fb16b799717e51a133a1d0f46852aa61f6fe81f9a2628847",
+                                   "plan.md":  "f3d7e03f5c25de9c1551a1ba24274e4ac5dc77d254d4061cd0f756223f2137f1",
+                                   "investigation.md":  "b992f1b78fdba357030116b924da6298d8f3feec28a0f88113afd38149f46e59",
+                                   "real-reading.txt":  "2cdbf69157588b5092e47f2bb43a8f400df2a3addaf5e41e7dbba76f756070d2",
+                                   "verify-report.md":  "deb3389c961feb01adaae9a0e01283ff81866a8cb75411bd6369c8ef0351ffe6"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "d8cbfa4f534c94268c2f1b52e316b3721d87edeb",
+                                      "count":  31,
+                                      "digest":  "1725de7b4589509a659f6752e9f8ee888439a421936dc6bc81c4f042a76324de",
+                                      "files":  {
+                                                    "progress/phases/W106.1/friction/20261225T133632Z-p-3f0f-4a9c.json":  "a2605d25cf56c65bbb68545b0beeaa4d63ef808e",
+                                                    "progress/phases/W106.1/artifacts/changes-keel.patch":  "8a65d936084d4a71acb46eca9fccdeeca8f8e246",
+                                                    "progress/phases/W106.1/artifacts/plan.md":  "1956a5c861c5990180099c54b23837bb9b5ba67f",
+                                                    "plugins/keel-surfaces/.claude-plugin/plugin.json":  "2d0b726b15bd41fd37ace53f795b075b346f448a",
+                                                    "progress/phases/W106.1/artifacts/verify-report.md":  "3e3ce4da3eaa5ce28e251909ce16a59bb90f0c12",
+                                                    "progress/phases/W106.1/artifacts/live-run.txt":  "bfabbfca9523e9ec3bf635ddb3312ff46fe679ce",
+                                                    ".claude-plugin/marketplace.json":  "337e732e2266df61dac27d9f42c2abe9809777f6",
+                                                    "progress/phases/W106.1/gates/plan/20261225T134055Z-p-3f0f-4ca9.json":  "fa984eb816d944ab24fcdb1683840d67f93c1b35",
+                                                    "progress/phases/W106.1/run.json":  "1ded39efcb58a0b235338420a3aadc20a6b24a93",
+                                                    "scripts/test-dashboard-runner.ps1":  "5a9c99844b09d95bcb5a65ddff3914e70bc9292c",
+                                                    "progress/phases/W106.1/questions/20261225T133619Z-p-3f0f-004d.json":  "6a842edbb335a36ff65aff242cc22eb77b38924d",
+                                                    "progress/phases/W106.1/gates/ground/20261225T133559Z-p-3f0f-489d.json":  "b204c9d0431edec0c638e96f3cd1d5f9ffbdee09",
+                                                    "progress/phases/W106.1/friction/20261225T134034Z-p-3f0f-59be.json":  "2e3a0bdca1d98be53f2304f9c96d0ea178f7c2f4",
+                                                    "progress/phases/W106.1/artifacts/real-reading.txt":  "539f502ec73dad44740547495123cddaf2db4558",
+                                                    "progress/phases/W106.1/friction/20261225T143106Z-p-3f0f-5b3e.json":  "72758a8ff5dfa1c7b4a0b48831564f381313e398",
+                                                    "scripts/check-suite-docs.ps1":  "3129fa620c6cca05371809d5453413dc7eaa4ee2",
+                                                    "CHANGELOG.md":  "b9d46c69e8cfae1e9338a3568dec48f1969d8909",
+                                                    "scripts/test-dashboard.ps1":  "d53a5b8771bd6d4a19a5cace055c28a5f8dfc251",
+                                                    "ARCHITECTURE.html":  "27f2ad0803a0630a3724eeaaa1134b669283a4d5",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-runner.ps1":  "c4ab964cf3fb3d79c2ec6208658bc8b7e364f467",
+                                                    "progress/phases/W106.1/gates/implement/20261225T143112Z-p-3f0f-5d8f.json":  "b19a96c192c4cb9e242bdc7c8ae5be02cf23c9c1",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1":  "09538ec1b4ee7596e8632ff7c6bcd929edb4c5dd",
+                                                    "README.md":  "d75679d73ec82f9b9981994b56e548712f31716a",
+                                                    "progress/phases/W106.1/artifacts/grounding.md":  "b4f684e12367ab38d86f190081f5b652a5a0c1ca",
+                                                    "progress/phases/W106.1/friction/20261225T134041Z-p-3f0f-63b7.json":  "b3ae48aada46eb433118a1b9c9637bd142050e27",
+                                                    "progress/phases/W106.1/gates/investigate/20261225T133605Z-p-3f0f-56cb.json":  "35341cfd3b5bc825fd7c748ce22b888c6aed9bde",
+                                                    "progress/phases/W106.1/questions/20261225T134048Z-p-3f0f-2c13.json":  "d764a49ce36fcb3ea2883519456b640fedf7e9dd",
+                                                    "progress/phases/W106.1/questions/20261225T133626Z-p-3f0f-7c10.json":  "ece097baff8bc1716c631838ad9661011b6ac12b",
+                                                    "plugins/keel-surfaces/skills/keel-dashboard/SKILL.md":  "fcef84b3c46553021563de91924b531f4a955cc3",
+                                                    "progress/phases/W106.1/artifacts/investigation.md":  "f4ff1631a2abc5227e9cacccbbc43b80466e4980",
+                                                    "progress/phases/W106.1/questions/20261225T133612Z-p-3f0f-3454.json":  "7eb8968fd5cefa10671e0b281ae3826bb1d17927"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T15:09:23Z"
+}

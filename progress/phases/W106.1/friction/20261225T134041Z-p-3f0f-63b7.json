@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 10 findings, 1 in a measured fact: the list of variables PowerShell adds to its own environment left out PSModulePath. Nine answered in the plan; one, whether an unowned plan or close-out may start, goes to the operator at the human gate.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T13:40:41Z"
+}

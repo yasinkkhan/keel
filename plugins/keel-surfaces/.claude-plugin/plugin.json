@@ -1,6 +1,6 @@
 {
   "name": "keel-surfaces",
-  "version": "0.7.0",
-  "description": "Tracker projection, external document grounding and a read-only local dashboard for keel projects. The only external-write surface. Windows only.",
+  "version": "0.8.0",
+  "description": "Tracker projection, external document grounding and a local dashboard for keel projects that can start Claude Code sessions on their next work. The only external-write surface. Windows only.",
   "author": { "name": "Yasin Khan" }
 }

@@ -10,8 +10,8 @@
     and Claude Code hooks via powershell.exe -NoProfile, which is 5.1, not pwsh 7.x.
 
       -CommitGate        check only what is STAGED (used by .githooks/pre-commit)
-      -PushGate          every check except the fifteen suites (used by .githooks/pre-push)
-      -Strict            every check, including the fifteen suites (run by .github/workflows/suites.yml
+      -PushGate          every check except the sixteen suites (used by .githooks/pre-push)
+      -Strict            every check, including the sixteen suites (run by .github/workflows/suites.yml
                          on GitHub after a push to main that changes code, and by hand)
       -PrivateNamesOnly  run section 16 and the verdict only; used by scripts/test-private-names.ps1
                          against a scratch repository. The hooks never pass it.
@@ -2605,12 +2605,12 @@ if ($Strict) {
 # --- 29. the dashboard still behaves: run its committed suite ---------------
 #
 # The fourteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26 and 28.
-# scripts/test-dashboard.ps1 starts the read-only local dashboard (keel-surfaces' keel-dashboard
+# scripts/test-dashboard.ps1 starts the local dashboard (keel-surfaces' keel-dashboard
 # skill) against scratch projects and drives its page in headless Edge: the loopback listener and
 # its key, the request guard, that the page shows what the state tool reports and shows every text
 # as text, that a change reaches the page within seconds, the remote reading once a minute and on
-# the button, that no project data is left in the browser's cache, and that the server writes
-# nothing. A checker that is not wired to anything is a violation of charter P11.
+# the button, that no project data is left in the browser's cache, and that reading the
+# page writes nothing. A checker that is not wired to anything is a violation of charter P11.
 #
 # It runs for several minutes, most of them the remote reading's minute. -Strict ONLY, like the
 # other suites, so the commit gate stays fast.
@@ -2717,11 +2717,68 @@ if ($Strict) {
     }
 }
 
-# The fifteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28, 29 and 30)
+# --- 31. the dashboard's runner still behaves: run its committed suite ------
+#
+# The sixteenth sibling of sections 9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28, 29 and 30.
+# scripts/test-dashboard-runner.ps1 drives the part of the dashboard's server that starts Claude Code
+# sessions (keel-surfaces' keel-dashboard skill, wrappers/keel-runner.ps1) with a stand-in for
+# claude.exe: what may start and what is refused, the warning where a project is already open, that
+# a session is never opened twice, that questions and answers pass unchanged, the request guard, and
+# that no session outlives the server. It never starts the installed Claude Code: its paid rows need
+# -Live, which nothing here passes. -Strict ONLY, like the other suites.
+if ($Strict) {
+    $drSuitePath = Join-Path $RepoRoot 'scripts\test-dashboard-runner.ps1'
+    if (-not (Test-Path -LiteralPath $drSuitePath)) {
+        Problem 'scripts/test-dashboard-runner.ps1 is missing. The runner ships with the suite that re-checks it (charter P11).'
+    }
+    else {
+        # Native call, so no bare 2>&1 and no reliance on $ErrorActionPreference.
+        # The EXIT CODE decides.
+        $drSuitePrior = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
+        $drSuiteOutput = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $drSuitePath
+        $drSuiteCode   = $LASTEXITCODE
+        $ErrorActionPreference = $drSuitePrior
+
+        if ($drSuiteCode -ne 0) {
+            Problem "scripts/test-dashboard-runner.ps1 reported failures (exit $drSuiteCode). The runner does not behave as specified."
+            foreach ($drSuiteLine in @($drSuiteOutput)) {
+                if (-not [string]::IsNullOrWhiteSpace($drSuiteLine)) { Note $drSuiteLine }
+            }
+        }
+        else {
+            # A DECLARED coupling to another script's output wording, taken openly as the sibling
+            # sections take theirs: the count is parsed from the suite's summary line, and an
+            # unparseable summary is a PROBLEM, never a zero and never a silent skip. Explicit
+            # loop, not a Where-Object, for the reason section 20 gives.
+            $drSuiteCases = -1
+            $drSuiteFails = -1
+            foreach ($drSuiteLine in @($drSuiteOutput)) {
+                if ($drSuiteLine -match '^test-dashboard-runner:\s+(\d+)\s+case\(s\),\s+(\d+)\s+failure\(s\)') {
+                    $drSuiteCases = [int]$Matches[1]
+                    $drSuiteFails = [int]$Matches[2]
+                }
+            }
+            if ($drSuiteCases -lt 0) {
+                Problem ("scripts/test-dashboard-runner.ps1 exited 0 but its summary line could not be parsed, so this gate cannot say how many cases actually ran. " +
+                         "Expected a line matching: test-dashboard-runner: <n> case(s), <n> failure(s). If the suite's output format moved, move this pattern with it.")
+                foreach ($drSuiteLine in @($drSuiteOutput)) {
+                    if (-not [string]::IsNullOrWhiteSpace($drSuiteLine)) { Note $drSuiteLine }
+                }
+            }
+            else {
+                Ran ("dashboard runner suite: {0} case(s), {1} failure(s) (scripts/test-dashboard-runner.ps1)" -f $drSuiteCases, $drSuiteFails)
+            }
+        }
+    }
+}
+
+# The sixteen suite sections above (9, 11, 14, 15, 17, 19, 20, 21, 22, 23, 24, 26, 28, 29, 30 and
+# 31)
 # run at -Strict only. At -PushGate alone they are skipped, and this line says so, so that a skipped
 # suite never reads like a clean one: the ran ledger then holds no suite's case count at all.
 if ($PushGate -and -not $Strict) {
-    Ran 'suites: the fifteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
+    Ran 'suites: the sixteen suites were not run at this gate (-PushGate); they run on GitHub after a push to main that changes code (.github/workflows/suites.yml), and by hand with -Strict'
 }
 
 # --- 27. the workflow's records-only skip equals the records paths ----------

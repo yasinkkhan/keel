@@ -1,0 +1,8 @@
+{
+    "question":  "In a shared project, may a close-out or a workstream to plan that belongs to nobody be started from the page?",
+    "answer":  "Built as no: the decision says whatever the project names as next, and the state tool lists such an item as unowned, not next. The page data says so. Put to the operator.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T13:40:48Z"
+}
