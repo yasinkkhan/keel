@@ -649,6 +649,9 @@ failed C5 (pasted text ending in a line break) with a fault the first repair bro
 **GitHub's suites run** for `cb83a29` had not ended when this was written; no check of this phase rests on it. The page's suites had not
 run there with this change before.
 
+**Added after delivery, 2026-12-25: that run passed.** Run 51849487339 for `cb83a29` concluded `success` in 1 h 43 min, of the 150 minutes the
+workflow allows: all sixteen suites, 0 failures, the page suite with 245 cases and the runner suite with 80 among them.
+
 **Next phase's prompt:** `plan/prompts/W106.3-prompt.md`, registered with `revise-phase -Phase W106.3 -PromptPath
 plan/prompts/W106.3-prompt.md`.
 
