@@ -1,0 +1,22 @@
+{
+    "id":  "W106.2",
+    "ws":  "W106",
+    "scope":  "The page: a Start or Continue control where one works and the reason where not; the choices bar; the session panel with the whole conversation, permissions, questions, replies, stop and end; page sessions waiting on an answer on the home list; suite rows; no release",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-25T03:22:03Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T03:22:04Z"
+}

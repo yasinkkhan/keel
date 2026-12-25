@@ -182,11 +182,15 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 | **D16** | 2026-12-23 | W104 ships twice: marketplace 0.101.0, and a second release with W104.5. | **Proposed by the planning session**, reading D7's release half as one release per finished slice. |
 | **D17** | 2026-12-24 | Amends D11: besides its settings file, the server keeps one small record of each session on this machine, outside every project: its dates, phases, model, token counts and cost, and none of the conversation. It still never writes a project's state, a transcript or a project folder. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W105.0's Q1 ("proceed with recommendation"). Claude Code deletes a transcript after 30 days by default, and with it the history and cost W105 shows. Rejected: B, only a longer limit on transcripts, which keeps whole conversations; C, showing only what is still there. Cost kept: a session is missed if the dashboard does not run before its transcript is deleted. The limit on this machine is 90 days from this date. |
 | **D18** | 2026-12-24 | On a project's page the day-by-day list of W105 comes first; the tree stays below it, folded at first, and the lanes stay. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W105.0's Q2 ("proceed with recommendation"), answering section 9's question. Rejected: the list replacing the tree; the tree first with the list below it. |
+| **D19** | 2026-12-24 | A session started from the page in a project that already has one open starts only after a warning that names the open one and what it works on, and a confirm. Sessions open in an editor or a terminal count. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W106.0's Q1 ("proceed with recommendation"). The state tool locks its own writes and nothing locks a project's other files. Rejected: refusing it, since an idle session would block Start; a copy of the folder for each session. Cost kept: once confirmed, two sessions can still clash. |
+| **D20** | 2026-12-24 | Widens the done-means of W106 in section 4: Start works on whatever the project names as next, so a workstream's close-out and a workstream still to plan have it too, not phases alone. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W106.0's Q2 ("proceed with recommendation"). Rejected: phases only, which would send them back to a terminal at the end of every workstream. |
 
 ## 7. Open questions
 
 - Whether `--permission-prompt-tool stdio` works on the installed Claude Code: W106.
+  Answered 2026-12-24 at W106.0: yes, on 2.1.357, though no public page documents the value.
 - What entrypoint a page-started session's transcript carries, for reopening: W106.
+  Answered 2026-12-24 at W106.0: `sdk-cli`, with the first message word for word.
 - Whether the browser honours "do not keep a copy": W104.
 - How long a change takes to reach the page end to end: W104.
 - How the story and cost treat a shared project whose other machines' transcripts are not here: W105.

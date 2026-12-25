@@ -2,7 +2,7 @@
 
 Taken 2026-12-24 on this machine, at commit `0921cce`, in step with `origin/main`, Claude Code 2.1.357.
 The probes and what each printed are in `%USERPROFILE%\.keel\projects\keel\phases\W106.0\scratch\`
-(`probe.py`, `p1.py` to `p7.py`, `p5.ps1`, and a `.out` beside each but `p7.py`). They ran in a scratch folder
+(`probe.py`, `p1.py` to `p4.py`, `p5.ps1`, `p6.py`, `p7.py`, and a `.out` for each part but `p7.py`). They ran in a scratch folder
 on the Haiku model, for about $0.10 at list price.
 
 Measured: the state, the sources, and the installed Claude Code driven headless, as listed below.
@@ -36,17 +36,19 @@ session. `status -Report` gives each unfinished phase its owner, whether it is n
   `plan` asked for its plan to be approved (`p4m.out`). A running session refuses to be switched to
   `bypassPermissions` when it was not started for it.
 - Closing the input of an idle session ends it in about a second. When the program hosting a session was killed
-  while a permission waited, the session was still running 4 s later and gone 14 s later (`p4k.out`).
+  while a permission waited, the session was still running 4 s later and gone 14 s later (`p4k.out`). Killed in the
+  middle of a turn instead, the session still ran 45 s later (`p8-midturn.out`, taken after the plan review).
 - Windows PowerShell 5.1 can host a session on one thread: non-ASCII text came back unchanged, and the
   longest single look took 10 ms (`p5.out`).
 
-**One session opened twice loses work.** With one session id open in two processes, each was told a word;
-resumed afterwards, the session knew only the first (`p3.out`). Claude Code's sessions page says the same:
+**One session opened twice loses work.** In `p3.out` one session id was held by three processes, not two as first
+written here, and a word told to one was lost. Taken again with exactly two (`p8-twice.out`): told ALPHA in one,
+BRAVO in the other and CARGO in the first, the session resumed later knew ALPHA and BRAVO. Claude Code's sessions page says the same:
 messages from one of them can be missing. Nothing refuses it.
 
 **An open session can be recognised.** While a session runs, `%USERPROFILE%\.claude\sessions\<pid>.json`
 names its session id, process and status, and the file is gone once it closes (`p6.out`). Sessions in VS Code
-are there too: 3 of keel's when `p7.py` ran, this one among them.
+are there too: 3 of keel's when `p7.py` ran, this one among them, and 3 again when `p11.py` kept its output (`p11.out`).
 
 **A session started twice under one id** is refused by Claude Code: `--session-id` of an existing session
 exits 1, "already in use" (`p6.out`).

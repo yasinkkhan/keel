@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 14 findings, 1 in a measured fact: section 1 said two processes held a session that three held. All answered in the draft and plan.md; probes p8 to p10 taken for them, which also showed that a session killed with its host in mid-turn runs on.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T02:42:29Z"
+}
