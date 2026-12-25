@@ -36,8 +36,9 @@
            shows with its read time and survives a local reading; a not-committed warning leaves
            within 70 s of a commit made with git alone / it is shown before the commit
       C12  no file under the scratch home or a fixture folder changes in any window between the
-           suite's own acts, over the three sessions, a window after a stale-stat act included / a file
-           planted in a window is found
+           suite's own acts, over the four sessions, a window after a stale-stat act included, but for
+           the records the session reader writes under .keel\dashboard\sessions / a file planted in a
+           window is found
     THE PROJECT PAGE, a second server session over those six fixtures and three more: freason (one
     person, no order, its first workstream added by the wrapper at v0.85.0), fplan (shared, two
     persons in two homes with clones of one origin, ordered with a workstream left out, an epic, a
@@ -97,10 +98,41 @@
            name in no history or session file of the closed browser / the same search finds fone;
            its coded address opens it after the server starts again, in a tab already open; a
            project whose quarantine cannot be read has a coded address too
+    THE LIST OF SESSIONS, a fourth server session with a home, a profile and three projects of its own:
+    flist (shared, two persons, ordered, with six made-up transcripts over four days), ftwo (its reader
+    made to fail) and fhid (quarantined). The records are made by the real reader; a card is compared
+    with the record the reader stored and with the state tool's report, and one card with figures
+    worked out by hand from the transcript:
+      S1   a card per session that moved a phase, a line per one that moved none, by day, oldest first /
+           a session written while the page is open adds one within 70 s
+      S2   a card's times, days, phases, gates, marks, mode, models, effort, context, compactions and
+           cost; a gate recorded twice has its verdict on the later card alone; no percent sign
+      S3   after the marker the unfinished phases as the state tool's order verb gives them, each with
+           its owner, reasons and next mark, a started one marked / a moved phase moves its line
+      S4   in a fresh profile the list first, the tree folded, the lanes shown; the fold by a click and
+           two keys, kept over a reload, not in a quarantined project; a link to a workstream unfolds
+           the tree / a second project keeps its own choice
+      S5   each workstream's box folded at first, holding its sessions, its total its phases' costs / a
+           session of two workstreams is in both and its cost split
+      S6   a phase's cost is the sum of its shares; phases and the project's own share add to all
+           records; list price, the rates' source and date said / a cost partly unpriced says so
+      S7   while the reader takes 20 s the overview answers within 2 s and both state-tool reads run;
+           the reader is not run again while no transcript moves / one moved line runs it once, and no
+           sooner than a minute after the last
+      S8   a finished phase with no session here stands on the day of its last verdict and says so, an
+           abandoned one before the marker, and none reads as free / one with a record shows its cost
+      S9   choosing a lane block marks its cards and brings the first into view, choosing a card marks
+           its blocks / a block no session touched marks none
+      S11  the sessions route needs the key and says no-store; a failed reading is told by its exit
+           code, its text going to the server's error stream alone; text as text; no control names
+           starting; nothing but records written under the dashboard's folder
     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
 
-    NOT COVERED: browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
+    NOT COVERED: how a transcript becomes a record (scripts/test-dashboard-sessions.ps1 holds that);
+    that the server opens no transcript, which is read in its source; the reader stopped after 600 s;
+    a linked worktree's transcripts; that a redraw keeps the list's place and open details;
+    browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
     lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
     keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
     requests; what a real project shows, which is read in real use, not here.
@@ -119,11 +151,14 @@
     scratch root: it appends one line per call (time, arguments) to a log there and calls the real
     wrapper in its own process, so the encoding the server's child sets is the one the wrapper
     writes with. The C7 and C8 counts are read from that log. A DECLARED coupling to the server's
-    call shape: 'status -Path <root> -Report' with ' -Remote' for a remote reading.
+    call shape: 'status -Path <root> -Report' with ' -Remote' for a remote reading. A second stand-in,
+    given as -SessionReader, logs when each run of the session reader began and ended, waits or fails
+    where a row needs it, and otherwise runs the reader beside the server under test.
 
     Run it:
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard.ps1
       ... -List                    every row, passing rows included
+      ... -Only pages|list         the first three sessions, or the fourth, so that both can run at once
       ... -AgainstServer <path>    run against another keel-dashboard.ps1 laid out as the skill is
                                    (its web folder beside its wrappers folder); for a mutation pass.
                                    Human-invoked, not on the push path.
@@ -136,7 +171,8 @@
 [CmdletBinding()]
 param(
     [switch]$List,
-    [string]$AgainstServer = ''
+    [string]$AgainstServer = '',
+    [ValidateSet('', 'pages', 'list')][string]$Only = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -285,6 +321,8 @@ function Get-DhSnap {
     foreach ($dhDir in @($script:DhWatched)) {
         if (-not (Test-Path -LiteralPath $dhDir)) { continue }
         foreach ($dhF in @(Get-ChildItem -LiteralPath $dhDir -Recurse -File -Force -ErrorAction SilentlyContinue)) {
+            # The session reader's records are its own to write, at any time; nothing else is.
+            if ($dhF.FullName.StartsWith((Join-Path $script:DhHome '.keel\dashboard\sessions\'), [System.StringComparison]::OrdinalIgnoreCase)) { continue }
             # A file just written can be held open for a moment by another reader, a virus scanner
             # among them; it is read again before it is taken as unreadable.
             $dhSha = 'unreadable'
@@ -369,7 +407,7 @@ function Start-DhServer {
     try {
         $dhPsi = New-Object System.Diagnostics.ProcessStartInfo
         $dhPsi.FileName = Join-Path $PSHOME 'powershell.exe'
-        $dhPsi.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1} -NoBrowser -StateTool "{2}"' -f $script:DhServer, $DhPort, $script:DhStandIn)
+        $dhPsi.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1} -NoBrowser -StateTool "{2}" -SessionReader "{3}"' -f $script:DhServer, $DhPort, $script:DhStandIn, $script:DhReaderStandIn)
         $dhPsi.UseShellExecute = $false
         $dhPsi.RedirectStandardOutput = $true
         $dhPsi.RedirectStandardError = $true
@@ -514,8 +552,8 @@ function Get-DhJson {
 }
 
 function Start-DhEdge {
-    param([string]$DhExe, [string]$DhProfileName = 'edge-profile')
-    $dhPort = Get-DhFreePort 48100 48199
+    param([string]$DhExe, [string]$DhProfileName = 'edge-profile', [int]$DhLow = 48100, [int]$DhHigh = 48199)
+    $dhPort = Get-DhFreePort $DhLow $DhHigh
     $dhProfile = Join-Path $script:DhRoot $DhProfileName
     New-Item -ItemType Directory -Path $dhProfile -Force | Out-Null
     $dhArgs = @('--headless=new', "--remote-debugging-port=$dhPort", "--user-data-dir=`"$dhProfile`"", '--no-first-run',
@@ -696,7 +734,7 @@ function Get-DhFolderOf {
 
 # A phase delivered through all eight gates, its artifacts written as each gate requires.
 function Complete-DhPhase {
-    param([string]$DhDir, [string]$DhPhase)
+    param([string]$DhDir, [string]$DhPhase, [string]$DhEnact = 'N/A')
     $dhFolder = Get-DhFolderOf $DhDir $DhPhase
     if ($dhFolder -eq '') { throw "the report of '$DhDir' names no folder for $DhPhase" }
     $dhN = "`n"
@@ -705,10 +743,12 @@ function Complete-DhPhase {
     if (-not (Test-Path -LiteralPath (Join-Path $dhFolder 'plan.md'))) { Set-DhFile (Join-Path $dhFolder 'plan.md') "## Changes$dhN$dhN- the fixture file$dhN" }
     Set-DhFile (Join-Path $dhFolder 'act-log.md') "Done by: claude${dhN}Done on: 2026-01-01${dhN}Produced: the fixture file$dhN"
     Set-DhFile (Join-Path $dhFolder 'verify-report.md') "| $DhPhase-C1 | PASS | run-by: agent |$dhN${dhN}Positive control: fixture$dhN"
+    if ($DhEnact -eq 'DONE') { Set-DhFile (Join-Path $dhFolder 'enact-record.md') "Reversible: full${dhN}Observable: yes$dhN" }
     Set-DhFile (Join-Path $dhFolder 'delivery-record.md') "# $($DhPhase.ToUpper()) delivered$dhN${dhN}Docs impact: none$dhN${dhN}Remaining phases: unchanged$dhN"
-    $dhVerdict = [ordered]@{ ground = 'DONE'; investigate = 'DONE'; plan = 'APPROVED'; implement = 'DONE'; verify = 'PASS'; human = 'APPROVED'; enact = 'N/A'; record = 'DONE' }
+    $dhVerdict = [ordered]@{ ground = 'DONE'; investigate = 'DONE'; plan = 'APPROVED'; implement = 'DONE'; verify = 'PASS'; human = 'APPROVED'; enact = $DhEnact; record = 'DONE' }
     foreach ($dhG in @($dhVerdict.Keys)) {
-        [void](Assert-DhK @('record-verdict', '-Path', $DhDir, '-Phase', $DhPhase, '-Gate', $dhG, '-Verdict', $dhVerdict[$dhG]))
+        $dhAnswers = $(if ($dhG -eq 'enact' -and $DhEnact -eq 'DONE') { @('-Reversible', 'full', '-Observable', 'yes') } else { @() })
+        [void](Assert-DhK (@('record-verdict', '-Path', $DhDir, '-Phase', $DhPhase, '-Gate', $dhG, '-Verdict', $dhVerdict[$dhG]) + $dhAnswers))
     }
 }
 
@@ -1342,8 +1382,9 @@ JSON.stringify((function () {
   return {
     name: txt(document.getElementById('project-name')),
     url: window.location.href, history: window.history.length,
-    heads: all(document, '#tree [data-head]', function (h) {
-      var item = h.closest('li.node'); var list = item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
+    heads: all(document, '#project [data-head]', function (h) {
+      var box = h.closest('li.sessions'); var item = h.closest('li.node');
+      var list = attr(h, 'data-head') === 'tree' ? tree : box ? box.querySelector('.session-list') : item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
       var r = h.getBoundingClientRect();
       return { key: attr(h, 'data-head'), tag: h.tagName, expanded: attr(h, 'aria-expanded'), count: txt(h.querySelector('.fold-count')),
                listShown: !!list && list.getClientRects().length > 0, inWindow: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight };
@@ -1437,14 +1478,24 @@ function Set-DhWindow {
     [void](Invoke-DhCdp $DhEdge 'Emulation.setDeviceMetricsOverride' @{ width = $DhWidth; height = $DhHeight; deviceScaleFactor = 1; mobile = $false })
 }
 
-# Loads the page again at its present address and waits until it shows the project again.
+# Unfolds the tree where the page shows it folded, as it does at first; nothing on a page whose tree
+# does not fold.
+function Open-DhTree {
+    param($DhEdge)
+    [void](Invoke-DhJs $DhEdge "(function(){ var b = document.querySelector('#tree-head button.fold[aria-expanded=`"false`"]'); if (b) { b.click(); } return JSON.stringify(!!b); })()")
+}
+
+# Loads the page again at its present address and waits until it shows the project again, then unfolds
+# its tree; with -DhAsIs the tree is left as the page drew it.
 function Invoke-DhReload {
-    param($DhEdge, [string]$DhName)
+    param($DhEdge, [string]$DhName, [switch]$DhAsIs)
     [void](Invoke-DhJs $DhEdge "(function(){ window.kdBeforeReload = 1; return JSON.stringify('ok'); })()")
     [void](Invoke-DhCdp $DhEdge 'Page.reload')
-    return (Wait-DhUntil {
+    $dhBack = Wait-DhUntil {
             try { (Invoke-DhJs $DhEdge "JSON.stringify(!window.kdBeforeReload && !!document.getElementById('project-name'))") -and ((Get-DhLook $DhEdge).name -eq $DhName) -and (@((Get-DhLook $DhEdge).lines).Count -gt 0) } catch { $false }
-        } 20 250)
+        } 20 250
+    if ($dhBack -and -not $DhAsIs) { Open-DhTree $DhEdge }
+    return $dhBack
 }
 
 # How many files of a browser profile's history and sessions hold a word, as UTF-8 or UTF-16.
@@ -1540,6 +1591,7 @@ function Invoke-DhLookCases {
             param([string]$DhName)
             Set-DhRoute $dhEdge "#p=$DhName"
             [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq $DhName -and @($dhNow.lines).Count -gt 0 } 20 250)
+            Open-DhTree $dhEdge
             Get-DhLook $dhEdge
         }
         $dhShortOf = { param($DhLook, [string]$DhId) $dhLn = Get-DhOne $DhLook.lines 'id' $DhId; if ($null -eq $dhLn) { '' } else { [string]$dhLn.text } }
@@ -1681,6 +1733,7 @@ function Invoke-DhLookCases {
         [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and @($dhNow.lines).Count -gt 0 } 20 250)
 
         # --- L3, a quarantined project: a fold over a redraw, not over a reload, and no name kept.
+        Open-DhTree $dhEdge
         [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
         [void](Invoke-DhAct 'rename the phase of fquar' { Assert-DhK @('revise-phase', '-Path', $DhOld.fquar, '-Phase', 'W1.1', '-Scope', 'renamed sensitive part') })
         $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.1').Contains('renamed sensitive') } 30 500
@@ -1759,6 +1812,655 @@ function Invoke-DhLookCases {
 }
 
 # ---------------------------------------------------------------------------
+# The sessions: a project with made-up transcripts, and the list the page opens on
+# ---------------------------------------------------------------------------
+
+$DhListExpr = @'
+JSON.stringify((function () {
+  function txt(e) { return e ? e.textContent : ''; }
+  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
+  function all(root, sel, f) { return root ? Array.prototype.map.call(root.querySelectorAll(sel), f) : []; }
+  function drawn(e) { return !!e && e.getClientRects().length > 0; }
+  function top(e) { return drawn(e) ? e.getBoundingClientRect().top + window.scrollY : -1; }
+  function byKind(root, sel, a) { var o = {}; all(root, sel, function (e) { o[attr(e, a)] = txt(e); }); return o; }
+  function day(e) { return attr(e.closest('.day'), 'data-day'); }
+  function cardOf(li) {
+    var b = li.querySelector('button.choose');
+    return { id: attr(li, 'data-session'), day: day(li), phases: attr(li, 'data-phases'), cost: attr(li, 'data-cost'), costText: txt(li.querySelector('.card-head .cost')),
+             when: txt(li.querySelector('.when')), facts: txt(li.querySelector('.facts')), context: txt(li.querySelector('.context')), setUp: txt(li.querySelector('.set-up')),
+             rows: all(li, '.touched', function (t) {
+               return attr(t, 'data-phase') + ':' + all(t, '.dot', function (d) { return attr(d, 'data-gate') + '=' + attr(d, 'data-verdict'); }).join(',') + ':' +
+                 all(t, '.mark', function (m) { return attr(m, 'data-mark') + '=' + txt(m); }).join(',');
+             }),
+             lines: byKind(li, '.more-lines li', 'data-line'), lit: attr(li, 'data-lit'), chosen: attr(li, 'data-chosen'), pressed: attr(b, 'aria-pressed') };
+  }
+  var project = document.getElementById('project');
+  var list = document.getElementById('list');
+  var note = document.getElementById('list-note');
+  var tree = document.getElementById('tree');
+  var lanes = document.getElementById('lanes');
+  var lit = document.querySelector('#list li.card[data-lit]');
+  var frame = list ? list.getBoundingClientRect() : null;
+  var spot = lit ? lit.getBoundingClientRect() : null;
+  return {
+    name: txt(document.getElementById('project-name')), text: txt(project), has: !!list,
+    listTop: top(list), treeHeadTop: top(document.getElementById('tree-head')), lanesTop: top(lanes), treeShown: drawn(tree), lanesShown: drawn(lanes),
+    days: all(list, '.day', function (d) { return attr(d, 'data-day'); }),
+    parts: list ? Array.prototype.map.call(list.children, function (c) { return c.id || c.className; }) : [],
+    cards: all(list, 'li.card', cardOf),
+    plain: all(list, 'li.session-line', function (li) { return { id: attr(li, 'data-session'), day: day(li), cost: attr(li, 'data-cost'), text: txt(li), setUp: txt(li.querySelector('.set-up')) }; }),
+    none: all(list, 'li.no-session', function (li) { return { id: attr(li, 'data-phase'), day: day(li), apart: !!li.closest('#undated'), why: txt(li.querySelector('.why')), stage: txt(li.querySelector('.stage')), cost: txt(li.querySelector('.cost')) }; }),
+    ahead: all(document, '#ahead li.ahead', function (li) {
+      return { id: attr(li, 'data-phase'), stage: attr(li, 'data-stage'), begun: txt(li.querySelector('.begun')), owner: attr(li, 'data-owner'), ownerText: txt(li.querySelector('.owner')),
+               yourNext: attr(li, 'data-your-next'), nextOf: attr(li, 'data-next-of'), cost: txt(li.querySelector('.cost')),
+               reasons: all(li, '.reason', function (r) { return attr(r, 'data-reason'); }).join(',') };
+    }),
+    marker: txt(document.getElementById('marker')), markerIds: all(document, '#marker #next-items a', txt),
+    note: byKind(note, 'div', 'data-note'), total: attr(note, 'data-total'), own: attr(note, 'data-own'),
+    lines: all(tree, 'li.phase', function (li) { var c = li.querySelector('.cost'); return { id: attr(li, 'data-phase'), cost: attr(c, 'data-cost'), text: txt(c) }; }),
+    boxes: all(tree, 'li.sessions', function (li) {
+      return { ws: attr(li, 'data-ws'), total: attr(li, 'data-total'), open: attr(li.querySelector('button.fold'), 'aria-expanded'), cards: all(li, 'li.card', function (c) { return attr(c, 'data-session') + '@' + day(c); }).join(' ') };
+    }),
+    blocks: all(lanes, '.block', function (b) { return { id: attr(b, 'data-phase'), lit: attr(b, 'data-lit'), chosen: attr(b, 'data-chosen'), button: !!b.querySelector('button.choose') }; }),
+    litInView: !!spot && spot.top >= frame.top - 1 && spot.top < frame.bottom && spot.top >= 0 && spot.top < window.innerHeight,
+    planted: document.querySelector('#dashprobe, kdlistmark') === null ? 'none' : 'found'
+  };
+})())
+'@
+
+# One field of the entry with an id; '' when the page has no such entry.
+function Get-DhOf { param($DhShown, [string]$DhId, [string]$DhField) return (Get-DhProp (Get-DhOne $DhShown 'id' $DhId) $DhField) }
+
+function Get-DhList { param($DhEdge) return (Invoke-DhJs $DhEdge $DhListExpr) }
+
+# Example session ids, and the lines of a transcript as Claude Code writes them.
+function Get-DhSessionId { param([int]$DhN) return ('{0:d8}-2222-4222-8222-222222222222' -f $DhN) }
+
+$script:DhTurnSerial = 0
+function New-DhTurn {
+    param([datetime]$DhAt, [string]$DhCwd, [string]$DhMode = 'default', [string]$DhEntry = 'cli', $DhContent = 'a prompt')
+    $script:DhTurnSerial++
+    return [ordered]@{ type = 'user'; isSidechain = $false; uuid = ('00000000-0000-4000-9000-{0:x12}' -f $script:DhTurnSerial); timestamp = $DhAt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+        permissionMode = $DhMode; entrypoint = $DhEntry; cwd = $DhCwd; message = [ordered]@{ role = 'user'; content = $DhContent } }
+}
+
+# One response. Tokens: input, cache read, 5-minute write, 1-hour write, output.
+function New-DhReply {
+    param([datetime]$DhAt, [string]$DhCwd, [int[]]$DhTokens, [string]$DhModel = 'claude-opus-5-5', [string]$DhEffort = 'medium', [bool]$DhSide = $false, [string]$DhRuns = '')
+    $script:DhTurnSerial++
+    $dhKey = '{0:x8}' -f $script:DhTurnSerial
+    $dhBlocks = @([ordered]@{ type = 'text'; text = 'a reply' })
+    if ($DhRuns -ne '') { $dhBlocks += [ordered]@{ type = 'tool_use'; id = "toolu_$dhKey"; name = 'Bash'; input = [ordered]@{ command = $DhRuns } } }
+    return [ordered]@{ type = 'assistant'; isSidechain = $DhSide; uuid = ('00000000-0000-4000-9000-{0:x12}' -f $script:DhTurnSerial); timestamp = $DhAt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
+        requestId = "req_$dhKey"; effort = $DhEffort; cwd = $DhCwd
+        message = [ordered]@{ id = "msg_$dhKey"; type = 'message'; role = 'assistant'; model = $DhModel; content = $dhBlocks
+            usage = [ordered]@{ input_tokens = $DhTokens[0]; cache_read_input_tokens = $DhTokens[1]; cache_creation_input_tokens = ($DhTokens[2] + $DhTokens[3]); output_tokens = $DhTokens[4]
+                cache_creation = [ordered]@{ ephemeral_5m_input_tokens = $DhTokens[2]; ephemeral_1h_input_tokens = $DhTokens[3] }
+                service_tier = 'standard'; inference_geo = 'global'; speed = 'standard' } } }
+}
+
+# A response of no tokens that runs one state-tool command, and the line the tool printed for it.
+function New-DhCommand {
+    param([datetime]$DhAt, [string]$DhCwd, [string]$DhVerbText, [string]$DhSaid)
+    $dhRan = New-DhReply $DhAt $DhCwd @(0, 0, 0, 0, 0) -DhRuns ('powershell.exe -NoProfile -File "C:/k/keel-state.ps1" ' + $DhVerbText)
+    $dhRan
+    New-DhTurn $DhAt $DhCwd -DhContent @([ordered]@{ type = 'tool_result'; tool_use_id = $dhRan.message.content[1].id; content = "KEEL: $DhSaid" })
+}
+
+function New-DhVerdictCommand {
+    param([datetime]$DhAt, [string]$DhCwd, [string]$DhPhase, [string]$DhGate, [string]$DhVerdict)
+    New-DhCommand $DhAt $DhCwd "record-verdict -Phase $DhPhase -Gate $DhGate -Verdict $DhVerdict" "$DhPhase gate '$DhGate' = $DhVerdict (recorded $($DhAt.ToString('yyyy-MM-ddTHH:mm:ss')))."
+}
+
+function Add-DhTranscript {
+    param([string]$DhCwd, [string]$DhSession, $DhLines, [string]$DhAgent = '')
+    $dhFile = Join-Path $script:DhHome ('.claude\projects\' + ($DhCwd -replace '[^A-Za-z0-9]', '-') + '\' + $DhSession)
+    if ($DhAgent -ne '') { $dhFile = Join-Path $dhFile "subagents\agent-$DhAgent" }
+    $dhFile += '.jsonl'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $dhFile) -Force | Out-Null
+    $dhText = @($DhLines | ForEach-Object { ConvertTo-Json -InputObject $_ -Depth 8 -Compress }) -join "`n"
+    [System.IO.File]::AppendAllText($dhFile, "$dhText`n", (New-Object System.Text.UTF8Encoding($false)))
+}
+
+# The records the reader stored for a project, by session, each with 'touched': the phases one of its
+# commands moved, in the order it first did.
+function Get-DhStored {
+    param([string]$DhName)
+    $dhOut = @{}
+    foreach ($dhF in @(Get-ChildItem -LiteralPath (Join-Path $script:DhHome ".keel\dashboard\sessions\$DhName") -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
+        $dhR = [System.IO.File]::ReadAllText($dhF.FullName) | ConvertFrom-Json
+        $dhIds = @()
+        foreach ($dhC in @($dhR.commands)) { if (($DhMovingVerbs -contains $dhC.verb) -and ($dhIds -notcontains $dhC.id)) { $dhIds += [string]$dhC.id } }
+        $dhR | Add-Member -NotePropertyName touched -NotePropertyValue $dhIds
+        $dhOut[[string]$dhR.session] = $dhR
+    }
+    return $dhOut
+}
+$DhMovingVerbs = @('record-verdict', 'set-stage', 'new-iteration', 'set-waiting', 'clear-waiting', 'hand-over', 'lift-cap')
+
+function Get-DhShareCost {
+    param($DhShare)
+    return ([decimal]$DhShare.main.cost + [decimal]$DhShare.subagents.cost)
+}
+
+# What each phase cost over the stored records.
+function Get-DhPhaseCosts {
+    param($DhStored)
+    $dhOut = @{}
+    foreach ($dhR in @($DhStored.Values)) {
+        foreach ($dhS in @($dhR.phases)) { if ($null -ne $dhS) { $dhOut[[string]$dhS.id] = [decimal]$dhOut[[string]$dhS.id] + (Get-DhShareCost $dhS) } }
+    }
+    return $dhOut
+}
+
+function Test-DhMoney {
+    param([string]$DhShown, [decimal]$DhWant)
+    if ($DhShown -eq '') { return $false }
+    return ([Math]::Abs([decimal]::Parse($DhShown, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture) - $DhWant) -lt 0.0000001)
+}
+
+function Get-DhMoneyText {
+    param([decimal]$DhCost)
+    if ($DhCost -gt 0 -and $DhCost -lt 0.005) { return 'under $0.01' }
+    return '$' + [Math]::Round($DhCost, 2, [MidpointRounding]::AwayFromZero).ToString('#,##0.00', [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-DhNumber { param($DhValue) return ([long]$DhValue).ToString('#,##0', [System.Globalization.CultureInfo]::InvariantCulture) }
+
+# A record's time on this machine's clock.
+# A time with no zone, as the state tool writes one, is this machine's already.
+function Get-DhLocal {
+    param([string]$DhIso)
+    $dhAt = [DateTime]::Parse($DhIso, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
+    if ($dhAt.Kind -eq [DateTimeKind]::Utc) { return $dhAt.ToLocalTime() }
+    return $dhAt
+}
+
+# One line for a card as a stored record and the report say it must read, and the same line for a card
+# as the page shows it: what a record holds and the card does not say in these words is a difference.
+function Get-DhWantCard {
+    param($DhRec, $DhStored, $DhVerdicts)
+    $dhWords = @{ 'DONE' = 'sent=sent something out'; 'N/A' = 'sent-nothing=nothing to send out'; 'DEFERRED' = 'sent-held=sending held back'; '' = 'sent-unknown=enact step recorded' }
+    $dhRows = @(foreach ($dhId in @($DhRec.touched)) {
+        $dhDots = @(); $dhMarks = @()
+        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) {
+            $dhMine = @(@($DhRec.commands) | Where-Object { $_.verb -eq 'record-verdict' -and $_.id -eq $dhId -and $_.gate -eq $dhG })
+            if ($dhMine.Count -eq 0) { continue }
+            $dhLast = @($DhStored.Values | ForEach-Object { $_.commands } | Where-Object { $_.verb -eq 'record-verdict' -and $_.id -eq $dhId -and $_.gate -eq $dhG } | ForEach-Object { [string]$_.at } | Sort-Object)[-1]
+            $dhShown = ''
+            if ([string]$dhMine[-1].at -eq $dhLast) { $dhShown = [string]$DhVerdicts["$dhId $dhG"] }
+            $dhDots += "$dhG=$dhShown"
+            if ($dhG -eq 'enact') { $dhMarks += $dhWords[$dhShown] }
+            if ($dhG -eq 'record' -and [string]$DhVerdicts["$dhId kind"] -eq 'replan') { $dhMarks += 'replan=changed the plan' }
+        }
+        '{0}:{1}:{2}' -f $dhId, ($dhDots -join ','), ($dhMarks -join ',')
+    })
+    $dhFrom = Get-DhLocal $DhRec.start; $dhTo = Get-DhLocal $DhRec.end
+    $dhMin = [int][Math]::Round(($dhTo - $dhFrom).TotalMinutes, [MidpointRounding]::AwayFromZero)
+    $dhLong = $(if ($dhMin -lt 1) { 'under a minute' } elseif ($dhMin -ge 60) { "$([Math]::Floor($dhMin / 60)) h $($dhMin % 60) min" } else { "$dhMin min" })
+    $dhIn = [System.Globalization.CultureInfo]::InvariantCulture
+    $dhWhen = $dhFrom.ToString('HH:mm', $dhIn) + ' to ' + $(if ($dhFrom.Date -ne $dhTo.Date) { $dhTo.ToString('d MMM', $dhIn) + ' ' }) + $dhTo.ToString('HH:mm', $dhIn) + ", $dhLong"
+    if (@($DhRec.days).Count -gt 1) { $dhWhen += ", on $(@($DhRec.days).Count) days: " + (@($DhRec.days | ForEach-Object { [DateTime]::ParseExact($_, 'yyyy-MM-dd', $dhIn).ToString('d MMM', $dhIn) }) -join ', ') }
+    $dhFacts = @()
+    if (@($DhRec.modes).Count) { $dhFacts += 'mode ' + (@($DhRec.modes) -join ', ') }
+    $dhFacts += @($DhRec.models) -join ', '
+    if (@($DhRec.efforts).Count) { $dhFacts += 'effort ' + (@($DhRec.efforts) -join ', ') }
+    $dhPacks = [int]$DhRec.context.compactions
+    $dhPacked = $(if ($dhPacks -eq 0) { 'no compaction' } elseif ($dhPacks -eq 1) { '1 compaction' } else { "$dhPacks compactions" })
+    return (@($DhRec.session, @($DhRec.days)[0], $dhWhen, ($dhRows -join ' / '), ($dhFacts -join '; '),
+            "context $(Get-DhNumber $DhRec.context.last) tokens at the end, $(Get-DhNumber $DhRec.context.peak) at its peak; $dhPacked", (Get-DhMoneyText $DhRec.total.cost)) -join ' # ')
+}
+
+function Get-DhShownCard {
+    param($DhCard)
+    return (@($DhCard.id, $DhCard.day, $DhCard.when, (@($DhCard.rows) -join ' / '), $DhCard.facts, $DhCard.context, ($DhCard.costText -replace ' and [0-9].*$', '')) -join ' # ')
+}
+
+# flist: shared, two persons, ordered W2, W1, W3, W4 with one started phase placed on its own after W3.
+# W1: a phase delivered, one abandoned with no verdict, one delivered that no session here names, one
+# planned. W2: one started and one planned. W3: one of the other person's. W4: a re-plan delivered, one
+# planned, and one delivered that a session only revised. ftwo: one person, one phase; the stand-in
+# reader fails for it. fhid: quarantined.
+function New-DhListFixture {
+    param([string]$DhMarker)
+    $dhL = Join-Path $script:DhRoot 'fxl\flist'
+    New-DhRepo $dhL
+    [void](Assert-DhK @('init-project', '-Path', $dhL, '-Title', 'list fixture'))
+    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G1', '-Text', 'the only goal'))
+    foreach ($dhN in 1..4) { [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', "W$dhN", '-Title', "work $dhN", '-Parent', 'root', '-Goals', 'G1', '-Express')) }
+    [void](Assert-DhK @('order', '-Path', $dhL, '-Set', 'W2,W1,W3,W4'))
+    Save-DhCommit $dhL 'project'
+    [void](Assert-DhK @('share-progress', '-Path', $dhL))
+    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Person Bee'))
+    [void](Assert-DhK @('join', '-Path', $dhL) -DhAs $script:DhHomeB)
+    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Dashboard Suite'))
+    $dhBee = Get-DhPersonOf $dhL $script:DhHomeB
+    if ($dhBee -eq '') { throw 'flist: the second person was not found' }
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.1', '-Scope', "$DhMarker built part", '-Actor', 'agent', '-RunOrder', '1'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.2', '-Scope', 'dropped part', '-Actor', 'agent', '-RunOrder', '2'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.3', '-Scope', 'part done elsewhere', '-Actor', 'agent', '-RunOrder', '3'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.1', '-Scope', 'part under way', '-Actor', 'agent', '-RunOrder', '1'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.2', '-Scope', 'part after it', '-Actor', 'agent', '-RunOrder', '2'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.4', '-Scope', 'part that waits', '-Actor', 'agent', '-RunOrder', '4', '-Needs', 'W2.1'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W3.1', '-Scope', 'part of another person', '-Actor', 'agent', '-RunOrder', '1', '-Owner', $dhBee))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.1', '-Kind', 'replan', '-Scope', 'Re-plan it', '-Actor', 'agent', '-RunOrder', '1'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.3', '-Scope', 'part only revised here', '-Actor', 'agent', '-RunOrder', '3'))
+    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.2', '-Scope', 'part after the re-plan', '-Actor', 'agent', '-RunOrder', '4'))
+    Complete-DhPhase $dhL 'W1.1' -DhEnact 'DONE'
+    Complete-DhPhase $dhL 'W1.3'
+    Complete-DhPhase $dhL 'W4.1'
+    Complete-DhPhase $dhL 'W4.3'
+    [void](Assert-DhK @('abandon', '-Path', $dhL, '-Phase', 'W1.2', '-Detail', 'fixture'))
+    [void](Assert-DhK @('set-stage', '-Path', $dhL, '-Phase', 'W2.1', '-Stage', 'grounding'))
+    $dhIn = Get-DhFolderOf $dhL 'W2.1'
+    Set-DhFile (Join-Path $dhIn 'enact-record.md') "Reversible: none`nObservable: no`n"
+    [void](Assert-DhK @('record-verdict', '-Path', $dhL, '-Phase', 'W2.1', '-Gate', 'enact', '-Verdict', 'DEFERRED', '-Reversible', 'none', '-Observable', 'no'))
+    [void](Assert-DhK @('order', '-Path', $dhL, '-Id', 'W2.1', '-After', 'W3'))
+    Save-DhCommit $dhL 'work'
+
+    $dhT = Join-Path $script:DhRoot 'fxl\ftwo'
+    $dhH = Join-Path $script:DhRoot 'fxl\fhid'
+    foreach ($dhP in @(@($dhT, @()), @($dhH, @('-Quarantine')))) {
+        New-Item -ItemType Directory -Path $dhP[0] -Force | Out-Null
+        [void](Assert-DhK (@('init-project', '-Path', $dhP[0], '-Title', 'small fixture', '-NoGit') + $dhP[1]))
+        [void](Assert-DhK @('add-goal', '-Path', $dhP[0], '-Id', 'G1', '-Text', 'fixture goal'))
+        [void](Assert-DhK @('add-workstream', '-Path', $dhP[0], '-Id', 'W1', '-Title', 'some work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
+        [void](Assert-DhK @('add-phase', '-Path', $dhP[0], '-Phase', 'W1.1', '-Scope', 'a phase', '-Actor', 'agent', '-RunOrder', '1'))
+    }
+    return [pscustomobject]@{ List = $dhL; Two = $dhT; Hid = $dhH; Bee = $dhBee }
+}
+
+# Six sessions of flist: 1 over a midnight, with a subagent, a compaction and the first recording of
+# two gates another session recorded again; 2 of two workstreams, the last recording of all of W1.1's
+# gates, a second before each time the report holds; 3 and 4 of no phase; 5 with responses of a model
+# that has no rate; 6 the re-plan's gates and the held-back enact of W2.1.
+function New-DhListTranscripts {
+    param($DhFx, $DhRep)
+    $dhL = $DhFx.List
+    $dhTold = @{}
+    foreach ($dhPh in @($DhRep.state.phases)) {
+        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) {
+            $dhE = Get-DhProp (Get-DhProp $dhPh 'gates' $null) $dhG $null
+            if ($null -ne $dhE) { $dhTold["$($dhPh.id) $dhG"] = $dhE }
+        }
+    }
+    $dhAtOf = { param([string]$DhKey) ([DateTime]::Parse([string]$dhTold[$DhKey].at, [System.Globalization.CultureInfo]::InvariantCulture)).AddSeconds(-1) }
+    $dhD = [DateTime]::new(2026, 3, 10, 22, 50, 0, [DateTimeKind]::Local)
+    $dhIds = @(1..7 | ForEach-Object { Get-DhSessionId $_ })
+    Add-DhTranscript $dhL $dhIds[0] @(
+        (New-DhTurn $dhD $dhL 'default'),
+        (New-DhReply $dhD.AddMinutes(1) $dhL @(1000, 0, 0, 0, 1000)),
+        (New-DhCommand $dhD.AddMinutes(2) $dhL 'set-stage -Phase W1.1 -Stage grounding' 'W1.1 -> grounding'),
+        ([ordered]@{ type = 'system'; subtype = 'compact_boundary'; isSidechain = $false; timestamp = $dhD.AddMinutes(60).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); cwd = $dhL; content = 'x' }),
+        (New-DhTurn $dhD.AddMinutes(89) $dhL 'plan'),
+        (New-DhReply $dhD.AddMinutes(90) $dhL @(500, 8000, 100, 200, 300) 'claude-opus-5-6' 'high'),
+        (New-DhVerdictCommand $dhD.AddMinutes(100) $dhL 'W1.1' 'ground' 'DONE'),
+        (New-DhVerdictCommand $dhD.AddMinutes(101) $dhL 'W1.1' 'enact' 'DONE'),
+        (New-DhReply $dhD.AddMinutes(102) $dhL @(400, 2000, 0, 0, 100) 'claude-opus-5-6' 'high') | ForEach-Object { $_ })
+    Add-DhTranscript $dhL $dhIds[0] @((New-DhReply $dhD.AddMinutes(92) $dhL @(2000, 0, 0, 0, 2000) 'claude-sonnet-5-6' 'low' $true)) 'a1'
+    $dhFirst = & $dhAtOf 'W1.1 ground'
+    Add-DhTranscript $dhL $dhIds[1] @(@(
+        (New-DhTurn $dhFirst.AddSeconds(-50) $dhL 'auto' 'claude-vscode'),
+        (New-DhReply $dhFirst.AddSeconds(-40) $dhL @(3000, 0, 0, 0, 1000)),
+        (New-DhCommand $dhFirst.AddSeconds(-30) $dhL 'set-stage -Phase W2.1 -Stage grounding' 'W2.1 -> grounding'),
+        (New-DhReply $dhFirst.AddSeconds(-20) $dhL @(10000, 0, 0, 0, 5000))
+        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { New-DhVerdictCommand (& $dhAtOf "W1.1 $dhG") $dhL 'W1.1' $dhG $dhTold["W1.1 $dhG"].verdict }
+        (New-DhCommand (& $dhAtOf 'W1.1 record').AddMilliseconds(500) $dhL 'add-phase -Phase W2.2 -Scope x -Actor agent' 'Added phase W2.2 (actor: agent, order: 2).')
+        ) | ForEach-Object { $_ })
+    Add-DhTranscript $dhL $dhIds[2] @(
+        (New-DhTurn $dhD.AddDays(2) $dhL),
+        (New-DhReply $dhD.AddDays(2).AddMinutes(1) $dhL @(100000, 0, 0, 0, 1000)),
+        (New-DhCommand $dhD.AddDays(2).AddMinutes(2) $dhL 'revise-phase -Phase W4.3 -Scope y' 'Revised W4.3.'),
+        (New-DhCommand $dhD.AddDays(2).AddMinutes(3) $dhL 'add-workstream -Id W4 -Title z' 'Added workstream W4 -> G1.') | ForEach-Object { $_ })
+    Add-DhTranscript $dhL $dhIds[3] @((New-DhTurn $dhD.AddDays(2).AddHours(-5) $dhL), (New-DhReply $dhD.AddDays(2).AddHours(-4) $dhL @(50000, 0, 0, 0, 2000)))
+    Add-DhTranscript $dhL $dhIds[4] @(
+        (New-DhTurn $dhD.AddDays(3) $dhL),
+        (New-DhReply $dhD.AddDays(3).AddMinutes(1) $dhL @(20000, 0, 0, 0, 1000)),
+        (New-DhReply $dhD.AddDays(3).AddMinutes(2) $dhL @(1000, 0, 0, 0, 1000) '<kdlistmark>'),
+        (New-DhReply $dhD.AddDays(3).AddMinutes(3) $dhL @(1000, 0, 0, 0, 1000) '<kdlistmark>'),
+        (New-DhCommand $dhD.AddDays(3).AddMinutes(4) $dhL 'set-stage -Phase W2.1 -Stage grounding' 'W2.1 -> grounding') | ForEach-Object { $_ })
+    Add-DhTranscript $dhL $dhIds[5] @(@(
+        (New-DhTurn (& $dhAtOf 'W4.1 ground').AddSeconds(-5) $dhL),
+        (New-DhReply (& $dhAtOf 'W4.1 ground').AddSeconds(-3) $dhL @(30000, 0, 0, 0, 1000))
+        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { New-DhVerdictCommand (& $dhAtOf "W4.1 $dhG") $dhL 'W4.1' $dhG $dhTold["W4.1 $dhG"].verdict }
+        (New-DhVerdictCommand (& $dhAtOf 'W2.1 enact') $dhL 'W2.1' 'enact' 'DEFERRED')
+        ) | ForEach-Object { $_ })
+    return $dhIds
+}
+
+# The stand-in reader's log: one entry per run of a project, with when it began and ended.
+function Get-DhReaderRuns {
+    param([string]$DhName)
+    $dhOut = @()
+    if (-not (Test-Path -LiteralPath $script:DhReaderLog)) { return $dhOut }
+    foreach ($dhL in @(Get-Content -LiteralPath $script:DhReaderLog -Encoding UTF8)) {
+        $dhPart = $dhL -split "`t"
+        if ($dhPart.Count -ne 3 -or $dhPart[2] -ne $DhName) { continue }
+        $dhAt = [DateTime]::Parse($dhPart[0], $null, [System.Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
+        if ($dhPart[1] -eq 'begin') { $dhOut += [pscustomobject]@{ Begin = $dhAt; End = $null } }
+        elseif ($dhOut.Count -gt 0) { $dhOut[-1].End = $dhAt }
+    }
+    return $dhOut
+}
+
+function Invoke-DhListCases {
+    param([string]$DhMarker, [string]$DhEdgeExe)
+    # A home and a fixture folder of its own, so that nothing the sessions before it made is read here.
+    $script:DhHome = Join-Path $script:DhRoot 'home-list'
+    $script:DhHomeB = Join-Path $script:DhRoot 'home-list-b'
+    New-Item -ItemType Directory -Path $script:DhHome, $script:DhHomeB, (Join-Path $script:DhRoot 'fxl') -Force | Out-Null
+    $script:DhWatched = @($script:DhHome, (Join-Path $script:DhRoot 'fxl'))
+    $script:DhLastSnap = Get-DhSnap
+    $script:DhLastAct = 'before the sessions fixture'
+    $dhFx = Invoke-DhAct 'build the sessions fixture' { New-DhListFixture $DhMarker }
+    $dhRep = Invoke-DhAct 'read the sessions fixture' { Get-DhReport $dhFx.List }
+    $dhStages = (@($dhRep.state.phases | ForEach-Object { "$($_.id)=$($_.stage)" }) | Sort-Object) -join ' '
+    Add-DhRow 'HARNESS-flist-report' (($dhStages -match 'W1\.1=delivered W1\.2=abandoned W1\.3=delivered W1\.4=planned') -and ($dhStages -match 'W2\.2=planned W3\.1=planned W4\.1=delivered W4\.2=planned W4\.3=delivered') -and ($dhStages -notmatch 'W2\.1=(planned|delivered)')) "flist: [$dhStages]"
+    $dhIds = Invoke-DhAct 'write the transcripts' { New-DhListTranscripts $dhFx $dhRep }
+    $dhVerdicts = @{}
+    foreach ($dhPh in @($dhRep.state.phases)) {
+        $dhVerdicts["$($dhPh.id) kind"] = [string](Get-DhProp $dhPh 'kind' '')
+        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { $dhVerdicts["$($dhPh.id) $dhG"] = [string](Get-DhProp (Get-DhProp (Get-DhProp $dhPh 'gates' $null) $dhG $null) 'verdict' '') }
+    }
+
+    # The reader waits 20 s for flist and exits 5 for ftwo.
+    Set-DhFile $script:DhReaderModes "flist=20`nftwo=fail`n"
+    $dhPort = Get-DhFreePort 47600 47699
+    $dhSrv = Start-DhServer $dhPort
+    $dhEdge = $null
+    try {
+        if ($dhSrv.Key -eq '') { throw "the fourth server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
+        $dhK = @{ 'X-Keel-Key' = $dhSrv.Key }
+
+        # --- S7: the overview while the reader for flist runs, with a change to read in that time.
+        [void](Wait-DhUntil { @(Get-DhReaderRuns 'flist').Count -gt 0 } 45 200)
+        $dhSlow = 0; $dhAsked = 0; $dhBadCode = 0; $dhChanged = $false; $dhPressed = $false
+        $dhStop = [DateTime]::UtcNow.AddSeconds(45)
+        while ([DateTime]::UtcNow -lt $dhStop) {
+            $dhRun = @(Get-DhReaderRuns 'flist')
+            if ($dhRun.Count -eq 0 -or $null -ne $dhRun[0].End) { break }
+            if (-not $dhChanged) {
+                $dhChanged = $true
+                [void](Invoke-DhAct 'revise a phase while the reader runs' { Assert-DhK @('revise-phase', '-Path', $dhFx.List, '-Phase', 'W2.2', '-Scope', 'part after it, renamed') })
+            }
+            elseif (-not $dhPressed -and (Get-DhCallCount $dhFx.List $false $script:DhActBodyDone.AddSeconds(-2)) -gt 0) {
+                $dhPressed = $true
+                [void](Invoke-DhHttp 'POST' ($dhSrv.Base + '/api/refresh') @{ 'X-Keel-Key' = $dhSrv.Key; 'Origin' = $dhSrv.Base } '{}' 'application/json')
+            }
+            $dhWatch = [System.Diagnostics.Stopwatch]::StartNew()
+            $dhRes = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/overview') $dhK
+            $dhSlow = [Math]::Max($dhSlow, $dhWatch.ElapsedMilliseconds)
+            $dhAsked++
+            if ($dhRes.Code -ne 200) { $dhBadCode++ }
+            Start-Sleep -Milliseconds 300
+        }
+        $dhRun = @(Get-DhReaderRuns 'flist')
+        $dhTook = $(if ($dhRun.Count -and $null -ne $dhRun[0].End) { ($dhRun[0].End - $dhRun[0].Begin).TotalSeconds } else { -1 })
+        $dhNear = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $false $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
+        $dhFar = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $true $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
+        Add-DhRow 'S7-case-overview-beside-a-slow-reader' (($dhTook -ge 20) -and ($dhAsked -ge 20) -and ($dhBadCode -eq 0) -and ($dhSlow -lt 2000)) "the reader took $([Math]::Round($dhTook, 1)) s; $dhAsked overview requests in it, $dhBadCode not answered 200, the slowest in $dhSlow ms"
+        Add-DhRow 'S7-case-both-state-reads-beside-it' (($dhNear -ge 1) -and ($dhFar -ge 1)) "state-tool readings of flist begun while the reader ran: $dhNear local, $dhFar of the remote"
+        Set-DhFile $script:DhReaderModes "ftwo=fail`n"
+
+        # --- the page, in a fresh profile.
+        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-4' 48200 48299
+        [void](Invoke-DhCdp $dhEdge 'Emulation.setFocusEmulationEnabled' @{ enabled = $true })
+        Set-DhWindow $dhEdge 1400 900
+        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
+        $dhAllRead = Wait-DhUntil {
+            $dhPg = Get-DhPage $dhEdge
+            @(@('flist', 'ftwo', 'fhid') | Where-Object { $dhRow = Get-DhMenuRow $dhPg $_; $null -eq $dhRow -or [string]::IsNullOrEmpty($dhRow.local) }).Count -eq 0
+        } 120 500
+        Add-DhRow 'HARNESS-fourth-page-shows-its-fixtures' $dhAllRead "fixtures read: $dhAllRead"
+        if (-not $dhAllRead) { throw "the fourth page did not show its fixtures read in 120 s: $(Get-DhServerErr $dhSrv)" }
+        Set-DhRoute $dhEdge '#p=flist'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'flist' -and @((Get-DhLook $dhEdge).lines).Count -gt 0 } 20 250)
+        $dhHas = (Get-DhList $dhEdge).has
+        if ($dhHas) { [void](Wait-DhUntil { @((Get-DhList $dhEdge).cards).Count -gt 0 } 60 500) }
+        $dhNow = Get-DhList $dhEdge
+        $dhStored = Get-DhStored 'flist'
+        $dhCosts = Get-DhPhaseCosts $dhStored
+
+        # --- S1: a card per record that touched a phase, a line per record that touched none.
+        $dhPlaces = { param($DhShown) @(@($DhShown | ForEach-Object { "$($_.id)@$($_.day)" })) -join ' ' }
+        $dhSorted = @($dhStored.Values | Sort-Object { @($_.days)[0] }, { (Get-DhLocal $_.start) })
+        $dhWantCards = @($dhSorted | Where-Object { @($_.touched).Count -gt 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
+        $dhWantPlain = @($dhSorted | Where-Object { @($_.touched).Count -eq 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
+        $dhGotCards = & $dhPlaces $dhNow.cards
+        $dhGotPlain = & $dhPlaces $dhNow.plain
+        $dhDays = @($dhNow.days)
+        Add-DhRow 'S1-case-cards-and-lines-by-day' (($dhStored.Count -eq 6) -and ($dhGotCards -eq $dhWantCards) -and ($dhGotPlain -eq $dhWantPlain) -and (($dhDays -join ' ') -eq (@($dhDays | Sort-Object -Unique) -join ' ')) -and ($dhDays[0] -eq '2026-03-10')) "$($dhStored.Count) records (6 written); cards [$dhGotCards], wanted [$dhWantCards]; lines [$dhGotPlain], wanted [$dhWantPlain]; days [$($dhDays -join ' ')]"
+
+        # --- S2: each card against its record and the report.
+        $dhBad = @(foreach ($dhR in @($dhSorted | Where-Object { @($_.touched).Count -gt 0 })) {
+            $dhWant = Get-DhWantCard $dhR $dhStored $dhVerdicts
+            $dhCard = Get-DhOne $dhNow.cards 'id' $dhR.session
+            $dhGot = $(if ($null -eq $dhCard) { 'absent' } else { Get-DhShownCard $dhCard })
+            if ($dhGot -cne $dhWant) { "[$dhGot] wanted [$dhWant]" }
+        })
+        Add-DhRow 'S2-case-cards-equal-their-records' ($dhHas -and ($dhStored.Count -eq 6) -and ($dhBad.Count -eq 0)) "cards that differ from their record: $($dhBad -join ' || ')"
+        $dhOne = Get-DhOne $dhNow.cards 'id' $dhIds[0]
+        $dhTwo = Get-DhOne $dhNow.cards 'id' $dhIds[1]
+        $dhSix = Get-DhOne $dhNow.cards 'id' $dhIds[5]
+        # The first of these is written by hand from the transcript, so that a record and a card wrong together show.
+        $dhHand = 'W1.1:ground=,enact=:sent-unknown=enact step recorded # mode default, plan; claude-opus-5-5, claude-opus-5-6; effort high, medium # context 2,400 tokens at the end, 8,800 at its peak; 1 compaction # $0.06'
+        $dhGot = $(if ($null -eq $dhOne) { 'absent' } else { @((@($dhOne.rows) -join ' / '), $dhOne.facts, $dhOne.context, $dhOne.costText) -join ' # ' })
+        Add-DhRow 'S2-case-first-card-by-hand' (($dhGot -ceq $dhHand) -and $dhOne.when.StartsWith('22:50 to 11 Mar 00:32, 1 h 42 min, on 2 days: 10 Mar, 11 Mar')) "the card over midnight [$dhGot], wanted [$dhHand]; times [$(if ($dhOne) { $dhOne.when })]"
+        $dhGot = $(if ($null -eq $dhTwo -or $null -eq $dhSix) { 'absent' } else { (@($dhTwo.rows) -join ' / ') + ' # ' + $dhTwo.setUp + ' # ' + (@($dhSix.rows) -join ' / ') })
+        $dhWant = 'W2.1:: / W1.1:ground=DONE,investigate=DONE,plan=APPROVED,implement=DONE,verify=PASS,human=APPROVED,enact=DONE,record=DONE:sent=sent something out # set up next W2.2 # ' +
+            'W4.1:ground=DONE,investigate=DONE,plan=APPROVED,implement=DONE,verify=PASS,human=APPROVED,enact=N/A,record=DONE:sent-nothing=nothing to send out,replan=changed the plan / W2.1:enact=DEFERRED:sent-held=sending held back'
+        Add-DhRow 'S2-case-verdicts-on-the-later-card' ($dhGot -ceq $dhWant) "the later cards' gates and marks [$dhGot], wanted [$dhWant]"
+        Add-DhRow 'S2-case-no-percentage' ($dhHas -and (@($dhNow.cards).Count -eq 4) -and -not $dhNow.text.Contains('%')) "$(@($dhNow.cards).Count) cards; a percent sign on the page: $($dhNow.text.Contains('%'))"
+        $dhMore = $(if ($null -eq $dhOne) { $null } else { $dhOne.lines })
+        $dhMoreText = "$(Get-DhProp $dhMore 'responses') # $(Get-DhProp $dhMore 'tokens') # $(Get-DhProp $dhMore 'subagents') # $(Get-DhProp $dhMore 'entrypoint')"
+        $dhHand = '7 responses, 1 of them by subagents # tokens: 3,900 input, 10,000 read from the cache, 300 written to it (200 for an hour), 3,400 output # subagents'' share: $0.02, claude-sonnet-5-6 # opened from cli'
+        Add-DhRow 'S2-case-details' ($dhMoreText -ceq $dhHand) "the first card's details [$dhMoreText], wanted [$dhHand]"
+
+        # --- S6: the phases' costs, the project's own share and the note.
+        $dhBad = @(foreach ($dhLn in @($dhNow.lines)) {
+            if ($dhCosts.ContainsKey([string]$dhLn.id)) { if (-not (Test-DhMoney $dhLn.cost $dhCosts[[string]$dhLn.id])) { "$($dhLn.id) shows [$($dhLn.cost)] and its shares add to $($dhCosts[[string]$dhLn.id])" } }
+            elseif ($dhLn.text -cne 'cost not known') { "$($dhLn.id), in no record, shows [$($dhLn.text)]" }
+        })
+        Add-DhRow 'S6-case-phase-costs' ($dhHas -and ($dhCosts.Count -eq 3) -and (@($dhNow.lines).Count -eq 10) -and ($dhBad.Count -eq 0)) "$(@($dhNow.lines).Count) phase lines, $($dhCosts.Count) with records (wanted 10, 3); wrong: [$($dhBad -join ' || ')]"
+        $dhAll = [decimal]0; $dhSum = [decimal]0; $dhPhaseSum = [decimal]0
+        foreach ($dhR in @($dhStored.Values)) { $dhAll += [decimal]$dhR.total.cost; $dhSum += (Get-DhShareCost $dhR.project) }
+        foreach ($dhLn in @($dhNow.lines)) { if ($dhLn.cost -ne '') { $dhPhaseSum += [decimal]::Parse($dhLn.cost, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture) } }
+        $dhSaid = [string](Get-DhProp $dhNow.note 'total')
+        Add-DhRow 'S6-case-sums-to-all-records' ($dhHas -and ($dhAll -gt 0) -and ($dhSum -gt 0) -and (Test-DhMoney $dhNow.total $dhAll) -and (Test-DhMoney $dhNow.own $dhSum) -and $dhSaid.Contains(', ' + (Get-DhMoneyText $dhAll)) -and $dhSaid.Contains(' in all; ' + (Get-DhMoneyText $dhSum)) -and $dhSaid.EndsWith(' of it belongs to no phase.') -and ([Math]::Abs($dhPhaseSum + $dhSum - $dhAll) -lt 0.0000001)) "the records total $dhAll; the page says [$($dhNow.total)], of it [$($dhNow.own)] of no phase (the records: $dhSum), in words [$dhSaid]; the phase lines add to $dhPhaseSum"
+        $dhPrice = [string](Get-DhProp $dhNow.note 'price')
+        $dhRates = $(if (Test-Path -LiteralPath $script:DhPriceFile) { [System.IO.File]::ReadAllText($script:DhPriceFile) | ConvertFrom-Json } else { $null })
+        Add-DhRow 'S6-case-list-price-said' (($dhPrice -match 'list price') -and ($null -ne $dhRates) -and $dhPrice.Contains([string]$dhRates.source) -and $dhPrice.Contains([string]$dhRates.read)) "the note on prices [$dhPrice]"
+        $dhLn = Get-DhOne $dhNow.lines 'id' 'W2.1'
+        Add-DhRow 'S6-case-unpriced-named' (($null -ne $dhLn) -and $dhLn.text.EndsWith(' and 2 responses of <kdlistmark> not priced') -and -not (Get-DhOf $dhNow.lines 'W1.1' 'text').Contains('priced')) "W2.1's cost [$(if ($dhLn) { $dhLn.text })], W1.1's [$((Get-DhOf $dhNow.lines 'W1.1' 'text'))]"
+
+        # --- S8: finished phases with no session here.
+        $dhLast = { param([string]$DhId) (Get-DhLocal ([string]@($dhRep.state.phases | Where-Object { $_.id -eq $DhId })[0].gates.record.at)).ToString('yyyy-MM-dd') }
+        $dhGot = (@($dhNow.none | Sort-Object id | ForEach-Object { "$($_.id)|$($_.day)|$($_.apart)|$($_.why)|$($_.cost)" })) -join ' / '
+        $dhWant = "W1.2||True|abandoned before it started|cost not known / W1.3|$(& $dhLast 'W1.3')|False|no session of this phase is on this machine|cost not known / W4.3|$(& $dhLast 'W4.3')|False|no session worked on this phase here|cost not known"
+        Add-DhRow 'S8-case-finished-with-no-session' ($dhGot -ceq $dhWant) "lines of finished phases with no session [$dhGot], wanted [$dhWant]"
+        $dhSeen = @(@($dhNow.cards | ForEach-Object { $_.phases -split ' ' }) + @($dhNow.none | ForEach-Object { $_.id }) + @($dhNow.ahead | ForEach-Object { $_.id }) | Sort-Object -Unique)
+        $dhLack = @($dhRep.state.phases | ForEach-Object { [string]$_.id } | Where-Object { $dhSeen -notcontains $_ })
+        Add-DhRow 'S8-case-every-phase-in-the-list' ($dhHas -and ($dhLack.Count -eq 0)) "phases of the report nowhere in the list: [$($dhLack -join ' ')]"
+        $dhZero = @(@($dhNow.lines) + @($dhNow.ahead | ForEach-Object { [pscustomobject]@{ id = $_.id; text = $_.cost } }) | Where-Object { $_.text -match '\$0\.00' })
+        Add-DhRow 'S8-case-none-reads-as-free' ($dhHas -and ($dhZero.Count -eq 0) -and ((Get-DhOf $dhNow.lines 'W1.1' 'text') -cmatch '^\$0\.[0-9]{2}$')) "phases shown at no cost: [$(@($dhZero | ForEach-Object { $_.id }) -join ' ')]; W1.1, with records, shows [$((Get-DhOf $dhNow.lines 'W1.1' 'text'))]"
+
+        # --- S3: the marker and what is ahead, against the state tool's order.
+        $dhAhead = {
+            $dhRepNow = Invoke-DhAct 'read flist again' { Get-DhReport $dhFx.List }
+            $dhOpen = @($dhRepNow.state.phases | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains $_.stage })
+            $dhWalk = @([regex]::Matches((Invoke-DhK @('order', '-Path', $dhFx.List)).Text, '(?m)^\s*#\d+\s+(W[0-9.a-z]+)') | ForEach-Object { $_.Groups[1].Value })
+            $dhWantAhead = @(foreach ($dhItem in $dhWalk) {
+                if ($dhItem.Contains('.')) { $dhItem }
+                else { @($dhOpen | Where-Object { $_.ws -eq $dhItem -and $dhWalk -notcontains $_.id } | Sort-Object { [int](Get-DhProp $_ 'runOrder' 999) } | ForEach-Object { [string]$_.id }) }
+            })
+            [pscustomobject]@{ Rep = $dhRepNow; Ids = $dhWantAhead; Walk = $dhWalk }
+        }
+        $dhW = & $dhAhead
+        $dhGot = @($dhNow.ahead | ForEach-Object { $_.id }) -join ' '
+        Add-DhRow 'S3-case-ahead-in-run-order' (($dhW.Ids.Count -eq 5) -and ($dhGot -eq ($dhW.Ids -join ' ')) -and ((@($dhNow.parts) -join ' ') -match 'day undated marker ahead$')) "the order verb's items [$($dhW.Walk -join ' ')]; after the marker [$dhGot], wanted [$($dhW.Ids -join ' ')]; the list's parts [$(@($dhNow.parts) -join ' ')]"
+        $dhBad = @(foreach ($dhA in @($dhNow.ahead)) {
+            $dhU = @($dhW.Rep.unfinished | Where-Object { $_.id -eq $dhA.id })
+            $dhWhy = $(if ($dhU.Count) { @(@(Get-DhProp $dhU[0] 'reasons' @()) | ForEach-Object { $_.kind }) -join ',' } else { '' })
+            $dhPh = @($dhW.Rep.state.phases | Where-Object { $_.id -eq $dhA.id })[0]
+            if ($dhA.reasons -ne $dhWhy) { "$($dhA.id): reasons [$($dhA.reasons)], reported [$dhWhy]" }
+            if ($dhA.owner -ne [string](Get-DhProp $dhPh 'owner' '') -or -not $dhA.ownerText.StartsWith('owned by ')) { "$($dhA.id): owner [$($dhA.owner)] [$($dhA.ownerText)]" }
+            if (($dhA.begun -eq 'started') -ne ($dhPh.stage -ne 'planned')) { "$($dhA.id) at $($dhPh.stage): marked [$($dhA.begun)]" }
+            if (($dhA.yourNext -eq '1') -ne ($dhA.id -eq $dhW.Rep.next.id)) { "$($dhA.id): next mark [$($dhA.yourNext)]" }
+        })
+        $dhNextIds = @(@($dhW.Rep.next.id) + @($dhW.Rep.others | ForEach-Object { $_.ids }) + @(@(Get-DhProp $dhW.Rep 'unowned' @()) | ForEach-Object { $_.id }) | Where-Object { $_ })
+        Add-DhRow 'S3-case-marker-owners-reasons' ($dhHas -and ($dhBad.Count -eq 0) -and (@($dhNow.markerIds) -join ' ') -eq ($dhNextIds -join ' ') -and ((Get-DhOf $dhNow.ahead 'W3.1' 'nextOf') -eq $dhFx.Bee)) "the marker names [$(@($dhNow.markerIds) -join ' ')], the report [$($dhNextIds -join ' ')]; wrong lines: [$($dhBad -join ' || ')]"
+
+        # --- S4: the list first, the tree folded, the lanes shown; the fold by a click and two keys.
+        $dhSel = '#tree-head button.fold'
+        Add-DhRow 'S4-case-list-first-tree-folded' ($dhHas -and ($dhNow.listTop -gt 0) -and ($dhNow.listTop -lt $dhNow.treeHeadTop) -and ($dhNow.treeHeadTop -lt $dhNow.lanesTop) -and (-not $dhNow.treeShown) -and $dhNow.lanesShown) "in a fresh profile: list at $($dhNow.listTop), the tree's heading at $($dhNow.treeHeadTop), lanes at $($dhNow.lanesTop); tree drawn: $($dhNow.treeShown), lanes drawn: $($dhNow.lanesShown)"
+        $dhSeq = @()
+        foreach ($dhBy in @('click', 'Enter', 'Space')) {
+            if ($dhBy -eq 'click') { [void](Invoke-DhClick $dhEdge $dhSel) } else { [void](Invoke-DhKeyOn $dhEdge $dhSel $dhBy) }
+            $dhSeq += [string](Get-DhList $dhEdge).treeShown
+        }
+        [void](Invoke-DhReload $dhEdge 'flist' -DhAsIs)
+        $dhSeq += [string](Get-DhList $dhEdge).treeShown
+        Set-DhRoute $dhEdge '#p=ftwo'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'ftwo' } 20 250)
+        $dhOther = Get-DhList $dhEdge
+        Add-DhRow 'S4-case-tree-fold-kept' (($dhSeq -join ' ') -eq 'True False True True') "the tree drawn after a click, Enter, Space and a reload: [$($dhSeq -join ' ')]"
+        Add-DhRow 'S4-case-second-project-own-choice' ($dhOther.has -and -not $dhOther.treeShown -and ($dhSeq[-1] -eq 'True')) "ftwo's tree drawn while flist's is kept open: $($dhOther.treeShown)"
+
+        # --- S11: what the page is told when the reader fails.
+        [void](Wait-DhUntil { [string](Get-DhProp (Get-DhList $dhEdge).note 'error') -ne '' } 20 500)
+        $dhOther = Get-DhList $dhEdge
+        Add-DhRow 'S11-case-failed-reading-said' ((([string](Get-DhProp $dhOther.note 'error')) -ceq 'the session reader exited 5') -and -not $dhOther.text.Contains('kdreaderpath') -and (@($dhOther.lines | ForEach-Object { $_.text }) -join '|') -ceq 'cost not read yet') "ftwo's note [$(Get-DhProp $dhOther.note 'error')]; the reader's own message on the page: $($dhOther.text.Contains('kdreaderpath'))"
+
+        # --- S4, the quarantined project, by the address the menu gives it.
+        [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="fhid"] a.name')
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fhid' -and @((Get-DhLook $dhEdge).lines).Count -gt 0 } 20 250)
+        [void](Invoke-DhClick $dhEdge $dhSel)
+        $dhF1 = (Get-DhList $dhEdge).treeShown
+        [void](Invoke-DhReload $dhEdge 'fhid' -DhAsIs)
+        $dhF2 = Get-DhList $dhEdge
+        Add-DhRow 'S4-case-quarantined-fold-lost' (($dhF1 -eq $true) -and $dhF2.has -and ($dhF2.treeShown -eq $false)) "fhid's tree drawn after a click: $dhF1, after a reload: $($dhF2.treeShown)"
+
+        # --- S4, the link to a workstream: W3 has a phase, so the marker names it only through a card's set-up line.
+        Set-DhRoute $dhEdge '#p=flist'
+        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'flist' -and @((Get-DhList $dhEdge).plain).Count -gt 0 } $(if ($dhHas) { 20 } else { 2 }) 250)
+        [void](Invoke-DhClick $dhEdge $dhSel)
+        $dhF1 = (Get-DhList $dhEdge).treeShown
+        [void](Invoke-DhClick $dhEdge '#list li.session-line .set-up a')
+        $dhLk = Get-DhLook $dhEdge
+        $dhH4 = Get-DhOne $dhLk.heads 'key' 'node:W4'
+        Add-DhRow 'S4-case-workstream-link-opens-the-tree' ($dhHas -and ($dhF1 -eq $false) -and ((Get-DhHeadText $dhLk 'tree') -like 'true|*') -and ($null -ne $dhH4) -and $dhH4.inWindow) "the tree drawn before the click on W4 in a session's line: $dhF1; after it [$(Get-DhHeadText $dhLk 'tree')], W4's heading in the window: $(if ($dhH4) { $dhH4.inWindow } else { 'absent' })"
+
+        # --- S5: each workstream's box.
+        $dhNow = Get-DhList $dhEdge
+        $dhBad = @()
+        foreach ($dhWs in @('W1', 'W2', 'W3', 'W4')) {
+            $dhBox = Get-DhOne $dhNow.boxes 'ws' $dhWs
+            $dhIn = @($dhSorted | Where-Object { @($_.touched | Where-Object { $_.StartsWith("$dhWs.") }).Count -gt 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
+            $dhWant = [decimal]0
+            foreach ($dhKey in @($dhCosts.Keys)) { if ($dhKey.StartsWith("$dhWs.")) { $dhWant += $dhCosts[$dhKey] } }
+            if ($null -eq $dhBox) { $dhBad += "$dhWs has no box"; continue }
+            if ($dhBox.cards -ne $dhIn) { $dhBad += "$dhWs holds [$($dhBox.cards)], wanted [$dhIn]" }
+            if ($dhIn -ne '' -and ($dhBox.open -ne 'false' -or -not (Test-DhMoney $dhBox.total $dhWant))) { $dhBad += "$dhWs open [$($dhBox.open)], total [$($dhBox.total)], its phases cost $dhWant" }
+        }
+        Add-DhRow 'S5-case-boxes' ($dhHas -and ($dhBad.Count -eq 0)) "wrong boxes: [$($dhBad -join ' || ')]"
+        $dhBoth = @(@($dhNow.boxes) | Where-Object { $_.cards.Contains($dhIds[1]) } | ForEach-Object { $_.ws } | Sort-Object) -join ' '
+        $dhSplit = @(@(Get-DhProp $dhStored[$dhIds[1]] 'phases' @()) | Sort-Object id | ForEach-Object { "$($_.id)=$((Get-DhShareCost $_).ToString('0.######', [System.Globalization.CultureInfo]::InvariantCulture))" }) -join ' '
+        Add-DhRow 'S5-case-session-in-two-boxes' (($dhBoth -eq 'W1 W2') -and ($dhSplit -eq 'W1.1=0.14 W2.1=0.032')) "the session that touched two workstreams is in [$dhBoth], its cost split [$dhSplit], wanted [W1.1=0.14 W2.1=0.032]"
+
+        # --- S9: choosing. A block by its button and by itself, a card, and a block no session touched.
+        $dhLit = { param($DhShown) (@(@($DhShown.cards) | Where-Object { $_.lit } | ForEach-Object { $_.id }) -join ' ') + ' # ' + (@(@($DhShown.blocks) | Where-Object { $_.lit } | ForEach-Object { $_.id } | Sort-Object) -join ' ') }
+        [void](Invoke-DhClick $dhEdge '#lanes .block[data-phase="W2.1"] button.choose')
+        $dhNow = Get-DhList $dhEdge
+        $dhGot = & $dhLit $dhNow
+        $dhWant = (@($dhSorted | Where-Object { $_.touched -contains 'W2.1' } | ForEach-Object { $_.session }) -join ' ') + ' # '
+        Add-DhRow 'S9-case-block-marks-its-cards' ($dhHas -and ($dhGot -eq $dhWant) -and $dhNow.litInView -and ((Get-DhOf $dhNow.blocks 'W2.1' 'chosen') -eq '1')) "after choosing W2.1's block the marked cards and blocks are [$dhGot], wanted [$dhWant]; the first in view: $($dhNow.litInView)"
+        [void](Invoke-DhClick $dhEdge ('#list li.card[data-session="' + $dhIds[1] + '"] button.choose'))
+        $dhNow = Get-DhList $dhEdge
+        $dhGot = & $dhLit $dhNow
+        Add-DhRow 'S9-case-card-marks-its-blocks' ($dhHas -and ($dhGot -eq ' # W1.1 W2.1') -and ((Get-DhOf $dhNow.cards $dhIds[1] 'chosen') -eq '1')) "after choosing the card of two phases the marked cards and blocks are [$dhGot], wanted [ # W1.1 W2.1]"
+        [void](Invoke-DhClick $dhEdge ('#list li.card[data-session="' + $dhIds[1] + '"] button.choose'))
+        [void](Invoke-DhClick $dhEdge '#lanes .block[data-phase="W2.2"] .actor')
+        $dhNow = Get-DhList $dhEdge
+        $dhGot = & $dhLit $dhNow
+        Add-DhRow 'S9-control-untouched-block-marks-none' (($dhGot -eq ' # ') -and -not (Get-DhOf $dhNow.blocks 'W2.2' 'button')) "after a click on W2.2's block, which no session touched, the marked cards and blocks are [$dhGot]"
+
+        # --- S11: the routes, the text and the controls.
+        $dhS0 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=flist')
+        $dhS1 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=flist') $dhK
+        $dhS2 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=nosuch') $dhK
+        $dhS3 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=ftwo') $dhK
+        $dhCodes = "$($dhS0.Code) $($dhS1.Code) $($dhS2.Code) $($dhS3.Code)"
+        Add-DhRow 'S11-case-sessions-route' (($dhCodes -eq '403 200 404 404') -and ((Get-DhHeader $dhS1 'Cache-Control') -match 'no-store') -and -not $dhS1.Body.Contains('"heads"') -and -not $dhS1.Body.Contains('fxl')) "without the key, with it, an unknown project, one never read: [$dhCodes]; Cache-Control [$(Get-DhHeader $dhS1 'Cache-Control')]; a folder name in the body: $($dhS1.Body.Contains('fxl'))"
+        Add-DhRow 'S11-case-text-as-text' ($dhHas -and ($dhNow.planted -eq 'none') -and $dhNow.text.Contains('<kdlistmark>') -and $dhNow.text.Contains($DhMarker)) "the two planted elements on the page: $($dhNow.planted); shown as text: $($dhNow.text.Contains('<kdlistmark>')), $($dhNow.text.Contains($DhMarker))"
+        $dhStart = Invoke-DhJs $dhEdge $DhStartExpr -DhConsole
+        Add-DhRow 'S11-case-no-control-starts-a-session' ($dhHas -and (@($dhNow.cards).Count -gt 0) -and (@($dhStart.hits).Count -eq 0)) "controls that name starting: [$(@($dhStart.hits) -join ' | ')] of $($dhStart.scanned) elements"
+        $dhMade = @(Get-ChildItem -LiteralPath (Join-Path $script:DhHome '.keel\dashboard') -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($script:DhHome.Length + 1) })
+        $dhAstray = @($dhMade | Where-Object { $_ -notmatch '^\.keel\\dashboard\\sessions\\(flist|fhid)\\[0-9a-f-]{36}\.json$' })
+        Add-DhRow 'S11-case-only-records-written' (($dhMade.Count -eq 6) -and ($dhAstray.Count -eq 0)) "files under the dashboard's folder: $($dhMade.Count), wanted the 6 records; others: [$($dhAstray -join ' ')]"
+
+        # --- S3 control: W2.1 moved to the front with the state tool.
+        [void](Invoke-DhAct 'move W2.1 first' { Assert-DhK @('order', '-Path', $dhFx.List, '-Id', 'W2.1', '-First') })
+        $dhW = & $dhAhead
+        $dhMoved = Wait-DhUntil { (@((Get-DhList $dhEdge).ahead | ForEach-Object { $_.id }) -join ' ') -eq ($dhW.Ids -join ' ') } $(if ($dhHas) { 20 } else { 1 }) 500
+        $dhNow = Get-DhList $dhEdge
+        Add-DhRow 'S3-case-moved-phase-moves-its-line' ($dhMoved -and ($dhW.Ids[0] -eq 'W2.1') -and (@($dhNow.ahead)[0].begun -eq 'started')) "after the move the lines are [$(@($dhNow.ahead | ForEach-Object { $_.id }) -join ' ')], wanted [$($dhW.Ids -join ' ')]"
+
+        if ($dhHas) {
+            # --- S7: not started while no transcript moved; then once for one moved, and for a second
+            # line written at once after it, no sooner than a minute.
+            $dhQuiet = @(Get-DhReaderRuns 'flist')
+            $dhTill = $dhQuiet[-1].Begin.AddSeconds(68)
+            # In that time: a phase abandoned after a verdict, and a reader that breaks for ftwo.
+            [void](Invoke-DhAct 'abandon a phase that had begun' {
+                    Assert-DhK @('add-phase', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Scope', 'part begun and dropped', '-Actor', 'agent', '-RunOrder', '5')
+                    Set-DhFile (Join-Path (Get-DhFolderOf $dhFx.List 'W4.4') 'grounding.md') "Measured: fixture`n`nNot read: nothing else`n"
+                    Assert-DhK @('record-verdict', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Gate', 'ground', '-Verdict', 'DONE')
+                    Assert-DhK @('abandon', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Detail', 'fixture')
+                })
+            Set-DhFile $script:DhReaderModes "ftwo=throw`n"
+            $dhTwoRuns = @(Get-DhReaderRuns 'ftwo').Count
+            [void](Invoke-DhAct 'write a session of ftwo' { Add-DhTranscript $dhFx.Two (Get-DhSessionId 21) @((New-DhTurn ([DateTime]::Now) $dhFx.Two), (New-DhReply ([DateTime]::Now) $dhFx.Two @(1000, 0, 0, 0, 1000))) })
+            [void](Wait-DhUntil { $null -ne (Get-DhOne (Get-DhList $dhEdge).none 'id' 'W4.4') -and @(Get-DhReaderRuns 'ftwo').Count -gt $dhTwoRuns } 60 500)
+            $dhNow = Get-DhList $dhEdge
+            Add-DhRow 'S8-case-abandoned-after-a-verdict' (((Get-DhOf $dhNow.none 'W4.4' 'stage') -ceq 'abandoned') -and ((Get-DhOf $dhNow.none 'W1.3' 'stage') -ceq 'delivered') -and ((Get-DhOf $dhNow.none 'W1.2' 'stage') -ceq '')) "stage on the line of W4.4 [$(Get-DhOf $dhNow.none 'W4.4' 'stage')], of W1.3 [$(Get-DhOf $dhNow.none 'W1.3' 'stage')], and of W1.2, whose reason says it, [$(Get-DhOf $dhNow.none 'W1.2' 'stage')]"
+            while ([DateTime]::UtcNow -lt $dhTill) { Start-Sleep -Milliseconds 500 }
+            $dhQuiet = @(Get-DhReaderRuns 'flist')
+            $dhIdle = ([DateTime]::UtcNow - $dhQuiet[-1].Begin).TotalSeconds
+            $dhToday = [DateTime]::Now
+            $dhWrote = [DateTime]::UtcNow
+            [void](Invoke-DhAct 'write a seventh session' { Add-DhTranscript $dhFx.List $dhIds[6] @(
+                    (New-DhTurn $dhToday.AddSeconds(-3) $dhFx.List),
+                    (New-DhReply $dhToday.AddSeconds(-2) $dhFx.List @(1000, 0, 0, 0, 1000)),
+                    (New-DhCommand $dhToday.AddSeconds(-1) $dhFx.List 'set-stage -Phase W3.1 -Stage grounding' 'W3.1 -> grounding') | ForEach-Object { $_ }) })
+            $dhCame = Wait-DhUntil { $null -ne (Get-DhOne (Get-DhList $dhEdge).cards 'id' $dhIds[6]) } 70 500
+            $dhAfter = ([DateTime]::UtcNow - $dhWrote).TotalSeconds
+            $dhNow = Get-DhList $dhEdge
+            Add-DhRow 'S1-case-new-session-adds-one' ($dhCame -and (@($dhNow.cards).Count -eq 5) -and (@($dhNow.plain).Count -eq 2) -and ((Get-DhOf $dhNow.cards $dhIds[6] 'costText') -eq '$0.02')) "a session written while the page is open is on a card after $([Math]::Round($dhAfter, 1)) s: $dhCame; now $(@($dhNow.cards).Count) cards and $(@($dhNow.plain).Count) lines"
+            Add-DhRow 'S8-control-now-with-a-record' ((Get-DhOf $dhNow.lines 'W3.1' 'text') -eq '$0.02') "W3.1, with no record before, now shows [$((Get-DhOf $dhNow.lines 'W3.1' 'text'))]"
+            [void](Invoke-DhAct 'write one more line' { Add-DhTranscript $dhFx.List $dhIds[6] @((New-DhReply ([DateTime]::Now) $dhFx.List @(1000, 0, 0, 0, 1000))) })
+            [void](Wait-DhUntil { @(Get-DhReaderRuns 'flist').Count -ge 3 } 80 500)
+            Start-Sleep -Seconds 5
+            $dhRuns = @(Get-DhReaderRuns 'flist')
+            $dhGaps = @(for ($dhI = 1; $dhI -lt $dhRuns.Count; $dhI++) { [Math]::Round(($dhRuns[$dhI].Begin - $dhRuns[$dhI - 1].Begin).TotalSeconds, 1) })
+            Add-DhRow 'S7-case-not-started-unmoved' (($dhQuiet.Count -eq 1) -and ($dhIdle -ge 65)) "in $([Math]::Round($dhIdle)) s with no transcript moved the reader began $($dhQuiet.Count) time(s) for flist, the first included"
+            Add-DhRow 'S7-case-once-a-minute-when-moved' (($dhRuns.Count -eq 3) -and ($dhGaps[1] -ge 59)) "after two writes the reader had begun $($dhRuns.Count) times in all (wanted 3), $($dhGaps -join ' and ') s apart"
+        }
+        else {
+            foreach ($dhName in @('S8-case-abandoned-after-a-verdict', 'S1-case-new-session-adds-one', 'S8-control-now-with-a-record', 'S7-case-not-started-unmoved', 'S7-case-once-a-minute-when-moved')) { Add-DhRow $dhName $false 'the page has no list' }
+        }
+    }
+    finally {
+        Stop-DhServer $dhSrv
+        Close-DhWindow
+        $script:DhLastSnap = $null
+        Stop-DhEdge $dhEdge
+    }
+    $dhSaid = (Get-DhServerErr $dhSrv) -replace '\s+', ' '
+    Add-DhRow 'S11-case-reason-on-the-servers-error-stream' $dhSaid.StartsWith('keel-dashboard: the session reader exited 5: cannot read C:\kdreaderpath\x ') "the server's error stream [$dhSaid]"
+    Add-DhRow 'S11-case-uncaught-error-gives-its-reason' $dhSaid.EndsWith(' keel-dashboard: the session reader exited 1: the reader <itself> broke ') "the server's error stream [$dhSaid]"
+}
+
+# ---------------------------------------------------------------------------
 # The cases
 # ---------------------------------------------------------------------------
 function Invoke-DhCases {
@@ -1772,6 +2474,11 @@ function Invoke-DhCases {
     $dhEdgeExe = Find-DhEdge
     Add-DhRow 'HARNESS-edge-found' ($dhEdgeExe -ne '') "msedge.exe under Program Files (x86) or Program Files: [$dhEdgeExe]"
     if ($dhEdgeExe -eq '') { throw 'Microsoft Edge is not installed where this suite looks, so the page rows cannot run.' }
+    if ($Only -eq 'list') {
+        Invoke-DhListCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe
+        Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 5) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
+        return
+    }
 
     # --- the markers. Built at run time so no history or private-names pattern sees a fixture term.
     $dhMarker = '<b id="dashprobe">x</b>'
@@ -2214,7 +2921,10 @@ function Invoke-DhCases {
     # The third session: how the page looks and is worked, over a fixture of its own and three above.
     Invoke-DhLookCases -DhEdgeExe $dhEdgeExe -DhOld @{ fquar = $dhF4 }
 
-    # C12 over the three sessions: every window from the first fixtures to the end.
+    # The fourth session: the list of sessions, over fixtures, a home and transcripts of its own.
+    if ($Only -eq '') { Invoke-DhListCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
+
+    # C12 over the sessions: every window from the first fixtures to the end.
     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
 }
 
@@ -2270,6 +2980,32 @@ Set-DhFile $script:DhStandIn (
     "}`n" +
     "& '$($DhWrapper)' @args`n" +
     "exit `$LASTEXITCODE`n")
+
+# The stand-in session reader. It logs when each run began and ended, does for a project what the modes
+# file says (a line 'name=20' waits 20 s first, 'name=fail' ends with exit 5, 'name=throw' breaks with an
+# uncaught error), then runs the reader beside the server under test, or this repository's when that
+# server has none.
+$DhReader = Join-Path (Split-Path -Parent $DhServer) 'keel-sessions.ps1'
+if (-not (Test-Path -LiteralPath $DhReader -PathType Leaf)) { $DhReader = Join-Path $DhRepoRoot 'plugins\keel-surfaces\skills\keel-dashboard\wrappers\keel-sessions.ps1' }
+$script:DhPriceFile = Join-Path (Split-Path -Parent (Split-Path -Parent $DhReader)) 'prices.json'
+$script:DhReaderLog = Join-Path $script:DhRoot 'reader-calls.log'
+$script:DhReaderModes = Join-Path $script:DhRoot 'reader-modes.txt'
+$script:DhReaderStandIn = Join-Path $script:DhRoot 'stand-in-reader.ps1'
+Set-DhFile $script:DhReaderModes ''
+Set-DhFile $script:DhReaderStandIn (
+    "`$dhName = ''`n" +
+    "for (`$dhI = 0; `$dhI -lt `$args.Count - 1; `$dhI++) { if (`$args[`$dhI] -eq '-Project') { `$dhName = `$args[`$dhI + 1] } }`n" +
+    "function Write-DhMark(`$DhWhat) { [System.IO.File]::AppendAllText('$($script:DhReaderLog)', [DateTime]::UtcNow.ToString('o') + [char]9 + `$DhWhat + [char]9 + `$dhName + [char]10) }`n" +
+    "Write-DhMark 'begin'`n" +
+    "`$dhMode = ''`n" +
+    "foreach (`$dhL in [System.IO.File]::ReadAllLines('$($script:DhReaderModes)')) { if (`$dhL.StartsWith(`$dhName + '=')) { `$dhMode = `$dhL.Substring(`$dhName.Length + 1) } }`n" +
+    "if (`$dhMode -eq 'fail') { [Console]::Error.WriteLine('cannot read C:\kdreaderpath\x'); Write-DhMark 'end'; exit 5 }`n" +
+    "if (`$dhMode -eq 'throw') { Write-DhMark 'end'; throw 'the reader <itself> broke' }`n" +
+    "if (`$dhMode -ne '') { Start-Sleep -Seconds ([int]`$dhMode) }`n" +
+    "& '$DhReader' @args`n" +
+    "`$dhCode = `$LASTEXITCODE`n" +
+    "Write-DhMark 'end'`n" +
+    "exit `$dhCode`n")
 
 $DhFailed = 0
 $DhAbort = ''

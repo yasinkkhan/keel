@@ -1,0 +1,2735 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index f9cbddb..da6b6a8 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -6,14 +6,34 @@ changed and why.
+ 
+ ## marketplace 0.103.0 - 2026-12-24
+ 
+-- **`keel-surfaces` 0.7.0: a record of each Claude Code session, kept after its transcript is gone.**
+-  Claude Code deletes a transcript after a while, and with it what a session cost and which phase it
+-  worked on. The dashboard's page does not show these records yet; this release makes them and keeps
+-  them.
++- **`keel-surfaces` 0.7.0: a project's page in the dashboard opens on what each Claude Code session did
++  and cost, and keeps that after the session's transcript is gone.** The page showed the plan alone:
++  which session worked on a phase and what the phase cost could be read nowhere, and Claude Code
++  deletes a transcript after a while.
++  - **One list opens the page**: the sessions by day, a marker that names what is next, then every
++    unfinished phase in the project's run order, each with its owner, its reasons and whether it was
++    started. A session that moved a phase is a card with its times, each phase and the gates it recorded,
++    what it sent out or set up next, its mode, models, effort, context and cost; one that moved none
++    is a line. Next, which had a heading of its own, is now the marker.
++  - **A gate on a card shows the state tool's verdict only where that session was the last to record it.**
++  - **The goals and the plan fold as a whole** and are folded at first; the lanes stay in view. A link
++    to a workstream unfolds them. The choice is kept as the other folds are.
++  - **Each phase shows its cost and each workstream the sessions that worked on it**, with the sum of
++    its phases' costs. The page says that every cost is at list price, gives the rates' source and
++    date, and counts responses with no rate beside the cost. A phase that no session of this machine
++    worked on reads "cost not known", never zero.
++  - **Choosing a phase in the lanes marks its sessions, and choosing a session marks its phases.**
++  - **The server runs the session reader** for every project that has a phase: one at a time, off its request
++    loop, once after it starts and then at most once a minute and only when a transcript's size or time
++    changed. The server itself opens no transcript and still writes no file. `GET /api/sessions` sends
++    the records, behind the same key; `-SessionReader` names another reader. When a reading fails the page
++    gives its exit code and keeps the records it had.
++  - **A child's error is read past the progress records PowerShell writes before it**, which could stand
++    in its place in a message, and an error the child did not catch gives its text.
+   - **`keel-sessions.ps1`**, in the `keel-dashboard` skill's `wrappers` folder, reads the transcripts
+     of one project and writes one JSON file per session under
+-    `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, outside every project. Nothing runs it by
+-    itself; the skill gives the command.
++    `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, outside every project. It can be run by hand
++    too; the skill gives the command.
+   - **A record holds** the session's times, the accepted state-tool commands it ran, its models, modes and
+     efforts, the context it used, its tokens, and their cost at list price, split by phase and by main
+     thread and subagents. It holds no text of the session.
+@@ -22,15 +42,18 @@ changed and why.
+   - **A response is counted once**, however many lines or forked sessions hold it. Each record keeps
+     a short hash of the ids of the responses it counted, so this still holds after a transcript is
+     deleted, and the name, size and time of each file it read, so that an unchanged session is not
+-    read again.
++    read again. A forked session's own times begin after the lines copied into it, and a start once
++    recorded is never moved back.
+   - **`prices.json`** holds the list prices, with their source and the date they were read. A response
+     with no rate is counted by model as unpriced and adds nothing to the cost.
+   - **Known limits.** The cost is a little under Claude Code's own figure, which includes requests no
+     transcript records. A state-tool command run from inside a script file, or whose printed line was
+     cut or sent to a file, is not seen, and its cost goes to the next command that is, or to the
+     project's own share.
+-  - **`scripts/test-dashboard-sessions.ps1`** is its suite, over made-up transcripts, run by section 30
+-    of `scripts/check-suite-docs.ps1 -Strict`.
++  - **`scripts/test-dashboard-sessions.ps1`** is the reader's suite, over made-up transcripts, run by
++    section 30 of `scripts/check-suite-docs.ps1 -Strict`. **`scripts/test-dashboard.ps1`** has a fourth
++    session for the list, over made-up transcripts and the real reader, and `-Only pages|list` runs
++    its first three sessions or the fourth alone.
+ 
+ ## marketplace 0.102.0 - 2026-12-23
+ 
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+index 02c59e6..0b3577b 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
++++ b/plugins/keel-surfaces/skills/keel-dashboard/SKILL.md
+@@ -1,11 +1,12 @@
+ ---
+ name: keel-dashboard
+-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree that folds and as lanes, each phase's owner, gates, whom it waits on and the reasons it is or is not next, a link to each next item, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
++description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server writes no file and never starts or drives a session; the session reader it runs keeps one small record per session under .keel, with no text of the session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+ ---
+ 
+ # The dashboard
+ 
+-A local web page that shows, for every keel project on this machine, what the state tool reports:
++A local web page that shows, for every keel project on this machine, what the state tool reports and
++what its Claude Code sessions did and cost:
+ 
+ - **the menu** - one row per project: its name and title, open or concluded, `[PATH MISSING]` when
+   its folder is gone, a `quarantine` badge when that is on, how many entries need the operator, and
+@@ -13,34 +14,62 @@ A local web page that shows, for every keel project on this machine, what the st
+ - **the home list** - every project's entries in one list, each as the state tool prints it, a
+   not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
+   human gate with its workstream's title and its scope;
+-- **a project's page**, opened from its name in the menu - its entries above its plan, who is next
+-  and each other person's next, the goals and the workstreams that claim them, the plan as a tree
+-  (each phase with its short name, stage, whom it waits on and when to check again, gate verdicts,
+-  owner and the reasons it is or is not next), the workstreams as lanes with an arrow for each
+-  declared need, and a side panel with a phase's scope, prompt and plan. A phase's address
+-  (`#p=<project>&ph=<phase>`) opens it directly.
++- **a project's page**, opened from its name in the menu - its entries, then one list: its sessions
++  by day, a **Next** marker that names who is next and each other person's next, and every unfinished
++  phase in run order. Below the list come the goals and the plan as a tree, folded at first (each
++  phase with its short name, stage, whom it waits on and when to check again, gate verdicts, cost,
++  owner and the reasons it is or is not next, and each workstream with its sessions), the workstreams
++  as lanes with an arrow for each declared need, and a side panel with a phase's scope, prompt and
++  plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
++
++## The list of sessions
++
++- **A card** is a session that moved a phase: that recorded a gate or changed a stage, a wait, an
++  iteration, a cap or an owner. It gives the session's times, each phase it moved with a dot per gate
++  it recorded, what it sent out or set up next, its mode, models and effort, the context it used and
++  its cost; **Details** gives its responses and tokens. A session that moved no phase is one line.
++- **A dot has the colour of the verdict** the state tool holds for that gate, where this session was
++  the last to record it: green for done, passed or approved, red for failed, rejected or blocked, gray
++  for not applicable, deferred or inconclusive. The palest dot is a gate recorded here whose verdict now
++  is not from this session. A dot's tooltip says which it is.
++- **A finished phase that no session here worked on** is a line on the day of its last verdict, one
++  abandoned before it started a line above the marker, and its cost reads "cost not known".
++- **Every cost is at list price**, not the amount billed. The note above the list gives the total, how
++  much of it belongs to no phase, and the rates' source and date. A response that has no rate is
++  counted beside the cost, by model. Only this machine's sessions are counted.
++- **A session goes to the phase it moved next**: a response's cost is counted to the first phase the
++  session moved at or after it, so what a session did after its last command belongs to no phase
++  until it moves one.
+ 
+ ## Working the page
+ 
+-- **Fold a heading.** Goals, each epic and each workstream with something under it fold and unfold
+-  by a click, or by Enter or Space; a folded one says how many lines it hides. Goals is folded at
+-  first, the rest open.
++- **Fold a heading.** The tree, Goals, each epic, each workstream with something under it and each
++  workstream's sessions fold and unfold by a click, or by Enter or Space. A folded one says how many
++  goals, epics, workstreams and phases it hides, and a workstream's sessions how many sessions; the
++  line of sessions under a workstream is not in its count. The tree, Goals and the sessions are folded
++  at first, the rest open.
++- **Choose a phase in the lanes** by its **sessions** button or a click on its block: the sessions that
++  moved it are marked and the first is brought into view. Choose a session by **Mark in the lanes** or a
++  click on its card, and its phases' blocks are marked. The same again clears it.
+ - **Follow a next item.** Each id under **Next** is a link: a phase's opens its side panel, a
+-  workstream's goes to its heading in the tree, unfolding what hides it.
++  workstream's goes to its heading in the tree, unfolding the tree and what hides it.
+ - **Hide the menu** with **Hide projects**, and show it again with **Show projects**.
+ - **Widen the side panel** by dragging its left edge, between 360 px and 80% of the window. Esc or
+   **Close** closes it.
+-- **The tints.** A delivered or handed-over phase line has a green tint, one under way (waiting
+-  included) a yellow one, a planned or abandoned one none. The stage is written on every line.
+-
++- **The tints.** In the tree and after the marker, the line of a delivered or handed-over phase has a
++  green tint, one under way (waiting included) a yellow one, a planned or abandoned one none. The stage
++  is written on every such line too.
+ 
+ It reads a project again within seconds of a change to its state, reads each remote once a minute,
+-and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
+-shown as text, never as markup.
++and reads every remote at once when the page's **Read remotes now** button is pressed. It reads a
++project's sessions once after it starts, and then at most once a minute and only when a transcript
++changed in the project's own transcript folders or in one whose name begins as theirs do. The first
++reading of a project can take a minute. Every text is shown as text, never as markup.
+ 
+-**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
+-a session, runs a phase or changes the state; to act on what it shows, open a session in the
+-project's folder.
++**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. The session
++reader it runs writes its records, and only those; see "The record of each session" below. The server
++never starts a session, runs a phase or changes the state; to act on what it shows, open a session in
++the project's folder.
+ 
+ **What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
+ page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
+@@ -93,12 +122,13 @@ Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $
+ Once it is stopped nothing listens on the port, and an open page shows the failed fetch in its
+ status line and keeps the last reading it had.
+ 
+-## Keep a record of each session
++## The record of each session
+ 
+ Claude Code deletes a session's transcript after a while. A second script, `keel-sessions.ps1`, reads
+ the transcripts of one project's sessions and keeps a small record of each, which outlives the
+-transcript. **The page does not show these records yet**, and nothing runs the script by itself: run
+-it by hand, in the project's folder, as often as transcripts would otherwise be lost.
++transcript. **The server runs it by itself for every project that has a phase**, so a session is recorded when
++the dashboard runs while its transcript is still there. To record without the dashboard, run it by
++hand, in the project's folder:
+ 
+ ```
+ $state = powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<path of keel-state.ps1>" status -Report | Out-String | ConvertFrom-Json
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+index 0d558e5..b94f67d 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.css
+@@ -147,6 +147,86 @@ body {
+ .next-items .yours { font-weight: 600; }
+ .next-items .unowned { color: var(--muted); }
+ 
++/* The list: sessions by day, the marker, and the phases ahead, in a box that scrolls by itself. A
++   day's heading stays at the top while its sessions pass. */
++#list {
++  height: 68vh;
++  margin-top: 8px;
++  padding: 0 12px 12px;
++  overflow-y: auto;
++  background: var(--panel);
++  border: 1px solid var(--line);
++  border-radius: 3px;
++  container-type: inline-size;
++}
++#list:focus-visible { outline: 2px solid var(--accent); }
++.day-items, .more-lines { list-style: none; margin: 0; padding: 0; }
++.day h4 {
++  position: sticky;
++  top: 0;
++  z-index: 1;
++  margin: 0;
++  padding: 10px 0 4px;
++  background: var(--panel);
++  font-size: 13px;
++}
++.session-list .day h4 { position: static; background: none; }
++.card {
++  margin: 0 0 8px;
++  padding: 6px 10px;
++  background: var(--bg);
++  border: 1px solid var(--line);
++  border-left: 3px solid var(--accent);
++  border-radius: 3px;
++  overflow-wrap: anywhere;
++}
++.choosable { cursor: pointer; }
++.card[data-lit], .block[data-lit] { background: #dbe8f6; border-color: var(--accent); }
++.card[data-chosen], .block[data-chosen] { outline: 2px solid var(--accent); }
++.card-head { display: flex; gap: 12px; }
++.card-head .when { flex: 1; font-weight: 600; }
++.card .facts, .card .context, .session-line .facts, .session-line .about { color: var(--muted); font-size: 12px; }
++.card-foot { display: flex; align-items: flex-start; gap: 12px; margin-top: 3px; }
++.more { flex: 1; font-size: 12px; color: var(--muted); }
++.more summary { cursor: pointer; color: var(--accent); }
++.choose {
++  padding: 0 6px;
++  border: 1px solid var(--line);
++  border-radius: 3px;
++  background: var(--panel);
++  color: var(--accent);
++  font: inherit;
++  font-size: 11px;
++  cursor: pointer;
++}
++.choose[aria-pressed="true"] { border-color: var(--accent); background: #dbe8f6; }
++.choose:focus-visible, .more summary:focus-visible { outline: 2px solid var(--accent); }
++.touched > *, .session-line > *, .no-session > *, .sessions > * { margin-right: 8px; }
++.session-line, .no-session { margin: 0 0 6px; padding: 2px 10px; border-left: 3px solid var(--line); }
++.no-session .why, .no-session .stage { color: var(--muted); font-size: 12px; }
++.dot { margin-right: 2px; color: var(--ok); }
++.dot[data-verdict=""] { color: var(--line); }
++.dot[data-verdict="FAIL"], .dot[data-verdict="REJECTED"], .dot[data-verdict="BLOCKED"] { color: var(--warn); }
++.dot[data-verdict="N/A"], .dot[data-verdict="INCONCLUSIVE"], .dot[data-verdict="DEFERRED"] { color: var(--muted); }
++.mark { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
++.mark[data-mark="sent"] { border-color: var(--ok); color: var(--ok); }
++/* The parts of a line stand side by side with no space in the text between them, so each is a box of
++   its own: a line breaks before one, not inside a word of it. */
++.dots, .mark, .begun, .cost, .owner, .mark-next, .mark-next-of { display: inline-block; }
++.cost { font-size: 12px; }
++.cost.none { color: var(--muted); }
++#marker {
++  margin: 12px 0 8px;
++  padding: 6px 10px;
++  border-top: 3px solid var(--ok);
++  border-bottom: 1px solid var(--line);
++}
++#marker h4 { margin: 0 0 2px; font-size: 13px; color: var(--ok); }
++.begun { padding: 0 5px; border: 1px solid var(--muted); border-radius: 3px; font-size: 11px; }
++.sessions { margin: 2px 0; padding: 2px 6px; font-size: 12px; }
++.sessions .none { color: var(--muted); }
++.session-list { padding-left: 14px; font-size: 14px; }
++
+ .goals, .nodes, .children { list-style: none; margin: 0; padding: 0; }
+ .children { padding-left: 18px; }
+ .goal, .node-head { padding: 2px 0; }
+@@ -171,9 +251,9 @@ body {
+ /* A phase line: its id and short name, then its marks. In a narrow tree each group has a row of its
+    own. The tint says done or under way at a glance; the stage is written on the line as well. */
+ #tree { container-type: inline-size; }
+-.phase { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
++.phase, .ahead { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
+ .phase[data-progress="done"] { background: #e6f2e8; }
+-.phase[data-progress="under-way"] { background: #fdf1cf; }
++.phase[data-progress="under-way"], .ahead[data-progress="under-way"] { background: #fdf1cf; }
+ @container (max-width: 860px) {
+   .line-name, .line-marks { display: block; }
+ }
+@@ -185,7 +265,7 @@ body {
+ .id { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
+ 
+ .phase-link, .node-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
+-.phase .stage, .phase .waiting { color: var(--muted); font-size: 12px; }
++.phase .stage, .phase .waiting, .ahead .stage, .ahead .waiting { color: var(--muted); font-size: 12px; }
+ .phase[data-finished="1"] .short { color: var(--muted); }
+ .badge-kind {
+   padding: 0 5px;
+@@ -246,6 +326,7 @@ body {
+ .block[data-held="1"] { border-style: dashed; }
+ .block .actor { float: right; color: var(--muted); font-size: 11px; }
+ .block .short { display: block; }
++.block .choose { margin-top: 3px; }
+ .block .held { display: block; color: var(--warn); font-size: 11px; }
+ 
+ /* The side panel */
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+index 78222ce..cd40d2d 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
++++ b/plugins/keel-surfaces/skills/keel-dashboard/web/app.js
+@@ -11,6 +11,10 @@
+ // side panel's width, and which headings are folded in each project whose ref is its name. The
+ // folds of any other project are held by this page alone and go when it closes.
+ //
++// What the sessions did and cost comes from the server's session records: ids, times, counts and
++// money. They hold no text of a conversation, so none can be shown. A gate's verdict is always the
++// state tool's; a session's card shows one only where that session's command recorded it.
++//
+ // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
+ // never puts this string in an API response; the dashboard suite looks for it in the browser's
+ // cache as the control for its no-store check.
+@@ -41,6 +45,12 @@
+     'unexplained': 'not named next'
+   };
+ 
++  // The state tool's commands that move a phase; a session that ran one on a phase worked on it.
++  var MOVING = ['record-verdict', 'set-stage', 'new-iteration', 'set-waiting', 'clear-waiting', 'hand-over', 'lift-cap'];
++  // How far the time in the report may stand from the command's own for them to be one recording.
++  var VERDICT_BEFORE = 2000;
++  var VERDICT_AFTER = 600000;
++
+   // ---- the key and the route, both in the fragment
+   function parseFragment(hash) {
+     var out = {};
+@@ -91,7 +101,8 @@
+   }
+ 
+   // Which headings of a project the user folded or unfolded, by heading key; a heading not in it is
+-  // as the page first draws it: Goals folded, the rest open.
++  // as the page first draws it: the tree, Goals in it and each workstream's sessions folded, the
++  // rest open.
+   var folds = Object.create(null);
+ 
+   function foldsOf(name, ref) {
+@@ -104,7 +115,8 @@
+   }
+ 
+   function isFolded(choices, foldKey) {
+-    return typeof choices[foldKey] === 'boolean' ? choices[foldKey] : foldKey === 'goals';
++    if (typeof choices[foldKey] === 'boolean') { return choices[foldKey]; }
++    return foldKey === 'goals' || foldKey === 'tree' || foldKey.indexOf('sessions:') === 0;
+   }
+ 
+   // A project whose quarantine is on leaves no entry holding its name, one kept from before it was
+@@ -277,6 +289,14 @@
+   // ---- the project view
+   var projectData = null;
+   var projectSig = '';
++  // The session records of one project, as last read, and the mark they were read at.
++  var sessions = { name: '', mark: '', doc: null };
++  // What the reader of the page did to the view of one project; it lasts through every redraw.
++  // 'moved' is whether the list was scrolled by hand; until then each redraw places it again.
++  var view = null;
++  function freshView(name) {
++    return { name: name, moved: false, listTop: 0, chosen: null, open: Object.create(null) };
++  }
+   var panelFor = '';
+   var panelToken = 0;
+ 
+@@ -376,9 +396,9 @@
+     return 'under-way';
+   }
+ 
+-  // A heading that folds the list under it: a button holding the heading's own parts, which says how
+-  // many lines it hides while folded. The list stays in the page. Folding draws nothing again, so
+-  // the button keeps the focus.
++  // A heading that folds the list under it: a button holding the heading's own parts, which says while
++  // folded how many of what it counts it hides. The list stays in the page. Folding draws nothing
++  // again, so the button keeps the focus.
+   function foldButton(v, foldKey, parts, list, count) {
+     var button = el('button', 'fold');
+     button.type = 'button';
+@@ -401,7 +421,7 @@
+     return button;
+   }
+ 
+-  // Everything drawn under a node: the epics, workstreams and phase lines below it.
++  // The epics, workstreams and phase lines below a node. A workstream's line of sessions is not counted.
+   function countUnder(v, n) {
+     var count = 0;
+     if (n.role === 'workstream') {
+@@ -413,6 +433,8 @@
+ 
+   // Brings a node's heading into view, unfolding it and each heading above it that hides it.
+   function revealNode(id) {
++    var whole = project.querySelector('#tree-head > button.fold[aria-expanded="false"]');
++    if (whole) { whole.click(); }
+     var item = project.querySelector('#plan li.node[data-node="' + CSS.escape(id) + '"]');
+     if (!item) { return; }
+     for (var at = item; at; at = at.parentElement ? at.parentElement.closest('li.node') : null) {
+@@ -452,8 +474,476 @@
+     node.appendChild(document.createTextNode(text.substring(at)));
+   }
+ 
+-  function phaseLine(v, ph) {
+-    var li = el('li', 'phase');
++  // ---- the sessions
++  function addInto(sum, part) {
++    sum.cost += Number(part.cost) || 0;
++    sum.responses += part.responses || 0;
++    (part.unpriced || []).forEach(function (u) { sum.unpriced[u.model] = (sum.unpriced[u.model] || 0) + u.responses; });
++    return sum;
++  }
++
++  function emptySum() { return { cost: 0, responses: 0, unpriced: {} }; }
++
++  // Tables over the records: what each phase cost, which sessions worked on it, and the last
++  // recording of each gate. 'read' is false until the server has read the sessions once.
++  function sessionTables(v) {
++    var doc = sessions.name === v.name ? sessions.doc : null;
++    var t = { read: !!doc, doc: doc, records: (doc && doc.records) || [], costOf: {}, workedOn: {}, named: {}, lastGate: {}, own: emptySum(), other: emptySum(), total: emptySum() };
++    t.records.forEach(function (r) {
++      addInto(t.total, r.total);
++      addInto(addInto(t.own, r.project.main), r.project.subagents);
++      (r.phases || []).forEach(function (share) {
++        var sum = v.phaseById[share.id] ? (t.costOf[share.id] = t.costOf[share.id] || emptySum()) : t.other;
++        addInto(addInto(sum, share.main), share.subagents);
++      });
++      r.touched = [];
++      (r.commands || []).forEach(function (c) {
++        t.named[c.id] = true;
++        if (MOVING.indexOf(c.verb) < 0) { return; }
++        if (r.touched.indexOf(c.id) < 0) {
++          r.touched.push(c.id);
++          (t.workedOn[c.id] = t.workedOn[c.id] || []).push(r);
++          if (v.phaseById[c.id]) { t.costOf[c.id] = t.costOf[c.id] || emptySum(); }
++        }
++        if (c.verb === 'record-verdict') {
++          var gateKey = c.id + ' ' + c.gate;
++          if (!t.lastGate[gateKey] || c.at >= t.lastGate[gateKey].at) { t.lastGate[gateKey] = c; }
++        }
++      });
++    });
++    return t;
++  }
++
++  // The verdict the report holds for a gate, when this command is the one that recorded it: the last
++  // recording of the gate in any record, at the time the report gives. '' otherwise.
++  function verdictOf(v, c) {
++    var ph = v.phaseById[c.id];
++    if (!ph || v.t.lastGate[c.id + ' ' + c.gate] !== c) { return ''; }
++    var apart = Date.parse((ph.verdictAt && ph.verdictAt[c.gate]) || '') - Date.parse(c.at);
++    if (!(apart >= -VERDICT_BEFORE && apart <= VERDICT_AFTER)) { return ''; }
++    return (ph.verdicts && ph.verdicts[c.gate]) || '';
++  }
++
++  function numberText(n) { return Number(n || 0).toLocaleString('en-US'); }
++
++  function moneyText(cost) {
++    if (cost > 0 && cost < 0.005) { return 'under $0.01'; }
++    return '$' + cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
++  }
++
++  function countText(n, one) { return numberText(n) + ' ' + one + (n === 1 ? '' : 's'); }
++
++  // A sum as text: its money, and the responses that have no rate, by model.
++  function sumText(sum) {
++    var models = Object.keys(sum.unpriced).sort();
++    var without = models.reduce(function (n, m) { return n + sum.unpriced[m]; }, 0);
++    var said = models.map(function (m) { return countText(sum.unpriced[m], 'response') + ' of ' + m; }).join(', ');
++    if (without && without === sum.responses) { return 'not priced: ' + said; }
++    return moneyText(sum.cost) + (without ? ' and ' + said + ' not priced' : '');
++  }
++
++  // Rounded far below a cent, so that adding many shares does not leave a tail of digits.
++  function exact(cost) { return String(Math.round(cost * 1e9) / 1e9); }
++
++  function costSpan(sum) {
++    var span = el('span', 'cost', sumText(sum));
++    span.setAttribute('data-cost', exact(sum.cost));
++    return span;
++  }
++
++  // The cost of one phase. A phase no session here worked on has none that is known, never zero.
++  function phaseCost(v, ph) {
++    if (v.t.costOf[ph.id]) { return costSpan(v.t.costOf[ph.id]); }
++    var span = el('span', 'cost none', v.t.read ? 'cost not known' : 'cost not read yet');
++    if (v.t.read) { span.title = 'no session here worked on this phase'; }
++    return span;
++  }
++
++  function dayOf(iso) {
++    var d = new Date(iso);
++    if (isNaN(d.getTime())) { return ''; }
++    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
++  }
++
++  function dayText(day, short) {
++    var p = day.split('-').map(Number);
++    var d = new Date(p[0], p[1] - 1, p[2]);
++    return d.toLocaleDateString('en-GB', short ? { day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
++  }
++
++  function clockText(iso) { return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
++
++  function whenText(r) {
++    var minutes = Math.round((Date.parse(r.end) - Date.parse(r.start)) / 60000);
++    var hours = Math.floor(minutes / 60);
++    var long = minutes < 1 ? 'under a minute' : (hours ? hours + ' h ' : '') + (minutes % 60) + ' min';
++    var over = dayOf(r.end) !== dayOf(r.start);
++    var text = clockText(r.start) + ' to ' + (over ? dayText(dayOf(r.end), true) + ' ' : '') + clockText(r.end) + ', ' + long;
++    if (r.days.length > 1) { text += ', on ' + r.days.length + ' days: ' + r.days.map(function (d) { return dayText(d, true); }).join(', '); }
++    return text;
++  }
++
++  function markSpan(kind, text, phaseId) {
++    var m = el('span', 'mark', text);
++    m.setAttribute('data-mark', kind);
++    if (phaseId) { m.setAttribute('data-of', phaseId); }
++    return m;
++  }
++
++  var SENT = {
++    'DONE': ['sent', 'sent something out'],
++    'N/A': ['sent-nothing', 'nothing to send out'],
++    'DEFERRED': ['sent-held', 'sending held back'],
++    '': ['sent-unknown', 'enact step recorded']
++  };
++
++  // One phase a session worked on: its link, a dot for each gate the session recorded, and marks.
++  function touchedRow(v, r, id) {
++    var row = el('div', 'touched');
++    row.setAttribute('data-phase', id);
++    row.appendChild(placeLink(v, id));
++    var ph = v.phaseById[id];
++    if (ph) { row.appendChild(el('span', 'short', shortName(ph.scope))); }
++    var last = {};
++    r.commands.forEach(function (c) { if (c.verb === 'record-verdict' && c.id === id) { last[c.gate] = c; } });
++    var dots = el('span', 'dots');
++    GATES.forEach(function (g) {
++      if (!last[g]) { return; }
++      var verdict = verdictOf(v, last[g]);
++      var dot = el('span', 'dot', '\u25CF');
++      dot.setAttribute('data-gate', g);
++      dot.setAttribute('data-verdict', verdict);
++      dot.title = g + ': ' + (verdict || 'recorded here; its verdict now is not from this session');
++      dot.setAttribute('role', 'img');
++      dot.setAttribute('aria-label', dot.title);
++      dots.appendChild(dot);
++    });
++    row.appendChild(dots);
++    if (last.enact) {
++      var sent = SENT[verdictOf(v, last.enact)] || SENT[''];
++      row.appendChild(markSpan(sent[0], sent[1], id));
++    }
++    if (last.record && ph && ph.kind === 'replan') { row.appendChild(markSpan('replan', 'changed the plan', id)); }
++    return row;
++  }
++
++  // "set up next" with the phases and workstreams the session registered; null when none.
++  function setUpMark(v, r) {
++    var ids = [];
++    r.commands.forEach(function (c) {
++      if ((c.verb === 'add-phase' || c.verb === 'add-workstream') && ids.indexOf(c.id) < 0) { ids.push(c.id); }
++    });
++    if (!ids.length) { return null; }
++    var box = el('span', 'set-up');
++    box.appendChild(markSpan('setup', 'set up next'));
++    addLinked(v, box, ' ' + ids.join(', '), ids);
++    return box;
++  }
++
++  function factsText(r) {
++    var parts = [];
++    if (r.modes.length) { parts.push('mode ' + r.modes.join(', ')); }
++    parts.push(r.models.length ? r.models.join(', ') : 'no response of a model');
++    if (r.efforts.length) { parts.push('effort ' + r.efforts.join(', ')); }
++    return parts.join('; ');
++  }
++
++  function contextText(r) {
++    return 'context ' + numberText(r.context.last) + ' tokens at the end, ' + numberText(r.context.peak) + ' at its peak; ' +
++      (r.context.compactions ? countText(r.context.compactions, 'compaction') : 'no compaction');
++  }
++
++  function detailsOf(v, r, place) {
++    var box = el('details', 'more');
++    var openKey = place + ':' + r.session;
++    var summary = el('summary', null, 'Details');
++    summary.setAttribute('data-keep', 'more:' + openKey);
++    box.appendChild(summary);
++    box.open = !!view.open[openKey];
++    box.addEventListener('toggle', function () { view.open[openKey] = box.open; });
++    var list = el('ul', 'more-lines');
++    function line(kind, text) {
++      var li = el('li', null, text);
++      li.setAttribute('data-line', kind);
++      list.appendChild(li);
++    }
++    var tokens = r.total.tokens;
++    line('responses', countText(r.total.responses, 'response') + ', ' + numberText(r.subagents.responses) + ' of them by subagents');
++    line('tokens', 'tokens: ' + numberText(tokens.input) + ' input, ' + numberText(tokens.cacheRead) + ' read from the cache, ' + numberText(tokens.cacheWrite) +
++      ' written to it (' + numberText(tokens.cacheWrite1h) + ' for an hour), ' + numberText(tokens.output) + ' output');
++    line('subagents', "subagents' share: " + sumText(addInto(emptySum(), r.subagents)) + (r.subagentModels.length ? ', ' + r.subagentModels.join(', ') : ''));
++    r.total.unpriced.forEach(function (u) { line('unpriced', countText(u.responses, 'response') + ' of ' + u.model + ' not priced: no rate for it'); });
++    line('entrypoint', 'opened from ' + (r.entrypoint || 'a place not recorded'));
++    line('rates', 'list prices read ' + r.ratesRead + (v.t.doc.rates && v.t.doc.rates.source ? ' from ' + v.t.doc.rates.source : ''));
++    if (r.unlisted) { line('unlisted', countText(r.unlisted, 'command') + ' named a phase this project does not have'); }
++    if (r.unreadableLines) { line('unreadable', countText(r.unreadableLines, 'line') + ' of the transcript could not be read'); }
++    if (r.filesGone) { line('gone', countText(r.filesGone, 'subagent file') + ' had gone, so that cost is missing'); }
++    box.appendChild(list);
++    return box;
++  }
++
++  // A session that worked on a phase, in the list or in a workstream's box ('place').
++  function sessionCard(v, r, place) {
++    var li = el('li', 'card');
++    li.setAttribute('data-session', r.session);
++    li.setAttribute('data-day', r.days[0]);
++    li.setAttribute('data-phases', r.touched.join(' '));
++    li.setAttribute('data-cost', exact(r.total.cost));
++    var head = el('div', 'card-head');
++    head.appendChild(el('span', 'when', whenText(r)));
++    head.appendChild(costSpan(addInto(emptySum(), r.total)));
++    li.appendChild(head);
++    r.touched.forEach(function (id) { li.appendChild(touchedRow(v, r, id)); });
++    var setUp = setUpMark(v, r);
++    if (setUp) { li.appendChild(setUp); }
++    li.appendChild(el('div', 'facts', factsText(r)));
++    li.appendChild(el('div', 'context', contextText(r)));
++    var foot = el('div', 'card-foot');
++    if (r.touched.some(function (id) { return v.phaseById[id]; })) {
++      foot.appendChild(chooseButton('session', r.session, 'Mark in the lanes', place));
++      chooseOnClick(li, 'session', r.session);
++    }
++    foot.appendChild(detailsOf(v, r, place));
++    li.appendChild(foot);
++    return li;
++  }
++
++  // A session that worked on no phase: one line.
++  function sessionLine(v, r) {
++    var li = el('li', 'session-line');
++    li.setAttribute('data-session', r.session);
++    li.setAttribute('data-day', r.days[0]);
++    li.setAttribute('data-cost', exact(r.total.cost));
++    li.appendChild(el('span', 'when', whenText(r)));
++    li.appendChild(el('span', 'about', 'no phase'));
++    var setUp = setUpMark(v, r);
++    if (setUp) { li.appendChild(setUp); }
++    li.appendChild(el('span', 'facts', factsText(r)));
++    li.appendChild(costSpan(addInto(emptySum(), r.total)));
++    return li;
++  }
++
++  // Items ({ day, at, node }) under a heading for each day, oldest first.
++  function addDays(box, items) {
++    items.sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? -1 : 1) : a.at - b.at; });
++    var list = null; var day = '';
++    items.forEach(function (item) {
++      if (!list || item.day !== day) {
++        day = item.day;
++        var section = el('section', 'day');
++        section.setAttribute('data-day', day);
++        section.appendChild(el('h4', null, dayText(day)));
++        list = el('ul', 'day-items');
++        section.appendChild(list);
++        box.appendChild(section);
++      }
++      list.appendChild(item.node);
++    });
++  }
++
++  function lastVerdictAt(ph) {
++    var last = NaN;
++    GATES.forEach(function (g) {
++      var at = Date.parse((ph.verdictAt && ph.verdictAt[g]) || '');
++      if (!isNaN(at) && !(last >= at)) { last = at; }
++    });
++    return last;
++  }
++
++  // A finished phase no session here worked on: its id, its name and why it has no card.
++  function noSessionLine(v, ph, why) {
++    var li = el('li', 'no-session');
++    li.setAttribute('data-phase', ph.id);
++    li.appendChild(phaseLink(v.ref, ph.id));
++    li.appendChild(el('span', 'short', shortName(ph.scope)));
++    if (why.indexOf(ph.stage) < 0) { li.appendChild(el('span', 'stage', ph.stage)); }
++    li.appendChild(el('span', 'why', why));
++    li.appendChild(phaseCost(v, ph));
++    return li;
++  }
++
++  // What the figures are and are not.
++  function renderListNote(v, data) {
++    var box = el('div', 'note');
++    box.id = 'list-note';
++    function line(kind, text) {
++      var d = el('div', null, text);
++      d.setAttribute('data-note', kind);
++      box.appendChild(d);
++      return d;
++    }
++    var state = data.sessions || {};
++    if (state.error) { line('error', state.error + (v.t.read ? '; what is shown is from the reading before' : '')).className = 'error'; }
++    if (!v.t.read) {
++      line('unread', state.error ? 'No session has been read.' : 'The sessions have not been read yet. The first reading of a project can take a minute.');
++      return box;
++    }
++    var rates = v.t.doc.rates || {};
++    box.setAttribute('data-total', exact(v.t.total.cost));
++    box.setAttribute('data-own', exact(v.t.own.cost));
++    line('total', countText(v.t.records.length, 'session') + ', ' + sumText(v.t.total) + ' in all; ' + sumText(v.t.own) + ' of it belongs to no phase.');
++    line('price', 'Each cost is at list price, not the amount billed' + (rates.source ? '; the rates are from ' + rates.source + ', read ' + rates.read : '') + '.');
++    line('machine', 'Only the sessions of this machine are counted.');
++    if (v.t.other.responses) { line('other', sumText(v.t.other) + ' belongs to phases this project no longer has.'); }
++    var older = v.t.records.filter(function (r) { return rates.read && r.ratesRead !== rates.read; }).length;
++    if (older) { line('older', countText(older, 'session') + ' whose transcript is gone keep' + (older === 1 ? 's' : '') + ' an earlier rate.'); }
++    var problems = v.t.doc.problems || [];
++    if (problems.length) { line('problems', 'The reading reported: ' + problems.join('; ')).className = 'error'; }
++    return box;
++  }
++
++  function placeOf(v, ph) {
++    if (typeof ph.order === 'number') { return ph.order; }
++    var ws = v.nodes[ph.ws];
++    return ws && typeof ws.order === 'number' ? ws.order : Infinity;
++  }
++
++  // The list: finished and past work by day, the marker that names what is next, then every
++  // unfinished phase in the project's run order.
++  function renderList(v, list) {
++    var phases = v.m.phases || [];
++    var before = [];
++    if (v.t.read) {
++      var items = v.t.records.map(function (r) {
++        return { day: r.days[0], at: Date.parse(r.start), node: r.touched.length ? sessionCard(v, r, 'list') : sessionLine(v, r) };
++      });
++      phases.forEach(function (ph) {
++        if (!FINISHED[ph.stage] || v.t.costOf[ph.id]) { return; }
++        var at = lastVerdictAt(ph);
++        if (isNaN(at)) {
++          before.push(noSessionLine(v, ph, ph.stage === 'abandoned' ? 'abandoned before it started' : 'finished on a day not known'));
++          return;
++        }
++        var line = noSessionLine(v, ph, v.t.named[ph.id] ? 'no session worked on this phase here' : 'no session of this phase is on this machine');
++        line.setAttribute('data-day', dayOf(at));
++        items.push({ day: dayOf(at), at: at, node: line });
++      });
++      addDays(list, items);
++      if (!items.length) { list.appendChild(el('div', 'nothing', 'No session yet.')); }
++      if (before.length) {
++        var apart = el('ul', 'day-items');
++        apart.id = 'undated';
++        before.forEach(function (node) { apart.appendChild(node); });
++        list.appendChild(apart);
++      }
++    } else {
++      list.appendChild(el('div', 'nothing', 'Past work is shown once the sessions have been read.'));
++    }
++
++    var marker = el('div', null);
++    marker.id = 'marker';
++    marker.appendChild(el('h4', null, 'Next'));
++    marker.appendChild(nextItems(v));
++    list.appendChild(marker);
++
++    var ahead = el('ul', 'nodes');
++    ahead.id = 'ahead';
++    phases.filter(function (ph) { return !FINISHED[ph.stage]; }).sort(function (a, b) {
++      var pa = placeOf(v, a); var pb = placeOf(v, b);
++      return pa !== pb ? (pa < pb ? -1 : 1) : phaseSort(a, b);
++    }).forEach(function (ph) { ahead.appendChild(phaseLine(v, ph, 'ahead')); });
++    if (!ahead.firstChild) { ahead.appendChild(el('li', 'nothing', 'No unfinished phase.')); }
++    list.appendChild(ahead);
++  }
++
++  // Scrolls the list so that the marker is in view with the latest day above it.
++  function placeList(list) {
++    var marker = list.querySelector('#marker').getBoundingClientRect();
++    var days = list.querySelectorAll('.day');
++    var top = list.getBoundingClientRect().top - list.scrollTop;
++    var from = marker.top - top;
++    var to = marker.bottom - top;
++    var day = days.length ? days[days.length - 1].getBoundingClientRect().top - top : from;
++    list.scrollTop = to - day <= list.clientHeight ? day : Math.max(to - list.clientHeight, from - list.clientHeight / 2);
++  }
++
++  // A workstream's sessions, folded at first: the cards of those that worked on one of its phases.
++  function sessionBox(v, n) {
++    var phases = v.phasesOf[n.id] || [];
++    if (!phases.length || !v.t.read) { return null; }
++    var li = el('li', 'sessions');
++    li.setAttribute('data-ws', n.id);
++    var total = emptySum();
++    var known = false;
++    phases.forEach(function (ph) {
++      var sum = v.t.costOf[ph.id];
++      if (!sum) { return; }
++      known = true;
++      addInto(total, { cost: sum.cost, responses: sum.responses, unpriced: Object.keys(sum.unpriced).map(function (m) { return { model: m, responses: sum.unpriced[m] }; }) });
++    });
++    var held = v.t.records.filter(function (r) {
++      return r.touched.some(function (id) { return v.phaseById[id] && v.phaseById[id].ws === n.id; });
++    });
++    if (!held.length) {
++      li.appendChild(el('span', 'none', 'No session of it is on this machine.'));
++      if (known) { li.appendChild(costSpan(total)); }
++      return li;
++    }
++    li.setAttribute('data-total', exact(total.cost));
++    var list = el('div', 'session-list');
++    addDays(list, held.map(function (r) { return { day: r.days[0], at: Date.parse(r.start), node: sessionCard(v, r, n.id) }; }));
++    li.appendChild(foldButton(v, 'sessions:' + n.id, [el('span', 'word', 'Sessions'), costSpan(total)], list, held.length));
++    li.appendChild(list);
++    return li;
++  }
++
++  // ---- choosing a phase's block or a session's card, which marks the other
++  function chosenIs(kind, id) { return !!view.chosen && view.chosen.kind === kind && view.chosen.id === id; }
++
++  function setMark(node, name, on) {
++    if (on) { node.setAttribute(name, '1'); } else { node.removeAttribute(name); }
++  }
++
++  function showChoice() {
++    var held = [];
++    Array.prototype.forEach.call(project.querySelectorAll('li.card'), function (card) {
++      var phases = card.getAttribute('data-phases').split(' ');
++      var id = card.getAttribute('data-session');
++      setMark(card, 'data-chosen', chosenIs('session', id));
++      if (chosenIs('session', id)) { held = phases; }
++      setMark(card, 'data-lit', !!view.chosen && view.chosen.kind === 'phase' && phases.indexOf(view.chosen.id) >= 0);
++    });
++    Array.prototype.forEach.call(project.querySelectorAll('.block'), function (block) {
++      var id = block.getAttribute('data-phase');
++      setMark(block, 'data-chosen', chosenIs('phase', id));
++      setMark(block, 'data-lit', held.indexOf(id) >= 0);
++    });
++    Array.prototype.forEach.call(project.querySelectorAll('button.choose'), function (b) {
++      b.setAttribute('aria-pressed', chosenIs(b.getAttribute('data-choose'), b.getAttribute('data-id')) ? 'true' : 'false');
++    });
++  }
++
++  function choose(kind, id) {
++    view.chosen = chosenIs(kind, id) ? null : { kind: kind, id: id };
++    showChoice();
++    if (view.chosen && kind === 'phase') {
++      var first = project.querySelector('#list li.card[data-lit]');
++      if (first) { first.scrollIntoView({ block: 'center' }); }
++    }
++  }
++
++  function chooseButton(kind, id, text, place) {
++    var b = el('button', 'choose', text);
++    b.type = 'button';
++    b.setAttribute('data-choose', kind);
++    b.setAttribute('data-id', id);
++    b.setAttribute('data-keep', 'choose:' + place + ':' + id);
++    b.addEventListener('click', function () { choose(kind, id); });
++    return b;
++  }
++
++  // A click on the card or block itself does what its button does; one on a control in it, or one
++  // that ends a selection of text, does not.
++  function chooseOnClick(node, kind, id) {
++    node.classList.add('choosable');
++    node.addEventListener('click', function (e) {
++      if (e.target.closest('a, button, details') || String(window.getSelection())) { return; }
++      choose(kind, id);
++    });
++  }
++
++  function phaseLine(v, ph, cls) {
++    var li = el('li', cls || 'phase');
+     li.setAttribute('data-phase', ph.id);
+     li.setAttribute('data-stage', ph.stage);
+     li.setAttribute('data-kind', ph.kind || 'deliver');
+@@ -468,6 +958,7 @@
+     name.appendChild(phaseLink(v.ref, ph.id));
+     name.appendChild(el('span', 'short', shortName(ph.scope)));
+     marks.appendChild(el('span', 'stage', ph.stage));
++    if (cls === 'ahead' && progressOf(ph.stage) === 'under-way') { marks.appendChild(el('span', 'begun', 'started')); }
+     if (ph.stage === 'waiting' && ph.waitingOn) {
+       marks.appendChild(el('span', 'waiting', 'waiting on ' + ph.waitingOn + (ph.reviewOn ? ', check again ' + ph.reviewOn : '')));
+     }
+@@ -483,6 +974,7 @@
+       gates.appendChild(mark);
+     });
+     marks.appendChild(gates);
++    marks.appendChild(phaseCost(v, ph));
+     if (v.shared && ph.owner) { marks.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
+     if (ph.stage === 'handed-over' && ph.handedOverTo) { marks.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
+     if (ph.continues) { marks.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
+@@ -549,6 +1041,8 @@
+       addNextMarks(v, li, li, n.id);
+       if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
+       if (n.role === 'workstream') {
++        var held = sessionBox(v, n);
++        if (held) { inner.appendChild(held); }
+         (v.phasesOf[n.id] || []).forEach(function (ph) {
+           if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, ph)); }
+         });
+@@ -614,6 +1108,11 @@
+           b.setAttribute('data-held', '1');
+           b.appendChild(el('span', 'held', 'held by re-plan ' + (hold.ids || []).join(', ')));
+         }
++        var worked = (v.t.workedOn[ph.id] || []).length;
++        if (worked) {
++          b.appendChild(chooseButton('phase', ph.id, countText(worked, 'session'), 'lanes'));
++          chooseOnClick(b, 'phase', ph.id);
++        }
+         row.appendChild(b);
+       });
+       lane.appendChild(row);
+@@ -674,12 +1173,60 @@
+     if (wrap) { drawArrows(wrap); }
+   }
+ 
++  // What is named next: this person's item, each other person's, and what nobody owns.
++  function nextItems(v) {
++    var nx = el('ul', 'next-items');
++    nx.id = 'next-items';
++    var m = v.m;
++    if (m.next && m.next.id) {
++      var mine = el('li', 'yours');
++      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
++      mine.setAttribute('data-id', m.next.id);
++      nx.appendChild(mine);
++    } else {
++      nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
++    }
++    (m.others || []).forEach(function (o) {
++      var li = el('li', 'other', (o.name || o.person) + ': ');
++      addLinked(v, li, o.text, o.ids || []);
++      li.setAttribute('data-person', o.person);
++      nx.appendChild(li);
++    });
++    (m.unowned || []).forEach(function (u) {
++      var li = el('li', 'unowned', 'unowned: ');
++      addLinked(v, li, u.text, [u.id]);
++      li.setAttribute('data-id', u.id);
++      nx.appendChild(li);
++    });
++    return nx;
++  }
++
++  // Drawing again replaces every element. These two find the one that had the focus among the new:
++  // by its own key where it has one, a link by its text and its place among the like in its part.
++  function focusOf(node) {
++    if (!node || !project.contains(node) || node === project) { return null; }
++    var name = node.getAttribute('data-head') ? 'data-head' : 'data-keep';
++    if (node.getAttribute(name)) { return { selector: '[' + name + '="' + CSS.escape(node.getAttribute(name)) + '"]', at: 0 }; }
++    var part = node.closest('#list, #tree, #lanes');
++    if (node.tagName !== 'A' || !part) { return null; }
++    var selector = '#' + part.id + ' a[href="' + CSS.escape(node.getAttribute('href')) + '"]';
++    return { selector: selector, at: Array.prototype.indexOf.call(project.querySelectorAll(selector), node) };
++  }
++
++  function focusAgain(kept) {
++    var again = kept && project.querySelectorAll(kept.selector)[kept.at];
++    if (again) { again.focus({ preventScroll: true }); }
++  }
++
+   function renderProject(data) {
+-    // Drawing again replaces every element, so a heading that had the focus gets it back.
+-    var active = document.activeElement;
+-    var focused = active && project.contains(active) ? active.getAttribute('data-head') : null;
++    if (!view || view.name !== data.name) { view = freshView(data.name); }
++    var kept = focusOf(document.activeElement);
++    var pageAt = window.scrollY;
++    var oldWrap = project.querySelector('.lanes-wrap');
++    var lanesAt = oldWrap ? oldWrap.scrollLeft : 0;
+     clear(project);
+     var v = viewModel(data);
++    v.t = sessionTables(v);
+     var head = el('div', 'project-head');
+     head.appendChild(el('h2', null, data.name));
+     head.lastChild.id = 'project-name';
+@@ -707,35 +1254,24 @@
+     if (!(data.entries || []).length) { att.appendChild(el('li', 'nothing', 'Nothing needs you here.')); }
+     project.appendChild(att);
+ 
+-    project.appendChild(el('h3', null, 'Next'));
+-    var nx = el('ul', 'next-items');
+-    nx.id = 'next-items';
+-    var m = v.m;
+-    if (m.next && m.next.id) {
+-      var mine = el('li', 'yours');
+-      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
+-      mine.setAttribute('data-id', m.next.id);
+-      nx.appendChild(mine);
+-    } else {
+-      nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
+-    }
+-    (m.others || []).forEach(function (o) {
+-      var li = el('li', 'other', (o.name || o.person) + ': ');
+-      addLinked(v, li, o.text, o.ids || []);
+-      li.setAttribute('data-person', o.person);
+-      nx.appendChild(li);
+-    });
+-    (m.unowned || []).forEach(function (u) {
+-      var li = el('li', 'unowned', 'unowned: ');
+-      addLinked(v, li, u.text, [u.id]);
+-      li.setAttribute('data-id', u.id);
+-      nx.appendChild(li);
+-    });
+-    project.appendChild(nx);
++    project.appendChild(el('h3', null, 'Sessions by day, and what comes next'));
++    project.appendChild(renderListNote(v, data));
++    var list = el('div', null);
++    list.id = 'list';
++    list.tabIndex = 0;
++    list.setAttribute('role', 'region');
++    list.setAttribute('aria-label', 'Sessions by day, and what comes next');
++    list.setAttribute('data-keep', 'list');
++    renderList(v, list);
++    project.appendChild(list);
+ 
+     var tree = el('div', 'tree');
+     tree.id = 'tree';
+     renderTree(v, tree);
++    var treeHead = el('h3', null);
++    treeHead.id = 'tree-head';
++    treeHead.appendChild(foldButton(v, 'tree', [el('span', null, 'Goals and plan')], tree, (v.m.goals || []).length + (v.m.nodes || []).length + (v.m.phases || []).length));
++    project.appendChild(treeHead);
+     project.appendChild(tree);
+ 
+     var lanes = el('div', 'lanes');
+@@ -743,10 +1279,15 @@
+     project.appendChild(lanes);
+     renderLanes(v, lanes);
+ 
+-    if (focused) {
+-      var again = project.querySelector('[data-head="' + CSS.escape(focused) + '"]');
+-      if (again) { again.focus({ preventScroll: true }); }
+-    }
++    showChoice();
++    if (view.moved) { list.scrollTop = view.listTop; } else { placeList(list); }
++    view.listTop = list.scrollTop;
++    list.addEventListener('scroll', function () {
++      if (Math.abs(list.scrollTop - view.listTop) > 2) { view.moved = true; view.listTop = list.scrollTop; }
++    });
++    project.querySelector('.lanes-wrap').scrollLeft = lanesAt;
++    focusAgain(kept);
++    window.scrollTo(window.scrollX, pageAt);
+   }
+ 
+   // ---- the side panel
+@@ -833,7 +1374,15 @@
+     var route = currentRoute();
+     home.hidden = !!route.p;
+     project.hidden = !route.p;
+-    if (!route.p) { closePanel(); projectData = null; projectSig = ''; clear(project); }
++    if (!route.p) { closePanel(); leaveProject(); }
++  }
++
++  function leaveProject() {
++    projectData = null;
++    projectSig = '';
++    view = null;
++    sessions = { name: '', mark: '', doc: null };
++    clear(project);
+   }
+ 
+   function getJson(url) {
+@@ -844,14 +1393,32 @@
+     });
+   }
+ 
++  // Reads a project's session records again when their mark moved. One that cannot be read leaves
++  // the records of the reading before, and the page is drawn with those.
++  function loadSessions(data) {
++    var mark = (data.sessions && data.sessions.mark) || '';
++    if (sessions.name === data.name && sessions.mark === mark) { return Promise.resolve(null); }
++    if (sessions.name !== data.name || !mark) { sessions = { name: data.name, mark: '', doc: null }; }
++    if (!mark) { return Promise.resolve(null); }
++    return getJson('/api/sessions?name=' + encodeURIComponent(data.ref)).then(function (doc) {
++      if (sessions.name === data.name) { sessions = { name: data.name, mark: mark, doc: doc }; }
++      return null;
++    }).catch(function (err) { return err; });
++  }
++
+   function pollProject() {
+     var route = currentRoute();
+     if (!route.p) { return Promise.resolve(); }
+-    return getJson('/api/project?name=' + encodeURIComponent(route.p)).then(function (data) {
+-      if (currentRoute().p !== route.p) { return; }
++    var data = null;
++    return getJson('/api/project?name=' + encodeURIComponent(route.p)).then(function (answer) {
++      if (currentRoute().p !== route.p) { return null; }
++      data = answer;
++      return loadSessions(answer);
++    }).then(function (failed) {
++      if (!data || currentRoute().p !== route.p) { return; }
+       var copy = JSON.parse(JSON.stringify(data));
+       delete copy.at;
+-      var sig = JSON.stringify(copy);
++      var sig = sessions.mark + JSON.stringify(copy);
+       var changed = sig !== projectSig;
+       if (changed) {
+         projectSig = sig;
+@@ -863,6 +1430,7 @@
+       if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph }); }
+       var now = currentRoute();
+       if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
++      if (failed) { throw failed; }
+     });
+   }
+ 
+@@ -936,7 +1504,7 @@
+     var before = projectData ? projectData.ref : '';
+     showRoute();
+     var route = currentRoute();
+-    if (route.p !== before) { projectData = null; projectSig = ''; clear(project); closePanel(); }
++    if (route.p !== before) { leaveProject(); closePanel(); }
+     if (key) { poll(); }
+   });
+ 
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1 b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+index e6d636e..0e3137b 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
++++ b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-dashboard.ps1
+@@ -7,15 +7,24 @@
+     carries the lines 'status -Actionable' prints, each with its kind. It reads a project again only
+     when the write time of the path its report names has moved (checked every 2 s), and takes the
+     reading of the git remote ('status -Report -Remote') once a minute per project and when the page
+-    asks. It writes no file.
++    asks. It writes no file and opens no transcript.
++
++    THE SESSIONS. What each Claude Code session of a project did and cost comes from a script of its
++    own, keel-sessions.ps1 beside this one, run as a child: one at a time for all projects, beside the
++    state tool's reads and never on the request loop. That script reads the transcripts and writes its
++    records under %USERPROFILE%\.keel\dashboard\sessions\. It starts for a project once after the
++    server does, and then at most once a minute and only when a transcript moved: this server looks at
++    the names, sizes and write times of the .jsonl files in the transcript folders whose names begin
++    as the reader said the project's do. A run that failed is not tried again until one moves.
+ 
+       -Port <n>          the port on 127.0.0.1 (default 47800)
+       -NoBrowser         print the page's address, with its key, instead of opening a browser
+       -StateTool <path>  the path of keel-state.ps1. Without it, the copy beside this plugin in a
+                          clone of the keel repository is used if it exists; an installed copy keeps
+                          each plugin in a folder of its own, so there it must be given.
++      -SessionReader <path>  another session reader than keel-sessions.ps1 beside this script
+ 
+-    Exit 2: -Port or -StateTool cannot be used. Exit 3: the listener could not start (the port is
++    Exit 2: -Port, -StateTool or -SessionReader cannot be used. Exit 3: the listener could not start (the port is
+     taken, say). Otherwise it runs until its process is stopped.
+ 
+     THE GUARD. It listens on 127.0.0.1 alone. At each start it makes a 64-hex key, which reaches the
+@@ -32,12 +41,15 @@
+     unfinished phase is or is not next, next, others, unowned, who this machine is and every person,
+     all taken from that project's last 'status -Report'. The project's root, each phase's stored
+     promptPath and the folders the report names stay in this process; the page never sees a path.
++    'sessions' in it holds a mark that changes with the session records, and why the last reading of
++    them failed. GET /api/sessions?name=<project> sends the records themselves, as the reader printed
++    them but for the transcript folder names; it is 404 until they have been read once.
+ 
+     THE NAME IN AN ADDRESS. A browser keeps the addresses it opens, so each project is sent with a
+     'ref', the text the page puts in an address: the project's name, or, where 'list -Json' says its
+     quarantine is on or could not be read, a code: 'q-' and 16 hex characters made from the name and
+     the root. The code is made in memory at each reading of the list, so it is the same after a
+-    restart. Both routes above take a project's name or its code, whichever its ref is now; a
++    restart. Each route above takes a project's name or its code, whichever its ref is now; a
+     project's exact name wins.
+ 
+     DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
+@@ -54,7 +66,8 @@
+ param(
+     [int]$Port = 47800,
+     [switch]$NoBrowser,
+-    [string]$StateTool = ''
++    [string]$StateTool = '',
++    [string]$SessionReader = ''
+ )
+ 
+ $ErrorActionPreference = 'Stop'
+@@ -83,6 +96,14 @@ else {
+     exit 2
+ }
+ 
++$KdReader = $SessionReader
++if ([string]::IsNullOrWhiteSpace($KdReader)) { $KdReader = Join-Path $PSScriptRoot 'keel-sessions.ps1' }
++if (-not (Test-Path -LiteralPath $KdReader -PathType Leaf)) {
++    [Console]::Error.WriteLine("keel-dashboard: the session reader '$KdReader' is not a file.")
++    exit 2
++}
++$KdReader = (Resolve-Path -LiteralPath $KdReader).Path
++
+ $KdWeb = Join-Path (Split-Path -Parent $PSScriptRoot) 'web'
+ # The only files served, by request path. Nothing is served from a path built from a request.
+ $KdStatic = @{
+@@ -160,15 +181,15 @@ function ConvertTo-KdQuoted {
+     return $kdSb.ToString()
+ }
+ 
+-# One state-tool process. $KdCall is the text after the tool's path: the verb and the parameter
++# One child process running a script. $KdCall is the text after its path: the verb and the parameter
+ # names are written here, bare, and only values are quoted, because a quoted '-Path' is bound as a
+-# positional value and refused. The child sets its console output to UTF-8 first, since the tool
+-# writes its report with Write-Output, which otherwise uses the console's code page.
++# positional value and refused. The child sets its console output to UTF-8 first, since the state
++# tool writes its report with Write-Output, which otherwise uses the console's code page.
+ function Start-KdRead {
+-    param([string]$KdCall)
++    param([string]$KdScript, [string]$KdCall)
+     $kdCmd = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding(`$false)`n" +
+              "`$global:LASTEXITCODE = 0`n" +
+-             "& $(ConvertTo-KdQuoted $KdTool) $KdCall`n" +
++             "& $(ConvertTo-KdQuoted $KdScript) $KdCall`n" +
+              "exit `$LASTEXITCODE`n"
+     $kdPsi = New-Object System.Diagnostics.ProcessStartInfo
+     $kdPsi.FileName = Join-Path $PSHOME 'powershell.exe'
+@@ -188,14 +209,14 @@ function Start-KdRead {
+     }
+ }
+ 
+-# Finished: the exit code and both streams. Still running: $null. Over 120 s: stopped, and an error.
++# Finished: the exit code and both streams. Still running: $null. Over its limit: stopped, and an error.
+ function Get-KdReadResult {
+-    param($KdRun)
++    param($KdRun, [int]$KdLimit = 120, [string]$KdWhat = 'the state tool')
+     if (-not $KdRun.Proc.HasExited) {
+-        if (([DateTime]::UtcNow - $KdRun.Started).TotalSeconds -lt 120) { return $null }
++        if (([DateTime]::UtcNow - $KdRun.Started).TotalSeconds -lt $KdLimit) { return $null }
+         try { $KdRun.Proc.Kill() } catch { }
+         try { [void]$KdRun.Proc.WaitForExit(5000) } catch { }
+-        return [pscustomobject]@{ Code = -1; Out = ''; Err = 'the state tool ran for over 120 s and was stopped' }
++        return [pscustomobject]@{ Code = -1; Out = ''; Err = "$KdWhat ran for over $KdLimit s and was stopped" }
+     }
+     $KdRun.Proc.WaitForExit()
+     $kdCode = $KdRun.Proc.ExitCode
+@@ -213,9 +234,17 @@ function Get-KdProp {
+     return $kdP.Value
+ }
+ 
++# The first line a child wrote. PowerShell itself writes to a redirected error stream as XML: progress
++# records, which are dropped, and an uncaught error's text, which is read out of it.
+ function Get-KdFirstLine {
+     param([string]$KdText)
+     if ([string]::IsNullOrWhiteSpace($KdText)) { return '' }
++    $KdText = [regex]::Replace($KdText, '#< CLIXML\r?\n?', '')
++    $KdText = [regex]::Replace($KdText, '<Objs [\s\S]*?</Objs>', {
++            param($KdM)
++            $kdErrs = -join @([regex]::Matches($KdM.Value, '<S S="Error">([^<]*)</S>') | ForEach-Object { $_.Groups[1].Value })
++            [System.Net.WebUtility]::HtmlDecode(($kdErrs -replace '_x000D_', '' -replace '_x000A_', "`n"))
++        })
+     foreach ($kdL in ($KdText -split "`r?`n")) { if (-not [string]::IsNullOrWhiteSpace($kdL)) { return $kdL.Trim() } }
+     return ''
+ }
+@@ -248,6 +277,8 @@ function New-KdProject {
+         LocalReadAt = $null; RemoteReadAt = $null; Error = $null
+         Run = $null; RunRemote = $false; WantLocal = $false; WantRemote = $true
+         LastRemoteStart = [DateTime]::MinValue
++        SessText = ''; SessMark = ''; SessError = $null; SessHeads = @(); SessStamp = $null
++        SessStart = [DateTime]::MinValue; SessNextCheck = [DateTime]::MinValue
+     }
+ }
+ 
+@@ -258,6 +289,10 @@ $script:KdListWanted = $true
+ $script:KdNextList = [DateTime]::MinValue
+ $script:KdListError = $null
+ $KdMaxRuns = 2
++# The one session reader running, and the project it reads.
++$script:KdSessRun = $null
++$script:KdSessFor = $null
++$KdSessLimit = 600
+ 
+ # A project's code: the same at every start for one name and root, and it does not show the name.
+ function Get-KdCode {
+@@ -308,6 +343,7 @@ function Use-KdList {
+         if (-not $kdP.RootExists) {
+             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
+             $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
++            $kdP.SessText = ''; $kdP.SessMark = ''; $kdP.SessError = $null; $kdP.SessStart = [DateTime]::MinValue
+         }
+     }
+     foreach ($kdOld in @($script:KdProjects.Keys)) {
+@@ -410,9 +446,11 @@ function Set-KdModel {
+         $kdId = [string](Get-KdProp $kdPh 'id' '')
+         $kdGates = Get-KdProp $kdPh 'gates' $null
+         $kdV = [ordered]@{}
++        $kdVAt = [ordered]@{}
+         foreach ($kdGn in $KdGateNames) {
+             $kdE = Get-KdProp $kdGates $kdGn $null
+             $kdV[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'verdict' '') } else { '' })
++            $kdVAt[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'at' '') } else { '' })
+         }
+         $kdPrompt = [string](Get-KdProp $kdPh 'promptPath' '')
+         $kdDocs[$kdId] = [pscustomobject]@{ Folder = [string](Get-KdProp $kdFolders $kdId ''); Prompt = $kdPrompt }
+@@ -424,6 +462,7 @@ function Set-KdModel {
+             continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
+             waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); reviewOn = [string](Get-KdProp $kdPh 'reviewOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
+             needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
++            verdictAt = $kdVAt
+         }
+     })
+     $kdUnfinished = @(foreach ($kdU in @(Get-KdProp $KdJ 'unfinished' @())) {
+@@ -457,6 +496,116 @@ function Set-KdModel {
+     $KdP.Docs = $kdDocs
+ }
+ 
++# ---------------------------------------------------------------------------
++# Reading the sessions
++# ---------------------------------------------------------------------------
++Add-Type -AssemblyName System.Web.Extensions
++$KdSer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
++$KdSer.MaxJsonLength = [int]::MaxValue
++
++# The name Claude Code gives the transcript folder of a working directory, as the reader makes it.
++function Get-KdHead {
++    param([string]$KdFolder)
++    $kdH = [System.IO.Path]::GetFullPath($KdFolder).TrimEnd('\', '/') -replace '[^A-Za-z0-9]', '-'
++    if ($kdH.Length -gt 200) { $kdH = $kdH.Substring(0, 200) }
++    return $kdH
++}
++
++# Each transcript file, a subagent's too, in the folders whose names begin with one of the heads: its
++# path, and its size and write time. Names, sizes and times alone; no file is opened. $null when a
++# folder could not be listed.
++function Get-KdStamp {
++    param([string[]]$KdHeads)
++    $kdMap = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::OrdinalIgnoreCase)
++    try {
++        $kdBase = New-Object System.IO.DirectoryInfo (Join-Path $env:USERPROFILE '.claude\projects')
++        if (-not $kdBase.Exists) { return $kdMap }
++        foreach ($kdDir in $kdBase.GetDirectories()) {
++            $kdIn = $false
++            foreach ($kdH in $KdHeads) { if ($kdDir.Name.StartsWith($kdH, [System.StringComparison]::OrdinalIgnoreCase)) { $kdIn = $true; break } }
++            if (-not $kdIn) { continue }
++            foreach ($kdF in $kdDir.EnumerateFiles('*.jsonl', [System.IO.SearchOption]::AllDirectories)) { $kdMap[$kdF.FullName] = "$($kdF.Length)|$($kdF.LastWriteTimeUtc.Ticks)" }
++        }
++        return $kdMap
++    }
++    catch { return $null }
++}
++
++# Did a transcript move since the last reading began? A listing that failed says no.
++function Test-KdMoved {
++    param($KdP)
++    $kdNew = Get-KdStamp $KdP.SessHeads
++    if ($null -eq $kdNew) { return $false }
++    if ($null -eq $KdP.SessStamp -or $kdNew.Count -ne $KdP.SessStamp.Count) { return $true }
++    foreach ($kdK in $kdNew.Keys) { if (-not $KdP.SessStamp.ContainsKey($kdK) -or $KdP.SessStamp[$kdK] -ne $kdNew[$kdK]) { return $true } }
++    return $false
++}
++
++# The reader finished. A failure keeps the records of the reading before it; the page is told the exit
++# code alone, since the reader's own message can hold a path, and that goes to this server's error stream.
++function Use-KdSessions {
++    param($KdP, $KdResult)
++    $kdDoc = $null
++    if ($KdResult.Code -eq 0) { try { $kdDoc = $KdSer.DeserializeObject($KdResult.Out) } catch { $kdDoc = $null } }
++    if ($kdDoc -isnot [System.Collections.IDictionary] -or -not $kdDoc.ContainsKey('records')) {
++        $KdP.SessError = $(if ($KdResult.Code -eq -1) { $KdResult.Err } elseif ($KdResult.Code -eq 0) { 'the session reader printed no records' } else { "the session reader exited $($KdResult.Code)" })
++        [Console]::Error.WriteLine("keel-dashboard: $($KdP.SessError): $(Get-KdFirstLine $KdResult.Err)")
++        return
++    }
++    # A head the reader named first: its files as they stood when the reading began, so that one
++    # written since is read again.
++    $kdHeads = @(@($kdDoc['heads']) | Where-Object { $_ } | ForEach-Object { [string]$_ })
++    $kdAdded = @($kdHeads | Where-Object { $KdP.SessHeads -notcontains $_ })
++    if ($kdAdded.Count -gt 0 -and $null -ne $KdP.SessStamp) {
++        $kdMore = Get-KdStamp $kdAdded
++        if ($null -ne $kdMore) {
++            foreach ($kdK in $kdMore.Keys) {
++                if ($KdP.SessStamp.ContainsKey($kdK)) { continue }
++                $KdP.SessStamp[$kdK] = $(if ([long]($kdMore[$kdK].Split('|')[1]) -lt $KdP.SessStart.Ticks) { $kdMore[$kdK] } else { 'written since' })
++            }
++        }
++    }
++    if ($kdHeads.Count -gt 0) { $KdP.SessHeads = $kdHeads }
++    [void]$kdDoc.Remove('heads')
++    [void]$kdDoc.Remove('read')
++    $kdText = $KdSer.Serialize($kdDoc)
++    $kdSha = [System.Security.Cryptography.SHA256]::Create()
++    try { $kdHash = $kdSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($kdText)) } finally { $kdSha.Dispose() }
++    $KdP.SessText = $kdText
++    $KdP.SessMark = -join ($kdHash[0..7] | ForEach-Object { $_.ToString('x2') })
++    $KdP.SessError = $null
++}
++
++# Takes the running reader's answer, or starts it for the project that has waited longest.
++function Update-KdSessions {
++    if ($null -ne $script:KdSessRun) {
++        $kdRes = Get-KdReadResult $script:KdSessRun $KdSessLimit 'the session reader'
++        if ($null -eq $kdRes) { return }
++        $kdP = $script:KdSessFor
++        $script:KdSessRun = $null
++        $script:KdSessFor = $null
++        if ($kdP.RootExists) { Use-KdSessions $kdP $kdRes }
++        return
++    }
++    foreach ($kdP in @($script:KdProjects.Values | Sort-Object SessStart)) {
++        if (-not $kdP.RootExists -or $null -eq $kdP.Model) { continue }
++        $kdIds = @($kdP.Model.phases | ForEach-Object { $_.id } | Where-Object { $_ -cmatch '^W[0-9]+\.[0-9]+[a-z]*$' })
++        if ($kdIds.Count -eq 0) { continue }
++        $kdNow = [DateTime]::UtcNow
++        if ($kdP.SessStart -ne [DateTime]::MinValue) {
++            if (($kdNow - $kdP.SessStart).TotalSeconds -lt 60 -or $kdNow -lt $kdP.SessNextCheck) { continue }
++            $kdP.SessNextCheck = $kdNow.AddSeconds(3)
++            if (-not (Test-KdMoved $kdP)) { continue }
++        }
++        if ($kdP.SessHeads.Count -eq 0) { $kdP.SessHeads = @(Get-KdHead $kdP.Root) }
++        $kdP.SessStart = $kdNow
++        $kdP.SessStamp = Get-KdStamp $kdP.SessHeads
++        $script:KdSessFor = $kdP
++        $script:KdSessRun = Start-KdRead $KdReader ('-Project ' + (ConvertTo-KdQuoted $kdP.Name) + ' -Root ' + (ConvertTo-KdQuoted $kdP.Root) + ' -Phases ' + (ConvertTo-KdQuoted ($kdIds -join ',')))
++        return
++    }
++}
++
+ function Update-KdTick {
+     $kdNow = [DateTime]::UtcNow
+ 
+@@ -466,7 +615,7 @@ function Update-KdTick {
+     }
+     elseif ($script:KdListWanted -or $kdNow -ge $script:KdNextList) {
+         $script:KdListWanted = $false
+-        $script:KdListRun = Start-KdRead 'list -Json'
++        $script:KdListRun = Start-KdRead $KdTool 'list -Json'
+     }
+ 
+     $kdRunning = 0
+@@ -508,9 +657,11 @@ function Update-KdTick {
+         $kdCall = 'status -Path ' + (ConvertTo-KdQuoted $kdP.Root) + ' -Report'
+         if ($kdRemote) { $kdCall += ' -Remote'; $kdP.LastRemoteStart = [DateTime]::UtcNow }
+         $kdP.RunRemote = $kdRemote
+-        $kdP.Run = Start-KdRead $kdCall
++        $kdP.Run = Start-KdRead $KdTool $kdCall
+         $kdRunning++
+     }
++
++    Update-KdSessions
+ }
+ 
+ # ---------------------------------------------------------------------------
+@@ -546,6 +697,7 @@ function Get-KdProjectJson {
+         remoteReadAt = (Get-KdIso $KdP.RemoteReadAt)
+         error        = $KdP.Error
+         model        = $KdP.Model
++        sessions     = [ordered]@{ mark = $KdP.SessMark; error = $KdP.SessError }
+         at           = [DateTime]::UtcNow.ToString('o')
+     }
+     return [string](ConvertTo-Json -InputObject $kdDoc -Depth 12 -Compress)
+@@ -704,6 +856,13 @@ function Invoke-KdRequest {
+             Send-KdJson $KdCtx 200 (Get-KdProjectJson $kdP)
+             return
+         }
++        if ($kdPath -eq '/api/sessions') {
++            $kdP = Find-KdProject ([string]$kdReq.QueryString['name'])
++            if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
++            if ($kdP.SessText -eq '') { Send-KdText $KdCtx 404 'the sessions have not been read yet'; return }
++            Send-KdJson $KdCtx 200 $kdP.SessText
++            return
++        }
+         if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }
+         Send-KdText $KdCtx 404 'not found'
+         return
+diff --git a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-sessions.ps1 b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-sessions.ps1
+index a699ba9..0b89bd4 100644
+--- a/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-sessions.ps1
++++ b/plugins/keel-surfaces/skills/keel-dashboard/wrappers/keel-sessions.ps1
+@@ -25,7 +25,11 @@
+     filesGone. tokens.cacheWrite is all cache writes; cacheWrite1h is the part kept one hour.
+ 
+     The stored file also holds, and the printed document leaves out: 'counted', a short hash of the
+-    ids of each response counted, and 'source', the size and time of each file it was made from.
++    ids of each response counted, and 'source', the name, size and time of each file it was made from.
++
++    THE PRINTED DOCUMENT also holds: rates (the rate file's source and date), heads (the names, as
++    Claude Code writes them, that the project's transcript folders begin with: its own and each linked
++    worktree's), read (how many sessions this run read) and problems.
+ 
+     THE RULES.
+       - A session belongs to the project when the first working directory in its transcript is the
+@@ -36,16 +40,20 @@
+         and times, with nothing marking the copy; a copied response stays with the session already
+         recorded as having it, else with the one whose transcript file was created first. That is
+         what 'counted' is for: it still holds after the first transcript is deleted.
+-      - A forked session's times, days and modes are those of the lines after its copy. One that was
+-        opened and left with no response of its own gets no record.
++      - A forked session's times, days and modes are those of the lines after its copy. The copy ends
++        at the last copied response or copied prompt, whichever is later. A prompt is copied when an
++        earlier-made transcript that has one of the copied responses, or begins with the same prompt,
++        holds its id. A fork left with no response of its own gets no record.
++      - A record's start is never moved back by a later reading, whatever has been deleted since.
+       - A response goes to the phase of the first accepted stage-moving command its session's main
+         thread ran at or after it, and to the project's own share when there is none.
+       - A command counts when the state tool's own line in its result says it was accepted, the
+         command holds the verb, and it is not aimed at another folder with -Path.
+       - No text of a session is kept: each value copied from a transcript passes Get-KsWord.
+       - Claude Code's own '<synthetic>' notes, which use no tokens, are not responses.
+-      - A session is read again, whole, only when its files, the rates or the phase list changed.
+-        A record whose transcript is gone is never changed and never deleted.
++      - A session is read again, whole, only when its files, the rates, the phase list or these rules
++        ('format') changed. A record whose transcript is gone is never changed and never deleted; one
++        these rules would no longer make is left on the disk and not printed.
+ 
+     NOT COVERED, each a known limit:
+       - Claude Code pays for some requests no transcript records a response for (a compaction's
+@@ -53,8 +61,8 @@
+       - A command run from inside a script file, or whose printed line was cut or sent to a file.
+       - A command that changed folder first and so drove another project without -Path.
+       - A session in a linked worktree outside the project that was removed before it was recorded.
+-      - Where a copy ends on a prompt with no response after it, and the first transcript was deleted
+-        before the fork was ever read: the fork's start is then that prompt's.
++      - Where a copy ends on a prompt with no response after it, and the transcript it was copied from
++        was deleted before the fork was first recorded: the fork's start is then that prompt's.
+       - A subagent's file that has gone while its session's transcript is still here: its cost
+         leaves the figure when the session is next read, and 'filesGone' says how many there were.
+ 
+@@ -74,7 +82,8 @@ $ErrorActionPreference = 'Stop'
+ Set-StrictMode -Version 2.0
+ 
+ # Every script-level local is Ks-prefixed: names ignore case, and a local named like a parameter IS it.
+-$KsFormat = 1
++# It goes up when a rule changes what a record says, so that stored records are made again.
++$KsFormat = 2
+ $KsUtf8 = New-Object System.Text.UTF8Encoding($false)
+ $KsOrdinal = [System.StringComparison]::Ordinal
+ $KsNoCase = [System.StringComparison]::OrdinalIgnoreCase
+@@ -139,11 +148,13 @@ if ($KsPricePath -eq '') { $KsPricePath = Join-Path (Split-Path -Parent $PSScrip
+ $KsPriceText = ''
+ $KsRates = @{}
+ $KsRatesRead = ''
++$KsRatesSource = ''
+ $KsSearchPrice = [decimal]0
+ try {
+     $KsPriceText = [System.IO.File]::ReadAllText($KsPricePath)
+     $KsPriceDoc = $KsJson.DeserializeObject($KsPriceText)
+     $KsRatesRead = [string]$KsPriceDoc['read']
++    $KsRatesSource = [string]$KsPriceDoc['source']
+     if ($KsRatesRead -notmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') { throw 'it has no date read' }
+     $KsSearchPrice = [decimal]$KsPriceDoc['webSearchPerThousand'] / 1000
+     foreach ($KsRow in @($KsPriceDoc['rates'])) {
+@@ -413,6 +424,26 @@ function Get-KsLineId {
+     return , $kslOut
+ }
+ 
++# The id of a transcript's first prompt in the main thread, '' when it has none. A fork's copy keeps it.
++$KsFirstPrompts = @{}
++function Get-KsFirstPrompt {
++    param([string]$KsFile)
++    if ($KsFirstPrompts.ContainsKey($KsFile)) { return $KsFirstPrompts[$KsFile] }
++    $ksnFound = ''
++    $ksnReader = Open-KsReader $KsFile
++    try {
++        while ($ksnFound -eq '' -and $null -ne ($ksnLine = $ksnReader.ReadLine())) {
++            if (-not $ksnLine.Contains('"user"')) { continue }
++            try { $ksnRow = $KsJson.DeserializeObject($ksnLine) } catch { continue }
++            if ($ksnRow -isnot [System.Collections.IDictionary] -or $ksnRow['type'] -ne 'user' -or $ksnRow['isSidechain'] -eq $true) { continue }
++            if ($ksnRow['uuid'] -is [string] -and (Get-KsTime $ksnRow['timestamp']) -ne '') { $ksnFound = $ksnRow['uuid'] }
++        }
++    }
++    finally { $ksnReader.Dispose() }
++    $KsFirstPrompts[$KsFile] = $ksnFound
++    return $ksnFound
++}
++
+ # The first working directory a transcript names, '' when it names none.
+ function Get-KsFirstFolder {
+     param([string]$KsFile)
+@@ -526,29 +557,59 @@ function ConvertTo-KsBucket {
+     }
+ }
+ 
++# Claude Code's own note, written as a response of a model it calls '<synthetic>' that used no tokens.
++function Test-KsNote {
++    param($KsResponse)
++    if ($KsResponse.Model -ne '<synthetic>') { return $false }
++    $kseUse = $KsResponse.Usage
++    if ($kseUse -isnot [System.Collections.IDictionary]) { return $true }
++    return ([long]$kseUse['input_tokens'] + [long]$kseUse['cache_read_input_tokens'] + [long]$kseUse['cache_creation_input_tokens'] + [long]$kseUse['output_tokens'] -eq 0)
++}
++
+ function ConvertTo-KsRecord {
+     param([string]$KsSession, $KsRead, $KsOwner, $KsFiles, $KsGone)
+ 
+     # A copy at the head of a forked session's transcript is another session's work: this one starts
+-    # after the last copied line. That is the last copied response, or a later prompt whose id the
+-    # first session's transcript holds too; once that transcript is gone, the start already recorded.
++    # after the last copied line. That is the last copied response, or a later prompt whose id is in
++    # the transcript it was copied from; and never before the start already recorded, which is all
++    # that is left to go by once that transcript is gone.
+     $kscCopied = ''
+     $kscFrom = @{}
+     $kscOwn = $false
++    $kscOwnAt = ''
+     foreach ($kscHash in $KsRead.Responses.Keys) {
+         $kscResp = $KsRead.Responses[$kscHash]
+-        if ($KsOwner[$kscHash] -eq $KsSession) { $kscOwn = $true; continue }
++        if ($KsOwner[$kscHash] -eq $KsSession) {
++            if (Test-KsNote $kscResp) { continue }
++            $kscOwn = $true
++            if ($kscResp.Main -and ($kscOwnAt -eq '' -or [string]::CompareOrdinal($kscResp.At, $kscOwnAt) -lt 0)) { $kscOwnAt = $kscResp.At }
++            continue
++        }
+         if (-not $kscResp.Main) { continue }
+         $kscFrom[$KsOwner[$kscHash]] = $true
+         if ([string]::CompareOrdinal($kscResp.Last, $kscCopied) -gt 0) { $kscCopied = $kscResp.Last }
+     }
+-    if ($kscCopied -ne '' -and -not $kscOwn) { return $null }
++    # An earlier-made transcript with the same first prompt can be the source too: one that held only
++    # prompts, or a fork left on a prompt, owns no copied response.
++    if ($KsRead.Prompts.Count -gt 0 -and $KsWhere.ContainsKey($KsSession)) {
++        $kscMine = $KsWhere[$KsSession]
++        foreach ($kscOther in @($KsWhere.Keys)) {
++            if ($kscOther -eq $KsSession -or $kscFrom.ContainsKey($kscOther)) { continue }
++            $kscMade = $KsWhere[$kscOther].Created
++            if ($kscMade -gt $kscMine.Created -or ($kscMade -eq $kscMine.Created -and [string]::CompareOrdinal($kscOther, $KsSession) -gt 0)) { continue }
++            if ((Get-KsFirstPrompt $KsWhere[$kscOther].Path) -ceq $KsRead.Prompts[0][1]) { $kscFrom[$kscOther] = $true }
++        }
++    }
+     foreach ($kscOther in $kscFrom.Keys) {
+         if (-not $KsWhere.ContainsKey($kscOther)) { continue }
+-        $kscIds = Get-KsLineId $KsWhere[$kscOther]
+-        foreach ($kscP in $KsRead.Prompts) { if ($kscIds.Contains($kscP[1]) -and [string]::CompareOrdinal($kscP[0], $kscCopied) -gt 0) { $kscCopied = $kscP[0] } }
++        $kscIds = Get-KsLineId $KsWhere[$kscOther].Path
++        foreach ($kscP in $KsRead.Prompts) {
++            if (-not $kscIds.Contains($kscP[1]) -or [string]::CompareOrdinal($kscP[0], $kscCopied) -le 0) { continue }
++            if ($kscOwnAt -eq '' -or [string]::CompareOrdinal($kscP[0], $kscOwnAt) -lt 0) { $kscCopied = $kscP[0] }
++        }
+     }
+-    if ($kscCopied -ne '' -and $KsStored.ContainsKey($KsSession)) {
++    if ($kscCopied -ne '' -and -not $kscOwn) { return $null }
++    if ($KsStored.ContainsKey($KsSession)) {
+         $kscWas = [string]$KsStored[$KsSession]['start']
+         foreach ($kscT in $KsRead.Times) { if ([string]::CompareOrdinal($kscT, $kscWas) -lt 0 -and [string]::CompareOrdinal($kscT, $kscCopied) -gt 0) { $kscCopied = $kscT } }
+     }
+@@ -608,8 +669,7 @@ function ConvertTo-KsRecord {
+             $kscW60 = [long]$kscUse['cache_creation']['ephemeral_1h_input_tokens']
+         }
+         $kscPrompt = $kscIn + $kscRd + $kscWr
+-        # Claude Code's own note, not a response of a model.
+-        if ($kscResp.Model -eq '<synthetic>' -and $kscPrompt + $kscOut -eq 0) { continue }
++        if (Test-KsNote $kscResp) { continue }
+         $kscCost = [decimal]0
+         $kscRate = Get-KsRate $kscResp.Model $kscUse $kscPrompt $kscWr $kscW5 $kscW60
+         if ($null -ne $kscRate) {
+@@ -704,18 +764,18 @@ if (Test-Path -LiteralPath $KsStore -PathType Container) {
+ $KsTranscripts = Join-Path $env:USERPROFILE '.claude\projects'
+ $KsWork = @()
+ $KsWhere = @{}
++$KsHeads = @($KsPlaces | ForEach-Object {
++        $KsHead = $_ -replace '[^A-Za-z0-9]', '-'
++        if ($KsHead.Length -gt 200) { $KsHead = $KsHead.Substring(0, 200) }
++        $KsHead
++    })
+ if (Test-Path -LiteralPath $KsTranscripts -PathType Container) {
+-    $KsHeads = @($KsPlaces | ForEach-Object {
+-            $KsHead = $_ -replace '[^A-Za-z0-9]', '-'
+-            if ($KsHead.Length -gt 200) { $KsHead = $KsHead.Substring(0, 200) }
+-            $KsHead
+-        })
+     foreach ($KsDir in @(Get-ChildItem -LiteralPath $KsTranscripts -Directory | Sort-Object Name)) {
+         if (@($KsHeads | Where-Object { $KsDir.Name.StartsWith($_, $KsNoCase) }).Count -eq 0) { continue }
+         foreach ($KsMainFile in @(Get-ChildItem -LiteralPath $KsDir.FullName -File -Filter '*.jsonl' | Sort-Object Name)) {
+             $KsSid = $KsMainFile.BaseName
+             if ($KsSid -notmatch '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$') { continue }
+-            $KsWhere[$KsSid] = $KsMainFile.FullName
++            $KsWhere[$KsSid] = @{ Path = $KsMainFile.FullName; Created = $KsMainFile.CreationTimeUtc.Ticks }
+             try {
+                 $KsAgents = @()
+                 $KsAgentDir = Join-Path $KsDir.FullName ($KsSid + '\subagents')
+@@ -764,7 +824,7 @@ foreach ($KsJob in $KsWork) {
+     $KsTemp = Join-Path $KsStore ($KsJob.Session + '.' + $PID + '.tmp')
+     try {
+         $KsMade = ConvertTo-KsRecord $KsJob.Session $KsJob.Parsed $KsOwned $KsJob.Stamps $KsJob.Lost
+-        if ($null -eq $KsMade) { continue }
++        if ($null -eq $KsMade) { [void]$KsStored.Remove($KsJob.Session); continue }
+         $KsNewText = (ConvertTo-Json -InputObject $KsMade -Depth 8 -Compress) + "`n"
+         [System.IO.File]::WriteAllText($KsTemp, $KsNewText, $KsUtf8)
+         if (Test-Path -LiteralPath $KsTarget) { [System.IO.File]::Replace($KsTemp, $KsTarget, [NullString]::Value) }
+@@ -782,5 +842,5 @@ foreach ($KsDoc in @($KsStored.Values | Sort-Object { $_['start'] }, { $_['sessi
+     [void]$KsDoc.Remove('source')
+     $KsPrinted += $KsDoc
+ }
+-[Console]::Out.WriteLine((ConvertTo-Json -InputObject ([ordered]@{ project = $Project; read = $KsWritten; problems = @($KsProblems); records = @($KsPrinted) }) -Depth 9 -Compress))
++[Console]::Out.WriteLine((ConvertTo-Json -InputObject ([ordered]@{ project = $Project; read = $KsWritten; rates = [ordered]@{ source = $KsRatesSource; read = $KsRatesRead }; heads = @($KsHeads); problems = @($KsProblems); records = @($KsPrinted) }) -Depth 9 -Compress))
+ exit 0
+diff --git a/scripts/test-dashboard-sessions.ps1 b/scripts/test-dashboard-sessions.ps1
+index 9bbda66..d9bd1b8 100644
+--- a/scripts/test-dashboard-sessions.ps1
++++ b/scripts/test-dashboard-sessions.ps1
+@@ -23,6 +23,10 @@
+            once in the project, before and after the first transcript is deleted, and the fork's own
+            record starts after the copy, a copied prompt with no response included / the later
+            response of each is counted in its own; a fork left with no response of its own gives none
++           The rows named chain are forks whose copy ends on a prompt no copied response follows: of a
++           fork that held only that prompt, and of a session that held only prompts, each again after
++           its source has gone and over a store the reader's first version wrote; and a fork holding
++           only a <synthetic> note / the sessions they were copied from keep their own start
+       C6   in every record the split adds up; responses before, between and after two commands go to
+            the first phase, the second and the project / a session whose command stands elsewhere
+            moves its cost with it
+@@ -36,6 +40,8 @@
+       C10  prices.json names a source and a date; an unknown model, speed or region is counted by
+            model as unpriced and adds nothing; a long prompt takes the long-prompt rate / the same
+            response with a known model adds its cost
++      PRINT the printed document names the rates' source and date and the transcript folder names of
++           the project and its linked worktree
+       ARGS a bad project name, no phase and an unusable price file exit 2 and write nothing
+       READ a line that is not JSON is counted; an unchanged session is not read again; a subagent's
+            file that has gone is counted
+@@ -547,6 +553,113 @@ function Invoke-DsCases {
+         Add-DsRow "ARGS-case-$($dsBad[0])" ($dsBadRun.Code -eq 2 -and $dsBadRun.Err.Contains($dsBad[4])) "exit $($dsBadRun.Code); $($dsBadRun.Err)"
+     }
+     Test-DsEqual 'ARGS-case-nothing-written' (Get-DsChanges $dsBefore (Get-DsSnapshot)) @()
++
++    # ---- what is printed beside the records ----
++    $dsPrices = ConvertFrom-Json ([System.IO.File]::ReadAllText($DsPriceFile))
++    Test-DsEqual 'PRINT-case-rates' "$(Get-DsField $dsRun1.Doc 'rates' 'source') $(Get-DsField $dsRun1.Doc 'rates' 'read')" "$($dsPrices.source) $($dsPrices.read)"
++    Test-DsEqual 'PRINT-case-rates-of-another-file' (Get-DsField $dsRun3.Doc 'rates' 'read') '2027-01-02'
++    Test-DsEqual 'PRINT-case-heads' (@(Get-DsField $dsRun1.Doc 'heads' '') | Sort-Object) (@((Get-DsEncoded $dsP), (Get-DsEncoded $script:DsTree)) | Sort-Object)
++}
++
++# A field of a printed document, '' when it has none.
++function Get-DsField {
++    param($DsDoc, [string]$DsName, [string]$DsInner)
++    $dsfAt = $DsDoc.PSObject.Properties[$DsName]
++    if ($null -eq $dsfAt) { return '' }
++    if ($DsInner -eq '') { return $dsfAt.Value }
++    $dsfIn = $dsfAt.Value.PSObject.Properties[$DsInner]
++    if ($null -eq $dsfIn) { return '' }
++    return $dsfIn.Value
++}
++
++# One line of what a record says of its session's beginning.
++function Get-DsBegin {
++    param($DsRun, [string]$DsSession)
++    $dsbR = Get-DsRecord $DsRun $DsSession
++    if ($null -eq $dsbR) { return 'no record' }
++    return "$($dsbR.start) $(@($dsbR.days) -join ',') $(Get-DsCost $dsbR)"
++}
++
++# Forks whose copy ends on a prompt, in a project folder of their own.
++function Invoke-DsForkCases {
++    $script:DsProj = Join-Path $script:DsRoot 'forks'
++    New-Item -ItemType Directory -Path $script:DsProj -Force | Out-Null
++    $dsP = $script:DsProj
++    $dsPhase = Get-DsId '1.1'
++    $script:DsPhaseList = $dsPhase
++
++    # First, middle, last: the middle holds the first's lines and one prompt never answered. The last
++    # is a fork of the middle. The other chain's first session holds only a prompt.
++    $dsFirst = Get-DsSession 23; $dsMiddle = Get-DsSession 24; $dsLast = Get-DsSession 25
++    $dsOnly = Get-DsSession 26; $dsAfterOnly = Get-DsSession 27
++    $dsWhole = Get-DsSession 28; $dsNote = Get-DsSession 29; $dsQuiet = Get-DsSession 30
++    $dsHead = @((New-DsUser '2026-04-01T01:00:00.000Z' $dsP), (New-DsReply '2026-04-01T01:01:00.000Z' $dsP 'f1' @(1000, 0, 0, 0, 0)))
++    $dsAsked = @(New-DsUser '2026-04-02T01:00:00.000Z' $dsP)
++    $dsAlone = @(New-DsUser '2026-04-05T01:00:00.000Z' $dsP)
++    $dsBase = @((New-DsUser '2026-04-08T01:00:00.000Z' $dsP), (New-DsReply '2026-04-08T01:01:00.000Z' $dsP 'f5' @(1000, 0, 0, 0, 0)))
++    $dsPlan = @(
++        @($dsFirst, $dsHead), @($dsMiddle, ($dsHead + $dsAsked)),
++        @($dsLast, ($dsHead + $dsAsked + @((New-DsUser '2026-04-04T01:00:00.000Z' $dsP), (New-DsReply '2026-04-04T01:01:00.000Z' $dsP 'f2' @(1000, 0, 0, 0, 0))))),
++        @($dsOnly, $dsAlone),
++        @($dsAfterOnly, ($dsAlone + @((New-DsUser '2026-04-07T01:00:00.000Z' $dsP), (New-DsReply '2026-04-07T01:01:00.000Z' $dsP 'f3' @(1000, 0, 0, 0, 0))))),
++        @($dsWhole, $dsBase),
++        @($dsNote, ($dsBase + @((New-DsUser '2026-04-09T01:00:00.000Z' $dsP), (New-DsReply '2026-04-09T01:01:00.000Z' $dsP 'f6' @(0, 0, 0, 0, 0) '<synthetic>')))),
++        @($dsQuiet, @($dsAlone + @(New-DsUser '2026-04-10T01:00:00.000Z' $dsP))))
++    $dsHour = 1
++    foreach ($dsOne in $dsPlan) {
++        $dsFile = Get-DsTranscript $dsP $dsOne[0]
++        Write-DsTranscript $dsFile $dsOne[1]
++        [System.IO.File]::SetCreationTimeUtc($dsFile, [DateTime]::new(2026, 4, 11, $dsHour, 0, 0, [DateTimeKind]::Utc))
++        $dsHour++
++    }
++    $dsWantLast = '2026-04-04T01:00:00.000Z 2026-04-04 0.004'
++    $dsWantAfter = '2026-04-07T01:00:00.000Z 2026-04-07 0.004'
++    $dsRunA = Invoke-DsReader -DsProject 'forks'
++    if ($null -eq $dsRunA.Doc) { throw 'the reader printed no JSON document for the forks' }
++    Test-DsEqual 'C5-case-chain-fork-of-a-fork' (Get-DsBegin $dsRunA $dsLast) $dsWantLast
++    Test-DsEqual 'C5-case-chain-fork-of-prompts-only' (Get-DsBegin $dsRunA $dsAfterOnly) $dsWantAfter
++    Test-DsEqual 'C5-case-chain-only-a-note' (Get-DsBegin $dsRunA $dsNote) 'no record'
++    Test-DsEqual 'C5-case-chain-only-prompts-of-its-own' (Get-DsBegin $dsRunA $dsQuiet) 'no record'
++    Test-DsEqual 'C5-control-chain-the-sources' "$(Get-DsBegin $dsRunA $dsFirst); $(Get-DsBegin $dsRunA $dsMiddle); $(Get-DsBegin $dsRunA $dsOnly); $(Get-DsBegin $dsRunA $dsWhole)" '2026-04-01T01:00:00.000Z 2026-04-01 0.004; no record; 2026-04-05T01:00:00.000Z 2026-04-05 0; 2026-04-08T01:00:00.000Z 2026-04-08 0.004'
++
++    # The store as the reader's first version left it for both forks and for the note: the start of the
++    # copied prompt, and the mark of its own rules (format 1). The transcripts have not moved.
++    $dsStore = Join-Path $script:DsHome '.keel\dashboard\sessions\forks'
++    $dsSha = [System.Security.Cryptography.SHA256]::Create()
++    $dsIds = @($dsPhase, $dsPhase.Split('.')[0] | Sort-Object) -join ','
++    $dsOldMark = @('1', [System.IO.File]::ReadAllText($DsPriceFile), $DsZone, $dsIds) -join "`n"
++    $dsOldMark = [BitConverter]::ToString($dsSha.ComputeHash($DsUtf8.GetBytes($dsOldMark))).Replace('-', '').ToLowerInvariant().Substring(0, 16)
++    $dsStampOf = { param($DsPath) $dsItem = Get-Item -LiteralPath $DsPath; '{0}|{1}|{2}' -f $dsItem.Name, $dsItem.Length, $dsItem.LastWriteTimeUtc.Ticks }
++    foreach ($dsOld in @(@($dsLast, '2026-04-02T01:00:00.000Z'), @($dsAfterOnly, '2026-04-05T01:00:00.000Z'), @($dsNote, '2026-04-09T01:00:00.000Z'))) {
++        $dsBody = Join-Path $dsStore "$($dsOld[0]).json"
++        if (-not (Test-Path -LiteralPath $dsBody)) { [System.IO.File]::Copy((Join-Path $dsStore "$dsWhole.json"), $dsBody) }
++        $dsDoc = ConvertFrom-Json ([System.IO.File]::ReadAllText($dsBody))
++        $dsDoc.session = $dsOld[0]; $dsDoc.format = 1; $dsDoc.start = $dsOld[1]; $dsDoc.days = @($dsOld[1].Substring(0, 10))
++        if ($dsOld[0] -eq $dsNote) { $dsDoc.counted = @() }
++        $dsDoc.source.inputs = $dsOldMark
++        $dsDoc.source.files = @(& $dsStampOf (Get-DsTranscript $dsP $dsOld[0]))
++        [System.IO.File]::WriteAllText($dsBody, (ConvertTo-Json $dsDoc -Depth 9 -Compress), $DsUtf8)
++    }
++    $dsNoteFile = Join-Path $dsStore "$dsNote.json"
++    $dsNoteHash = (Get-FileHash -LiteralPath $dsNoteFile).Hash
++    $dsRunB = Invoke-DsReader -DsProject 'forks'
++    Test-DsEqual 'C5-case-chain-old-store-read-again' "$(Get-DsBegin $dsRunB $dsLast); $(Get-DsBegin $dsRunB $dsAfterOnly)" "$dsWantLast; $dsWantAfter"
++    Test-DsEqual 'C5-case-chain-old-note-not-printed' "$(Get-DsBegin $dsRunB $dsNote); file kept $((Test-Path -LiteralPath $dsNoteFile) -and (Get-FileHash -LiteralPath $dsNoteFile).Hash -eq $dsNoteHash)" 'no record; file kept True'
++    Test-DsEqual 'HARNESS-old-store-mark' "$($dsOldMark.Length) $(@($dsRunB.Doc.problems).Count)" '16 0'
++
++    # The middle goes while the first remains, and the session of prompts goes; both forks go on.
++    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsMiddle)
++    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsOnly)
++    Write-DsTranscript (Get-DsTranscript $dsP $dsLast) @((New-DsReply '2026-04-04T01:02:00.000Z' $dsP 'f7' @(1000, 0, 0, 0, 0)))
++    Write-DsTranscript (Get-DsTranscript $dsP $dsAfterOnly) @((New-DsReply '2026-04-07T01:02:00.000Z' $dsP 'f8' @(1000, 0, 0, 0, 0)))
++    $dsRunC = Invoke-DsReader -DsProject 'forks'
++    Test-DsEqual 'C5-case-chain-middle-gone' (Get-DsBegin $dsRunC $dsLast) ($dsWantLast -replace '0\.004$', '0.008')
++    Test-DsEqual 'C5-case-chain-prompts-only-gone' (Get-DsBegin $dsRunC $dsAfterOnly) ($dsWantAfter -replace '0\.004$', '0.008')
++    # Then the first goes too.
++    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsFirst)
++    Write-DsTranscript (Get-DsTranscript $dsP $dsLast) @((New-DsReply '2026-04-04T01:03:00.000Z' $dsP 'f9' @(1000, 0, 0, 0, 0)))
++    $dsRunD = Invoke-DsReader -DsProject 'forks'
++    Test-DsEqual 'C5-case-chain-all-gone' (Get-DsBegin $dsRunD $dsLast) ($dsWantLast -replace '0\.004$', '0.012')
+ }
+ 
+ # ---------------------------------------------------------------------------
+@@ -583,7 +696,7 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCach
+ $DsFailed = 0
+ $DsAbort = ''
+ try {
+-    try { Invoke-DsCases }
++    try { Invoke-DsCases; Invoke-DsForkCases }
+     catch { $DsAbort = $_.Exception.Message + ' (at line ' + $_.InvocationInfo.ScriptLineNumber + ')' }
+ 
+     Write-Output ''
+diff --git a/scripts/test-dashboard.ps1 b/scripts/test-dashboard.ps1
+index c141fb2..39f52f2 100644
+--- a/scripts/test-dashboard.ps1
++++ b/scripts/test-dashboard.ps1
+@@ -36,8 +36,9 @@
+            shows with its read time and survives a local reading; a not-committed warning leaves
+            within 70 s of a commit made with git alone / it is shown before the commit
+       C12  no file under the scratch home or a fixture folder changes in any window between the
+-           suite's own acts, over the three sessions, a window after a stale-stat act included / a file
+-           planted in a window is found
++           suite's own acts, over the four sessions, a window after a stale-stat act included, but for
++           the records the session reader writes under .keel\dashboard\sessions / a file planted in a
++           window is found
+     THE PROJECT PAGE, a second server session over those six fixtures and three more: freason (one
+     person, no order, its first workstream added by the wrapper at v0.85.0), fplan (shared, two
+     persons in two homes with clones of one origin, ordered with a workstream left out, an epic, a
+@@ -97,10 +98,41 @@
+            name in no history or session file of the closed browser / the same search finds fone;
+            its coded address opens it after the server starts again, in a tab already open; a
+            project whose quarantine cannot be read has a coded address too
++    THE LIST OF SESSIONS, a fourth server session with a home, a profile and three projects of its own:
++    flist (shared, two persons, ordered, with six made-up transcripts over four days), ftwo (its reader
++    made to fail) and fhid (quarantined). The records are made by the real reader; a card is compared
++    with the record the reader stored and with the state tool's report, and one card with figures
++    worked out by hand from the transcript:
++      S1   a card per session that moved a phase, a line per one that moved none, by day, oldest first /
++           a session written while the page is open adds one within 70 s
++      S2   a card's times, days, phases, gates, marks, mode, models, effort, context, compactions and
++           cost; a gate recorded twice has its verdict on the later card alone; no percent sign
++      S3   after the marker the unfinished phases as the state tool's order verb gives them, each with
++           its owner, reasons and next mark, a started one marked / a moved phase moves its line
++      S4   in a fresh profile the list first, the tree folded, the lanes shown; the fold by a click and
++           two keys, kept over a reload, not in a quarantined project; a link to a workstream unfolds
++           the tree / a second project keeps its own choice
++      S5   each workstream's box folded at first, holding its sessions, its total its phases' costs / a
++           session of two workstreams is in both and its cost split
++      S6   a phase's cost is the sum of its shares; phases and the project's own share add to all
++           records; list price, the rates' source and date said / a cost partly unpriced says so
++      S7   while the reader takes 20 s the overview answers within 2 s and both state-tool reads run;
++           the reader is not run again while no transcript moves / one moved line runs it once, and no
++           sooner than a minute after the last
++      S8   a finished phase with no session here stands on the day of its last verdict and says so, an
++           abandoned one before the marker, and none reads as free / one with a record shows its cost
++      S9   choosing a lane block marks its cards and brings the first into view, choosing a card marks
++           its blocks / a block no session touched marks none
++      S11  the sessions route needs the key and says no-store; a failed reading is told by its exit
++           code, its text going to the server's error stream alone; text as text; no control names
++           starting; nothing but records written under the dashboard's folder
+     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
+     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
+ 
+-    NOT COVERED: browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
++    NOT COVERED: how a transcript becomes a record (scripts/test-dashboard-sessions.ps1 holds that);
++    that the server opens no transcript, which is read in its source; the reader stopped after 600 s;
++    a linked worktree's transcripts; that a redraw keeps the list's place and open details;
++    browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
+     lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
+     keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
+     requests; what a real project shows, which is read in real use, not here.
+@@ -119,11 +151,14 @@
+     scratch root: it appends one line per call (time, arguments) to a log there and calls the real
+     wrapper in its own process, so the encoding the server's child sets is the one the wrapper
+     writes with. The C7 and C8 counts are read from that log. A DECLARED coupling to the server's
+-    call shape: 'status -Path <root> -Report' with ' -Remote' for a remote reading.
++    call shape: 'status -Path <root> -Report' with ' -Remote' for a remote reading. A second stand-in,
++    given as -SessionReader, logs when each run of the session reader began and ended, waits or fails
++    where a row needs it, and otherwise runs the reader beside the server under test.
+ 
+     Run it:
+       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard.ps1
+       ... -List                    every row, passing rows included
++      ... -Only pages|list         the first three sessions, or the fourth, so that both can run at once
+       ... -AgainstServer <path>    run against another keel-dashboard.ps1 laid out as the skill is
+                                    (its web folder beside its wrappers folder); for a mutation pass.
+                                    Human-invoked, not on the push path.
+@@ -136,7 +171,8 @@
+ [CmdletBinding()]
+ param(
+     [switch]$List,
+-    [string]$AgainstServer = ''
++    [string]$AgainstServer = '',
++    [ValidateSet('', 'pages', 'list')][string]$Only = ''
+ )
+ 
+ $ErrorActionPreference = 'Stop'
+@@ -285,6 +321,8 @@ function Get-DhSnap {
+     foreach ($dhDir in @($script:DhWatched)) {
+         if (-not (Test-Path -LiteralPath $dhDir)) { continue }
+         foreach ($dhF in @(Get-ChildItem -LiteralPath $dhDir -Recurse -File -Force -ErrorAction SilentlyContinue)) {
++            # The session reader's records are its own to write, at any time; nothing else is.
++            if ($dhF.FullName.StartsWith((Join-Path $script:DhHome '.keel\dashboard\sessions\'), [System.StringComparison]::OrdinalIgnoreCase)) { continue }
+             # A file just written can be held open for a moment by another reader, a virus scanner
+             # among them; it is read again before it is taken as unreadable.
+             $dhSha = 'unreadable'
+@@ -369,7 +407,7 @@ function Start-DhServer {
+     try {
+         $dhPsi = New-Object System.Diagnostics.ProcessStartInfo
+         $dhPsi.FileName = Join-Path $PSHOME 'powershell.exe'
+-        $dhPsi.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1} -NoBrowser -StateTool "{2}"' -f $script:DhServer, $DhPort, $script:DhStandIn)
++        $dhPsi.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" -Port {1} -NoBrowser -StateTool "{2}" -SessionReader "{3}"' -f $script:DhServer, $DhPort, $script:DhStandIn, $script:DhReaderStandIn)
+         $dhPsi.UseShellExecute = $false
+         $dhPsi.RedirectStandardOutput = $true
+         $dhPsi.RedirectStandardError = $true
+@@ -514,8 +552,8 @@ function Get-DhJson {
+ }
+ 
+ function Start-DhEdge {
+-    param([string]$DhExe, [string]$DhProfileName = 'edge-profile')
+-    $dhPort = Get-DhFreePort 48100 48199
++    param([string]$DhExe, [string]$DhProfileName = 'edge-profile', [int]$DhLow = 48100, [int]$DhHigh = 48199)
++    $dhPort = Get-DhFreePort $DhLow $DhHigh
+     $dhProfile = Join-Path $script:DhRoot $DhProfileName
+     New-Item -ItemType Directory -Path $dhProfile -Force | Out-Null
+     $dhArgs = @('--headless=new', "--remote-debugging-port=$dhPort", "--user-data-dir=`"$dhProfile`"", '--no-first-run',
+@@ -696,7 +734,7 @@ function Get-DhFolderOf {
+ 
+ # A phase delivered through all eight gates, its artifacts written as each gate requires.
+ function Complete-DhPhase {
+-    param([string]$DhDir, [string]$DhPhase)
++    param([string]$DhDir, [string]$DhPhase, [string]$DhEnact = 'N/A')
+     $dhFolder = Get-DhFolderOf $DhDir $DhPhase
+     if ($dhFolder -eq '') { throw "the report of '$DhDir' names no folder for $DhPhase" }
+     $dhN = "`n"
+@@ -705,10 +743,12 @@ function Complete-DhPhase {
+     if (-not (Test-Path -LiteralPath (Join-Path $dhFolder 'plan.md'))) { Set-DhFile (Join-Path $dhFolder 'plan.md') "## Changes$dhN$dhN- the fixture file$dhN" }
+     Set-DhFile (Join-Path $dhFolder 'act-log.md') "Done by: claude${dhN}Done on: 2026-01-01${dhN}Produced: the fixture file$dhN"
+     Set-DhFile (Join-Path $dhFolder 'verify-report.md') "| $DhPhase-C1 | PASS | run-by: agent |$dhN${dhN}Positive control: fixture$dhN"
++    if ($DhEnact -eq 'DONE') { Set-DhFile (Join-Path $dhFolder 'enact-record.md') "Reversible: full${dhN}Observable: yes$dhN" }
+     Set-DhFile (Join-Path $dhFolder 'delivery-record.md') "# $($DhPhase.ToUpper()) delivered$dhN${dhN}Docs impact: none$dhN${dhN}Remaining phases: unchanged$dhN"
+-    $dhVerdict = [ordered]@{ ground = 'DONE'; investigate = 'DONE'; plan = 'APPROVED'; implement = 'DONE'; verify = 'PASS'; human = 'APPROVED'; enact = 'N/A'; record = 'DONE' }
++    $dhVerdict = [ordered]@{ ground = 'DONE'; investigate = 'DONE'; plan = 'APPROVED'; implement = 'DONE'; verify = 'PASS'; human = 'APPROVED'; enact = $DhEnact; record = 'DONE' }
+     foreach ($dhG in @($dhVerdict.Keys)) {
+-        [void](Assert-DhK @('record-verdict', '-Path', $DhDir, '-Phase', $DhPhase, '-Gate', $dhG, '-Verdict', $dhVerdict[$dhG]))
++        $dhAnswers = $(if ($dhG -eq 'enact' -and $DhEnact -eq 'DONE') { @('-Reversible', 'full', '-Observable', 'yes') } else { @() })
++        [void](Assert-DhK (@('record-verdict', '-Path', $DhDir, '-Phase', $DhPhase, '-Gate', $dhG, '-Verdict', $dhVerdict[$dhG]) + $dhAnswers))
+     }
+ }
+ 
+@@ -1342,8 +1382,9 @@ JSON.stringify((function () {
+   return {
+     name: txt(document.getElementById('project-name')),
+     url: window.location.href, history: window.history.length,
+-    heads: all(document, '#tree [data-head]', function (h) {
+-      var item = h.closest('li.node'); var list = item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
++    heads: all(document, '#project [data-head]', function (h) {
++      var box = h.closest('li.sessions'); var item = h.closest('li.node');
++      var list = attr(h, 'data-head') === 'tree' ? tree : box ? box.querySelector('.session-list') : item ? item.querySelector(':scope > .children') : document.querySelector('#tree ul.goals');
+       var r = h.getBoundingClientRect();
+       return { key: attr(h, 'data-head'), tag: h.tagName, expanded: attr(h, 'aria-expanded'), count: txt(h.querySelector('.fold-count')),
+                listShown: !!list && list.getClientRects().length > 0, inWindow: r.height > 0 && r.top >= 0 && r.bottom <= window.innerHeight };
+@@ -1437,14 +1478,24 @@ function Set-DhWindow {
+     [void](Invoke-DhCdp $DhEdge 'Emulation.setDeviceMetricsOverride' @{ width = $DhWidth; height = $DhHeight; deviceScaleFactor = 1; mobile = $false })
+ }
+ 
+-# Loads the page again at its present address and waits until it shows the project again.
++# Unfolds the tree where the page shows it folded, as it does at first; nothing on a page whose tree
++# does not fold.
++function Open-DhTree {
++    param($DhEdge)
++    [void](Invoke-DhJs $DhEdge "(function(){ var b = document.querySelector('#tree-head button.fold[aria-expanded=`"false`"]'); if (b) { b.click(); } return JSON.stringify(!!b); })()")
++}
++
++# Loads the page again at its present address and waits until it shows the project again, then unfolds
++# its tree; with -DhAsIs the tree is left as the page drew it.
+ function Invoke-DhReload {
+-    param($DhEdge, [string]$DhName)
++    param($DhEdge, [string]$DhName, [switch]$DhAsIs)
+     [void](Invoke-DhJs $DhEdge "(function(){ window.kdBeforeReload = 1; return JSON.stringify('ok'); })()")
+     [void](Invoke-DhCdp $DhEdge 'Page.reload')
+-    return (Wait-DhUntil {
++    $dhBack = Wait-DhUntil {
+             try { (Invoke-DhJs $DhEdge "JSON.stringify(!window.kdBeforeReload && !!document.getElementById('project-name'))") -and ((Get-DhLook $DhEdge).name -eq $DhName) -and (@((Get-DhLook $DhEdge).lines).Count -gt 0) } catch { $false }
+-        } 20 250)
++        } 20 250
++    if ($dhBack -and -not $DhAsIs) { Open-DhTree $DhEdge }
++    return $dhBack
+ }
+ 
+ # How many files of a browser profile's history and sessions hold a word, as UTF-8 or UTF-16.
+@@ -1540,6 +1591,7 @@ function Invoke-DhLookCases {
+             param([string]$DhName)
+             Set-DhRoute $dhEdge "#p=$DhName"
+             [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq $DhName -and @($dhNow.lines).Count -gt 0 } 20 250)
++            Open-DhTree $dhEdge
+             Get-DhLook $dhEdge
+         }
+         $dhShortOf = { param($DhLook, [string]$DhId) $dhLn = Get-DhOne $DhLook.lines 'id' $DhId; if ($null -eq $dhLn) { '' } else { [string]$dhLn.text } }
+@@ -1681,6 +1733,7 @@ function Invoke-DhLookCases {
+         [void](Wait-DhUntil { $dhNow = Get-DhLook $dhEdge; $dhNow.name -eq 'fquar' -and @($dhNow.lines).Count -gt 0 } 20 250)
+ 
+         # --- L3, a quarantined project: a fold over a redraw, not over a reload, and no name kept.
++        Open-DhTree $dhEdge
+         [void](Invoke-DhClick $dhEdge 'button[data-head="node:W1"]')
+         [void](Invoke-DhAct 'rename the phase of fquar' { Assert-DhK @('revise-phase', '-Path', $DhOld.fquar, '-Phase', 'W1.1', '-Scope', 'renamed sensitive part') })
+         $dhDrawn = Wait-DhUntil { (& $dhShortOf (Get-DhLook $dhEdge) 'W1.1').Contains('renamed sensitive') } 30 500
+@@ -1758,6 +1811,655 @@ function Invoke-DhLookCases {
+     Add-DhRow 'L13-control-search-finds-fone' ($dhO.Hits.Count -gt 0) "holding fone: [$($dhO.Hits -join ', ')]"
+ }
+ 
++# ---------------------------------------------------------------------------
++# The sessions: a project with made-up transcripts, and the list the page opens on
++# ---------------------------------------------------------------------------
++
++$DhListExpr = @'
++JSON.stringify((function () {
++  function txt(e) { return e ? e.textContent : ''; }
++  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
++  function all(root, sel, f) { return root ? Array.prototype.map.call(root.querySelectorAll(sel), f) : []; }
++  function drawn(e) { return !!e && e.getClientRects().length > 0; }
++  function top(e) { return drawn(e) ? e.getBoundingClientRect().top + window.scrollY : -1; }
++  function byKind(root, sel, a) { var o = {}; all(root, sel, function (e) { o[attr(e, a)] = txt(e); }); return o; }
++  function day(e) { return attr(e.closest('.day'), 'data-day'); }
++  function cardOf(li) {
++    var b = li.querySelector('button.choose');
++    return { id: attr(li, 'data-session'), day: day(li), phases: attr(li, 'data-phases'), cost: attr(li, 'data-cost'), costText: txt(li.querySelector('.card-head .cost')),
++             when: txt(li.querySelector('.when')), facts: txt(li.querySelector('.facts')), context: txt(li.querySelector('.context')), setUp: txt(li.querySelector('.set-up')),
++             rows: all(li, '.touched', function (t) {
++               return attr(t, 'data-phase') + ':' + all(t, '.dot', function (d) { return attr(d, 'data-gate') + '=' + attr(d, 'data-verdict'); }).join(',') + ':' +
++                 all(t, '.mark', function (m) { return attr(m, 'data-mark') + '=' + txt(m); }).join(',');
++             }),
++             lines: byKind(li, '.more-lines li', 'data-line'), lit: attr(li, 'data-lit'), chosen: attr(li, 'data-chosen'), pressed: attr(b, 'aria-pressed') };
++  }
++  var project = document.getElementById('project');
++  var list = document.getElementById('list');
++  var note = document.getElementById('list-note');
++  var tree = document.getElementById('tree');
++  var lanes = document.getElementById('lanes');
++  var lit = document.querySelector('#list li.card[data-lit]');
++  var frame = list ? list.getBoundingClientRect() : null;
++  var spot = lit ? lit.getBoundingClientRect() : null;
++  return {
++    name: txt(document.getElementById('project-name')), text: txt(project), has: !!list,
++    listTop: top(list), treeHeadTop: top(document.getElementById('tree-head')), lanesTop: top(lanes), treeShown: drawn(tree), lanesShown: drawn(lanes),
++    days: all(list, '.day', function (d) { return attr(d, 'data-day'); }),
++    parts: list ? Array.prototype.map.call(list.children, function (c) { return c.id || c.className; }) : [],
++    cards: all(list, 'li.card', cardOf),
++    plain: all(list, 'li.session-line', function (li) { return { id: attr(li, 'data-session'), day: day(li), cost: attr(li, 'data-cost'), text: txt(li), setUp: txt(li.querySelector('.set-up')) }; }),
++    none: all(list, 'li.no-session', function (li) { return { id: attr(li, 'data-phase'), day: day(li), apart: !!li.closest('#undated'), why: txt(li.querySelector('.why')), stage: txt(li.querySelector('.stage')), cost: txt(li.querySelector('.cost')) }; }),
++    ahead: all(document, '#ahead li.ahead', function (li) {
++      return { id: attr(li, 'data-phase'), stage: attr(li, 'data-stage'), begun: txt(li.querySelector('.begun')), owner: attr(li, 'data-owner'), ownerText: txt(li.querySelector('.owner')),
++               yourNext: attr(li, 'data-your-next'), nextOf: attr(li, 'data-next-of'), cost: txt(li.querySelector('.cost')),
++               reasons: all(li, '.reason', function (r) { return attr(r, 'data-reason'); }).join(',') };
++    }),
++    marker: txt(document.getElementById('marker')), markerIds: all(document, '#marker #next-items a', txt),
++    note: byKind(note, 'div', 'data-note'), total: attr(note, 'data-total'), own: attr(note, 'data-own'),
++    lines: all(tree, 'li.phase', function (li) { var c = li.querySelector('.cost'); return { id: attr(li, 'data-phase'), cost: attr(c, 'data-cost'), text: txt(c) }; }),
++    boxes: all(tree, 'li.sessions', function (li) {
++      return { ws: attr(li, 'data-ws'), total: attr(li, 'data-total'), open: attr(li.querySelector('button.fold'), 'aria-expanded'), cards: all(li, 'li.card', function (c) { return attr(c, 'data-session') + '@' + day(c); }).join(' ') };
++    }),
++    blocks: all(lanes, '.block', function (b) { return { id: attr(b, 'data-phase'), lit: attr(b, 'data-lit'), chosen: attr(b, 'data-chosen'), button: !!b.querySelector('button.choose') }; }),
++    litInView: !!spot && spot.top >= frame.top - 1 && spot.top < frame.bottom && spot.top >= 0 && spot.top < window.innerHeight,
++    planted: document.querySelector('#dashprobe, kdlistmark') === null ? 'none' : 'found'
++  };
++})())
++'@
++
++# One field of the entry with an id; '' when the page has no such entry.
++function Get-DhOf { param($DhShown, [string]$DhId, [string]$DhField) return (Get-DhProp (Get-DhOne $DhShown 'id' $DhId) $DhField) }
++
++function Get-DhList { param($DhEdge) return (Invoke-DhJs $DhEdge $DhListExpr) }
++
++# Example session ids, and the lines of a transcript as Claude Code writes them.
++function Get-DhSessionId { param([int]$DhN) return ('{0:d8}-2222-4222-8222-222222222222' -f $DhN) }
++
++$script:DhTurnSerial = 0
++function New-DhTurn {
++    param([datetime]$DhAt, [string]$DhCwd, [string]$DhMode = 'default', [string]$DhEntry = 'cli', $DhContent = 'a prompt')
++    $script:DhTurnSerial++
++    return [ordered]@{ type = 'user'; isSidechain = $false; uuid = ('00000000-0000-4000-9000-{0:x12}' -f $script:DhTurnSerial); timestamp = $DhAt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
++        permissionMode = $DhMode; entrypoint = $DhEntry; cwd = $DhCwd; message = [ordered]@{ role = 'user'; content = $DhContent } }
++}
++
++# One response. Tokens: input, cache read, 5-minute write, 1-hour write, output.
++function New-DhReply {
++    param([datetime]$DhAt, [string]$DhCwd, [int[]]$DhTokens, [string]$DhModel = 'claude-opus-5-5', [string]$DhEffort = 'medium', [bool]$DhSide = $false, [string]$DhRuns = '')
++    $script:DhTurnSerial++
++    $dhKey = '{0:x8}' -f $script:DhTurnSerial
++    $dhBlocks = @([ordered]@{ type = 'text'; text = 'a reply' })
++    if ($DhRuns -ne '') { $dhBlocks += [ordered]@{ type = 'tool_use'; id = "toolu_$dhKey"; name = 'Bash'; input = [ordered]@{ command = $DhRuns } } }
++    return [ordered]@{ type = 'assistant'; isSidechain = $DhSide; uuid = ('00000000-0000-4000-9000-{0:x12}' -f $script:DhTurnSerial); timestamp = $DhAt.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
++        requestId = "req_$dhKey"; effort = $DhEffort; cwd = $DhCwd
++        message = [ordered]@{ id = "msg_$dhKey"; type = 'message'; role = 'assistant'; model = $DhModel; content = $dhBlocks
++            usage = [ordered]@{ input_tokens = $DhTokens[0]; cache_read_input_tokens = $DhTokens[1]; cache_creation_input_tokens = ($DhTokens[2] + $DhTokens[3]); output_tokens = $DhTokens[4]
++                cache_creation = [ordered]@{ ephemeral_5m_input_tokens = $DhTokens[2]; ephemeral_1h_input_tokens = $DhTokens[3] }
++                service_tier = 'standard'; inference_geo = 'global'; speed = 'standard' } } }
++}
++
++# A response of no tokens that runs one state-tool command, and the line the tool printed for it.
++function New-DhCommand {
++    param([datetime]$DhAt, [string]$DhCwd, [string]$DhVerbText, [string]$DhSaid)
++    $dhRan = New-DhReply $DhAt $DhCwd @(0, 0, 0, 0, 0) -DhRuns ('powershell.exe -NoProfile -File "C:/k/keel-state.ps1" ' + $DhVerbText)
++    $dhRan
++    New-DhTurn $DhAt $DhCwd -DhContent @([ordered]@{ type = 'tool_result'; tool_use_id = $dhRan.message.content[1].id; content = "KEEL: $DhSaid" })
++}
++
++function New-DhVerdictCommand {
++    param([datetime]$DhAt, [string]$DhCwd, [string]$DhPhase, [string]$DhGate, [string]$DhVerdict)
++    New-DhCommand $DhAt $DhCwd "record-verdict -Phase $DhPhase -Gate $DhGate -Verdict $DhVerdict" "$DhPhase gate '$DhGate' = $DhVerdict (recorded $($DhAt.ToString('yyyy-MM-ddTHH:mm:ss')))."
++}
++
++function Add-DhTranscript {
++    param([string]$DhCwd, [string]$DhSession, $DhLines, [string]$DhAgent = '')
++    $dhFile = Join-Path $script:DhHome ('.claude\projects\' + ($DhCwd -replace '[^A-Za-z0-9]', '-') + '\' + $DhSession)
++    if ($DhAgent -ne '') { $dhFile = Join-Path $dhFile "subagents\agent-$DhAgent" }
++    $dhFile += '.jsonl'
++    New-Item -ItemType Directory -Path (Split-Path -Parent $dhFile) -Force | Out-Null
++    $dhText = @($DhLines | ForEach-Object { ConvertTo-Json -InputObject $_ -Depth 8 -Compress }) -join "`n"
++    [System.IO.File]::AppendAllText($dhFile, "$dhText`n", (New-Object System.Text.UTF8Encoding($false)))
++}
++
++# The records the reader stored for a project, by session, each with 'touched': the phases one of its
++# commands moved, in the order it first did.
++function Get-DhStored {
++    param([string]$DhName)
++    $dhOut = @{}
++    foreach ($dhF in @(Get-ChildItem -LiteralPath (Join-Path $script:DhHome ".keel\dashboard\sessions\$DhName") -Filter '*.json' -File -ErrorAction SilentlyContinue)) {
++        $dhR = [System.IO.File]::ReadAllText($dhF.FullName) | ConvertFrom-Json
++        $dhIds = @()
++        foreach ($dhC in @($dhR.commands)) { if (($DhMovingVerbs -contains $dhC.verb) -and ($dhIds -notcontains $dhC.id)) { $dhIds += [string]$dhC.id } }
++        $dhR | Add-Member -NotePropertyName touched -NotePropertyValue $dhIds
++        $dhOut[[string]$dhR.session] = $dhR
++    }
++    return $dhOut
++}
++$DhMovingVerbs = @('record-verdict', 'set-stage', 'new-iteration', 'set-waiting', 'clear-waiting', 'hand-over', 'lift-cap')
++
++function Get-DhShareCost {
++    param($DhShare)
++    return ([decimal]$DhShare.main.cost + [decimal]$DhShare.subagents.cost)
++}
++
++# What each phase cost over the stored records.
++function Get-DhPhaseCosts {
++    param($DhStored)
++    $dhOut = @{}
++    foreach ($dhR in @($DhStored.Values)) {
++        foreach ($dhS in @($dhR.phases)) { if ($null -ne $dhS) { $dhOut[[string]$dhS.id] = [decimal]$dhOut[[string]$dhS.id] + (Get-DhShareCost $dhS) } }
++    }
++    return $dhOut
++}
++
++function Test-DhMoney {
++    param([string]$DhShown, [decimal]$DhWant)
++    if ($DhShown -eq '') { return $false }
++    return ([Math]::Abs([decimal]::Parse($DhShown, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture) - $DhWant) -lt 0.0000001)
++}
++
++function Get-DhMoneyText {
++    param([decimal]$DhCost)
++    if ($DhCost -gt 0 -and $DhCost -lt 0.005) { return 'under $0.01' }
++    return '$' + [Math]::Round($DhCost, 2, [MidpointRounding]::AwayFromZero).ToString('#,##0.00', [System.Globalization.CultureInfo]::InvariantCulture)
++}
++
++function Get-DhNumber { param($DhValue) return ([long]$DhValue).ToString('#,##0', [System.Globalization.CultureInfo]::InvariantCulture) }
++
++# A record's time on this machine's clock.
++# A time with no zone, as the state tool writes one, is this machine's already.
++function Get-DhLocal {
++    param([string]$DhIso)
++    $dhAt = [DateTime]::Parse($DhIso, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
++    if ($dhAt.Kind -eq [DateTimeKind]::Utc) { return $dhAt.ToLocalTime() }
++    return $dhAt
++}
++
++# One line for a card as a stored record and the report say it must read, and the same line for a card
++# as the page shows it: what a record holds and the card does not say in these words is a difference.
++function Get-DhWantCard {
++    param($DhRec, $DhStored, $DhVerdicts)
++    $dhWords = @{ 'DONE' = 'sent=sent something out'; 'N/A' = 'sent-nothing=nothing to send out'; 'DEFERRED' = 'sent-held=sending held back'; '' = 'sent-unknown=enact step recorded' }
++    $dhRows = @(foreach ($dhId in @($DhRec.touched)) {
++        $dhDots = @(); $dhMarks = @()
++        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) {
++            $dhMine = @(@($DhRec.commands) | Where-Object { $_.verb -eq 'record-verdict' -and $_.id -eq $dhId -and $_.gate -eq $dhG })
++            if ($dhMine.Count -eq 0) { continue }
++            $dhLast = @($DhStored.Values | ForEach-Object { $_.commands } | Where-Object { $_.verb -eq 'record-verdict' -and $_.id -eq $dhId -and $_.gate -eq $dhG } | ForEach-Object { [string]$_.at } | Sort-Object)[-1]
++            $dhShown = ''
++            if ([string]$dhMine[-1].at -eq $dhLast) { $dhShown = [string]$DhVerdicts["$dhId $dhG"] }
++            $dhDots += "$dhG=$dhShown"
++            if ($dhG -eq 'enact') { $dhMarks += $dhWords[$dhShown] }
++            if ($dhG -eq 'record' -and [string]$DhVerdicts["$dhId kind"] -eq 'replan') { $dhMarks += 'replan=changed the plan' }
++        }
++        '{0}:{1}:{2}' -f $dhId, ($dhDots -join ','), ($dhMarks -join ',')
++    })
++    $dhFrom = Get-DhLocal $DhRec.start; $dhTo = Get-DhLocal $DhRec.end
++    $dhMin = [int][Math]::Round(($dhTo - $dhFrom).TotalMinutes, [MidpointRounding]::AwayFromZero)
++    $dhLong = $(if ($dhMin -lt 1) { 'under a minute' } elseif ($dhMin -ge 60) { "$([Math]::Floor($dhMin / 60)) h $($dhMin % 60) min" } else { "$dhMin min" })
++    $dhIn = [System.Globalization.CultureInfo]::InvariantCulture
++    $dhWhen = $dhFrom.ToString('HH:mm', $dhIn) + ' to ' + $(if ($dhFrom.Date -ne $dhTo.Date) { $dhTo.ToString('d MMM', $dhIn) + ' ' }) + $dhTo.ToString('HH:mm', $dhIn) + ", $dhLong"
++    if (@($DhRec.days).Count -gt 1) { $dhWhen += ", on $(@($DhRec.days).Count) days: " + (@($DhRec.days | ForEach-Object { [DateTime]::ParseExact($_, 'yyyy-MM-dd', $dhIn).ToString('d MMM', $dhIn) }) -join ', ') }
++    $dhFacts = @()
++    if (@($DhRec.modes).Count) { $dhFacts += 'mode ' + (@($DhRec.modes) -join ', ') }
++    $dhFacts += @($DhRec.models) -join ', '
++    if (@($DhRec.efforts).Count) { $dhFacts += 'effort ' + (@($DhRec.efforts) -join ', ') }
++    $dhPacks = [int]$DhRec.context.compactions
++    $dhPacked = $(if ($dhPacks -eq 0) { 'no compaction' } elseif ($dhPacks -eq 1) { '1 compaction' } else { "$dhPacks compactions" })
++    return (@($DhRec.session, @($DhRec.days)[0], $dhWhen, ($dhRows -join ' / '), ($dhFacts -join '; '),
++            "context $(Get-DhNumber $DhRec.context.last) tokens at the end, $(Get-DhNumber $DhRec.context.peak) at its peak; $dhPacked", (Get-DhMoneyText $DhRec.total.cost)) -join ' # ')
++}
++
++function Get-DhShownCard {
++    param($DhCard)
++    return (@($DhCard.id, $DhCard.day, $DhCard.when, (@($DhCard.rows) -join ' / '), $DhCard.facts, $DhCard.context, ($DhCard.costText -replace ' and [0-9].*$', '')) -join ' # ')
++}
++
++# flist: shared, two persons, ordered W2, W1, W3, W4 with one started phase placed on its own after W3.
++# W1: a phase delivered, one abandoned with no verdict, one delivered that no session here names, one
++# planned. W2: one started and one planned. W3: one of the other person's. W4: a re-plan delivered, one
++# planned, and one delivered that a session only revised. ftwo: one person, one phase; the stand-in
++# reader fails for it. fhid: quarantined.
++function New-DhListFixture {
++    param([string]$DhMarker)
++    $dhL = Join-Path $script:DhRoot 'fxl\flist'
++    New-DhRepo $dhL
++    [void](Assert-DhK @('init-project', '-Path', $dhL, '-Title', 'list fixture'))
++    [void](Assert-DhK @('add-goal', '-Path', $dhL, '-Id', 'G1', '-Text', 'the only goal'))
++    foreach ($dhN in 1..4) { [void](Assert-DhK @('add-workstream', '-Path', $dhL, '-Id', "W$dhN", '-Title', "work $dhN", '-Parent', 'root', '-Goals', 'G1', '-Express')) }
++    [void](Assert-DhK @('order', '-Path', $dhL, '-Set', 'W2,W1,W3,W4'))
++    Save-DhCommit $dhL 'project'
++    [void](Assert-DhK @('share-progress', '-Path', $dhL))
++    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Person Bee'))
++    [void](Assert-DhK @('join', '-Path', $dhL) -DhAs $script:DhHomeB)
++    [void](Invoke-DhGit $dhL @('config', 'user.name', 'Dashboard Suite'))
++    $dhBee = Get-DhPersonOf $dhL $script:DhHomeB
++    if ($dhBee -eq '') { throw 'flist: the second person was not found' }
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.1', '-Scope', "$DhMarker built part", '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.2', '-Scope', 'dropped part', '-Actor', 'agent', '-RunOrder', '2'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.3', '-Scope', 'part done elsewhere', '-Actor', 'agent', '-RunOrder', '3'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.1', '-Scope', 'part under way', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W2.2', '-Scope', 'part after it', '-Actor', 'agent', '-RunOrder', '2'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W1.4', '-Scope', 'part that waits', '-Actor', 'agent', '-RunOrder', '4', '-Needs', 'W2.1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W3.1', '-Scope', 'part of another person', '-Actor', 'agent', '-RunOrder', '1', '-Owner', $dhBee))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.1', '-Kind', 'replan', '-Scope', 'Re-plan it', '-Actor', 'agent', '-RunOrder', '1'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.3', '-Scope', 'part only revised here', '-Actor', 'agent', '-RunOrder', '3'))
++    [void](Assert-DhK @('add-phase', '-Path', $dhL, '-Phase', 'W4.2', '-Scope', 'part after the re-plan', '-Actor', 'agent', '-RunOrder', '4'))
++    Complete-DhPhase $dhL 'W1.1' -DhEnact 'DONE'
++    Complete-DhPhase $dhL 'W1.3'
++    Complete-DhPhase $dhL 'W4.1'
++    Complete-DhPhase $dhL 'W4.3'
++    [void](Assert-DhK @('abandon', '-Path', $dhL, '-Phase', 'W1.2', '-Detail', 'fixture'))
++    [void](Assert-DhK @('set-stage', '-Path', $dhL, '-Phase', 'W2.1', '-Stage', 'grounding'))
++    $dhIn = Get-DhFolderOf $dhL 'W2.1'
++    Set-DhFile (Join-Path $dhIn 'enact-record.md') "Reversible: none`nObservable: no`n"
++    [void](Assert-DhK @('record-verdict', '-Path', $dhL, '-Phase', 'W2.1', '-Gate', 'enact', '-Verdict', 'DEFERRED', '-Reversible', 'none', '-Observable', 'no'))
++    [void](Assert-DhK @('order', '-Path', $dhL, '-Id', 'W2.1', '-After', 'W3'))
++    Save-DhCommit $dhL 'work'
++
++    $dhT = Join-Path $script:DhRoot 'fxl\ftwo'
++    $dhH = Join-Path $script:DhRoot 'fxl\fhid'
++    foreach ($dhP in @(@($dhT, @()), @($dhH, @('-Quarantine')))) {
++        New-Item -ItemType Directory -Path $dhP[0] -Force | Out-Null
++        [void](Assert-DhK (@('init-project', '-Path', $dhP[0], '-Title', 'small fixture', '-NoGit') + $dhP[1]))
++        [void](Assert-DhK @('add-goal', '-Path', $dhP[0], '-Id', 'G1', '-Text', 'fixture goal'))
++        [void](Assert-DhK @('add-workstream', '-Path', $dhP[0], '-Id', 'W1', '-Title', 'some work', '-Parent', 'root', '-Goals', 'G1', '-Express'))
++        [void](Assert-DhK @('add-phase', '-Path', $dhP[0], '-Phase', 'W1.1', '-Scope', 'a phase', '-Actor', 'agent', '-RunOrder', '1'))
++    }
++    return [pscustomobject]@{ List = $dhL; Two = $dhT; Hid = $dhH; Bee = $dhBee }
++}
++
++# Six sessions of flist: 1 over a midnight, with a subagent, a compaction and the first recording of
++# two gates another session recorded again; 2 of two workstreams, the last recording of all of W1.1's
++# gates, a second before each time the report holds; 3 and 4 of no phase; 5 with responses of a model
++# that has no rate; 6 the re-plan's gates and the held-back enact of W2.1.
++function New-DhListTranscripts {
++    param($DhFx, $DhRep)
++    $dhL = $DhFx.List
++    $dhTold = @{}
++    foreach ($dhPh in @($DhRep.state.phases)) {
++        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) {
++            $dhE = Get-DhProp (Get-DhProp $dhPh 'gates' $null) $dhG $null
++            if ($null -ne $dhE) { $dhTold["$($dhPh.id) $dhG"] = $dhE }
++        }
++    }
++    $dhAtOf = { param([string]$DhKey) ([DateTime]::Parse([string]$dhTold[$DhKey].at, [System.Globalization.CultureInfo]::InvariantCulture)).AddSeconds(-1) }
++    $dhD = [DateTime]::new(2026, 3, 10, 22, 50, 0, [DateTimeKind]::Local)
++    $dhIds = @(1..7 | ForEach-Object { Get-DhSessionId $_ })
++    Add-DhTranscript $dhL $dhIds[0] @(
++        (New-DhTurn $dhD $dhL 'default'),
++        (New-DhReply $dhD.AddMinutes(1) $dhL @(1000, 0, 0, 0, 1000)),
++        (New-DhCommand $dhD.AddMinutes(2) $dhL 'set-stage -Phase W1.1 -Stage grounding' 'W1.1 -> grounding'),
++        ([ordered]@{ type = 'system'; subtype = 'compact_boundary'; isSidechain = $false; timestamp = $dhD.AddMinutes(60).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffZ'); cwd = $dhL; content = 'x' }),
++        (New-DhTurn $dhD.AddMinutes(89) $dhL 'plan'),
++        (New-DhReply $dhD.AddMinutes(90) $dhL @(500, 8000, 100, 200, 300) 'claude-opus-5-6' 'high'),
++        (New-DhVerdictCommand $dhD.AddMinutes(100) $dhL 'W1.1' 'ground' 'DONE'),
++        (New-DhVerdictCommand $dhD.AddMinutes(101) $dhL 'W1.1' 'enact' 'DONE'),
++        (New-DhReply $dhD.AddMinutes(102) $dhL @(400, 2000, 0, 0, 100) 'claude-opus-5-6' 'high') | ForEach-Object { $_ })
++    Add-DhTranscript $dhL $dhIds[0] @((New-DhReply $dhD.AddMinutes(92) $dhL @(2000, 0, 0, 0, 2000) 'claude-sonnet-5-6' 'low' $true)) 'a1'
++    $dhFirst = & $dhAtOf 'W1.1 ground'
++    Add-DhTranscript $dhL $dhIds[1] @(@(
++        (New-DhTurn $dhFirst.AddSeconds(-50) $dhL 'auto' 'claude-vscode'),
++        (New-DhReply $dhFirst.AddSeconds(-40) $dhL @(3000, 0, 0, 0, 1000)),
++        (New-DhCommand $dhFirst.AddSeconds(-30) $dhL 'set-stage -Phase W2.1 -Stage grounding' 'W2.1 -> grounding'),
++        (New-DhReply $dhFirst.AddSeconds(-20) $dhL @(10000, 0, 0, 0, 5000))
++        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { New-DhVerdictCommand (& $dhAtOf "W1.1 $dhG") $dhL 'W1.1' $dhG $dhTold["W1.1 $dhG"].verdict }
++        (New-DhCommand (& $dhAtOf 'W1.1 record').AddMilliseconds(500) $dhL 'add-phase -Phase W2.2 -Scope x -Actor agent' 'Added phase W2.2 (actor: agent, order: 2).')
++        ) | ForEach-Object { $_ })
++    Add-DhTranscript $dhL $dhIds[2] @(
++        (New-DhTurn $dhD.AddDays(2) $dhL),
++        (New-DhReply $dhD.AddDays(2).AddMinutes(1) $dhL @(100000, 0, 0, 0, 1000)),
++        (New-DhCommand $dhD.AddDays(2).AddMinutes(2) $dhL 'revise-phase -Phase W4.3 -Scope y' 'Revised W4.3.'),
++        (New-DhCommand $dhD.AddDays(2).AddMinutes(3) $dhL 'add-workstream -Id W4 -Title z' 'Added workstream W4 -> G1.') | ForEach-Object { $_ })
++    Add-DhTranscript $dhL $dhIds[3] @((New-DhTurn $dhD.AddDays(2).AddHours(-5) $dhL), (New-DhReply $dhD.AddDays(2).AddHours(-4) $dhL @(50000, 0, 0, 0, 2000)))
++    Add-DhTranscript $dhL $dhIds[4] @(
++        (New-DhTurn $dhD.AddDays(3) $dhL),
++        (New-DhReply $dhD.AddDays(3).AddMinutes(1) $dhL @(20000, 0, 0, 0, 1000)),
++        (New-DhReply $dhD.AddDays(3).AddMinutes(2) $dhL @(1000, 0, 0, 0, 1000) '<kdlistmark>'),
++        (New-DhReply $dhD.AddDays(3).AddMinutes(3) $dhL @(1000, 0, 0, 0, 1000) '<kdlistmark>'),
++        (New-DhCommand $dhD.AddDays(3).AddMinutes(4) $dhL 'set-stage -Phase W2.1 -Stage grounding' 'W2.1 -> grounding') | ForEach-Object { $_ })
++    Add-DhTranscript $dhL $dhIds[5] @(@(
++        (New-DhTurn (& $dhAtOf 'W4.1 ground').AddSeconds(-5) $dhL),
++        (New-DhReply (& $dhAtOf 'W4.1 ground').AddSeconds(-3) $dhL @(30000, 0, 0, 0, 1000))
++        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { New-DhVerdictCommand (& $dhAtOf "W4.1 $dhG") $dhL 'W4.1' $dhG $dhTold["W4.1 $dhG"].verdict }
++        (New-DhVerdictCommand (& $dhAtOf 'W2.1 enact') $dhL 'W2.1' 'enact' 'DEFERRED')
++        ) | ForEach-Object { $_ })
++    return $dhIds
++}
++
++# The stand-in reader's log: one entry per run of a project, with when it began and ended.
++function Get-DhReaderRuns {
++    param([string]$DhName)
++    $dhOut = @()
++    if (-not (Test-Path -LiteralPath $script:DhReaderLog)) { return $dhOut }
++    foreach ($dhL in @(Get-Content -LiteralPath $script:DhReaderLog -Encoding UTF8)) {
++        $dhPart = $dhL -split "`t"
++        if ($dhPart.Count -ne 3 -or $dhPart[2] -ne $DhName) { continue }
++        $dhAt = [DateTime]::Parse($dhPart[0], $null, [System.Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
++        if ($dhPart[1] -eq 'begin') { $dhOut += [pscustomobject]@{ Begin = $dhAt; End = $null } }
++        elseif ($dhOut.Count -gt 0) { $dhOut[-1].End = $dhAt }
++    }
++    return $dhOut
++}
++
++function Invoke-DhListCases {
++    param([string]$DhMarker, [string]$DhEdgeExe)
++    # A home and a fixture folder of its own, so that nothing the sessions before it made is read here.
++    $script:DhHome = Join-Path $script:DhRoot 'home-list'
++    $script:DhHomeB = Join-Path $script:DhRoot 'home-list-b'
++    New-Item -ItemType Directory -Path $script:DhHome, $script:DhHomeB, (Join-Path $script:DhRoot 'fxl') -Force | Out-Null
++    $script:DhWatched = @($script:DhHome, (Join-Path $script:DhRoot 'fxl'))
++    $script:DhLastSnap = Get-DhSnap
++    $script:DhLastAct = 'before the sessions fixture'
++    $dhFx = Invoke-DhAct 'build the sessions fixture' { New-DhListFixture $DhMarker }
++    $dhRep = Invoke-DhAct 'read the sessions fixture' { Get-DhReport $dhFx.List }
++    $dhStages = (@($dhRep.state.phases | ForEach-Object { "$($_.id)=$($_.stage)" }) | Sort-Object) -join ' '
++    Add-DhRow 'HARNESS-flist-report' (($dhStages -match 'W1\.1=delivered W1\.2=abandoned W1\.3=delivered W1\.4=planned') -and ($dhStages -match 'W2\.2=planned W3\.1=planned W4\.1=delivered W4\.2=planned W4\.3=delivered') -and ($dhStages -notmatch 'W2\.1=(planned|delivered)')) "flist: [$dhStages]"
++    $dhIds = Invoke-DhAct 'write the transcripts' { New-DhListTranscripts $dhFx $dhRep }
++    $dhVerdicts = @{}
++    foreach ($dhPh in @($dhRep.state.phases)) {
++        $dhVerdicts["$($dhPh.id) kind"] = [string](Get-DhProp $dhPh 'kind' '')
++        foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { $dhVerdicts["$($dhPh.id) $dhG"] = [string](Get-DhProp (Get-DhProp (Get-DhProp $dhPh 'gates' $null) $dhG $null) 'verdict' '') }
++    }
++
++    # The reader waits 20 s for flist and exits 5 for ftwo.
++    Set-DhFile $script:DhReaderModes "flist=20`nftwo=fail`n"
++    $dhPort = Get-DhFreePort 47600 47699
++    $dhSrv = Start-DhServer $dhPort
++    $dhEdge = $null
++    try {
++        if ($dhSrv.Key -eq '') { throw "the fourth server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
++        $dhK = @{ 'X-Keel-Key' = $dhSrv.Key }
++
++        # --- S7: the overview while the reader for flist runs, with a change to read in that time.
++        [void](Wait-DhUntil { @(Get-DhReaderRuns 'flist').Count -gt 0 } 45 200)
++        $dhSlow = 0; $dhAsked = 0; $dhBadCode = 0; $dhChanged = $false; $dhPressed = $false
++        $dhStop = [DateTime]::UtcNow.AddSeconds(45)
++        while ([DateTime]::UtcNow -lt $dhStop) {
++            $dhRun = @(Get-DhReaderRuns 'flist')
++            if ($dhRun.Count -eq 0 -or $null -ne $dhRun[0].End) { break }
++            if (-not $dhChanged) {
++                $dhChanged = $true
++                [void](Invoke-DhAct 'revise a phase while the reader runs' { Assert-DhK @('revise-phase', '-Path', $dhFx.List, '-Phase', 'W2.2', '-Scope', 'part after it, renamed') })
++            }
++            elseif (-not $dhPressed -and (Get-DhCallCount $dhFx.List $false $script:DhActBodyDone.AddSeconds(-2)) -gt 0) {
++                $dhPressed = $true
++                [void](Invoke-DhHttp 'POST' ($dhSrv.Base + '/api/refresh') @{ 'X-Keel-Key' = $dhSrv.Key; 'Origin' = $dhSrv.Base } '{}' 'application/json')
++            }
++            $dhWatch = [System.Diagnostics.Stopwatch]::StartNew()
++            $dhRes = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/overview') $dhK
++            $dhSlow = [Math]::Max($dhSlow, $dhWatch.ElapsedMilliseconds)
++            $dhAsked++
++            if ($dhRes.Code -ne 200) { $dhBadCode++ }
++            Start-Sleep -Milliseconds 300
++        }
++        $dhRun = @(Get-DhReaderRuns 'flist')
++        $dhTook = $(if ($dhRun.Count -and $null -ne $dhRun[0].End) { ($dhRun[0].End - $dhRun[0].Begin).TotalSeconds } else { -1 })
++        $dhNear = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $false $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
++        $dhFar = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $true $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
++        Add-DhRow 'S7-case-overview-beside-a-slow-reader' (($dhTook -ge 20) -and ($dhAsked -ge 20) -and ($dhBadCode -eq 0) -and ($dhSlow -lt 2000)) "the reader took $([Math]::Round($dhTook, 1)) s; $dhAsked overview requests in it, $dhBadCode not answered 200, the slowest in $dhSlow ms"
++        Add-DhRow 'S7-case-both-state-reads-beside-it' (($dhNear -ge 1) -and ($dhFar -ge 1)) "state-tool readings of flist begun while the reader ran: $dhNear local, $dhFar of the remote"
++        Set-DhFile $script:DhReaderModes "ftwo=fail`n"
++
++        # --- the page, in a fresh profile.
++        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-4' 48200 48299
++        [void](Invoke-DhCdp $dhEdge 'Emulation.setFocusEmulationEnabled' @{ enabled = $true })
++        Set-DhWindow $dhEdge 1400 900
++        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
++        $dhAllRead = Wait-DhUntil {
++            $dhPg = Get-DhPage $dhEdge
++            @(@('flist', 'ftwo', 'fhid') | Where-Object { $dhRow = Get-DhMenuRow $dhPg $_; $null -eq $dhRow -or [string]::IsNullOrEmpty($dhRow.local) }).Count -eq 0
++        } 120 500
++        Add-DhRow 'HARNESS-fourth-page-shows-its-fixtures' $dhAllRead "fixtures read: $dhAllRead"
++        if (-not $dhAllRead) { throw "the fourth page did not show its fixtures read in 120 s: $(Get-DhServerErr $dhSrv)" }
++        Set-DhRoute $dhEdge '#p=flist'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'flist' -and @((Get-DhLook $dhEdge).lines).Count -gt 0 } 20 250)
++        $dhHas = (Get-DhList $dhEdge).has
++        if ($dhHas) { [void](Wait-DhUntil { @((Get-DhList $dhEdge).cards).Count -gt 0 } 60 500) }
++        $dhNow = Get-DhList $dhEdge
++        $dhStored = Get-DhStored 'flist'
++        $dhCosts = Get-DhPhaseCosts $dhStored
++
++        # --- S1: a card per record that touched a phase, a line per record that touched none.
++        $dhPlaces = { param($DhShown) @(@($DhShown | ForEach-Object { "$($_.id)@$($_.day)" })) -join ' ' }
++        $dhSorted = @($dhStored.Values | Sort-Object { @($_.days)[0] }, { (Get-DhLocal $_.start) })
++        $dhWantCards = @($dhSorted | Where-Object { @($_.touched).Count -gt 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
++        $dhWantPlain = @($dhSorted | Where-Object { @($_.touched).Count -eq 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
++        $dhGotCards = & $dhPlaces $dhNow.cards
++        $dhGotPlain = & $dhPlaces $dhNow.plain
++        $dhDays = @($dhNow.days)
++        Add-DhRow 'S1-case-cards-and-lines-by-day' (($dhStored.Count -eq 6) -and ($dhGotCards -eq $dhWantCards) -and ($dhGotPlain -eq $dhWantPlain) -and (($dhDays -join ' ') -eq (@($dhDays | Sort-Object -Unique) -join ' ')) -and ($dhDays[0] -eq '2026-03-10')) "$($dhStored.Count) records (6 written); cards [$dhGotCards], wanted [$dhWantCards]; lines [$dhGotPlain], wanted [$dhWantPlain]; days [$($dhDays -join ' ')]"
++
++        # --- S2: each card against its record and the report.
++        $dhBad = @(foreach ($dhR in @($dhSorted | Where-Object { @($_.touched).Count -gt 0 })) {
++            $dhWant = Get-DhWantCard $dhR $dhStored $dhVerdicts
++            $dhCard = Get-DhOne $dhNow.cards 'id' $dhR.session
++            $dhGot = $(if ($null -eq $dhCard) { 'absent' } else { Get-DhShownCard $dhCard })
++            if ($dhGot -cne $dhWant) { "[$dhGot] wanted [$dhWant]" }
++        })
++        Add-DhRow 'S2-case-cards-equal-their-records' ($dhHas -and ($dhStored.Count -eq 6) -and ($dhBad.Count -eq 0)) "cards that differ from their record: $($dhBad -join ' || ')"
++        $dhOne = Get-DhOne $dhNow.cards 'id' $dhIds[0]
++        $dhTwo = Get-DhOne $dhNow.cards 'id' $dhIds[1]
++        $dhSix = Get-DhOne $dhNow.cards 'id' $dhIds[5]
++        # The first of these is written by hand from the transcript, so that a record and a card wrong together show.
++        $dhHand = 'W1.1:ground=,enact=:sent-unknown=enact step recorded # mode default, plan; claude-opus-5-5, claude-opus-5-6; effort high, medium # context 2,400 tokens at the end, 8,800 at its peak; 1 compaction # $0.06'
++        $dhGot = $(if ($null -eq $dhOne) { 'absent' } else { @((@($dhOne.rows) -join ' / '), $dhOne.facts, $dhOne.context, $dhOne.costText) -join ' # ' })
++        Add-DhRow 'S2-case-first-card-by-hand' (($dhGot -ceq $dhHand) -and $dhOne.when.StartsWith('22:50 to 11 Mar 00:32, 1 h 42 min, on 2 days: 10 Mar, 11 Mar')) "the card over midnight [$dhGot], wanted [$dhHand]; times [$(if ($dhOne) { $dhOne.when })]"
++        $dhGot = $(if ($null -eq $dhTwo -or $null -eq $dhSix) { 'absent' } else { (@($dhTwo.rows) -join ' / ') + ' # ' + $dhTwo.setUp + ' # ' + (@($dhSix.rows) -join ' / ') })
++        $dhWant = 'W2.1:: / W1.1:ground=DONE,investigate=DONE,plan=APPROVED,implement=DONE,verify=PASS,human=APPROVED,enact=DONE,record=DONE:sent=sent something out # set up next W2.2 # ' +
++            'W4.1:ground=DONE,investigate=DONE,plan=APPROVED,implement=DONE,verify=PASS,human=APPROVED,enact=N/A,record=DONE:sent-nothing=nothing to send out,replan=changed the plan / W2.1:enact=DEFERRED:sent-held=sending held back'
++        Add-DhRow 'S2-case-verdicts-on-the-later-card' ($dhGot -ceq $dhWant) "the later cards' gates and marks [$dhGot], wanted [$dhWant]"
++        Add-DhRow 'S2-case-no-percentage' ($dhHas -and (@($dhNow.cards).Count -eq 4) -and -not $dhNow.text.Contains('%')) "$(@($dhNow.cards).Count) cards; a percent sign on the page: $($dhNow.text.Contains('%'))"
++        $dhMore = $(if ($null -eq $dhOne) { $null } else { $dhOne.lines })
++        $dhMoreText = "$(Get-DhProp $dhMore 'responses') # $(Get-DhProp $dhMore 'tokens') # $(Get-DhProp $dhMore 'subagents') # $(Get-DhProp $dhMore 'entrypoint')"
++        $dhHand = '7 responses, 1 of them by subagents # tokens: 3,900 input, 10,000 read from the cache, 300 written to it (200 for an hour), 3,400 output # subagents'' share: $0.02, claude-sonnet-5-6 # opened from cli'
++        Add-DhRow 'S2-case-details' ($dhMoreText -ceq $dhHand) "the first card's details [$dhMoreText], wanted [$dhHand]"
++
++        # --- S6: the phases' costs, the project's own share and the note.
++        $dhBad = @(foreach ($dhLn in @($dhNow.lines)) {
++            if ($dhCosts.ContainsKey([string]$dhLn.id)) { if (-not (Test-DhMoney $dhLn.cost $dhCosts[[string]$dhLn.id])) { "$($dhLn.id) shows [$($dhLn.cost)] and its shares add to $($dhCosts[[string]$dhLn.id])" } }
++            elseif ($dhLn.text -cne 'cost not known') { "$($dhLn.id), in no record, shows [$($dhLn.text)]" }
++        })
++        Add-DhRow 'S6-case-phase-costs' ($dhHas -and ($dhCosts.Count -eq 3) -and (@($dhNow.lines).Count -eq 10) -and ($dhBad.Count -eq 0)) "$(@($dhNow.lines).Count) phase lines, $($dhCosts.Count) with records (wanted 10, 3); wrong: [$($dhBad -join ' || ')]"
++        $dhAll = [decimal]0; $dhSum = [decimal]0; $dhPhaseSum = [decimal]0
++        foreach ($dhR in @($dhStored.Values)) { $dhAll += [decimal]$dhR.total.cost; $dhSum += (Get-DhShareCost $dhR.project) }
++        foreach ($dhLn in @($dhNow.lines)) { if ($dhLn.cost -ne '') { $dhPhaseSum += [decimal]::Parse($dhLn.cost, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture) } }
++        $dhSaid = [string](Get-DhProp $dhNow.note 'total')
++        Add-DhRow 'S6-case-sums-to-all-records' ($dhHas -and ($dhAll -gt 0) -and ($dhSum -gt 0) -and (Test-DhMoney $dhNow.total $dhAll) -and (Test-DhMoney $dhNow.own $dhSum) -and $dhSaid.Contains(', ' + (Get-DhMoneyText $dhAll)) -and $dhSaid.Contains(' in all; ' + (Get-DhMoneyText $dhSum)) -and $dhSaid.EndsWith(' of it belongs to no phase.') -and ([Math]::Abs($dhPhaseSum + $dhSum - $dhAll) -lt 0.0000001)) "the records total $dhAll; the page says [$($dhNow.total)], of it [$($dhNow.own)] of no phase (the records: $dhSum), in words [$dhSaid]; the phase lines add to $dhPhaseSum"
++        $dhPrice = [string](Get-DhProp $dhNow.note 'price')
++        $dhRates = $(if (Test-Path -LiteralPath $script:DhPriceFile) { [System.IO.File]::ReadAllText($script:DhPriceFile) | ConvertFrom-Json } else { $null })
++        Add-DhRow 'S6-case-list-price-said' (($dhPrice -match 'list price') -and ($null -ne $dhRates) -and $dhPrice.Contains([string]$dhRates.source) -and $dhPrice.Contains([string]$dhRates.read)) "the note on prices [$dhPrice]"
++        $dhLn = Get-DhOne $dhNow.lines 'id' 'W2.1'
++        Add-DhRow 'S6-case-unpriced-named' (($null -ne $dhLn) -and $dhLn.text.EndsWith(' and 2 responses of <kdlistmark> not priced') -and -not (Get-DhOf $dhNow.lines 'W1.1' 'text').Contains('priced')) "W2.1's cost [$(if ($dhLn) { $dhLn.text })], W1.1's [$((Get-DhOf $dhNow.lines 'W1.1' 'text'))]"
++
++        # --- S8: finished phases with no session here.
++        $dhLast = { param([string]$DhId) (Get-DhLocal ([string]@($dhRep.state.phases | Where-Object { $_.id -eq $DhId })[0].gates.record.at)).ToString('yyyy-MM-dd') }
++        $dhGot = (@($dhNow.none | Sort-Object id | ForEach-Object { "$($_.id)|$($_.day)|$($_.apart)|$($_.why)|$($_.cost)" })) -join ' / '
++        $dhWant = "W1.2||True|abandoned before it started|cost not known / W1.3|$(& $dhLast 'W1.3')|False|no session of this phase is on this machine|cost not known / W4.3|$(& $dhLast 'W4.3')|False|no session worked on this phase here|cost not known"
++        Add-DhRow 'S8-case-finished-with-no-session' ($dhGot -ceq $dhWant) "lines of finished phases with no session [$dhGot], wanted [$dhWant]"
++        $dhSeen = @(@($dhNow.cards | ForEach-Object { $_.phases -split ' ' }) + @($dhNow.none | ForEach-Object { $_.id }) + @($dhNow.ahead | ForEach-Object { $_.id }) | Sort-Object -Unique)
++        $dhLack = @($dhRep.state.phases | ForEach-Object { [string]$_.id } | Where-Object { $dhSeen -notcontains $_ })
++        Add-DhRow 'S8-case-every-phase-in-the-list' ($dhHas -and ($dhLack.Count -eq 0)) "phases of the report nowhere in the list: [$($dhLack -join ' ')]"
++        $dhZero = @(@($dhNow.lines) + @($dhNow.ahead | ForEach-Object { [pscustomobject]@{ id = $_.id; text = $_.cost } }) | Where-Object { $_.text -match '\$0\.00' })
++        Add-DhRow 'S8-case-none-reads-as-free' ($dhHas -and ($dhZero.Count -eq 0) -and ((Get-DhOf $dhNow.lines 'W1.1' 'text') -cmatch '^\$0\.[0-9]{2}$')) "phases shown at no cost: [$(@($dhZero | ForEach-Object { $_.id }) -join ' ')]; W1.1, with records, shows [$((Get-DhOf $dhNow.lines 'W1.1' 'text'))]"
++
++        # --- S3: the marker and what is ahead, against the state tool's order.
++        $dhAhead = {
++            $dhRepNow = Invoke-DhAct 'read flist again' { Get-DhReport $dhFx.List }
++            $dhOpen = @($dhRepNow.state.phases | Where-Object { @('delivered', 'abandoned', 'handed-over') -notcontains $_.stage })
++            $dhWalk = @([regex]::Matches((Invoke-DhK @('order', '-Path', $dhFx.List)).Text, '(?m)^\s*#\d+\s+(W[0-9.a-z]+)') | ForEach-Object { $_.Groups[1].Value })
++            $dhWantAhead = @(foreach ($dhItem in $dhWalk) {
++                if ($dhItem.Contains('.')) { $dhItem }
++                else { @($dhOpen | Where-Object { $_.ws -eq $dhItem -and $dhWalk -notcontains $_.id } | Sort-Object { [int](Get-DhProp $_ 'runOrder' 999) } | ForEach-Object { [string]$_.id }) }
++            })
++            [pscustomobject]@{ Rep = $dhRepNow; Ids = $dhWantAhead; Walk = $dhWalk }
++        }
++        $dhW = & $dhAhead
++        $dhGot = @($dhNow.ahead | ForEach-Object { $_.id }) -join ' '
++        Add-DhRow 'S3-case-ahead-in-run-order' (($dhW.Ids.Count -eq 5) -and ($dhGot -eq ($dhW.Ids -join ' ')) -and ((@($dhNow.parts) -join ' ') -match 'day undated marker ahead$')) "the order verb's items [$($dhW.Walk -join ' ')]; after the marker [$dhGot], wanted [$($dhW.Ids -join ' ')]; the list's parts [$(@($dhNow.parts) -join ' ')]"
++        $dhBad = @(foreach ($dhA in @($dhNow.ahead)) {
++            $dhU = @($dhW.Rep.unfinished | Where-Object { $_.id -eq $dhA.id })
++            $dhWhy = $(if ($dhU.Count) { @(@(Get-DhProp $dhU[0] 'reasons' @()) | ForEach-Object { $_.kind }) -join ',' } else { '' })
++            $dhPh = @($dhW.Rep.state.phases | Where-Object { $_.id -eq $dhA.id })[0]
++            if ($dhA.reasons -ne $dhWhy) { "$($dhA.id): reasons [$($dhA.reasons)], reported [$dhWhy]" }
++            if ($dhA.owner -ne [string](Get-DhProp $dhPh 'owner' '') -or -not $dhA.ownerText.StartsWith('owned by ')) { "$($dhA.id): owner [$($dhA.owner)] [$($dhA.ownerText)]" }
++            if (($dhA.begun -eq 'started') -ne ($dhPh.stage -ne 'planned')) { "$($dhA.id) at $($dhPh.stage): marked [$($dhA.begun)]" }
++            if (($dhA.yourNext -eq '1') -ne ($dhA.id -eq $dhW.Rep.next.id)) { "$($dhA.id): next mark [$($dhA.yourNext)]" }
++        })
++        $dhNextIds = @(@($dhW.Rep.next.id) + @($dhW.Rep.others | ForEach-Object { $_.ids }) + @(@(Get-DhProp $dhW.Rep 'unowned' @()) | ForEach-Object { $_.id }) | Where-Object { $_ })
++        Add-DhRow 'S3-case-marker-owners-reasons' ($dhHas -and ($dhBad.Count -eq 0) -and (@($dhNow.markerIds) -join ' ') -eq ($dhNextIds -join ' ') -and ((Get-DhOf $dhNow.ahead 'W3.1' 'nextOf') -eq $dhFx.Bee)) "the marker names [$(@($dhNow.markerIds) -join ' ')], the report [$($dhNextIds -join ' ')]; wrong lines: [$($dhBad -join ' || ')]"
++
++        # --- S4: the list first, the tree folded, the lanes shown; the fold by a click and two keys.
++        $dhSel = '#tree-head button.fold'
++        Add-DhRow 'S4-case-list-first-tree-folded' ($dhHas -and ($dhNow.listTop -gt 0) -and ($dhNow.listTop -lt $dhNow.treeHeadTop) -and ($dhNow.treeHeadTop -lt $dhNow.lanesTop) -and (-not $dhNow.treeShown) -and $dhNow.lanesShown) "in a fresh profile: list at $($dhNow.listTop), the tree's heading at $($dhNow.treeHeadTop), lanes at $($dhNow.lanesTop); tree drawn: $($dhNow.treeShown), lanes drawn: $($dhNow.lanesShown)"
++        $dhSeq = @()
++        foreach ($dhBy in @('click', 'Enter', 'Space')) {
++            if ($dhBy -eq 'click') { [void](Invoke-DhClick $dhEdge $dhSel) } else { [void](Invoke-DhKeyOn $dhEdge $dhSel $dhBy) }
++            $dhSeq += [string](Get-DhList $dhEdge).treeShown
++        }
++        [void](Invoke-DhReload $dhEdge 'flist' -DhAsIs)
++        $dhSeq += [string](Get-DhList $dhEdge).treeShown
++        Set-DhRoute $dhEdge '#p=ftwo'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'ftwo' } 20 250)
++        $dhOther = Get-DhList $dhEdge
++        Add-DhRow 'S4-case-tree-fold-kept' (($dhSeq -join ' ') -eq 'True False True True') "the tree drawn after a click, Enter, Space and a reload: [$($dhSeq -join ' ')]"
++        Add-DhRow 'S4-case-second-project-own-choice' ($dhOther.has -and -not $dhOther.treeShown -and ($dhSeq[-1] -eq 'True')) "ftwo's tree drawn while flist's is kept open: $($dhOther.treeShown)"
++
++        # --- S11: what the page is told when the reader fails.
++        [void](Wait-DhUntil { [string](Get-DhProp (Get-DhList $dhEdge).note 'error') -ne '' } 20 500)
++        $dhOther = Get-DhList $dhEdge
++        Add-DhRow 'S11-case-failed-reading-said' ((([string](Get-DhProp $dhOther.note 'error')) -ceq 'the session reader exited 5') -and -not $dhOther.text.Contains('kdreaderpath') -and (@($dhOther.lines | ForEach-Object { $_.text }) -join '|') -ceq 'cost not read yet') "ftwo's note [$(Get-DhProp $dhOther.note 'error')]; the reader's own message on the page: $($dhOther.text.Contains('kdreaderpath'))"
++
++        # --- S4, the quarantined project, by the address the menu gives it.
++        [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="fhid"] a.name')
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'fhid' -and @((Get-DhLook $dhEdge).lines).Count -gt 0 } 20 250)
++        [void](Invoke-DhClick $dhEdge $dhSel)
++        $dhF1 = (Get-DhList $dhEdge).treeShown
++        [void](Invoke-DhReload $dhEdge 'fhid' -DhAsIs)
++        $dhF2 = Get-DhList $dhEdge
++        Add-DhRow 'S4-case-quarantined-fold-lost' (($dhF1 -eq $true) -and $dhF2.has -and ($dhF2.treeShown -eq $false)) "fhid's tree drawn after a click: $dhF1, after a reload: $($dhF2.treeShown)"
++
++        # --- S4, the link to a workstream: W3 has a phase, so the marker names it only through a card's set-up line.
++        Set-DhRoute $dhEdge '#p=flist'
++        [void](Wait-DhUntil { (Get-DhLook $dhEdge).name -eq 'flist' -and @((Get-DhList $dhEdge).plain).Count -gt 0 } $(if ($dhHas) { 20 } else { 2 }) 250)
++        [void](Invoke-DhClick $dhEdge $dhSel)
++        $dhF1 = (Get-DhList $dhEdge).treeShown
++        [void](Invoke-DhClick $dhEdge '#list li.session-line .set-up a')
++        $dhLk = Get-DhLook $dhEdge
++        $dhH4 = Get-DhOne $dhLk.heads 'key' 'node:W4'
++        Add-DhRow 'S4-case-workstream-link-opens-the-tree' ($dhHas -and ($dhF1 -eq $false) -and ((Get-DhHeadText $dhLk 'tree') -like 'true|*') -and ($null -ne $dhH4) -and $dhH4.inWindow) "the tree drawn before the click on W4 in a session's line: $dhF1; after it [$(Get-DhHeadText $dhLk 'tree')], W4's heading in the window: $(if ($dhH4) { $dhH4.inWindow } else { 'absent' })"
++
++        # --- S5: each workstream's box.
++        $dhNow = Get-DhList $dhEdge
++        $dhBad = @()
++        foreach ($dhWs in @('W1', 'W2', 'W3', 'W4')) {
++            $dhBox = Get-DhOne $dhNow.boxes 'ws' $dhWs
++            $dhIn = @($dhSorted | Where-Object { @($_.touched | Where-Object { $_.StartsWith("$dhWs.") }).Count -gt 0 } | ForEach-Object { "$($_.session)@$(@($_.days)[0])" }) -join ' '
++            $dhWant = [decimal]0
++            foreach ($dhKey in @($dhCosts.Keys)) { if ($dhKey.StartsWith("$dhWs.")) { $dhWant += $dhCosts[$dhKey] } }
++            if ($null -eq $dhBox) { $dhBad += "$dhWs has no box"; continue }
++            if ($dhBox.cards -ne $dhIn) { $dhBad += "$dhWs holds [$($dhBox.cards)], wanted [$dhIn]" }
++            if ($dhIn -ne '' -and ($dhBox.open -ne 'false' -or -not (Test-DhMoney $dhBox.total $dhWant))) { $dhBad += "$dhWs open [$($dhBox.open)], total [$($dhBox.total)], its phases cost $dhWant" }
++        }
++        Add-DhRow 'S5-case-boxes' ($dhHas -and ($dhBad.Count -eq 0)) "wrong boxes: [$($dhBad -join ' || ')]"
++        $dhBoth = @(@($dhNow.boxes) | Where-Object { $_.cards.Contains($dhIds[1]) } | ForEach-Object { $_.ws } | Sort-Object) -join ' '
++        $dhSplit = @(@(Get-DhProp $dhStored[$dhIds[1]] 'phases' @()) | Sort-Object id | ForEach-Object { "$($_.id)=$((Get-DhShareCost $_).ToString('0.######', [System.Globalization.CultureInfo]::InvariantCulture))" }) -join ' '
++        Add-DhRow 'S5-case-session-in-two-boxes' (($dhBoth -eq 'W1 W2') -and ($dhSplit -eq 'W1.1=0.14 W2.1=0.032')) "the session that touched two workstreams is in [$dhBoth], its cost split [$dhSplit], wanted [W1.1=0.14 W2.1=0.032]"
++
++        # --- S9: choosing. A block by its button and by itself, a card, and a block no session touched.
++        $dhLit = { param($DhShown) (@(@($DhShown.cards) | Where-Object { $_.lit } | ForEach-Object { $_.id }) -join ' ') + ' # ' + (@(@($DhShown.blocks) | Where-Object { $_.lit } | ForEach-Object { $_.id } | Sort-Object) -join ' ') }
++        [void](Invoke-DhClick $dhEdge '#lanes .block[data-phase="W2.1"] button.choose')
++        $dhNow = Get-DhList $dhEdge
++        $dhGot = & $dhLit $dhNow
++        $dhWant = (@($dhSorted | Where-Object { $_.touched -contains 'W2.1' } | ForEach-Object { $_.session }) -join ' ') + ' # '
++        Add-DhRow 'S9-case-block-marks-its-cards' ($dhHas -and ($dhGot -eq $dhWant) -and $dhNow.litInView -and ((Get-DhOf $dhNow.blocks 'W2.1' 'chosen') -eq '1')) "after choosing W2.1's block the marked cards and blocks are [$dhGot], wanted [$dhWant]; the first in view: $($dhNow.litInView)"
++        [void](Invoke-DhClick $dhEdge ('#list li.card[data-session="' + $dhIds[1] + '"] button.choose'))
++        $dhNow = Get-DhList $dhEdge
++        $dhGot = & $dhLit $dhNow
++        Add-DhRow 'S9-case-card-marks-its-blocks' ($dhHas -and ($dhGot -eq ' # W1.1 W2.1') -and ((Get-DhOf $dhNow.cards $dhIds[1] 'chosen') -eq '1')) "after choosing the card of two phases the marked cards and blocks are [$dhGot], wanted [ # W1.1 W2.1]"
++        [void](Invoke-DhClick $dhEdge ('#list li.card[data-session="' + $dhIds[1] + '"] button.choose'))
++        [void](Invoke-DhClick $dhEdge '#lanes .block[data-phase="W2.2"] .actor')
++        $dhNow = Get-DhList $dhEdge
++        $dhGot = & $dhLit $dhNow
++        Add-DhRow 'S9-control-untouched-block-marks-none' (($dhGot -eq ' # ') -and -not (Get-DhOf $dhNow.blocks 'W2.2' 'button')) "after a click on W2.2's block, which no session touched, the marked cards and blocks are [$dhGot]"
++
++        # --- S11: the routes, the text and the controls.
++        $dhS0 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=flist')
++        $dhS1 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=flist') $dhK
++        $dhS2 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=nosuch') $dhK
++        $dhS3 = Invoke-DhHttp 'GET' ($dhSrv.Base + '/api/sessions?name=ftwo') $dhK
++        $dhCodes = "$($dhS0.Code) $($dhS1.Code) $($dhS2.Code) $($dhS3.Code)"
++        Add-DhRow 'S11-case-sessions-route' (($dhCodes -eq '403 200 404 404') -and ((Get-DhHeader $dhS1 'Cache-Control') -match 'no-store') -and -not $dhS1.Body.Contains('"heads"') -and -not $dhS1.Body.Contains('fxl')) "without the key, with it, an unknown project, one never read: [$dhCodes]; Cache-Control [$(Get-DhHeader $dhS1 'Cache-Control')]; a folder name in the body: $($dhS1.Body.Contains('fxl'))"
++        Add-DhRow 'S11-case-text-as-text' ($dhHas -and ($dhNow.planted -eq 'none') -and $dhNow.text.Contains('<kdlistmark>') -and $dhNow.text.Contains($DhMarker)) "the two planted elements on the page: $($dhNow.planted); shown as text: $($dhNow.text.Contains('<kdlistmark>')), $($dhNow.text.Contains($DhMarker))"
++        $dhStart = Invoke-DhJs $dhEdge $DhStartExpr -DhConsole
++        Add-DhRow 'S11-case-no-control-starts-a-session' ($dhHas -and (@($dhNow.cards).Count -gt 0) -and (@($dhStart.hits).Count -eq 0)) "controls that name starting: [$(@($dhStart.hits) -join ' | ')] of $($dhStart.scanned) elements"
++        $dhMade = @(Get-ChildItem -LiteralPath (Join-Path $script:DhHome '.keel\dashboard') -Recurse -File -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName.Substring($script:DhHome.Length + 1) })
++        $dhAstray = @($dhMade | Where-Object { $_ -notmatch '^\.keel\\dashboard\\sessions\\(flist|fhid)\\[0-9a-f-]{36}\.json$' })
++        Add-DhRow 'S11-case-only-records-written' (($dhMade.Count -eq 6) -and ($dhAstray.Count -eq 0)) "files under the dashboard's folder: $($dhMade.Count), wanted the 6 records; others: [$($dhAstray -join ' ')]"
++
++        # --- S3 control: W2.1 moved to the front with the state tool.
++        [void](Invoke-DhAct 'move W2.1 first' { Assert-DhK @('order', '-Path', $dhFx.List, '-Id', 'W2.1', '-First') })
++        $dhW = & $dhAhead
++        $dhMoved = Wait-DhUntil { (@((Get-DhList $dhEdge).ahead | ForEach-Object { $_.id }) -join ' ') -eq ($dhW.Ids -join ' ') } $(if ($dhHas) { 20 } else { 1 }) 500
++        $dhNow = Get-DhList $dhEdge
++        Add-DhRow 'S3-case-moved-phase-moves-its-line' ($dhMoved -and ($dhW.Ids[0] -eq 'W2.1') -and (@($dhNow.ahead)[0].begun -eq 'started')) "after the move the lines are [$(@($dhNow.ahead | ForEach-Object { $_.id }) -join ' ')], wanted [$($dhW.Ids -join ' ')]"
++
++        if ($dhHas) {
++            # --- S7: not started while no transcript moved; then once for one moved, and for a second
++            # line written at once after it, no sooner than a minute.
++            $dhQuiet = @(Get-DhReaderRuns 'flist')
++            $dhTill = $dhQuiet[-1].Begin.AddSeconds(68)
++            # In that time: a phase abandoned after a verdict, and a reader that breaks for ftwo.
++            [void](Invoke-DhAct 'abandon a phase that had begun' {
++                    Assert-DhK @('add-phase', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Scope', 'part begun and dropped', '-Actor', 'agent', '-RunOrder', '5')
++                    Set-DhFile (Join-Path (Get-DhFolderOf $dhFx.List 'W4.4') 'grounding.md') "Measured: fixture`n`nNot read: nothing else`n"
++                    Assert-DhK @('record-verdict', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Gate', 'ground', '-Verdict', 'DONE')
++                    Assert-DhK @('abandon', '-Path', $dhFx.List, '-Phase', 'W4.4', '-Detail', 'fixture')
++                })
++            Set-DhFile $script:DhReaderModes "ftwo=throw`n"
++            $dhTwoRuns = @(Get-DhReaderRuns 'ftwo').Count
++            [void](Invoke-DhAct 'write a session of ftwo' { Add-DhTranscript $dhFx.Two (Get-DhSessionId 21) @((New-DhTurn ([DateTime]::Now) $dhFx.Two), (New-DhReply ([DateTime]::Now) $dhFx.Two @(1000, 0, 0, 0, 1000))) })
++            [void](Wait-DhUntil { $null -ne (Get-DhOne (Get-DhList $dhEdge).none 'id' 'W4.4') -and @(Get-DhReaderRuns 'ftwo').Count -gt $dhTwoRuns } 60 500)
++            $dhNow = Get-DhList $dhEdge
++            Add-DhRow 'S8-case-abandoned-after-a-verdict' (((Get-DhOf $dhNow.none 'W4.4' 'stage') -ceq 'abandoned') -and ((Get-DhOf $dhNow.none 'W1.3' 'stage') -ceq 'delivered') -and ((Get-DhOf $dhNow.none 'W1.2' 'stage') -ceq '')) "stage on the line of W4.4 [$(Get-DhOf $dhNow.none 'W4.4' 'stage')], of W1.3 [$(Get-DhOf $dhNow.none 'W1.3' 'stage')], and of W1.2, whose reason says it, [$(Get-DhOf $dhNow.none 'W1.2' 'stage')]"
++            while ([DateTime]::UtcNow -lt $dhTill) { Start-Sleep -Milliseconds 500 }
++            $dhQuiet = @(Get-DhReaderRuns 'flist')
++            $dhIdle = ([DateTime]::UtcNow - $dhQuiet[-1].Begin).TotalSeconds
++            $dhToday = [DateTime]::Now
++            $dhWrote = [DateTime]::UtcNow
++            [void](Invoke-DhAct 'write a seventh session' { Add-DhTranscript $dhFx.List $dhIds[6] @(
++                    (New-DhTurn $dhToday.AddSeconds(-3) $dhFx.List),
++                    (New-DhReply $dhToday.AddSeconds(-2) $dhFx.List @(1000, 0, 0, 0, 1000)),
++                    (New-DhCommand $dhToday.AddSeconds(-1) $dhFx.List 'set-stage -Phase W3.1 -Stage grounding' 'W3.1 -> grounding') | ForEach-Object { $_ }) })
++            $dhCame = Wait-DhUntil { $null -ne (Get-DhOne (Get-DhList $dhEdge).cards 'id' $dhIds[6]) } 70 500
++            $dhAfter = ([DateTime]::UtcNow - $dhWrote).TotalSeconds
++            $dhNow = Get-DhList $dhEdge
++            Add-DhRow 'S1-case-new-session-adds-one' ($dhCame -and (@($dhNow.cards).Count -eq 5) -and (@($dhNow.plain).Count -eq 2) -and ((Get-DhOf $dhNow.cards $dhIds[6] 'costText') -eq '$0.02')) "a session written while the page is open is on a card after $([Math]::Round($dhAfter, 1)) s: $dhCame; now $(@($dhNow.cards).Count) cards and $(@($dhNow.plain).Count) lines"
++            Add-DhRow 'S8-control-now-with-a-record' ((Get-DhOf $dhNow.lines 'W3.1' 'text') -eq '$0.02') "W3.1, with no record before, now shows [$((Get-DhOf $dhNow.lines 'W3.1' 'text'))]"
++            [void](Invoke-DhAct 'write one more line' { Add-DhTranscript $dhFx.List $dhIds[6] @((New-DhReply ([DateTime]::Now) $dhFx.List @(1000, 0, 0, 0, 1000))) })
++            [void](Wait-DhUntil { @(Get-DhReaderRuns 'flist').Count -ge 3 } 80 500)
++            Start-Sleep -Seconds 5
++            $dhRuns = @(Get-DhReaderRuns 'flist')
++            $dhGaps = @(for ($dhI = 1; $dhI -lt $dhRuns.Count; $dhI++) { [Math]::Round(($dhRuns[$dhI].Begin - $dhRuns[$dhI - 1].Begin).TotalSeconds, 1) })
++            Add-DhRow 'S7-case-not-started-unmoved' (($dhQuiet.Count -eq 1) -and ($dhIdle -ge 65)) "in $([Math]::Round($dhIdle)) s with no transcript moved the reader began $($dhQuiet.Count) time(s) for flist, the first included"
++            Add-DhRow 'S7-case-once-a-minute-when-moved' (($dhRuns.Count -eq 3) -and ($dhGaps[1] -ge 59)) "after two writes the reader had begun $($dhRuns.Count) times in all (wanted 3), $($dhGaps -join ' and ') s apart"
++        }
++        else {
++            foreach ($dhName in @('S8-case-abandoned-after-a-verdict', 'S1-case-new-session-adds-one', 'S8-control-now-with-a-record', 'S7-case-not-started-unmoved', 'S7-case-once-a-minute-when-moved')) { Add-DhRow $dhName $false 'the page has no list' }
++        }
++    }
++    finally {
++        Stop-DhServer $dhSrv
++        Close-DhWindow
++        $script:DhLastSnap = $null
++        Stop-DhEdge $dhEdge
++    }
++    $dhSaid = (Get-DhServerErr $dhSrv) -replace '\s+', ' '
++    Add-DhRow 'S11-case-reason-on-the-servers-error-stream' $dhSaid.StartsWith('keel-dashboard: the session reader exited 5: cannot read C:\kdreaderpath\x ') "the server's error stream [$dhSaid]"
++    Add-DhRow 'S11-case-uncaught-error-gives-its-reason' $dhSaid.EndsWith(' keel-dashboard: the session reader exited 1: the reader <itself> broke ') "the server's error stream [$dhSaid]"
++}
++
+ # ---------------------------------------------------------------------------
+ # The cases
+ # ---------------------------------------------------------------------------
+@@ -1772,6 +2474,11 @@ function Invoke-DhCases {
+     $dhEdgeExe = Find-DhEdge
+     Add-DhRow 'HARNESS-edge-found' ($dhEdgeExe -ne '') "msedge.exe under Program Files (x86) or Program Files: [$dhEdgeExe]"
+     if ($dhEdgeExe -eq '') { throw 'Microsoft Edge is not installed where this suite looks, so the page rows cannot run.' }
++    if ($Only -eq 'list') {
++        Invoke-DhListCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe
++        Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 5) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
++        return
++    }
+ 
+     # --- the markers. Built at run time so no history or private-names pattern sees a fixture term.
+     $dhMarker = '<b id="dashprobe">x</b>'
+@@ -2214,7 +2921,10 @@ function Invoke-DhCases {
+     # The third session: how the page looks and is worked, over a fixture of its own and three above.
+     Invoke-DhLookCases -DhEdgeExe $dhEdgeExe -DhOld @{ fquar = $dhF4 }
+ 
+-    # C12 over the three sessions: every window from the first fixtures to the end.
++    # The fourth session: the list of sessions, over fixtures, a home and transcripts of its own.
++    if ($Only -eq '') { Invoke-DhListCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
++
++    # C12 over the sessions: every window from the first fixtures to the end.
+     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"
+ }
+ 
+@@ -2271,6 +2981,32 @@ Set-DhFile $script:DhStandIn (
+     "& '$($DhWrapper)' @args`n" +
+     "exit `$LASTEXITCODE`n")
+ 
++# The stand-in session reader. It logs when each run began and ended, does for a project what the modes
++# file says (a line 'name=20' waits 20 s first, 'name=fail' ends with exit 5, 'name=throw' breaks with an
++# uncaught error), then runs the reader beside the server under test, or this repository's when that
++# server has none.
++$DhReader = Join-Path (Split-Path -Parent $DhServer) 'keel-sessions.ps1'
++if (-not (Test-Path -LiteralPath $DhReader -PathType Leaf)) { $DhReader = Join-Path $DhRepoRoot 'plugins\keel-surfaces\skills\keel-dashboard\wrappers\keel-sessions.ps1' }
++$script:DhPriceFile = Join-Path (Split-Path -Parent (Split-Path -Parent $DhReader)) 'prices.json'
++$script:DhReaderLog = Join-Path $script:DhRoot 'reader-calls.log'
++$script:DhReaderModes = Join-Path $script:DhRoot 'reader-modes.txt'
++$script:DhReaderStandIn = Join-Path $script:DhRoot 'stand-in-reader.ps1'
++Set-DhFile $script:DhReaderModes ''
++Set-DhFile $script:DhReaderStandIn (
++    "`$dhName = ''`n" +
++    "for (`$dhI = 0; `$dhI -lt `$args.Count - 1; `$dhI++) { if (`$args[`$dhI] -eq '-Project') { `$dhName = `$args[`$dhI + 1] } }`n" +
++    "function Write-DhMark(`$DhWhat) { [System.IO.File]::AppendAllText('$($script:DhReaderLog)', [DateTime]::UtcNow.ToString('o') + [char]9 + `$DhWhat + [char]9 + `$dhName + [char]10) }`n" +
++    "Write-DhMark 'begin'`n" +
++    "`$dhMode = ''`n" +
++    "foreach (`$dhL in [System.IO.File]::ReadAllLines('$($script:DhReaderModes)')) { if (`$dhL.StartsWith(`$dhName + '=')) { `$dhMode = `$dhL.Substring(`$dhName.Length + 1) } }`n" +
++    "if (`$dhMode -eq 'fail') { [Console]::Error.WriteLine('cannot read C:\kdreaderpath\x'); Write-DhMark 'end'; exit 5 }`n" +
++    "if (`$dhMode -eq 'throw') { Write-DhMark 'end'; throw 'the reader <itself> broke' }`n" +
++    "if (`$dhMode -ne '') { Start-Sleep -Seconds ([int]`$dhMode) }`n" +
++    "& '$DhReader' @args`n" +
++    "`$dhCode = `$LASTEXITCODE`n" +
++    "Write-DhMark 'end'`n" +
++    "exit `$dhCode`n")
++
+ $DhFailed = 0
+ $DhAbort = ''
+ try {

@@ -23,6 +23,10 @@
            once in the project, before and after the first transcript is deleted, and the fork's own
            record starts after the copy, a copied prompt with no response included / the later
            response of each is counted in its own; a fork left with no response of its own gives none
+           The rows named chain are forks whose copy ends on a prompt no copied response follows: of a
+           fork that held only that prompt, and of a session that held only prompts, each again after
+           its source has gone and over a store the reader's first version wrote; and a fork holding
+           only a <synthetic> note / the sessions they were copied from keep their own start
       C6   in every record the split adds up; responses before, between and after two commands go to
            the first phase, the second and the project / a session whose command stands elsewhere
            moves its cost with it
@@ -36,6 +40,8 @@
       C10  prices.json names a source and a date; an unknown model, speed or region is counted by
            model as unpriced and adds nothing; a long prompt takes the long-prompt rate / the same
            response with a known model adds its cost
+      PRINT the printed document names the rates' source and date and the transcript folder names of
+           the project and its linked worktree
       ARGS a bad project name, no phase and an unusable price file exit 2 and write nothing
       READ a line that is not JSON is counted; an unchanged session is not read again; a subagent's
            file that has gone is counted
@@ -547,6 +553,113 @@ function Invoke-DsCases {
         Add-DsRow "ARGS-case-$($dsBad[0])" ($dsBadRun.Code -eq 2 -and $dsBadRun.Err.Contains($dsBad[4])) "exit $($dsBadRun.Code); $($dsBadRun.Err)"
     }
     Test-DsEqual 'ARGS-case-nothing-written' (Get-DsChanges $dsBefore (Get-DsSnapshot)) @()
+
+    # ---- what is printed beside the records ----
+    $dsPrices = ConvertFrom-Json ([System.IO.File]::ReadAllText($DsPriceFile))
+    Test-DsEqual 'PRINT-case-rates' "$(Get-DsField $dsRun1.Doc 'rates' 'source') $(Get-DsField $dsRun1.Doc 'rates' 'read')" "$($dsPrices.source) $($dsPrices.read)"
+    Test-DsEqual 'PRINT-case-rates-of-another-file' (Get-DsField $dsRun3.Doc 'rates' 'read') '2027-01-02'
+    Test-DsEqual 'PRINT-case-heads' (@(Get-DsField $dsRun1.Doc 'heads' '') | Sort-Object) (@((Get-DsEncoded $dsP), (Get-DsEncoded $script:DsTree)) | Sort-Object)
+}
+
+# A field of a printed document, '' when it has none.
+function Get-DsField {
+    param($DsDoc, [string]$DsName, [string]$DsInner)
+    $dsfAt = $DsDoc.PSObject.Properties[$DsName]
+    if ($null -eq $dsfAt) { return '' }
+    if ($DsInner -eq '') { return $dsfAt.Value }
+    $dsfIn = $dsfAt.Value.PSObject.Properties[$DsInner]
+    if ($null -eq $dsfIn) { return '' }
+    return $dsfIn.Value
+}
+
+# One line of what a record says of its session's beginning.
+function Get-DsBegin {
+    param($DsRun, [string]$DsSession)
+    $dsbR = Get-DsRecord $DsRun $DsSession
+    if ($null -eq $dsbR) { return 'no record' }
+    return "$($dsbR.start) $(@($dsbR.days) -join ',') $(Get-DsCost $dsbR)"
+}
+
+# Forks whose copy ends on a prompt, in a project folder of their own.
+function Invoke-DsForkCases {
+    $script:DsProj = Join-Path $script:DsRoot 'forks'
+    New-Item -ItemType Directory -Path $script:DsProj -Force | Out-Null
+    $dsP = $script:DsProj
+    $dsPhase = Get-DsId '1.1'
+    $script:DsPhaseList = $dsPhase
+
+    # First, middle, last: the middle holds the first's lines and one prompt never answered. The last
+    # is a fork of the middle. The other chain's first session holds only a prompt.
+    $dsFirst = Get-DsSession 23; $dsMiddle = Get-DsSession 24; $dsLast = Get-DsSession 25
+    $dsOnly = Get-DsSession 26; $dsAfterOnly = Get-DsSession 27
+    $dsWhole = Get-DsSession 28; $dsNote = Get-DsSession 29; $dsQuiet = Get-DsSession 30
+    $dsHead = @((New-DsUser '2026-04-01T01:00:00.000Z' $dsP), (New-DsReply '2026-04-01T01:01:00.000Z' $dsP 'f1' @(1000, 0, 0, 0, 0)))
+    $dsAsked = @(New-DsUser '2026-04-02T01:00:00.000Z' $dsP)
+    $dsAlone = @(New-DsUser '2026-04-05T01:00:00.000Z' $dsP)
+    $dsBase = @((New-DsUser '2026-04-08T01:00:00.000Z' $dsP), (New-DsReply '2026-04-08T01:01:00.000Z' $dsP 'f5' @(1000, 0, 0, 0, 0)))
+    $dsPlan = @(
+        @($dsFirst, $dsHead), @($dsMiddle, ($dsHead + $dsAsked)),
+        @($dsLast, ($dsHead + $dsAsked + @((New-DsUser '2026-04-04T01:00:00.000Z' $dsP), (New-DsReply '2026-04-04T01:01:00.000Z' $dsP 'f2' @(1000, 0, 0, 0, 0))))),
+        @($dsOnly, $dsAlone),
+        @($dsAfterOnly, ($dsAlone + @((New-DsUser '2026-04-07T01:00:00.000Z' $dsP), (New-DsReply '2026-04-07T01:01:00.000Z' $dsP 'f3' @(1000, 0, 0, 0, 0))))),
+        @($dsWhole, $dsBase),
+        @($dsNote, ($dsBase + @((New-DsUser '2026-04-09T01:00:00.000Z' $dsP), (New-DsReply '2026-04-09T01:01:00.000Z' $dsP 'f6' @(0, 0, 0, 0, 0) '<synthetic>')))),
+        @($dsQuiet, @($dsAlone + @(New-DsUser '2026-04-10T01:00:00.000Z' $dsP))))
+    $dsHour = 1
+    foreach ($dsOne in $dsPlan) {
+        $dsFile = Get-DsTranscript $dsP $dsOne[0]
+        Write-DsTranscript $dsFile $dsOne[1]
+        [System.IO.File]::SetCreationTimeUtc($dsFile, [DateTime]::new(2026, 4, 11, $dsHour, 0, 0, [DateTimeKind]::Utc))
+        $dsHour++
+    }
+    $dsWantLast = '2026-04-04T01:00:00.000Z 2026-04-04 0.004'
+    $dsWantAfter = '2026-04-07T01:00:00.000Z 2026-04-07 0.004'
+    $dsRunA = Invoke-DsReader -DsProject 'forks'
+    if ($null -eq $dsRunA.Doc) { throw 'the reader printed no JSON document for the forks' }
+    Test-DsEqual 'C5-case-chain-fork-of-a-fork' (Get-DsBegin $dsRunA $dsLast) $dsWantLast
+    Test-DsEqual 'C5-case-chain-fork-of-prompts-only' (Get-DsBegin $dsRunA $dsAfterOnly) $dsWantAfter
+    Test-DsEqual 'C5-case-chain-only-a-note' (Get-DsBegin $dsRunA $dsNote) 'no record'
+    Test-DsEqual 'C5-case-chain-only-prompts-of-its-own' (Get-DsBegin $dsRunA $dsQuiet) 'no record'
+    Test-DsEqual 'C5-control-chain-the-sources' "$(Get-DsBegin $dsRunA $dsFirst); $(Get-DsBegin $dsRunA $dsMiddle); $(Get-DsBegin $dsRunA $dsOnly); $(Get-DsBegin $dsRunA $dsWhole)" '2026-04-01T01:00:00.000Z 2026-04-01 0.004; no record; 2026-04-05T01:00:00.000Z 2026-04-05 0; 2026-04-08T01:00:00.000Z 2026-04-08 0.004'
+
+    # The store as the reader's first version left it for both forks and for the note: the start of the
+    # copied prompt, and the mark of its own rules (format 1). The transcripts have not moved.
+    $dsStore = Join-Path $script:DsHome '.keel\dashboard\sessions\forks'
+    $dsSha = [System.Security.Cryptography.SHA256]::Create()
+    $dsIds = @($dsPhase, $dsPhase.Split('.')[0] | Sort-Object) -join ','
+    $dsOldMark = @('1', [System.IO.File]::ReadAllText($DsPriceFile), $DsZone, $dsIds) -join "`n"
+    $dsOldMark = [BitConverter]::ToString($dsSha.ComputeHash($DsUtf8.GetBytes($dsOldMark))).Replace('-', '').ToLowerInvariant().Substring(0, 16)
+    $dsStampOf = { param($DsPath) $dsItem = Get-Item -LiteralPath $DsPath; '{0}|{1}|{2}' -f $dsItem.Name, $dsItem.Length, $dsItem.LastWriteTimeUtc.Ticks }
+    foreach ($dsOld in @(@($dsLast, '2026-04-02T01:00:00.000Z'), @($dsAfterOnly, '2026-04-05T01:00:00.000Z'), @($dsNote, '2026-04-09T01:00:00.000Z'))) {
+        $dsBody = Join-Path $dsStore "$($dsOld[0]).json"
+        if (-not (Test-Path -LiteralPath $dsBody)) { [System.IO.File]::Copy((Join-Path $dsStore "$dsWhole.json"), $dsBody) }
+        $dsDoc = ConvertFrom-Json ([System.IO.File]::ReadAllText($dsBody))
+        $dsDoc.session = $dsOld[0]; $dsDoc.format = 1; $dsDoc.start = $dsOld[1]; $dsDoc.days = @($dsOld[1].Substring(0, 10))
+        if ($dsOld[0] -eq $dsNote) { $dsDoc.counted = @() }
+        $dsDoc.source.inputs = $dsOldMark
+        $dsDoc.source.files = @(& $dsStampOf (Get-DsTranscript $dsP $dsOld[0]))
+        [System.IO.File]::WriteAllText($dsBody, (ConvertTo-Json $dsDoc -Depth 9 -Compress), $DsUtf8)
+    }
+    $dsNoteFile = Join-Path $dsStore "$dsNote.json"
+    $dsNoteHash = (Get-FileHash -LiteralPath $dsNoteFile).Hash
+    $dsRunB = Invoke-DsReader -DsProject 'forks'
+    Test-DsEqual 'C5-case-chain-old-store-read-again' "$(Get-DsBegin $dsRunB $dsLast); $(Get-DsBegin $dsRunB $dsAfterOnly)" "$dsWantLast; $dsWantAfter"
+    Test-DsEqual 'C5-case-chain-old-note-not-printed' "$(Get-DsBegin $dsRunB $dsNote); file kept $((Test-Path -LiteralPath $dsNoteFile) -and (Get-FileHash -LiteralPath $dsNoteFile).Hash -eq $dsNoteHash)" 'no record; file kept True'
+    Test-DsEqual 'HARNESS-old-store-mark' "$($dsOldMark.Length) $(@($dsRunB.Doc.problems).Count)" '16 0'
+
+    # The middle goes while the first remains, and the session of prompts goes; both forks go on.
+    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsMiddle)
+    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsOnly)
+    Write-DsTranscript (Get-DsTranscript $dsP $dsLast) @((New-DsReply '2026-04-04T01:02:00.000Z' $dsP 'f7' @(1000, 0, 0, 0, 0)))
+    Write-DsTranscript (Get-DsTranscript $dsP $dsAfterOnly) @((New-DsReply '2026-04-07T01:02:00.000Z' $dsP 'f8' @(1000, 0, 0, 0, 0)))
+    $dsRunC = Invoke-DsReader -DsProject 'forks'
+    Test-DsEqual 'C5-case-chain-middle-gone' (Get-DsBegin $dsRunC $dsLast) ($dsWantLast -replace '0\.004$', '0.008')
+    Test-DsEqual 'C5-case-chain-prompts-only-gone' (Get-DsBegin $dsRunC $dsAfterOnly) ($dsWantAfter -replace '0\.004$', '0.008')
+    # Then the first goes too.
+    Remove-Item -LiteralPath (Get-DsTranscript $dsP $dsFirst)
+    Write-DsTranscript (Get-DsTranscript $dsP $dsLast) @((New-DsReply '2026-04-04T01:03:00.000Z' $dsP 'f9' @(1000, 0, 0, 0, 0)))
+    $dsRunD = Invoke-DsReader -DsProject 'forks'
+    Test-DsEqual 'C5-case-chain-all-gone' (Get-DsBegin $dsRunD $dsLast) ($dsWantLast -replace '0\.004$', '0.012')
 }
 
 # ---------------------------------------------------------------------------
@@ -583,7 +696,7 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCach
 $DsFailed = 0
 $DsAbort = ''
 try {
-    try { Invoke-DsCases }
+    try { Invoke-DsCases; Invoke-DsForkCases }
     catch { $DsAbort = $_.Exception.Message + ' (at line ' + $_.InvocationInfo.ScriptLineNumber + ')' }
 
     Write-Output ''

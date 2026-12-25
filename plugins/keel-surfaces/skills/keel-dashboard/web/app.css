@@ -147,6 +147,86 @@ body {
 .next-items .yours { font-weight: 600; }
 .next-items .unowned { color: var(--muted); }
 
+/* The list: sessions by day, the marker, and the phases ahead, in a box that scrolls by itself. A
+   day's heading stays at the top while its sessions pass. */
+#list {
+  height: 68vh;
+  margin-top: 8px;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  container-type: inline-size;
+}
+#list:focus-visible { outline: 2px solid var(--accent); }
+.day-items, .more-lines { list-style: none; margin: 0; padding: 0; }
+.day h4 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 10px 0 4px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.session-list .day h4 { position: static; background: none; }
+.card {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+.choosable { cursor: pointer; }
+.card[data-lit], .block[data-lit] { background: #dbe8f6; border-color: var(--accent); }
+.card[data-chosen], .block[data-chosen] { outline: 2px solid var(--accent); }
+.card-head { display: flex; gap: 12px; }
+.card-head .when { flex: 1; font-weight: 600; }
+.card .facts, .card .context, .session-line .facts, .session-line .about { color: var(--muted); font-size: 12px; }
+.card-foot { display: flex; align-items: flex-start; gap: 12px; margin-top: 3px; }
+.more { flex: 1; font-size: 12px; color: var(--muted); }
+.more summary { cursor: pointer; color: var(--accent); }
+.choose {
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.choose[aria-pressed="true"] { border-color: var(--accent); background: #dbe8f6; }
+.choose:focus-visible, .more summary:focus-visible { outline: 2px solid var(--accent); }
+.touched > *, .session-line > *, .no-session > *, .sessions > * { margin-right: 8px; }
+.session-line, .no-session { margin: 0 0 6px; padding: 2px 10px; border-left: 3px solid var(--line); }
+.no-session .why, .no-session .stage { color: var(--muted); font-size: 12px; }
+.dot { margin-right: 2px; color: var(--ok); }
+.dot[data-verdict=""] { color: var(--line); }
+.dot[data-verdict="FAIL"], .dot[data-verdict="REJECTED"], .dot[data-verdict="BLOCKED"] { color: var(--warn); }
+.dot[data-verdict="N/A"], .dot[data-verdict="INCONCLUSIVE"], .dot[data-verdict="DEFERRED"] { color: var(--muted); }
+.mark { padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px; }
+.mark[data-mark="sent"] { border-color: var(--ok); color: var(--ok); }
+/* The parts of a line stand side by side with no space in the text between them, so each is a box of
+   its own: a line breaks before one, not inside a word of it. */
+.dots, .mark, .begun, .cost, .owner, .mark-next, .mark-next-of { display: inline-block; }
+.cost { font-size: 12px; }
+.cost.none { color: var(--muted); }
+#marker {
+  margin: 12px 0 8px;
+  padding: 6px 10px;
+  border-top: 3px solid var(--ok);
+  border-bottom: 1px solid var(--line);
+}
+#marker h4 { margin: 0 0 2px; font-size: 13px; color: var(--ok); }
+.begun { padding: 0 5px; border: 1px solid var(--muted); border-radius: 3px; font-size: 11px; }
+.sessions { margin: 2px 0; padding: 2px 6px; font-size: 12px; }
+.sessions .none { color: var(--muted); }
+.session-list { padding-left: 14px; font-size: 14px; }
+
 .goals, .nodes, .children { list-style: none; margin: 0; padding: 0; }
 .children { padding-left: 18px; }
 .goal, .node-head { padding: 2px 0; }
@@ -171,9 +251,9 @@ body {
 /* A phase line: its id and short name, then its marks. In a narrow tree each group has a row of its
    own. The tint says done or under way at a glance; the stage is written on the line as well. */
 #tree { container-type: inline-size; }
-.phase { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
+.phase, .ahead { margin: 1px 0; padding: 2px 6px; border-radius: 3px; overflow-wrap: anywhere; }
 .phase[data-progress="done"] { background: #e6f2e8; }
-.phase[data-progress="under-way"] { background: #fdf1cf; }
+.phase[data-progress="under-way"], .ahead[data-progress="under-way"] { background: #fdf1cf; }
 @container (max-width: 860px) {
   .line-name, .line-marks { display: block; }
 }
@@ -185,7 +265,7 @@ body {
 .id { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
 
 .phase-link, .node-link { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; color: var(--accent); }
-.phase .stage, .phase .waiting { color: var(--muted); font-size: 12px; }
+.phase .stage, .phase .waiting, .ahead .stage, .ahead .waiting { color: var(--muted); font-size: 12px; }
 .phase[data-finished="1"] .short { color: var(--muted); }
 .badge-kind {
   padding: 0 5px;
@@ -246,6 +326,7 @@ body {
 .block[data-held="1"] { border-style: dashed; }
 .block .actor { float: right; color: var(--muted); font-size: 11px; }
 .block .short { display: block; }
+.block .choose { margin-top: 3px; }
 .block .held { display: block; color: var(--warn); font-size: 11px; }
 
 /* The side panel */

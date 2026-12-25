@@ -1,0 +1,8 @@
+{
+    "question":  "How does the page decide that the verdict a phase holds is the one a session\u0027s command recorded (D6)?",
+    "answer":  "The command must be the last recording of that gate of that phase in any record, and the state tool\u0027s stored time for the verdict must fall from 2 seconds before to 10 minutes after the command\u0027s. The stored time is written when the command runs, after the message that asked for it, with its seconds cut. Otherwise the gate shows with no verdict.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T19:54:38Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "Which sessions get a card and which a single line?",
+    "answer":  "A card for one that ran a stage-moving command (the seven of D5) on a phase; a line for one that ran none, even if it added or revised phases, because D5 says registering a phase is not working on it. A line carries the same marks as a card.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T19:54:47Z"
+}

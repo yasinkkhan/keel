@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: 2 findings that fail C12, one a measured fault of the page: a folded heading\u0027s count of hidden lines leaves out the new sessions line under each workstream. The other is SKILL.md\u0027s sentence on when sessions are read again, which leaves out a folder whose name begins with the project\u0027s. 2 more noted that decide nothing: no row reads the words of the no-phase sum, and a long uncaught error is cut at its first wrapped line. C1 to C11 pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T22:49:13Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "When does a card say \u0027sent something out\u0027?",
+    "answer":  "When it recorded the enact gate, except where the verdict it matches is N/A or DEFERRED: then nothing was sent, and the mark would be untrue. Where an earlier recording has no verdict to match, the mark stands.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T19:55:02Z"
+}

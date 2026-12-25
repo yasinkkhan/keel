@@ -7,15 +7,24 @@
     carries the lines 'status -Actionable' prints, each with its kind. It reads a project again only
     when the write time of the path its report names has moved (checked every 2 s), and takes the
     reading of the git remote ('status -Report -Remote') once a minute per project and when the page
-    asks. It writes no file.
+    asks. It writes no file and opens no transcript.
+
+    THE SESSIONS. What each Claude Code session of a project did and cost comes from a script of its
+    own, keel-sessions.ps1 beside this one, run as a child: one at a time for all projects, beside the
+    state tool's reads and never on the request loop. That script reads the transcripts and writes its
+    records under %USERPROFILE%\.keel\dashboard\sessions\. It starts for a project once after the
+    server does, and then at most once a minute and only when a transcript moved: this server looks at
+    the names, sizes and write times of the .jsonl files in the transcript folders whose names begin
+    as the reader said the project's do. A run that failed is not tried again until one moves.
 
       -Port <n>          the port on 127.0.0.1 (default 47800)
       -NoBrowser         print the page's address, with its key, instead of opening a browser
       -StateTool <path>  the path of keel-state.ps1. Without it, the copy beside this plugin in a
                          clone of the keel repository is used if it exists; an installed copy keeps
                          each plugin in a folder of its own, so there it must be given.
+      -SessionReader <path>  another session reader than keel-sessions.ps1 beside this script
 
-    Exit 2: -Port or -StateTool cannot be used. Exit 3: the listener could not start (the port is
+    Exit 2: -Port, -StateTool or -SessionReader cannot be used. Exit 3: the listener could not start (the port is
     taken, say). Otherwise it runs until its process is stopped.
 
     THE GUARD. It listens on 127.0.0.1 alone. At each start it makes a 64-hex key, which reaches the
@@ -32,12 +41,15 @@
     unfinished phase is or is not next, next, others, unowned, who this machine is and every person,
     all taken from that project's last 'status -Report'. The project's root, each phase's stored
     promptPath and the folders the report names stay in this process; the page never sees a path.
+    'sessions' in it holds a mark that changes with the session records, and why the last reading of
+    them failed. GET /api/sessions?name=<project> sends the records themselves, as the reader printed
+    them but for the transcript folder names; it is 404 until they have been read once.
 
     THE NAME IN AN ADDRESS. A browser keeps the addresses it opens, so each project is sent with a
     'ref', the text the page puts in an address: the project's name, or, where 'list -Json' says its
     quarantine is on or could not be read, a code: 'q-' and 16 hex characters made from the name and
     the root. The code is made in memory at each reading of the list, so it is the same after a
-    restart. Both routes above take a project's name or its code, whichever its ref is now; a
+    restart. Each route above takes a project's name or its code, whichever its ref is now; a
     project's exact name wins.
 
     DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
@@ -54,7 +66,8 @@
 param(
     [int]$Port = 47800,
     [switch]$NoBrowser,
-    [string]$StateTool = ''
+    [string]$StateTool = '',
+    [string]$SessionReader = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,6 +95,14 @@ else {
     [Console]::Error.WriteLine("keel-dashboard: -StateTool '$StateTool' is not a file.")
     exit 2
 }
+
+$KdReader = $SessionReader
+if ([string]::IsNullOrWhiteSpace($KdReader)) { $KdReader = Join-Path $PSScriptRoot 'keel-sessions.ps1' }
+if (-not (Test-Path -LiteralPath $KdReader -PathType Leaf)) {
+    [Console]::Error.WriteLine("keel-dashboard: the session reader '$KdReader' is not a file.")
+    exit 2
+}
+$KdReader = (Resolve-Path -LiteralPath $KdReader).Path
 
 $KdWeb = Join-Path (Split-Path -Parent $PSScriptRoot) 'web'
 # The only files served, by request path. Nothing is served from a path built from a request.
@@ -160,15 +181,15 @@ function ConvertTo-KdQuoted {
     return $kdSb.ToString()
 }
 
-# One state-tool process. $KdCall is the text after the tool's path: the verb and the parameter
+# One child process running a script. $KdCall is the text after its path: the verb and the parameter
 # names are written here, bare, and only values are quoted, because a quoted '-Path' is bound as a
-# positional value and refused. The child sets its console output to UTF-8 first, since the tool
-# writes its report with Write-Output, which otherwise uses the console's code page.
+# positional value and refused. The child sets its console output to UTF-8 first, since the state
+# tool writes its report with Write-Output, which otherwise uses the console's code page.
 function Start-KdRead {
-    param([string]$KdCall)
+    param([string]$KdScript, [string]$KdCall)
     $kdCmd = "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding(`$false)`n" +
              "`$global:LASTEXITCODE = 0`n" +
-             "& $(ConvertTo-KdQuoted $KdTool) $KdCall`n" +
+             "& $(ConvertTo-KdQuoted $KdScript) $KdCall`n" +
              "exit `$LASTEXITCODE`n"
     $kdPsi = New-Object System.Diagnostics.ProcessStartInfo
     $kdPsi.FileName = Join-Path $PSHOME 'powershell.exe'
@@ -188,14 +209,14 @@ function Start-KdRead {
     }
 }
 
-# Finished: the exit code and both streams. Still running: $null. Over 120 s: stopped, and an error.
+# Finished: the exit code and both streams. Still running: $null. Over its limit: stopped, and an error.
 function Get-KdReadResult {
-    param($KdRun)
+    param($KdRun, [int]$KdLimit = 120, [string]$KdWhat = 'the state tool')
     if (-not $KdRun.Proc.HasExited) {
-        if (([DateTime]::UtcNow - $KdRun.Started).TotalSeconds -lt 120) { return $null }
+        if (([DateTime]::UtcNow - $KdRun.Started).TotalSeconds -lt $KdLimit) { return $null }
         try { $KdRun.Proc.Kill() } catch { }
         try { [void]$KdRun.Proc.WaitForExit(5000) } catch { }
-        return [pscustomobject]@{ Code = -1; Out = ''; Err = 'the state tool ran for over 120 s and was stopped' }
+        return [pscustomobject]@{ Code = -1; Out = ''; Err = "$KdWhat ran for over $KdLimit s and was stopped" }
     }
     $KdRun.Proc.WaitForExit()
     $kdCode = $KdRun.Proc.ExitCode
@@ -213,9 +234,17 @@ function Get-KdProp {
     return $kdP.Value
 }
 
+# The first line a child wrote. PowerShell itself writes to a redirected error stream as XML: progress
+# records, which are dropped, and an uncaught error's text, which is read out of it.
 function Get-KdFirstLine {
     param([string]$KdText)
     if ([string]::IsNullOrWhiteSpace($KdText)) { return '' }
+    $KdText = [regex]::Replace($KdText, '#< CLIXML\r?\n?', '')
+    $KdText = [regex]::Replace($KdText, '<Objs [\s\S]*?</Objs>', {
+            param($KdM)
+            $kdErrs = -join @([regex]::Matches($KdM.Value, '<S S="Error">([^<]*)</S>') | ForEach-Object { $_.Groups[1].Value })
+            [System.Net.WebUtility]::HtmlDecode(($kdErrs -replace '_x000D_', '' -replace '_x000A_', "`n"))
+        })
     foreach ($kdL in ($KdText -split "`r?`n")) { if (-not [string]::IsNullOrWhiteSpace($kdL)) { return $kdL.Trim() } }
     return ''
 }
@@ -248,6 +277,8 @@ function New-KdProject {
         LocalReadAt = $null; RemoteReadAt = $null; Error = $null
         Run = $null; RunRemote = $false; WantLocal = $false; WantRemote = $true
         LastRemoteStart = [DateTime]::MinValue
+        SessText = ''; SessMark = ''; SessError = $null; SessHeads = @(); SessStamp = $null
+        SessStart = [DateTime]::MinValue; SessNextCheck = [DateTime]::MinValue
     }
 }
 
@@ -258,6 +289,10 @@ $script:KdListWanted = $true
 $script:KdNextList = [DateTime]::MinValue
 $script:KdListError = $null
 $KdMaxRuns = 2
+# The one session reader running, and the project it reads.
+$script:KdSessRun = $null
+$script:KdSessFor = $null
+$KdSessLimit = 600
 
 # A project's code: the same at every start for one name and root, and it does not show the name.
 function Get-KdCode {
@@ -308,6 +343,7 @@ function Use-KdList {
         if (-not $kdP.RootExists) {
             $kdP.LocalEntries = @(); $kdP.RemoteEntries = @(); $kdP.Human = @(); $kdP.ChangePath = ''
             $kdP.Model = $null; $kdP.DocRoot = ''; $kdP.Docs = $null
+            $kdP.SessText = ''; $kdP.SessMark = ''; $kdP.SessError = $null; $kdP.SessStart = [DateTime]::MinValue
         }
     }
     foreach ($kdOld in @($script:KdProjects.Keys)) {
@@ -410,9 +446,11 @@ function Set-KdModel {
         $kdId = [string](Get-KdProp $kdPh 'id' '')
         $kdGates = Get-KdProp $kdPh 'gates' $null
         $kdV = [ordered]@{}
+        $kdVAt = [ordered]@{}
         foreach ($kdGn in $KdGateNames) {
             $kdE = Get-KdProp $kdGates $kdGn $null
             $kdV[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'verdict' '') } else { '' })
+            $kdVAt[$kdGn] = $(if ($null -ne $kdE) { [string](Get-KdProp $kdE 'at' '') } else { '' })
         }
         $kdPrompt = [string](Get-KdProp $kdPh 'promptPath' '')
         $kdDocs[$kdId] = [pscustomobject]@{ Folder = [string](Get-KdProp $kdFolders $kdId ''); Prompt = $kdPrompt }
@@ -424,6 +462,7 @@ function Set-KdModel {
             continues = [string](Get-KdProp $kdPh 'continues' ''); handedOverTo = [string](Get-KdProp $kdPh 'handedOverTo' '')
             waitingOn = [string](Get-KdProp $kdPh 'waitingOn' ''); reviewOn = [string](Get-KdProp $kdPh 'reviewOn' ''); due = [string](Get-KdProp $kdPh 'due' '')
             needs = @(Get-KdIdList (Get-KdProp $kdPh 'needs' @())); hasPrompt = ($kdPrompt -ne ''); verdicts = $kdV
+            verdictAt = $kdVAt
         }
     })
     $kdUnfinished = @(foreach ($kdU in @(Get-KdProp $KdJ 'unfinished' @())) {
@@ -457,6 +496,116 @@ function Set-KdModel {
     $KdP.Docs = $kdDocs
 }
 
+# ---------------------------------------------------------------------------
+# Reading the sessions
+# ---------------------------------------------------------------------------
+Add-Type -AssemblyName System.Web.Extensions
+$KdSer = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+$KdSer.MaxJsonLength = [int]::MaxValue
+
+# The name Claude Code gives the transcript folder of a working directory, as the reader makes it.
+function Get-KdHead {
+    param([string]$KdFolder)
+    $kdH = [System.IO.Path]::GetFullPath($KdFolder).TrimEnd('\', '/') -replace '[^A-Za-z0-9]', '-'
+    if ($kdH.Length -gt 200) { $kdH = $kdH.Substring(0, 200) }
+    return $kdH
+}
+
+# Each transcript file, a subagent's too, in the folders whose names begin with one of the heads: its
+# path, and its size and write time. Names, sizes and times alone; no file is opened. $null when a
+# folder could not be listed.
+function Get-KdStamp {
+    param([string[]]$KdHeads)
+    $kdMap = New-Object 'System.Collections.Generic.Dictionary[string,string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    try {
+        $kdBase = New-Object System.IO.DirectoryInfo (Join-Path $env:USERPROFILE '.claude\projects')
+        if (-not $kdBase.Exists) { return $kdMap }
+        foreach ($kdDir in $kdBase.GetDirectories()) {
+            $kdIn = $false
+            foreach ($kdH in $KdHeads) { if ($kdDir.Name.StartsWith($kdH, [System.StringComparison]::OrdinalIgnoreCase)) { $kdIn = $true; break } }
+            if (-not $kdIn) { continue }
+            foreach ($kdF in $kdDir.EnumerateFiles('*.jsonl', [System.IO.SearchOption]::AllDirectories)) { $kdMap[$kdF.FullName] = "$($kdF.Length)|$($kdF.LastWriteTimeUtc.Ticks)" }
+        }
+        return $kdMap
+    }
+    catch { return $null }
+}
+
+# Did a transcript move since the last reading began? A listing that failed says no.
+function Test-KdMoved {
+    param($KdP)
+    $kdNew = Get-KdStamp $KdP.SessHeads
+    if ($null -eq $kdNew) { return $false }
+    if ($null -eq $KdP.SessStamp -or $kdNew.Count -ne $KdP.SessStamp.Count) { return $true }
+    foreach ($kdK in $kdNew.Keys) { if (-not $KdP.SessStamp.ContainsKey($kdK) -or $KdP.SessStamp[$kdK] -ne $kdNew[$kdK]) { return $true } }
+    return $false
+}
+
+# The reader finished. A failure keeps the records of the reading before it; the page is told the exit
+# code alone, since the reader's own message can hold a path, and that goes to this server's error stream.
+function Use-KdSessions {
+    param($KdP, $KdResult)
+    $kdDoc = $null
+    if ($KdResult.Code -eq 0) { try { $kdDoc = $KdSer.DeserializeObject($KdResult.Out) } catch { $kdDoc = $null } }
+    if ($kdDoc -isnot [System.Collections.IDictionary] -or -not $kdDoc.ContainsKey('records')) {
+        $KdP.SessError = $(if ($KdResult.Code -eq -1) { $KdResult.Err } elseif ($KdResult.Code -eq 0) { 'the session reader printed no records' } else { "the session reader exited $($KdResult.Code)" })
+        [Console]::Error.WriteLine("keel-dashboard: $($KdP.SessError): $(Get-KdFirstLine $KdResult.Err)")
+        return
+    }
+    # A head the reader named first: its files as they stood when the reading began, so that one
+    # written since is read again.
+    $kdHeads = @(@($kdDoc['heads']) | Where-Object { $_ } | ForEach-Object { [string]$_ })
+    $kdAdded = @($kdHeads | Where-Object { $KdP.SessHeads -notcontains $_ })
+    if ($kdAdded.Count -gt 0 -and $null -ne $KdP.SessStamp) {
+        $kdMore = Get-KdStamp $kdAdded
+        if ($null -ne $kdMore) {
+            foreach ($kdK in $kdMore.Keys) {
+                if ($KdP.SessStamp.ContainsKey($kdK)) { continue }
+                $KdP.SessStamp[$kdK] = $(if ([long]($kdMore[$kdK].Split('|')[1]) -lt $KdP.SessStart.Ticks) { $kdMore[$kdK] } else { 'written since' })
+            }
+        }
+    }
+    if ($kdHeads.Count -gt 0) { $KdP.SessHeads = $kdHeads }
+    [void]$kdDoc.Remove('heads')
+    [void]$kdDoc.Remove('read')
+    $kdText = $KdSer.Serialize($kdDoc)
+    $kdSha = [System.Security.Cryptography.SHA256]::Create()
+    try { $kdHash = $kdSha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($kdText)) } finally { $kdSha.Dispose() }
+    $KdP.SessText = $kdText
+    $KdP.SessMark = -join ($kdHash[0..7] | ForEach-Object { $_.ToString('x2') })
+    $KdP.SessError = $null
+}
+
+# Takes the running reader's answer, or starts it for the project that has waited longest.
+function Update-KdSessions {
+    if ($null -ne $script:KdSessRun) {
+        $kdRes = Get-KdReadResult $script:KdSessRun $KdSessLimit 'the session reader'
+        if ($null -eq $kdRes) { return }
+        $kdP = $script:KdSessFor
+        $script:KdSessRun = $null
+        $script:KdSessFor = $null
+        if ($kdP.RootExists) { Use-KdSessions $kdP $kdRes }
+        return
+    }
+    foreach ($kdP in @($script:KdProjects.Values | Sort-Object SessStart)) {
+        if (-not $kdP.RootExists -or $null -eq $kdP.Model) { continue }
+        $kdIds = @($kdP.Model.phases | ForEach-Object { $_.id } | Where-Object { $_ -cmatch '^W[0-9]+\.[0-9]+[a-z]*$' })
+        if ($kdIds.Count -eq 0) { continue }
+        $kdNow = [DateTime]::UtcNow
+        if ($kdP.SessStart -ne [DateTime]::MinValue) {
+            if (($kdNow - $kdP.SessStart).TotalSeconds -lt 60 -or $kdNow -lt $kdP.SessNextCheck) { continue }
+            $kdP.SessNextCheck = $kdNow.AddSeconds(3)
+            if (-not (Test-KdMoved $kdP)) { continue }
+        }
+        if ($kdP.SessHeads.Count -eq 0) { $kdP.SessHeads = @(Get-KdHead $kdP.Root) }
+        $kdP.SessStart = $kdNow
+        $kdP.SessStamp = Get-KdStamp $kdP.SessHeads
+        $script:KdSessFor = $kdP
+        $script:KdSessRun = Start-KdRead $KdReader ('-Project ' + (ConvertTo-KdQuoted $kdP.Name) + ' -Root ' + (ConvertTo-KdQuoted $kdP.Root) + ' -Phases ' + (ConvertTo-KdQuoted ($kdIds -join ',')))
+        return
+    }
+}
+
 function Update-KdTick {
     $kdNow = [DateTime]::UtcNow
 
@@ -466,7 +615,7 @@ function Update-KdTick {
     }
     elseif ($script:KdListWanted -or $kdNow -ge $script:KdNextList) {
         $script:KdListWanted = $false
-        $script:KdListRun = Start-KdRead 'list -Json'
+        $script:KdListRun = Start-KdRead $KdTool 'list -Json'
     }
 
     $kdRunning = 0
@@ -508,9 +657,11 @@ function Update-KdTick {
         $kdCall = 'status -Path ' + (ConvertTo-KdQuoted $kdP.Root) + ' -Report'
         if ($kdRemote) { $kdCall += ' -Remote'; $kdP.LastRemoteStart = [DateTime]::UtcNow }
         $kdP.RunRemote = $kdRemote
-        $kdP.Run = Start-KdRead $kdCall
+        $kdP.Run = Start-KdRead $KdTool $kdCall
         $kdRunning++
     }
+
+    Update-KdSessions
 }
 
 # ---------------------------------------------------------------------------
@@ -546,6 +697,7 @@ function Get-KdProjectJson {
         remoteReadAt = (Get-KdIso $KdP.RemoteReadAt)
         error        = $KdP.Error
         model        = $KdP.Model
+        sessions     = [ordered]@{ mark = $KdP.SessMark; error = $KdP.SessError }
         at           = [DateTime]::UtcNow.ToString('o')
     }
     return [string](ConvertTo-Json -InputObject $kdDoc -Depth 12 -Compress)
@@ -702,6 +854,13 @@ function Invoke-KdRequest {
             $kdP = Find-KdProject ([string]$kdReq.QueryString['name'])
             if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
             Send-KdJson $KdCtx 200 (Get-KdProjectJson $kdP)
+            return
+        }
+        if ($kdPath -eq '/api/sessions') {
+            $kdP = Find-KdProject ([string]$kdReq.QueryString['name'])
+            if ($null -eq $kdP) { Send-KdText $KdCtx 404 'no such project'; return }
+            if ($kdP.SessText -eq '') { Send-KdText $KdCtx 404 'the sessions have not been read yet'; return }
+            Send-KdJson $KdCtx 200 $kdP.SessText
             return
         }
         if ($kdPath -eq '/api/doc') { Send-KdDoc $KdCtx; return }

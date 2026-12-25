@@ -1,0 +1,8 @@
+{
+    "question":  "How long may one reader run take before it is stopped?",
+    "answer":  "600 seconds. The longest first run measured was 53 seconds on keel\u0027s own transcripts; a larger project or a slower machine needs room, and nothing else waits for it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T19:55:22Z"
+}

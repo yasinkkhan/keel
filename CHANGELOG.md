@@ -6,14 +6,34 @@ changed and why.
 
 ## marketplace 0.103.0 - 2026-12-24
 
-- **`keel-surfaces` 0.7.0: a record of each Claude Code session, kept after its transcript is gone.**
-  Claude Code deletes a transcript after a while, and with it what a session cost and which phase it
-  worked on. The dashboard's page does not show these records yet; this release makes them and keeps
-  them.
+- **`keel-surfaces` 0.7.0: a project's page in the dashboard opens on what each Claude Code session did
+  and cost, and keeps that after the session's transcript is gone.** The page showed the plan alone:
+  which session worked on a phase and what the phase cost could be read nowhere, and Claude Code
+  deletes a transcript after a while.
+  - **One list opens the page**: the sessions by day, a marker that names what is next, then every
+    unfinished phase in the project's run order, each with its owner, its reasons and whether it was
+    started. A session that moved a phase is a card with its times, each phase and the gates it recorded,
+    what it sent out or set up next, its mode, models, effort, context and cost; one that moved none
+    is a line. Next, which had a heading of its own, is now the marker.
+  - **A gate on a card shows the state tool's verdict only where that session was the last to record it.**
+  - **The goals and the plan fold as a whole** and are folded at first; the lanes stay in view. A link
+    to a workstream unfolds them. The choice is kept as the other folds are.
+  - **Each phase shows its cost and each workstream the sessions that worked on it**, with the sum of
+    its phases' costs. The page says that every cost is at list price, gives the rates' source and
+    date, and counts responses with no rate beside the cost. A phase that no session of this machine
+    worked on reads "cost not known", never zero.
+  - **Choosing a phase in the lanes marks its sessions, and choosing a session marks its phases.**
+  - **The server runs the session reader** for every project that has a phase: one at a time, off its request
+    loop, once after it starts and then at most once a minute and only when a transcript's size or time
+    changed. The server itself opens no transcript and still writes no file. `GET /api/sessions` sends
+    the records, behind the same key; `-SessionReader` names another reader. When a reading fails the page
+    gives its exit code and keeps the records it had.
+  - **A child's error is read past the progress records PowerShell writes before it**, which could stand
+    in its place in a message, and an error the child did not catch gives its text.
   - **`keel-sessions.ps1`**, in the `keel-dashboard` skill's `wrappers` folder, reads the transcripts
     of one project and writes one JSON file per session under
-    `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, outside every project. Nothing runs it by
-    itself; the skill gives the command.
+    `%USERPROFILE%\.keel\dashboard\sessions\<project>\`, outside every project. It can be run by hand
+    too; the skill gives the command.
   - **A record holds** the session's times, the accepted state-tool commands it ran, its models, modes and
     efforts, the context it used, its tokens, and their cost at list price, split by phase and by main
     thread and subagents. It holds no text of the session.
@@ -22,15 +42,18 @@ changed and why.
   - **A response is counted once**, however many lines or forked sessions hold it. Each record keeps
     a short hash of the ids of the responses it counted, so this still holds after a transcript is
     deleted, and the name, size and time of each file it read, so that an unchanged session is not
-    read again.
+    read again. A forked session's own times begin after the lines copied into it, and a start once
+    recorded is never moved back.
   - **`prices.json`** holds the list prices, with their source and the date they were read. A response
     with no rate is counted by model as unpriced and adds nothing to the cost.
   - **Known limits.** The cost is a little under Claude Code's own figure, which includes requests no
     transcript records. A state-tool command run from inside a script file, or whose printed line was
     cut or sent to a file, is not seen, and its cost goes to the next command that is, or to the
     project's own share.
-  - **`scripts/test-dashboard-sessions.ps1`** is its suite, over made-up transcripts, run by section 30
-    of `scripts/check-suite-docs.ps1 -Strict`.
+  - **`scripts/test-dashboard-sessions.ps1`** is the reader's suite, over made-up transcripts, run by
+    section 30 of `scripts/check-suite-docs.ps1 -Strict`. **`scripts/test-dashboard.ps1`** has a fourth
+    session for the list, over made-up transcripts and the real reader, and `-Only pages|list` runs
+    its first three sessions or the fourth alone.
 
 ## marketplace 0.102.0 - 2026-12-23
 

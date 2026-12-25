@@ -1,0 +1,8 @@
+{
+    "question":  "What does the page say of a phase no session here touched?",
+    "answer":  "Finished: \u0027no session of this phase is on this machine\u0027 and \u0027cost not known\u0027 (D7). Planned and never begun: \u0027no cost yet\u0027, because nothing was run and \u0027not known\u0027 would suggest a missing record. Any other unfinished phase with no record: \u0027cost not known\u0027.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T19:54:55Z"
+}

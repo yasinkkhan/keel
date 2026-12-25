@@ -1,0 +1,8 @@
+{
+    "question":  "What does the page say of a finished phase whose only trace here is a command that changed the plan, such as abandon?",
+    "answer":  "Not that no session of it is here, since a record names it. It reads \u0027no session worked on this phase here\u0027, cost not known, and the session\u0027s own line links to the phase.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T20:01:15Z"
+}

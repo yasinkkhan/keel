@@ -25,7 +25,11 @@
     filesGone. tokens.cacheWrite is all cache writes; cacheWrite1h is the part kept one hour.
 
     The stored file also holds, and the printed document leaves out: 'counted', a short hash of the
-    ids of each response counted, and 'source', the size and time of each file it was made from.
+    ids of each response counted, and 'source', the name, size and time of each file it was made from.
+
+    THE PRINTED DOCUMENT also holds: rates (the rate file's source and date), heads (the names, as
+    Claude Code writes them, that the project's transcript folders begin with: its own and each linked
+    worktree's), read (how many sessions this run read) and problems.
 
     THE RULES.
       - A session belongs to the project when the first working directory in its transcript is the
@@ -36,16 +40,20 @@
         and times, with nothing marking the copy; a copied response stays with the session already
         recorded as having it, else with the one whose transcript file was created first. That is
         what 'counted' is for: it still holds after the first transcript is deleted.
-      - A forked session's times, days and modes are those of the lines after its copy. One that was
-        opened and left with no response of its own gets no record.
+      - A forked session's times, days and modes are those of the lines after its copy. The copy ends
+        at the last copied response or copied prompt, whichever is later. A prompt is copied when an
+        earlier-made transcript that has one of the copied responses, or begins with the same prompt,
+        holds its id. A fork left with no response of its own gets no record.
+      - A record's start is never moved back by a later reading, whatever has been deleted since.
       - A response goes to the phase of the first accepted stage-moving command its session's main
         thread ran at or after it, and to the project's own share when there is none.
       - A command counts when the state tool's own line in its result says it was accepted, the
         command holds the verb, and it is not aimed at another folder with -Path.
       - No text of a session is kept: each value copied from a transcript passes Get-KsWord.
       - Claude Code's own '<synthetic>' notes, which use no tokens, are not responses.
-      - A session is read again, whole, only when its files, the rates or the phase list changed.
-        A record whose transcript is gone is never changed and never deleted.
+      - A session is read again, whole, only when its files, the rates, the phase list or these rules
+        ('format') changed. A record whose transcript is gone is never changed and never deleted; one
+        these rules would no longer make is left on the disk and not printed.
 
     NOT COVERED, each a known limit:
       - Claude Code pays for some requests no transcript records a response for (a compaction's
@@ -53,8 +61,8 @@
       - A command run from inside a script file, or whose printed line was cut or sent to a file.
       - A command that changed folder first and so drove another project without -Path.
       - A session in a linked worktree outside the project that was removed before it was recorded.
-      - Where a copy ends on a prompt with no response after it, and the first transcript was deleted
-        before the fork was ever read: the fork's start is then that prompt's.
+      - Where a copy ends on a prompt with no response after it, and the transcript it was copied from
+        was deleted before the fork was first recorded: the fork's start is then that prompt's.
       - A subagent's file that has gone while its session's transcript is still here: its cost
         leaves the figure when the session is next read, and 'filesGone' says how many there were.
 
@@ -74,7 +82,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 
 # Every script-level local is Ks-prefixed: names ignore case, and a local named like a parameter IS it.
-$KsFormat = 1
+# It goes up when a rule changes what a record says, so that stored records are made again.
+$KsFormat = 2
 $KsUtf8 = New-Object System.Text.UTF8Encoding($false)
 $KsOrdinal = [System.StringComparison]::Ordinal
 $KsNoCase = [System.StringComparison]::OrdinalIgnoreCase
@@ -139,11 +148,13 @@ if ($KsPricePath -eq '') { $KsPricePath = Join-Path (Split-Path -Parent $PSScrip
 $KsPriceText = ''
 $KsRates = @{}
 $KsRatesRead = ''
+$KsRatesSource = ''
 $KsSearchPrice = [decimal]0
 try {
     $KsPriceText = [System.IO.File]::ReadAllText($KsPricePath)
     $KsPriceDoc = $KsJson.DeserializeObject($KsPriceText)
     $KsRatesRead = [string]$KsPriceDoc['read']
+    $KsRatesSource = [string]$KsPriceDoc['source']
     if ($KsRatesRead -notmatch '^[0-9]{4}-[0-9]{2}-[0-9]{2}$') { throw 'it has no date read' }
     $KsSearchPrice = [decimal]$KsPriceDoc['webSearchPerThousand'] / 1000
     foreach ($KsRow in @($KsPriceDoc['rates'])) {
@@ -413,6 +424,26 @@ function Get-KsLineId {
     return , $kslOut
 }
 
+# The id of a transcript's first prompt in the main thread, '' when it has none. A fork's copy keeps it.
+$KsFirstPrompts = @{}
+function Get-KsFirstPrompt {
+    param([string]$KsFile)
+    if ($KsFirstPrompts.ContainsKey($KsFile)) { return $KsFirstPrompts[$KsFile] }
+    $ksnFound = ''
+    $ksnReader = Open-KsReader $KsFile
+    try {
+        while ($ksnFound -eq '' -and $null -ne ($ksnLine = $ksnReader.ReadLine())) {
+            if (-not $ksnLine.Contains('"user"')) { continue }
+            try { $ksnRow = $KsJson.DeserializeObject($ksnLine) } catch { continue }
+            if ($ksnRow -isnot [System.Collections.IDictionary] -or $ksnRow['type'] -ne 'user' -or $ksnRow['isSidechain'] -eq $true) { continue }
+            if ($ksnRow['uuid'] -is [string] -and (Get-KsTime $ksnRow['timestamp']) -ne '') { $ksnFound = $ksnRow['uuid'] }
+        }
+    }
+    finally { $ksnReader.Dispose() }
+    $KsFirstPrompts[$KsFile] = $ksnFound
+    return $ksnFound
+}
+
 # The first working directory a transcript names, '' when it names none.
 function Get-KsFirstFolder {
     param([string]$KsFile)
@@ -526,29 +557,59 @@ function ConvertTo-KsBucket {
     }
 }
 
+# Claude Code's own note, written as a response of a model it calls '<synthetic>' that used no tokens.
+function Test-KsNote {
+    param($KsResponse)
+    if ($KsResponse.Model -ne '<synthetic>') { return $false }
+    $kseUse = $KsResponse.Usage
+    if ($kseUse -isnot [System.Collections.IDictionary]) { return $true }
+    return ([long]$kseUse['input_tokens'] + [long]$kseUse['cache_read_input_tokens'] + [long]$kseUse['cache_creation_input_tokens'] + [long]$kseUse['output_tokens'] -eq 0)
+}
+
 function ConvertTo-KsRecord {
     param([string]$KsSession, $KsRead, $KsOwner, $KsFiles, $KsGone)
 
     # A copy at the head of a forked session's transcript is another session's work: this one starts
-    # after the last copied line. That is the last copied response, or a later prompt whose id the
-    # first session's transcript holds too; once that transcript is gone, the start already recorded.
+    # after the last copied line. That is the last copied response, or a later prompt whose id is in
+    # the transcript it was copied from; and never before the start already recorded, which is all
+    # that is left to go by once that transcript is gone.
     $kscCopied = ''
     $kscFrom = @{}
     $kscOwn = $false
+    $kscOwnAt = ''
     foreach ($kscHash in $KsRead.Responses.Keys) {
         $kscResp = $KsRead.Responses[$kscHash]
-        if ($KsOwner[$kscHash] -eq $KsSession) { $kscOwn = $true; continue }
+        if ($KsOwner[$kscHash] -eq $KsSession) {
+            if (Test-KsNote $kscResp) { continue }
+            $kscOwn = $true
+            if ($kscResp.Main -and ($kscOwnAt -eq '' -or [string]::CompareOrdinal($kscResp.At, $kscOwnAt) -lt 0)) { $kscOwnAt = $kscResp.At }
+            continue
+        }
         if (-not $kscResp.Main) { continue }
         $kscFrom[$KsOwner[$kscHash]] = $true
         if ([string]::CompareOrdinal($kscResp.Last, $kscCopied) -gt 0) { $kscCopied = $kscResp.Last }
     }
-    if ($kscCopied -ne '' -and -not $kscOwn) { return $null }
+    # An earlier-made transcript with the same first prompt can be the source too: one that held only
+    # prompts, or a fork left on a prompt, owns no copied response.
+    if ($KsRead.Prompts.Count -gt 0 -and $KsWhere.ContainsKey($KsSession)) {
+        $kscMine = $KsWhere[$KsSession]
+        foreach ($kscOther in @($KsWhere.Keys)) {
+            if ($kscOther -eq $KsSession -or $kscFrom.ContainsKey($kscOther)) { continue }
+            $kscMade = $KsWhere[$kscOther].Created
+            if ($kscMade -gt $kscMine.Created -or ($kscMade -eq $kscMine.Created -and [string]::CompareOrdinal($kscOther, $KsSession) -gt 0)) { continue }
+            if ((Get-KsFirstPrompt $KsWhere[$kscOther].Path) -ceq $KsRead.Prompts[0][1]) { $kscFrom[$kscOther] = $true }
+        }
+    }
     foreach ($kscOther in $kscFrom.Keys) {
         if (-not $KsWhere.ContainsKey($kscOther)) { continue }
-        $kscIds = Get-KsLineId $KsWhere[$kscOther]
-        foreach ($kscP in $KsRead.Prompts) { if ($kscIds.Contains($kscP[1]) -and [string]::CompareOrdinal($kscP[0], $kscCopied) -gt 0) { $kscCopied = $kscP[0] } }
+        $kscIds = Get-KsLineId $KsWhere[$kscOther].Path
+        foreach ($kscP in $KsRead.Prompts) {
+            if (-not $kscIds.Contains($kscP[1]) -or [string]::CompareOrdinal($kscP[0], $kscCopied) -le 0) { continue }
+            if ($kscOwnAt -eq '' -or [string]::CompareOrdinal($kscP[0], $kscOwnAt) -lt 0) { $kscCopied = $kscP[0] }
+        }
     }
-    if ($kscCopied -ne '' -and $KsStored.ContainsKey($KsSession)) {
+    if ($kscCopied -ne '' -and -not $kscOwn) { return $null }
+    if ($KsStored.ContainsKey($KsSession)) {
         $kscWas = [string]$KsStored[$KsSession]['start']
         foreach ($kscT in $KsRead.Times) { if ([string]::CompareOrdinal($kscT, $kscWas) -lt 0 -and [string]::CompareOrdinal($kscT, $kscCopied) -gt 0) { $kscCopied = $kscT } }
     }
@@ -608,8 +669,7 @@ function ConvertTo-KsRecord {
             $kscW60 = [long]$kscUse['cache_creation']['ephemeral_1h_input_tokens']
         }
         $kscPrompt = $kscIn + $kscRd + $kscWr
-        # Claude Code's own note, not a response of a model.
-        if ($kscResp.Model -eq '<synthetic>' -and $kscPrompt + $kscOut -eq 0) { continue }
+        if (Test-KsNote $kscResp) { continue }
         $kscCost = [decimal]0
         $kscRate = Get-KsRate $kscResp.Model $kscUse $kscPrompt $kscWr $kscW5 $kscW60
         if ($null -ne $kscRate) {
@@ -704,18 +764,18 @@ if (Test-Path -LiteralPath $KsStore -PathType Container) {
 $KsTranscripts = Join-Path $env:USERPROFILE '.claude\projects'
 $KsWork = @()
 $KsWhere = @{}
+$KsHeads = @($KsPlaces | ForEach-Object {
+        $KsHead = $_ -replace '[^A-Za-z0-9]', '-'
+        if ($KsHead.Length -gt 200) { $KsHead = $KsHead.Substring(0, 200) }
+        $KsHead
+    })
 if (Test-Path -LiteralPath $KsTranscripts -PathType Container) {
-    $KsHeads = @($KsPlaces | ForEach-Object {
-            $KsHead = $_ -replace '[^A-Za-z0-9]', '-'
-            if ($KsHead.Length -gt 200) { $KsHead = $KsHead.Substring(0, 200) }
-            $KsHead
-        })
     foreach ($KsDir in @(Get-ChildItem -LiteralPath $KsTranscripts -Directory | Sort-Object Name)) {
         if (@($KsHeads | Where-Object { $KsDir.Name.StartsWith($_, $KsNoCase) }).Count -eq 0) { continue }
         foreach ($KsMainFile in @(Get-ChildItem -LiteralPath $KsDir.FullName -File -Filter '*.jsonl' | Sort-Object Name)) {
             $KsSid = $KsMainFile.BaseName
             if ($KsSid -notmatch '^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$') { continue }
-            $KsWhere[$KsSid] = $KsMainFile.FullName
+            $KsWhere[$KsSid] = @{ Path = $KsMainFile.FullName; Created = $KsMainFile.CreationTimeUtc.Ticks }
             try {
                 $KsAgents = @()
                 $KsAgentDir = Join-Path $KsDir.FullName ($KsSid + '\subagents')
@@ -764,7 +824,7 @@ foreach ($KsJob in $KsWork) {
     $KsTemp = Join-Path $KsStore ($KsJob.Session + '.' + $PID + '.tmp')
     try {
         $KsMade = ConvertTo-KsRecord $KsJob.Session $KsJob.Parsed $KsOwned $KsJob.Stamps $KsJob.Lost
-        if ($null -eq $KsMade) { continue }
+        if ($null -eq $KsMade) { [void]$KsStored.Remove($KsJob.Session); continue }
         $KsNewText = (ConvertTo-Json -InputObject $KsMade -Depth 8 -Compress) + "`n"
         [System.IO.File]::WriteAllText($KsTemp, $KsNewText, $KsUtf8)
         if (Test-Path -LiteralPath $KsTarget) { [System.IO.File]::Replace($KsTemp, $KsTarget, [NullString]::Value) }
@@ -782,5 +842,5 @@ foreach ($KsDoc in @($KsStored.Values | Sort-Object { $_['start'] }, { $_['sessi
     [void]$KsDoc.Remove('source')
     $KsPrinted += $KsDoc
 }
-[Console]::Out.WriteLine((ConvertTo-Json -InputObject ([ordered]@{ project = $Project; read = $KsWritten; problems = @($KsProblems); records = @($KsPrinted) }) -Depth 9 -Compress))
+[Console]::Out.WriteLine((ConvertTo-Json -InputObject ([ordered]@{ project = $Project; read = $KsWritten; rates = [ordered]@{ source = $KsRatesSource; read = $KsRatesRead }; heads = @($KsHeads); problems = @($KsProblems); records = @($KsPrinted) }) -Depth 9 -Compress))
 exit 0

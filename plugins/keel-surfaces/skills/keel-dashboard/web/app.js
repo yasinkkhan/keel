@@ -11,6 +11,10 @@
 // side panel's width, and which headings are folded in each project whose ref is its name. The
 // folds of any other project are held by this page alone and go when it closes.
 //
+// What the sessions did and cost comes from the server's session records: ids, times, counts and
+// money. They hold no text of a conversation, so none can be shown. A gate's verdict is always the
+// state tool's; a session's card shows one only where that session's command recorded it.
+//
 // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
 // never puts this string in an API response; the dashboard suite looks for it in the browser's
 // cache as the control for its no-store check.
@@ -40,6 +44,12 @@
     'lower-first': 'after',
     'unexplained': 'not named next'
   };
+
+  // The state tool's commands that move a phase; a session that ran one on a phase worked on it.
+  var MOVING = ['record-verdict', 'set-stage', 'new-iteration', 'set-waiting', 'clear-waiting', 'hand-over', 'lift-cap'];
+  // How far the time in the report may stand from the command's own for them to be one recording.
+  var VERDICT_BEFORE = 2000;
+  var VERDICT_AFTER = 600000;
 
   // ---- the key and the route, both in the fragment
   function parseFragment(hash) {
@@ -91,7 +101,8 @@
   }
 
   // Which headings of a project the user folded or unfolded, by heading key; a heading not in it is
-  // as the page first draws it: Goals folded, the rest open.
+  // as the page first draws it: the tree, Goals in it and each workstream's sessions folded, the
+  // rest open.
   var folds = Object.create(null);
 
   function foldsOf(name, ref) {
@@ -104,7 +115,8 @@
   }
 
   function isFolded(choices, foldKey) {
-    return typeof choices[foldKey] === 'boolean' ? choices[foldKey] : foldKey === 'goals';
+    if (typeof choices[foldKey] === 'boolean') { return choices[foldKey]; }
+    return foldKey === 'goals' || foldKey === 'tree' || foldKey.indexOf('sessions:') === 0;
   }
 
   // A project whose quarantine is on leaves no entry holding its name, one kept from before it was
@@ -277,6 +289,14 @@
   // ---- the project view
   var projectData = null;
   var projectSig = '';
+  // The session records of one project, as last read, and the mark they were read at.
+  var sessions = { name: '', mark: '', doc: null };
+  // What the reader of the page did to the view of one project; it lasts through every redraw.
+  // 'moved' is whether the list was scrolled by hand; until then each redraw places it again.
+  var view = null;
+  function freshView(name) {
+    return { name: name, moved: false, listTop: 0, chosen: null, open: Object.create(null) };
+  }
   var panelFor = '';
   var panelToken = 0;
 
@@ -376,9 +396,9 @@
     return 'under-way';
   }
 
-  // A heading that folds the list under it: a button holding the heading's own parts, which says how
-  // many lines it hides while folded. The list stays in the page. Folding draws nothing again, so
-  // the button keeps the focus.
+  // A heading that folds the list under it: a button holding the heading's own parts, which says while
+  // folded how many of what it counts it hides. The list stays in the page. Folding draws nothing
+  // again, so the button keeps the focus.
   function foldButton(v, foldKey, parts, list, count) {
     var button = el('button', 'fold');
     button.type = 'button';
@@ -401,7 +421,7 @@
     return button;
   }
 
-  // Everything drawn under a node: the epics, workstreams and phase lines below it.
+  // The epics, workstreams and phase lines below a node. A workstream's line of sessions is not counted.
   function countUnder(v, n) {
     var count = 0;
     if (n.role === 'workstream') {
@@ -413,6 +433,8 @@
 
   // Brings a node's heading into view, unfolding it and each heading above it that hides it.
   function revealNode(id) {
+    var whole = project.querySelector('#tree-head > button.fold[aria-expanded="false"]');
+    if (whole) { whole.click(); }
     var item = project.querySelector('#plan li.node[data-node="' + CSS.escape(id) + '"]');
     if (!item) { return; }
     for (var at = item; at; at = at.parentElement ? at.parentElement.closest('li.node') : null) {
@@ -452,8 +474,476 @@
     node.appendChild(document.createTextNode(text.substring(at)));
   }
 
-  function phaseLine(v, ph) {
-    var li = el('li', 'phase');
+  // ---- the sessions
+  function addInto(sum, part) {
+    sum.cost += Number(part.cost) || 0;
+    sum.responses += part.responses || 0;
+    (part.unpriced || []).forEach(function (u) { sum.unpriced[u.model] = (sum.unpriced[u.model] || 0) + u.responses; });
+    return sum;
+  }
+
+  function emptySum() { return { cost: 0, responses: 0, unpriced: {} }; }
+
+  // Tables over the records: what each phase cost, which sessions worked on it, and the last
+  // recording of each gate. 'read' is false until the server has read the sessions once.
+  function sessionTables(v) {
+    var doc = sessions.name === v.name ? sessions.doc : null;
+    var t = { read: !!doc, doc: doc, records: (doc && doc.records) || [], costOf: {}, workedOn: {}, named: {}, lastGate: {}, own: emptySum(), other: emptySum(), total: emptySum() };
+    t.records.forEach(function (r) {
+      addInto(t.total, r.total);
+      addInto(addInto(t.own, r.project.main), r.project.subagents);
+      (r.phases || []).forEach(function (share) {
+        var sum = v.phaseById[share.id] ? (t.costOf[share.id] = t.costOf[share.id] || emptySum()) : t.other;
+        addInto(addInto(sum, share.main), share.subagents);
+      });
+      r.touched = [];
+      (r.commands || []).forEach(function (c) {
+        t.named[c.id] = true;
+        if (MOVING.indexOf(c.verb) < 0) { return; }
+        if (r.touched.indexOf(c.id) < 0) {
+          r.touched.push(c.id);
+          (t.workedOn[c.id] = t.workedOn[c.id] || []).push(r);
+          if (v.phaseById[c.id]) { t.costOf[c.id] = t.costOf[c.id] || emptySum(); }
+        }
+        if (c.verb === 'record-verdict') {
+          var gateKey = c.id + ' ' + c.gate;
+          if (!t.lastGate[gateKey] || c.at >= t.lastGate[gateKey].at) { t.lastGate[gateKey] = c; }
+        }
+      });
+    });
+    return t;
+  }
+
+  // The verdict the report holds for a gate, when this command is the one that recorded it: the last
+  // recording of the gate in any record, at the time the report gives. '' otherwise.
+  function verdictOf(v, c) {
+    var ph = v.phaseById[c.id];
+    if (!ph || v.t.lastGate[c.id + ' ' + c.gate] !== c) { return ''; }
+    var apart = Date.parse((ph.verdictAt && ph.verdictAt[c.gate]) || '') - Date.parse(c.at);
+    if (!(apart >= -VERDICT_BEFORE && apart <= VERDICT_AFTER)) { return ''; }
+    return (ph.verdicts && ph.verdicts[c.gate]) || '';
+  }
+
+  function numberText(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  function moneyText(cost) {
+    if (cost > 0 && cost < 0.005) { return 'under $0.01'; }
+    return '$' + cost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function countText(n, one) { return numberText(n) + ' ' + one + (n === 1 ? '' : 's'); }
+
+  // A sum as text: its money, and the responses that have no rate, by model.
+  function sumText(sum) {
+    var models = Object.keys(sum.unpriced).sort();
+    var without = models.reduce(function (n, m) { return n + sum.unpriced[m]; }, 0);
+    var said = models.map(function (m) { return countText(sum.unpriced[m], 'response') + ' of ' + m; }).join(', ');
+    if (without && without === sum.responses) { return 'not priced: ' + said; }
+    return moneyText(sum.cost) + (without ? ' and ' + said + ' not priced' : '');
+  }
+
+  // Rounded far below a cent, so that adding many shares does not leave a tail of digits.
+  function exact(cost) { return String(Math.round(cost * 1e9) / 1e9); }
+
+  function costSpan(sum) {
+    var span = el('span', 'cost', sumText(sum));
+    span.setAttribute('data-cost', exact(sum.cost));
+    return span;
+  }
+
+  // The cost of one phase. A phase no session here worked on has none that is known, never zero.
+  function phaseCost(v, ph) {
+    if (v.t.costOf[ph.id]) { return costSpan(v.t.costOf[ph.id]); }
+    var span = el('span', 'cost none', v.t.read ? 'cost not known' : 'cost not read yet');
+    if (v.t.read) { span.title = 'no session here worked on this phase'; }
+    return span;
+  }
+
+  function dayOf(iso) {
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) { return ''; }
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+
+  function dayText(day, short) {
+    var p = day.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1, p[2]);
+    return d.toLocaleDateString('en-GB', short ? { day: 'numeric', month: 'short' } : { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  function clockText(iso) { return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+
+  function whenText(r) {
+    var minutes = Math.round((Date.parse(r.end) - Date.parse(r.start)) / 60000);
+    var hours = Math.floor(minutes / 60);
+    var long = minutes < 1 ? 'under a minute' : (hours ? hours + ' h ' : '') + (minutes % 60) + ' min';
+    var over = dayOf(r.end) !== dayOf(r.start);
+    var text = clockText(r.start) + ' to ' + (over ? dayText(dayOf(r.end), true) + ' ' : '') + clockText(r.end) + ', ' + long;
+    if (r.days.length > 1) { text += ', on ' + r.days.length + ' days: ' + r.days.map(function (d) { return dayText(d, true); }).join(', '); }
+    return text;
+  }
+
+  function markSpan(kind, text, phaseId) {
+    var m = el('span', 'mark', text);
+    m.setAttribute('data-mark', kind);
+    if (phaseId) { m.setAttribute('data-of', phaseId); }
+    return m;
+  }
+
+  var SENT = {
+    'DONE': ['sent', 'sent something out'],
+    'N/A': ['sent-nothing', 'nothing to send out'],
+    'DEFERRED': ['sent-held', 'sending held back'],
+    '': ['sent-unknown', 'enact step recorded']
+  };
+
+  // One phase a session worked on: its link, a dot for each gate the session recorded, and marks.
+  function touchedRow(v, r, id) {
+    var row = el('div', 'touched');
+    row.setAttribute('data-phase', id);
+    row.appendChild(placeLink(v, id));
+    var ph = v.phaseById[id];
+    if (ph) { row.appendChild(el('span', 'short', shortName(ph.scope))); }
+    var last = {};
+    r.commands.forEach(function (c) { if (c.verb === 'record-verdict' && c.id === id) { last[c.gate] = c; } });
+    var dots = el('span', 'dots');
+    GATES.forEach(function (g) {
+      if (!last[g]) { return; }
+      var verdict = verdictOf(v, last[g]);
+      var dot = el('span', 'dot', '\u25CF');
+      dot.setAttribute('data-gate', g);
+      dot.setAttribute('data-verdict', verdict);
+      dot.title = g + ': ' + (verdict || 'recorded here; its verdict now is not from this session');
+      dot.setAttribute('role', 'img');
+      dot.setAttribute('aria-label', dot.title);
+      dots.appendChild(dot);
+    });
+    row.appendChild(dots);
+    if (last.enact) {
+      var sent = SENT[verdictOf(v, last.enact)] || SENT[''];
+      row.appendChild(markSpan(sent[0], sent[1], id));
+    }
+    if (last.record && ph && ph.kind === 'replan') { row.appendChild(markSpan('replan', 'changed the plan', id)); }
+    return row;
+  }
+
+  // "set up next" with the phases and workstreams the session registered; null when none.
+  function setUpMark(v, r) {
+    var ids = [];
+    r.commands.forEach(function (c) {
+      if ((c.verb === 'add-phase' || c.verb === 'add-workstream') && ids.indexOf(c.id) < 0) { ids.push(c.id); }
+    });
+    if (!ids.length) { return null; }
+    var box = el('span', 'set-up');
+    box.appendChild(markSpan('setup', 'set up next'));
+    addLinked(v, box, ' ' + ids.join(', '), ids);
+    return box;
+  }
+
+  function factsText(r) {
+    var parts = [];
+    if (r.modes.length) { parts.push('mode ' + r.modes.join(', ')); }
+    parts.push(r.models.length ? r.models.join(', ') : 'no response of a model');
+    if (r.efforts.length) { parts.push('effort ' + r.efforts.join(', ')); }
+    return parts.join('; ');
+  }
+
+  function contextText(r) {
+    return 'context ' + numberText(r.context.last) + ' tokens at the end, ' + numberText(r.context.peak) + ' at its peak; ' +
+      (r.context.compactions ? countText(r.context.compactions, 'compaction') : 'no compaction');
+  }
+
+  function detailsOf(v, r, place) {
+    var box = el('details', 'more');
+    var openKey = place + ':' + r.session;
+    var summary = el('summary', null, 'Details');
+    summary.setAttribute('data-keep', 'more:' + openKey);
+    box.appendChild(summary);
+    box.open = !!view.open[openKey];
+    box.addEventListener('toggle', function () { view.open[openKey] = box.open; });
+    var list = el('ul', 'more-lines');
+    function line(kind, text) {
+      var li = el('li', null, text);
+      li.setAttribute('data-line', kind);
+      list.appendChild(li);
+    }
+    var tokens = r.total.tokens;
+    line('responses', countText(r.total.responses, 'response') + ', ' + numberText(r.subagents.responses) + ' of them by subagents');
+    line('tokens', 'tokens: ' + numberText(tokens.input) + ' input, ' + numberText(tokens.cacheRead) + ' read from the cache, ' + numberText(tokens.cacheWrite) +
+      ' written to it (' + numberText(tokens.cacheWrite1h) + ' for an hour), ' + numberText(tokens.output) + ' output');
+    line('subagents', "subagents' share: " + sumText(addInto(emptySum(), r.subagents)) + (r.subagentModels.length ? ', ' + r.subagentModels.join(', ') : ''));
+    r.total.unpriced.forEach(function (u) { line('unpriced', countText(u.responses, 'response') + ' of ' + u.model + ' not priced: no rate for it'); });
+    line('entrypoint', 'opened from ' + (r.entrypoint || 'a place not recorded'));
+    line('rates', 'list prices read ' + r.ratesRead + (v.t.doc.rates && v.t.doc.rates.source ? ' from ' + v.t.doc.rates.source : ''));
+    if (r.unlisted) { line('unlisted', countText(r.unlisted, 'command') + ' named a phase this project does not have'); }
+    if (r.unreadableLines) { line('unreadable', countText(r.unreadableLines, 'line') + ' of the transcript could not be read'); }
+    if (r.filesGone) { line('gone', countText(r.filesGone, 'subagent file') + ' had gone, so that cost is missing'); }
+    box.appendChild(list);
+    return box;
+  }
+
+  // A session that worked on a phase, in the list or in a workstream's box ('place').
+  function sessionCard(v, r, place) {
+    var li = el('li', 'card');
+    li.setAttribute('data-session', r.session);
+    li.setAttribute('data-day', r.days[0]);
+    li.setAttribute('data-phases', r.touched.join(' '));
+    li.setAttribute('data-cost', exact(r.total.cost));
+    var head = el('div', 'card-head');
+    head.appendChild(el('span', 'when', whenText(r)));
+    head.appendChild(costSpan(addInto(emptySum(), r.total)));
+    li.appendChild(head);
+    r.touched.forEach(function (id) { li.appendChild(touchedRow(v, r, id)); });
+    var setUp = setUpMark(v, r);
+    if (setUp) { li.appendChild(setUp); }
+    li.appendChild(el('div', 'facts', factsText(r)));
+    li.appendChild(el('div', 'context', contextText(r)));
+    var foot = el('div', 'card-foot');
+    if (r.touched.some(function (id) { return v.phaseById[id]; })) {
+      foot.appendChild(chooseButton('session', r.session, 'Mark in the lanes', place));
+      chooseOnClick(li, 'session', r.session);
+    }
+    foot.appendChild(detailsOf(v, r, place));
+    li.appendChild(foot);
+    return li;
+  }
+
+  // A session that worked on no phase: one line.
+  function sessionLine(v, r) {
+    var li = el('li', 'session-line');
+    li.setAttribute('data-session', r.session);
+    li.setAttribute('data-day', r.days[0]);
+    li.setAttribute('data-cost', exact(r.total.cost));
+    li.appendChild(el('span', 'when', whenText(r)));
+    li.appendChild(el('span', 'about', 'no phase'));
+    var setUp = setUpMark(v, r);
+    if (setUp) { li.appendChild(setUp); }
+    li.appendChild(el('span', 'facts', factsText(r)));
+    li.appendChild(costSpan(addInto(emptySum(), r.total)));
+    return li;
+  }
+
+  // Items ({ day, at, node }) under a heading for each day, oldest first.
+  function addDays(box, items) {
+    items.sort(function (a, b) { return a.day !== b.day ? (a.day < b.day ? -1 : 1) : a.at - b.at; });
+    var list = null; var day = '';
+    items.forEach(function (item) {
+      if (!list || item.day !== day) {
+        day = item.day;
+        var section = el('section', 'day');
+        section.setAttribute('data-day', day);
+        section.appendChild(el('h4', null, dayText(day)));
+        list = el('ul', 'day-items');
+        section.appendChild(list);
+        box.appendChild(section);
+      }
+      list.appendChild(item.node);
+    });
+  }
+
+  function lastVerdictAt(ph) {
+    var last = NaN;
+    GATES.forEach(function (g) {
+      var at = Date.parse((ph.verdictAt && ph.verdictAt[g]) || '');
+      if (!isNaN(at) && !(last >= at)) { last = at; }
+    });
+    return last;
+  }
+
+  // A finished phase no session here worked on: its id, its name and why it has no card.
+  function noSessionLine(v, ph, why) {
+    var li = el('li', 'no-session');
+    li.setAttribute('data-phase', ph.id);
+    li.appendChild(phaseLink(v.ref, ph.id));
+    li.appendChild(el('span', 'short', shortName(ph.scope)));
+    if (why.indexOf(ph.stage) < 0) { li.appendChild(el('span', 'stage', ph.stage)); }
+    li.appendChild(el('span', 'why', why));
+    li.appendChild(phaseCost(v, ph));
+    return li;
+  }
+
+  // What the figures are and are not.
+  function renderListNote(v, data) {
+    var box = el('div', 'note');
+    box.id = 'list-note';
+    function line(kind, text) {
+      var d = el('div', null, text);
+      d.setAttribute('data-note', kind);
+      box.appendChild(d);
+      return d;
+    }
+    var state = data.sessions || {};
+    if (state.error) { line('error', state.error + (v.t.read ? '; what is shown is from the reading before' : '')).className = 'error'; }
+    if (!v.t.read) {
+      line('unread', state.error ? 'No session has been read.' : 'The sessions have not been read yet. The first reading of a project can take a minute.');
+      return box;
+    }
+    var rates = v.t.doc.rates || {};
+    box.setAttribute('data-total', exact(v.t.total.cost));
+    box.setAttribute('data-own', exact(v.t.own.cost));
+    line('total', countText(v.t.records.length, 'session') + ', ' + sumText(v.t.total) + ' in all; ' + sumText(v.t.own) + ' of it belongs to no phase.');
+    line('price', 'Each cost is at list price, not the amount billed' + (rates.source ? '; the rates are from ' + rates.source + ', read ' + rates.read : '') + '.');
+    line('machine', 'Only the sessions of this machine are counted.');
+    if (v.t.other.responses) { line('other', sumText(v.t.other) + ' belongs to phases this project no longer has.'); }
+    var older = v.t.records.filter(function (r) { return rates.read && r.ratesRead !== rates.read; }).length;
+    if (older) { line('older', countText(older, 'session') + ' whose transcript is gone keep' + (older === 1 ? 's' : '') + ' an earlier rate.'); }
+    var problems = v.t.doc.problems || [];
+    if (problems.length) { line('problems', 'The reading reported: ' + problems.join('; ')).className = 'error'; }
+    return box;
+  }
+
+  function placeOf(v, ph) {
+    if (typeof ph.order === 'number') { return ph.order; }
+    var ws = v.nodes[ph.ws];
+    return ws && typeof ws.order === 'number' ? ws.order : Infinity;
+  }
+
+  // The list: finished and past work by day, the marker that names what is next, then every
+  // unfinished phase in the project's run order.
+  function renderList(v, list) {
+    var phases = v.m.phases || [];
+    var before = [];
+    if (v.t.read) {
+      var items = v.t.records.map(function (r) {
+        return { day: r.days[0], at: Date.parse(r.start), node: r.touched.length ? sessionCard(v, r, 'list') : sessionLine(v, r) };
+      });
+      phases.forEach(function (ph) {
+        if (!FINISHED[ph.stage] || v.t.costOf[ph.id]) { return; }
+        var at = lastVerdictAt(ph);
+        if (isNaN(at)) {
+          before.push(noSessionLine(v, ph, ph.stage === 'abandoned' ? 'abandoned before it started' : 'finished on a day not known'));
+          return;
+        }
+        var line = noSessionLine(v, ph, v.t.named[ph.id] ? 'no session worked on this phase here' : 'no session of this phase is on this machine');
+        line.setAttribute('data-day', dayOf(at));
+        items.push({ day: dayOf(at), at: at, node: line });
+      });
+      addDays(list, items);
+      if (!items.length) { list.appendChild(el('div', 'nothing', 'No session yet.')); }
+      if (before.length) {
+        var apart = el('ul', 'day-items');
+        apart.id = 'undated';
+        before.forEach(function (node) { apart.appendChild(node); });
+        list.appendChild(apart);
+      }
+    } else {
+      list.appendChild(el('div', 'nothing', 'Past work is shown once the sessions have been read.'));
+    }
+
+    var marker = el('div', null);
+    marker.id = 'marker';
+    marker.appendChild(el('h4', null, 'Next'));
+    marker.appendChild(nextItems(v));
+    list.appendChild(marker);
+
+    var ahead = el('ul', 'nodes');
+    ahead.id = 'ahead';
+    phases.filter(function (ph) { return !FINISHED[ph.stage]; }).sort(function (a, b) {
+      var pa = placeOf(v, a); var pb = placeOf(v, b);
+      return pa !== pb ? (pa < pb ? -1 : 1) : phaseSort(a, b);
+    }).forEach(function (ph) { ahead.appendChild(phaseLine(v, ph, 'ahead')); });
+    if (!ahead.firstChild) { ahead.appendChild(el('li', 'nothing', 'No unfinished phase.')); }
+    list.appendChild(ahead);
+  }
+
+  // Scrolls the list so that the marker is in view with the latest day above it.
+  function placeList(list) {
+    var marker = list.querySelector('#marker').getBoundingClientRect();
+    var days = list.querySelectorAll('.day');
+    var top = list.getBoundingClientRect().top - list.scrollTop;
+    var from = marker.top - top;
+    var to = marker.bottom - top;
+    var day = days.length ? days[days.length - 1].getBoundingClientRect().top - top : from;
+    list.scrollTop = to - day <= list.clientHeight ? day : Math.max(to - list.clientHeight, from - list.clientHeight / 2);
+  }
+
+  // A workstream's sessions, folded at first: the cards of those that worked on one of its phases.
+  function sessionBox(v, n) {
+    var phases = v.phasesOf[n.id] || [];
+    if (!phases.length || !v.t.read) { return null; }
+    var li = el('li', 'sessions');
+    li.setAttribute('data-ws', n.id);
+    var total = emptySum();
+    var known = false;
+    phases.forEach(function (ph) {
+      var sum = v.t.costOf[ph.id];
+      if (!sum) { return; }
+      known = true;
+      addInto(total, { cost: sum.cost, responses: sum.responses, unpriced: Object.keys(sum.unpriced).map(function (m) { return { model: m, responses: sum.unpriced[m] }; }) });
+    });
+    var held = v.t.records.filter(function (r) {
+      return r.touched.some(function (id) { return v.phaseById[id] && v.phaseById[id].ws === n.id; });
+    });
+    if (!held.length) {
+      li.appendChild(el('span', 'none', 'No session of it is on this machine.'));
+      if (known) { li.appendChild(costSpan(total)); }
+      return li;
+    }
+    li.setAttribute('data-total', exact(total.cost));
+    var list = el('div', 'session-list');
+    addDays(list, held.map(function (r) { return { day: r.days[0], at: Date.parse(r.start), node: sessionCard(v, r, n.id) }; }));
+    li.appendChild(foldButton(v, 'sessions:' + n.id, [el('span', 'word', 'Sessions'), costSpan(total)], list, held.length));
+    li.appendChild(list);
+    return li;
+  }
+
+  // ---- choosing a phase's block or a session's card, which marks the other
+  function chosenIs(kind, id) { return !!view.chosen && view.chosen.kind === kind && view.chosen.id === id; }
+
+  function setMark(node, name, on) {
+    if (on) { node.setAttribute(name, '1'); } else { node.removeAttribute(name); }
+  }
+
+  function showChoice() {
+    var held = [];
+    Array.prototype.forEach.call(project.querySelectorAll('li.card'), function (card) {
+      var phases = card.getAttribute('data-phases').split(' ');
+      var id = card.getAttribute('data-session');
+      setMark(card, 'data-chosen', chosenIs('session', id));
+      if (chosenIs('session', id)) { held = phases; }
+      setMark(card, 'data-lit', !!view.chosen && view.chosen.kind === 'phase' && phases.indexOf(view.chosen.id) >= 0);
+    });
+    Array.prototype.forEach.call(project.querySelectorAll('.block'), function (block) {
+      var id = block.getAttribute('data-phase');
+      setMark(block, 'data-chosen', chosenIs('phase', id));
+      setMark(block, 'data-lit', held.indexOf(id) >= 0);
+    });
+    Array.prototype.forEach.call(project.querySelectorAll('button.choose'), function (b) {
+      b.setAttribute('aria-pressed', chosenIs(b.getAttribute('data-choose'), b.getAttribute('data-id')) ? 'true' : 'false');
+    });
+  }
+
+  function choose(kind, id) {
+    view.chosen = chosenIs(kind, id) ? null : { kind: kind, id: id };
+    showChoice();
+    if (view.chosen && kind === 'phase') {
+      var first = project.querySelector('#list li.card[data-lit]');
+      if (first) { first.scrollIntoView({ block: 'center' }); }
+    }
+  }
+
+  function chooseButton(kind, id, text, place) {
+    var b = el('button', 'choose', text);
+    b.type = 'button';
+    b.setAttribute('data-choose', kind);
+    b.setAttribute('data-id', id);
+    b.setAttribute('data-keep', 'choose:' + place + ':' + id);
+    b.addEventListener('click', function () { choose(kind, id); });
+    return b;
+  }
+
+  // A click on the card or block itself does what its button does; one on a control in it, or one
+  // that ends a selection of text, does not.
+  function chooseOnClick(node, kind, id) {
+    node.classList.add('choosable');
+    node.addEventListener('click', function (e) {
+      if (e.target.closest('a, button, details') || String(window.getSelection())) { return; }
+      choose(kind, id);
+    });
+  }
+
+  function phaseLine(v, ph, cls) {
+    var li = el('li', cls || 'phase');
     li.setAttribute('data-phase', ph.id);
     li.setAttribute('data-stage', ph.stage);
     li.setAttribute('data-kind', ph.kind || 'deliver');
@@ -468,6 +958,7 @@
     name.appendChild(phaseLink(v.ref, ph.id));
     name.appendChild(el('span', 'short', shortName(ph.scope)));
     marks.appendChild(el('span', 'stage', ph.stage));
+    if (cls === 'ahead' && progressOf(ph.stage) === 'under-way') { marks.appendChild(el('span', 'begun', 'started')); }
     if (ph.stage === 'waiting' && ph.waitingOn) {
       marks.appendChild(el('span', 'waiting', 'waiting on ' + ph.waitingOn + (ph.reviewOn ? ', check again ' + ph.reviewOn : '')));
     }
@@ -483,6 +974,7 @@
       gates.appendChild(mark);
     });
     marks.appendChild(gates);
+    marks.appendChild(phaseCost(v, ph));
     if (v.shared && ph.owner) { marks.appendChild(el('span', 'owner', 'owned by ' + personText(v, ph.owner))); }
     if (ph.stage === 'handed-over' && ph.handedOverTo) { marks.appendChild(el('span', 'handed', '-> ' + ph.handedOverTo)); }
     if (ph.continues) { marks.appendChild(el('span', 'continues', 'continues ' + ph.continues)); }
@@ -549,6 +1041,8 @@
       addNextMarks(v, li, li, n.id);
       if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
       if (n.role === 'workstream') {
+        var held = sessionBox(v, n);
+        if (held) { inner.appendChild(held); }
         (v.phasesOf[n.id] || []).forEach(function (ph) {
           if (!v.unplaced[ph.id]) { inner.appendChild(phaseLine(v, ph)); }
         });
@@ -614,6 +1108,11 @@
           b.setAttribute('data-held', '1');
           b.appendChild(el('span', 'held', 'held by re-plan ' + (hold.ids || []).join(', ')));
         }
+        var worked = (v.t.workedOn[ph.id] || []).length;
+        if (worked) {
+          b.appendChild(chooseButton('phase', ph.id, countText(worked, 'session'), 'lanes'));
+          chooseOnClick(b, 'phase', ph.id);
+        }
         row.appendChild(b);
       });
       lane.appendChild(row);
@@ -674,12 +1173,60 @@
     if (wrap) { drawArrows(wrap); }
   }
 
+  // What is named next: this person's item, each other person's, and what nobody owns.
+  function nextItems(v) {
+    var nx = el('ul', 'next-items');
+    nx.id = 'next-items';
+    var m = v.m;
+    if (m.next && m.next.id) {
+      var mine = el('li', 'yours');
+      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
+      mine.setAttribute('data-id', m.next.id);
+      nx.appendChild(mine);
+    } else {
+      nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
+    }
+    (m.others || []).forEach(function (o) {
+      var li = el('li', 'other', (o.name || o.person) + ': ');
+      addLinked(v, li, o.text, o.ids || []);
+      li.setAttribute('data-person', o.person);
+      nx.appendChild(li);
+    });
+    (m.unowned || []).forEach(function (u) {
+      var li = el('li', 'unowned', 'unowned: ');
+      addLinked(v, li, u.text, [u.id]);
+      li.setAttribute('data-id', u.id);
+      nx.appendChild(li);
+    });
+    return nx;
+  }
+
+  // Drawing again replaces every element. These two find the one that had the focus among the new:
+  // by its own key where it has one, a link by its text and its place among the like in its part.
+  function focusOf(node) {
+    if (!node || !project.contains(node) || node === project) { return null; }
+    var name = node.getAttribute('data-head') ? 'data-head' : 'data-keep';
+    if (node.getAttribute(name)) { return { selector: '[' + name + '="' + CSS.escape(node.getAttribute(name)) + '"]', at: 0 }; }
+    var part = node.closest('#list, #tree, #lanes');
+    if (node.tagName !== 'A' || !part) { return null; }
+    var selector = '#' + part.id + ' a[href="' + CSS.escape(node.getAttribute('href')) + '"]';
+    return { selector: selector, at: Array.prototype.indexOf.call(project.querySelectorAll(selector), node) };
+  }
+
+  function focusAgain(kept) {
+    var again = kept && project.querySelectorAll(kept.selector)[kept.at];
+    if (again) { again.focus({ preventScroll: true }); }
+  }
+
   function renderProject(data) {
-    // Drawing again replaces every element, so a heading that had the focus gets it back.
-    var active = document.activeElement;
-    var focused = active && project.contains(active) ? active.getAttribute('data-head') : null;
+    if (!view || view.name !== data.name) { view = freshView(data.name); }
+    var kept = focusOf(document.activeElement);
+    var pageAt = window.scrollY;
+    var oldWrap = project.querySelector('.lanes-wrap');
+    var lanesAt = oldWrap ? oldWrap.scrollLeft : 0;
     clear(project);
     var v = viewModel(data);
+    v.t = sessionTables(v);
     var head = el('div', 'project-head');
     head.appendChild(el('h2', null, data.name));
     head.lastChild.id = 'project-name';
@@ -707,35 +1254,24 @@
     if (!(data.entries || []).length) { att.appendChild(el('li', 'nothing', 'Nothing needs you here.')); }
     project.appendChild(att);
 
-    project.appendChild(el('h3', null, 'Next'));
-    var nx = el('ul', 'next-items');
-    nx.id = 'next-items';
-    var m = v.m;
-    if (m.next && m.next.id) {
-      var mine = el('li', 'yours');
-      addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
-      mine.setAttribute('data-id', m.next.id);
-      nx.appendChild(mine);
-    } else {
-      nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
-    }
-    (m.others || []).forEach(function (o) {
-      var li = el('li', 'other', (o.name || o.person) + ': ');
-      addLinked(v, li, o.text, o.ids || []);
-      li.setAttribute('data-person', o.person);
-      nx.appendChild(li);
-    });
-    (m.unowned || []).forEach(function (u) {
-      var li = el('li', 'unowned', 'unowned: ');
-      addLinked(v, li, u.text, [u.id]);
-      li.setAttribute('data-id', u.id);
-      nx.appendChild(li);
-    });
-    project.appendChild(nx);
+    project.appendChild(el('h3', null, 'Sessions by day, and what comes next'));
+    project.appendChild(renderListNote(v, data));
+    var list = el('div', null);
+    list.id = 'list';
+    list.tabIndex = 0;
+    list.setAttribute('role', 'region');
+    list.setAttribute('aria-label', 'Sessions by day, and what comes next');
+    list.setAttribute('data-keep', 'list');
+    renderList(v, list);
+    project.appendChild(list);
 
     var tree = el('div', 'tree');
     tree.id = 'tree';
     renderTree(v, tree);
+    var treeHead = el('h3', null);
+    treeHead.id = 'tree-head';
+    treeHead.appendChild(foldButton(v, 'tree', [el('span', null, 'Goals and plan')], tree, (v.m.goals || []).length + (v.m.nodes || []).length + (v.m.phases || []).length));
+    project.appendChild(treeHead);
     project.appendChild(tree);
 
     var lanes = el('div', 'lanes');
@@ -743,10 +1279,15 @@
     project.appendChild(lanes);
     renderLanes(v, lanes);
 
-    if (focused) {
-      var again = project.querySelector('[data-head="' + CSS.escape(focused) + '"]');
-      if (again) { again.focus({ preventScroll: true }); }
-    }
+    showChoice();
+    if (view.moved) { list.scrollTop = view.listTop; } else { placeList(list); }
+    view.listTop = list.scrollTop;
+    list.addEventListener('scroll', function () {
+      if (Math.abs(list.scrollTop - view.listTop) > 2) { view.moved = true; view.listTop = list.scrollTop; }
+    });
+    project.querySelector('.lanes-wrap').scrollLeft = lanesAt;
+    focusAgain(kept);
+    window.scrollTo(window.scrollX, pageAt);
   }
 
   // ---- the side panel
@@ -833,7 +1374,15 @@
     var route = currentRoute();
     home.hidden = !!route.p;
     project.hidden = !route.p;
-    if (!route.p) { closePanel(); projectData = null; projectSig = ''; clear(project); }
+    if (!route.p) { closePanel(); leaveProject(); }
+  }
+
+  function leaveProject() {
+    projectData = null;
+    projectSig = '';
+    view = null;
+    sessions = { name: '', mark: '', doc: null };
+    clear(project);
   }
 
   function getJson(url) {
@@ -844,14 +1393,32 @@
     });
   }
 
+  // Reads a project's session records again when their mark moved. One that cannot be read leaves
+  // the records of the reading before, and the page is drawn with those.
+  function loadSessions(data) {
+    var mark = (data.sessions && data.sessions.mark) || '';
+    if (sessions.name === data.name && sessions.mark === mark) { return Promise.resolve(null); }
+    if (sessions.name !== data.name || !mark) { sessions = { name: data.name, mark: '', doc: null }; }
+    if (!mark) { return Promise.resolve(null); }
+    return getJson('/api/sessions?name=' + encodeURIComponent(data.ref)).then(function (doc) {
+      if (sessions.name === data.name) { sessions = { name: data.name, mark: mark, doc: doc }; }
+      return null;
+    }).catch(function (err) { return err; });
+  }
+
   function pollProject() {
     var route = currentRoute();
     if (!route.p) { return Promise.resolve(); }
-    return getJson('/api/project?name=' + encodeURIComponent(route.p)).then(function (data) {
-      if (currentRoute().p !== route.p) { return; }
+    var data = null;
+    return getJson('/api/project?name=' + encodeURIComponent(route.p)).then(function (answer) {
+      if (currentRoute().p !== route.p) { return null; }
+      data = answer;
+      return loadSessions(answer);
+    }).then(function (failed) {
+      if (!data || currentRoute().p !== route.p) { return; }
       var copy = JSON.parse(JSON.stringify(data));
       delete copy.at;
-      var sig = JSON.stringify(copy);
+      var sig = sessions.mark + JSON.stringify(copy);
       var changed = sig !== projectSig;
       if (changed) {
         projectSig = sig;
@@ -863,6 +1430,7 @@
       if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph }); }
       var now = currentRoute();
       if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
+      if (failed) { throw failed; }
     });
   }
 
@@ -936,7 +1504,7 @@
     var before = projectData ? projectData.ref : '';
     showRoute();
     var route = currentRoute();
-    if (route.p !== before) { projectData = null; projectSig = ''; clear(project); closePanel(); }
+    if (route.p !== before) { leaveProject(); closePanel(); }
     if (key) { poll(); }
   });
 

@@ -1,11 +1,12 @@
 ---
 name: keel-dashboard
-description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project showing its plan as a tree that folds and as lanes, each phase's owner, gates, whom it waits on and the reasons it is or is not next, a link to each next item, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server reads only through keel-state.ps1, writes no file, and never starts or drives a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's read-only local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". READ-ONLY: the server writes no file and never starts or drives a session; the session reader it runs keeps one small record per session under .keel, with no text of the session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
 
-A local web page that shows, for every keel project on this machine, what the state tool reports:
+A local web page that shows, for every keel project on this machine, what the state tool reports and
+what its Claude Code sessions did and cost:
 
 - **the menu** - one row per project: its name and title, open or concluded, `[PATH MISSING]` when
   its folder is gone, a `quarantine` badge when that is on, how many entries need the operator, and
@@ -13,34 +14,62 @@ A local web page that shows, for every keel project on this machine, what the st
 - **the home list** - every project's entries in one list, each as the state tool prints it, a
   not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
   human gate with its workstream's title and its scope;
-- **a project's page**, opened from its name in the menu - its entries above its plan, who is next
-  and each other person's next, the goals and the workstreams that claim them, the plan as a tree
-  (each phase with its short name, stage, whom it waits on and when to check again, gate verdicts,
-  owner and the reasons it is or is not next), the workstreams as lanes with an arrow for each
-  declared need, and a side panel with a phase's scope, prompt and plan. A phase's address
-  (`#p=<project>&ph=<phase>`) opens it directly.
+- **a project's page**, opened from its name in the menu - its entries, then one list: its sessions
+  by day, a **Next** marker that names who is next and each other person's next, and every unfinished
+  phase in run order. Below the list come the goals and the plan as a tree, folded at first (each
+  phase with its short name, stage, whom it waits on and when to check again, gate verdicts, cost,
+  owner and the reasons it is or is not next, and each workstream with its sessions), the workstreams
+  as lanes with an arrow for each declared need, and a side panel with a phase's scope, prompt and
+  plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
+
+## The list of sessions
+
+- **A card** is a session that moved a phase: that recorded a gate or changed a stage, a wait, an
+  iteration, a cap or an owner. It gives the session's times, each phase it moved with a dot per gate
+  it recorded, what it sent out or set up next, its mode, models and effort, the context it used and
+  its cost; **Details** gives its responses and tokens. A session that moved no phase is one line.
+- **A dot has the colour of the verdict** the state tool holds for that gate, where this session was
+  the last to record it: green for done, passed or approved, red for failed, rejected or blocked, gray
+  for not applicable, deferred or inconclusive. The palest dot is a gate recorded here whose verdict now
+  is not from this session. A dot's tooltip says which it is.
+- **A finished phase that no session here worked on** is a line on the day of its last verdict, one
+  abandoned before it started a line above the marker, and its cost reads "cost not known".
+- **Every cost is at list price**, not the amount billed. The note above the list gives the total, how
+  much of it belongs to no phase, and the rates' source and date. A response that has no rate is
+  counted beside the cost, by model. Only this machine's sessions are counted.
+- **A session goes to the phase it moved next**: a response's cost is counted to the first phase the
+  session moved at or after it, so what a session did after its last command belongs to no phase
+  until it moves one.
 
 ## Working the page
 
-- **Fold a heading.** Goals, each epic and each workstream with something under it fold and unfold
-  by a click, or by Enter or Space; a folded one says how many lines it hides. Goals is folded at
-  first, the rest open.
+- **Fold a heading.** The tree, Goals, each epic, each workstream with something under it and each
+  workstream's sessions fold and unfold by a click, or by Enter or Space. A folded one says how many
+  goals, epics, workstreams and phases it hides, and a workstream's sessions how many sessions; the
+  line of sessions under a workstream is not in its count. The tree, Goals and the sessions are folded
+  at first, the rest open.
+- **Choose a phase in the lanes** by its **sessions** button or a click on its block: the sessions that
+  moved it are marked and the first is brought into view. Choose a session by **Mark in the lanes** or a
+  click on its card, and its phases' blocks are marked. The same again clears it.
 - **Follow a next item.** Each id under **Next** is a link: a phase's opens its side panel, a
-  workstream's goes to its heading in the tree, unfolding what hides it.
+  workstream's goes to its heading in the tree, unfolding the tree and what hides it.
 - **Hide the menu** with **Hide projects**, and show it again with **Show projects**.
 - **Widen the side panel** by dragging its left edge, between 360 px and 80% of the window. Esc or
   **Close** closes it.
-- **The tints.** A delivered or handed-over phase line has a green tint, one under way (waiting
-  included) a yellow one, a planned or abandoned one none. The stage is written on every line.
-
+- **The tints.** In the tree and after the marker, the line of a delivered or handed-over phase has a
+  green tint, one under way (waiting included) a yellow one, a planned or abandoned one none. The stage
+  is written on every such line too.
 
 It reads a project again within seconds of a change to its state, reads each remote once a minute,
-and reads every remote at once when the page's **Read remotes now** button is pressed. Every text is
-shown as text, never as markup.
+and reads every remote at once when the page's **Read remotes now** button is pressed. It reads a
+project's sessions once after it starts, and then at most once a minute and only when a transcript
+changed in the project's own transcript folders or in one whose name begins as theirs do. The first
+reading of a project can take a minute. Every text is shown as text, never as markup.
 
-**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. It never starts
-a session, runs a phase or changes the state; to act on what it shows, open a session in the
-project's folder.
+**The server writes nothing.** Not a state file, not a project file, not a log, not a cache. The session
+reader it runs writes its records, and only those; see "The record of each session" below. The server
+never starts a session, runs a phase or changes the state; to act on what it shows, open a session in
+the project's folder.
 
 **What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
 page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
@@ -93,12 +122,13 @@ Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $
 Once it is stopped nothing listens on the port, and an open page shows the failed fetch in its
 status line and keeps the last reading it had.
 
-## Keep a record of each session
+## The record of each session
 
 Claude Code deletes a session's transcript after a while. A second script, `keel-sessions.ps1`, reads
 the transcripts of one project's sessions and keeps a small record of each, which outlives the
-transcript. **The page does not show these records yet**, and nothing runs the script by itself: run
-it by hand, in the project's folder, as often as transcripts would otherwise be lost.
+transcript. **The server runs it by itself for every project that has a phase**, so a session is recorded when
+the dashboard runs while its transcript is still there. To record without the dashboard, run it by
+hand, in the project's folder:
 
 ```
 $state = powershell.exe -NoProfile -ExecutionPolicy Bypass -File "<path of keel-state.ps1>" status -Report | Out-String | ConvertFrom-Json

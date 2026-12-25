@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "A child PowerShell\u0027s redirected error stream begins with a CLIXML progress record, so the server printed \u0027#\u003c CLIXML\u0027 in place of a child\u0027s error, for the state tool as well as the reader. Found while running the page on this project; fixed in Get-KdFirstLine with a suite row.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-24T21:16:13Z"
+}
