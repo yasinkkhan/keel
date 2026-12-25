@@ -1,18 +1,26 @@
 // keel dashboard page. Plain JavaScript, no library.
 //
-// Every text from a project (titles, scopes, the lines the state tool prints, prompts and plans) is
-// put on the page with textContent or a text node, never parsed as HTML. The arrows are SVG
-// elements made with createElementNS. Every listener is attached to the one element it serves,
-// never delegated from a container, and nothing on the page starts, stops or answers anything.
+// Every text from a project (titles, scopes, the lines the state tool prints, prompts and plans) and
+// from a session is put on the page with textContent or a text node, never parsed as HTML; a
+// message's formatting is built as elements (markdown). The arrows are SVG elements made with
+// createElementNS. Every listener is attached to the one element it serves, never delegated from a
+// container.
+//
+// The page starts Claude Code sessions and talks with them, through the server. Whether an item may
+// start is the server's answer (startOf), shown and never worked out here, and a start names the item:
+// the server writes the message. A session is stopped, ended or answered only by a press or a
+// reply in its panel; closing the panel or the page's tab ends nothing.
 //
 // An address names a project by the 'ref' the server gives it: its name, or a code where its
 // quarantine is on or could not be read, because the browser keeps every address it opens. What
 // the page itself keeps in the browser is the key (for the tab), whether the menu is shown, the
 // side panel's width, and which headings are folded in each project whose ref is its name. The
-// folds of any other project are held by this page alone and go when it closes.
+// folds of any other project are held by this page alone and go when it closes. An address names a
+// session by its id. Nothing a session said and nothing typed to one is in an address or kept in the
+// browser: it goes when the page closes, and the server holds what was said.
 //
-// What the sessions did and cost comes from the server's session records: ids, times, counts and
-// money. They hold no text of a conversation, so none can be shown. A gate's verdict is always the
+// What past sessions did and cost comes from the server's session records: ids, times, counts and
+// money. They hold no text of a conversation, so none of a past one can be shown. A gate's verdict is always the
 // state tool's; a session's card shows one only where that session's command recorded it.
 //
 // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
@@ -42,7 +50,14 @@
     'unplaced': 'not in the order',
     'tie': 'tied with',
     'lower-first': 'after',
-    'unexplained': 'not named next'
+    'unexplained': 'not named next',
+    'unowned': "nobody's, so not named next",
+    'not-next': 'not what is next; next is',
+    'no-item': 'not in the last report',
+    'finished': 'finished',
+    'no-folder': "the project's folder is missing",
+    'not-read': 'the project is not read yet',
+    'no-person': 'this machine is registered as no one here'
   };
 
   // The state tool's commands that move a phase; a session that ran one on a phase worked on it.
@@ -67,7 +82,8 @@
   function fragmentOf(route) {
     var parts = [];
     if (route.p) { parts.push('p=' + encodeURIComponent(route.p)); }
-    if (route.p && route.ph) { parts.push('ph=' + encodeURIComponent(route.ph)); }
+    if (route.p && route.s) { parts.push('s=' + encodeURIComponent(route.s)); }
+    else if (route.p && route.ph) { parts.push('ph=' + encodeURIComponent(route.ph)); }
     return parts.length ? '#' + parts.join('&') : '';
   }
 
@@ -84,7 +100,7 @@
     if (!/^[0-9a-f]{64}$/.test(f.k || '')) { return false; }
     key = f.k;
     try { window.sessionStorage.setItem(KEY_NAME, key); } catch (e) { /* storage off: the key lives in this page only */ }
-    replaceRoute({ p: f.p, ph: f.ph });
+    replaceRoute({ p: f.p, ph: f.ph, s: f.s });
     return true;
   }
   if (!takeKey()) {
@@ -131,7 +147,7 @@
 
   function currentRoute() {
     var f = parseFragment(window.location.hash);
-    return { p: f.p || '', ph: f.ph || '' };
+    return { p: f.p || '', ph: f.s ? '' : (f.ph || ''), s: f.s || '' };
   }
 
   var menu = document.getElementById('menu');
@@ -216,7 +232,8 @@
       li.setAttribute('data-open', p.concluded ? 'concluded' : 'open');
       li.setAttribute('data-missing', p.rootExists ? '0' : '1');
       li.setAttribute('data-quarantine', p.quarantine ? '1' : '0');
-      li.setAttribute('data-count', String(p.count));
+      var needing = p.count + waitingIn(p).length;
+      li.setAttribute('data-count', String(needing));
       li.setAttribute('data-updated', p.updated || '');
       li.setAttribute('data-local-read', p.localReadAt || '');
       li.setAttribute('data-remote-read', p.remoteReadAt || '');
@@ -224,7 +241,7 @@
       var head = el('a', 'name', p.name);
       head.href = fragmentOf({ p: p.ref });
       li.appendChild(head);
-      var count = el('span', 'count', p.count);
+      var count = el('span', 'count', needing);
       count.title = 'entries that need you';
       li.appendChild(count);
       if (p.title) { li.appendChild(el('div', 'title', p.title)); }
@@ -255,18 +272,42 @@
     return li;
   }
 
+  // The sessions of this dashboard that wait for the operator in one project.
+  function waitingIn(p) {
+    return ((overview && overview.pageSessions) || []).filter(function (s) { return s.ref === p.ref && WAITS[s.status]; });
+  }
+
+  // Drawn again only when something in it changed, so that a warning or the focus in it stays.
+  var homeSig = '';
   function renderHome(projects) {
+    var sig = JSON.stringify(projects.map(function (p) { return [p.name, p.ref, p.entries, p.human, waitingIn(p)]; }));
+    if (sig === homeSig) { return; }
+    homeSig = sig;
+    var active = document.activeElement;
+    var kept = active && homeList.contains(active) ? active.getAttribute('data-keep') : '';
     clear(homeList);
     var shown = 0;
     projects.forEach(function (p) {
       var entries = p.entries || [];
       var human = p.human || [];
-      if (entries.length === 0 && human.length === 0) { return; }
+      var waiting = waitingIn(p);
+      if (entries.length === 0 && human.length === 0 && waiting.length === 0) { return; }
       var group = el('li', 'group');
       group.id = 'group-' + encodeURIComponent(p.name);
       group.setAttribute('data-project', p.name);
       group.appendChild(el('h3', 'group-name', p.name));
       var items = el('ul', 'entries');
+      waiting.forEach(function (s) {
+        var line = entryItem(p.name, { kind: 'page-session', lines: ['the session on ' + s.item + ' ' + STATUS_TEXT[s.status]], remote: false });
+        line.classList.add('human');
+        line.setAttribute('data-session', s.id);
+        line.setAttribute('data-status', s.status);
+        var open = sessionLink(s, 'Open session');
+        open.setAttribute('data-keep', 'waiting:' + s.id);
+        line.appendChild(open);
+        items.appendChild(line);
+        shown++;
+      });
       entries.forEach(function (e) {
         items.appendChild(entryItem(p.name, e));
         shown++;
@@ -275,6 +316,7 @@
         var li = entryItem(p.name, { kind: 'human-gate', lines: [h.id + ' is at the human gate - ' + h.wsTitle + ': ' + h.scope], remote: false });
         li.classList.add('human');
         li.setAttribute('data-phase', h.id);
+        li.appendChild(actBox('home', p.ref, h.id));
         items.appendChild(li);
         shown++;
       });
@@ -284,6 +326,9 @@
     if (shown === 0) {
       homeList.appendChild(el('li', 'nothing', 'Nothing needs you.'));
     }
+    drawControls();
+    var again = kept && homeList.querySelector('[data-keep="' + CSS.escape(kept) + '"]');
+    if (again) { again.focus({ preventScroll: true }); }
   }
 
   // ---- the project view
@@ -323,12 +368,13 @@
   }
 
   function reasonText(r) {
+    var ids = (r.ids || []).filter(Boolean);
     // A workstream need names the workstream first, then what it needs.
-    if (r.kind === 'workstream-need' && r.ids && r.ids.length > 1) {
-      return 'its workstream ' + r.ids[0] + ' needs ' + r.ids.slice(1).join(', ');
+    if (r.kind === 'workstream-need' && ids.length > 1) {
+      return 'its workstream ' + ids[0] + ' needs ' + ids.slice(1).join(', ');
     }
     var label = REASON_LABEL[r.kind] || r.kind;
-    return (r.ids && r.ids.length) ? label + ' ' + r.ids.join(', ') : label;
+    return ids.length ? label + ' ' + ids.join(', ') : label;
   }
 
   // The view's derived tables: who is who, which phases are unfinished and why, who is next where.
@@ -937,7 +983,7 @@
   function chooseOnClick(node, kind, id) {
     node.classList.add('choosable');
     node.addEventListener('click', function (e) {
-      if (e.target.closest('a, button, details') || String(window.getSelection())) { return; }
+      if (e.target.closest('a, button, details, .act') || String(window.getSelection())) { return; }
       choose(kind, id);
     });
   }
@@ -989,6 +1035,7 @@
       });
       marks.appendChild(rs);
     }
+    marks.appendChild(actBox(cls || 'phase', v.ref, ph.id, '', ((u && u.reasons) || []).map(function (r) { return r.kind; })));
     return li;
   }
 
@@ -1038,6 +1085,7 @@
       if (n.status) { head.appendChild(el('span', 'status', n.status)); }
       if (n.needs && n.needs.length) { head.appendChild(el('span', 'needs', 'needs ' + n.needs.join(', '))); }
       li.appendChild(head);
+      if (n.role === 'workstream') { head.appendChild(actBox('tree', v.ref, '', n.id)); }
       addNextMarks(v, li, li, n.id);
       if (n.role === 'epic' && n.groups) { li.appendChild(el('div', 'groups', 'groups: ' + n.groups)); }
       if (n.role === 'workstream') {
@@ -1090,6 +1138,7 @@
       var head = el('div', 'lane-head');
       head.appendChild(el('span', 'id', ws.id));
       head.appendChild(el('span', 'title', ws.title));
+      head.appendChild(actBox('lanes', v.ref, '', ws.id));
       lane.appendChild(head);
       var row = el('div', 'blocks');
       phases.forEach(function (ph) {
@@ -1113,6 +1162,7 @@
           b.appendChild(chooseButton('phase', ph.id, countText(worked, 'session'), 'lanes'));
           chooseOnClick(b, 'phase', ph.id);
         }
+        b.appendChild(actBox('lanes', v.ref, ph.id, '', hold ? ['replan-hold'] : []));
         row.appendChild(b);
       });
       lane.appendChild(row);
@@ -1173,6 +1223,11 @@
     if (wrap) { drawArrows(wrap); }
   }
 
+  function nextAct(v, kind, id) {
+    if (v.phaseById[id]) { return actBox('next', v.ref, id); }
+    return kind === 'close' || kind === 'plan' ? actBox('next', v.ref, kind + ' ' + id) : actBox('next', v.ref, '', id);
+  }
+
   // What is named next: this person's item, each other person's, and what nobody owns.
   function nextItems(v) {
     var nx = el('ul', 'next-items');
@@ -1182,6 +1237,7 @@
       var mine = el('li', 'yours');
       addLinked(v, mine, ((v.shared && v.me) ? 'your next: ' : 'next: ') + m.next.id + (m.next.kind && m.next.kind !== 'phase' ? ' (' + m.next.kind + ')' : ''), [m.next.id]);
       mine.setAttribute('data-id', m.next.id);
+      mine.appendChild(nextAct(v, m.next.kind, m.next.id));
       nx.appendChild(mine);
     } else {
       nx.appendChild(el('li', 'nothing', 'Nothing is named next.'));
@@ -1189,6 +1245,7 @@
     (m.others || []).forEach(function (o) {
       var li = el('li', 'other', (o.name || o.person) + ': ');
       addLinked(v, li, o.text, o.ids || []);
+      (o.ids || []).forEach(function (id) { li.appendChild(nextAct(v, 'phase', id)); });
       li.setAttribute('data-person', o.person);
       nx.appendChild(li);
     });
@@ -1196,6 +1253,7 @@
       var li = el('li', 'unowned', 'unowned: ');
       addLinked(v, li, u.text, [u.id]);
       li.setAttribute('data-id', u.id);
+      li.appendChild(nextAct(v, u.kind, u.id));
       nx.appendChild(li);
     });
     return nx;
@@ -1286,6 +1344,8 @@
       if (Math.abs(list.scrollTop - view.listTop) > 2) { view.moved = true; view.listTop = list.scrollTop; }
     });
     project.querySelector('.lanes-wrap').scrollLeft = lanesAt;
+    drawControls();
+    redrawArrows();
     focusAgain(kept);
     window.scrollTo(window.scrollX, pageAt);
   }
@@ -1327,6 +1387,8 @@
       setDoc(planBox, phaseId, false, '', 'reading');
       refetch = true;
     }
+    closeTalk();
+    panelBody.hidden = false;
     panel.hidden = false;
     panel.setAttribute('data-phase', phaseId);
     document.getElementById('panel-id').textContent = phaseId;
@@ -1334,6 +1396,13 @@
     document.getElementById('panel-scope').textContent = ph ? ph.scope : 'This phase is not in the project\'s last report.';
     var link = document.getElementById('panel-link');
     link.href = fragmentOf({ p: ref, ph: phaseId });
+    var actPlace = document.getElementById('panel-act');
+    if (actPlace.getAttribute('data-of') !== id) {
+      actPlace.setAttribute('data-of', id);
+      clear(actPlace);
+      actPlace.appendChild(actBox('panel', ref, phaseId));
+    }
+    drawControls();
     if (refetch) {
       var token = panelToken;
       fetchDoc(ref, phaseId, 'prompt', token, promptBox, 'No prompt file.');
@@ -1342,6 +1411,7 @@
   }
 
   function closePanel() {
+    closeTalk();
     panelToken++;
     panelFor = '';
     panel.hidden = true;
@@ -1361,6 +1431,1167 @@
     return w;
   }
 
+  // ---- the server's session routes
+  // A number whose own text says more than the number here can (1.50, or one past 2^53) keeps that text,
+  // so that what a session asks to do is shown as it was asked.
+  function keepNumber(name, value, context) {
+    if (typeof value === 'number' && context && context.source !== undefined && context.source !== String(value)) {
+      var kept = Object(value);
+      kept.source = context.source;
+      return kept;
+    }
+    return value;
+  }
+
+  // { status, doc, error }: what a route answered; 'error' is '' for a 200.
+  function postJson(path, body) {
+    return window.fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Keel-Key': key },
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    }).then(function (r) {
+      return r.text().then(function (text) {
+        var doc = null;
+        try { doc = JSON.parse(text, keepNumber); } catch (e) { doc = null; }
+        var error = '';
+        if (r.status === 403) { error = 'the server refused the key: open the address it printed again'; }
+        else if (r.status !== 200) { error = (doc && doc.error) || 'the server answered ' + r.status; }
+        return { status: r.status, doc: doc || {}, error: error };
+      });
+    }).catch(function (err) { return { status: 0, doc: {}, error: 'the server did not answer: ' + String(err.message || err) }; });
+  }
+
+  // ---- the choices a start is made with
+  // 'doc' is the server's last answer; 'picked' what the bar shows, '' being "my settings".
+  var choices = { doc: null, state: 'none', picked: { mode: '', model: '', effort: '' }, token: 0, timer: null, settled: [], error: '' };
+  var choicesBar = document.getElementById('choices');
+  var pickers = {};
+  var choicesNote = el('span', 'choices-note');
+
+  function buildChoices() {
+    [['mode', 'Mode'], ['model', 'Model'], ['effort', 'Effort']].forEach(function (pair) {
+      var label = el('label', 'choice', pair[1] + ' ');
+      var select = el('select');
+      select.setAttribute('data-choice', pair[0]);
+      select.addEventListener('change', function () { pick(pair[0], select.value); });
+      label.appendChild(select);
+      choicesBar.appendChild(label);
+      pickers[pair[0]] = select;
+    });
+    choicesNote.setAttribute('role', 'status');
+    choicesBar.appendChild(choicesNote);
+  }
+
+  function modelOf(value) {
+    return ((choices.doc && choices.doc.models) || []).filter(function (m) { return m.value === value; })[0] || null;
+  }
+
+  // The effort levels beside a model, or beside "my settings", which can turn out to be any model.
+  function effortsOf(model) {
+    if (!choices.doc) { return []; }
+    if (!model) { return choices.doc.efforts || []; }
+    var m = modelOf(model);
+    return (m && m.efforts) || [];
+  }
+
+  function setOptions(select, list, value) {
+    clear(select);
+    [{ value: '', text: 'my settings', title: 'what your own Claude Code settings say' }].concat(list).forEach(function (o) {
+      var option = el('option', null, o.text);
+      option.value = o.value;
+      if (o.title) { option.title = o.title; }
+      select.appendChild(option);
+    });
+    select.value = value;
+  }
+
+  function drawChoices() {
+    var read = choices.state === 'read';
+    var doc = choices.doc || {};
+    var plain = function (v) { return { value: v, text: v }; };
+    choicesBar.setAttribute('data-state', choices.state);
+    setOptions(pickers.mode, read ? doc.modes.map(plain) : [], read ? choices.picked.mode : '');
+    setOptions(pickers.model, read ? doc.models.map(function (m) { return { value: m.value, text: m.name || m.value, title: m.description }; }) : [], read ? choices.picked.model : '');
+    setOptions(pickers.effort, read ? effortsOf(choices.picked.model).map(plain) : [], read ? choices.picked.effort : '');
+    Object.keys(pickers).forEach(function (k) { pickers[k].disabled = !read; });
+    var said = [];
+    if (choices.state === 'failed') {
+      said.push('What can be chosen could not be read: ' + (doc.error || choices.error) + '. A session started now uses your own settings, and your last choice is kept.');
+    } else if (!read) { said.push('Reading what can be chosen.'); }
+    if (doc.settingsError) { said.push(doc.settingsError); }
+    if (read && choices.error) { said.push(choices.error); }
+    choicesNote.textContent = said.join(' ');
+    choicesNote.classList.toggle('bad', !!(doc.settingsError || choices.error || choices.state === 'failed'));
+  }
+
+  // Asks the server what can be chosen, with 'save' after storing a choice. Until the list is read it
+  // asks again: the server itself starts Claude Code for it at most once a minute.
+  function askChoices(save) {
+    if (choices.timer) { window.clearTimeout(choices.timer); choices.timer = null; }
+    if (!key) { return; }
+    var token = ++choices.token;
+    postJson('/api/choices', save ? { save: save } : {}).then(function (a) {
+      if (token !== choices.token) { return; }
+      if (a.status === 200) {
+        choices.doc = a.doc;
+        choices.state = a.doc.state;
+        choices.error = '';
+        if (choices.state === 'read') {
+          var last = a.doc.last || {};
+          var model = modelOf(last.model) ? last.model : '';
+          choices.picked = {
+            mode: a.doc.modes.indexOf(last.mode) >= 0 ? last.mode : '',
+            model: model,
+            effort: effortsOf(model).indexOf(last.effort) >= 0 ? last.effort : ''
+          };
+        }
+      } else {
+        choices.error = a.error;
+        if (!save) { choices.state = 'failed'; }
+      }
+      drawChoices();
+      if (choices.state !== 'asking') { choices.settled.splice(0).forEach(function (go) { go(); }); }
+      if (choices.state !== 'read') { choices.timer = window.setTimeout(askChoices, choices.state === 'asking' ? 1000 : 2000); }
+      else if (a.doc.kind === 'not-offered') { choices.timer = window.setTimeout(askChoices, 0); }
+    });
+  }
+
+  function pick(name, value) {
+    choices.picked[name] = value;
+    if (name === 'model' && effortsOf(value).indexOf(choices.picked.effort) < 0) { choices.picked.effort = ''; }
+    choices.error = '';
+    drawChoices();
+    askChoices({ mode: choices.picked.mode, model: choices.picked.model, effort: choices.picked.effort });
+  }
+
+  // Calls 'go' once the list is read or has failed, so that a start does not go without the choice kept.
+  function whenChosen(go) {
+    if (choices.state === 'none' || choices.state === 'asking') { choices.settled.push(go); } else { go(); }
+  }
+
+  // ---- starting: a box beside every place that shows an item
+  var overview = null;
+  var starting = '';
+  // What a press on one box led to, by the box's key: { error, open, mark }. It outlasts every redraw.
+  var notices = Object.create(null);
+  var STATUS_TEXT = {
+    working: 'at work', permission: 'waits for your permission', question: 'waits for your answer', reply: 'waits for your reply', ended: 'ended'
+  };
+  var WAITS = { permission: true, question: true, reply: true };
+  var WHERE_TEXT = { page: 'in this dashboard', editor: 'in an editor', terminal: 'in a terminal', program: 'in another program' };
+
+  // 'item' is a phase's id, 'close W<n>' or 'plan W<n>'; for a workstream's heading 'ws' is given in its
+  // place. 'said' holds the kinds of reason its line shows already.
+  function actBox(place, ref, item, ws, said) {
+    var box = el('span', 'act');
+    box.setAttribute('data-place', place);
+    box.setAttribute('data-ref', ref);
+    if (ws) { box.setAttribute('data-ws', ws); } else { box.setAttribute('data-item', item); }
+    box.keelSaid = said || [];
+    return box;
+  }
+
+  function derivedOf(ref, ws) {
+    var list = (projectData && projectData.ref === ref && projectData.model && projectData.model.derived) || [];
+    return list.filter(function (d) { return d.item === 'close ' + ws || d.item === 'plan ' + ws; })[0] || null;
+  }
+
+  // What the server says of starting an item, or null for one that is finished or not known.
+  function startOf(place, ref, item) {
+    var list = [];
+    if (place === 'home') {
+      ((overview && overview.projects) || []).forEach(function (p) { if (p.ref === ref) { list = p.human || []; } });
+    } else if (projectData && projectData.ref === ref && projectData.model) {
+      list = projectData.model.unfinished || [];
+      if (item.indexOf(' ') > 0) { var d = derivedOf(ref, item.split(' ')[1]); return d && d.item === item ? d.start : null; }
+    }
+    var hit = list.filter(function (u) { return u.id === item; })[0];
+    return (hit && hit.start) || null;
+  }
+
+  // Whether a page session finished its own item, by the record of what that session did.
+  function doneIn(s) {
+    if (!projectData || projectData.ref !== s.ref || sessions.name !== projectData.name || !sessions.doc) { return false; }
+    var rec = (sessions.doc.records || []).filter(function (r) { return r.session === s.id; })[0];
+    if (!rec) { return false; }
+    function ran(verb, test) { return (rec.commands || []).some(function (c) { return c.verb === verb && test(c); }); }
+    var ws = /^(close|plan) (.+)$/.exec(s.item);
+    if (!ws) {
+      var ph = findPhase(s.item);
+      return !!ph && ph.stage === 'delivered' && ran('record-verdict', function (c) { return c.id === s.item && c.gate === 'record'; });
+    }
+    if (ws[1] === 'plan') { return ran('add-phase', function (c) { return c.id.indexOf(ws[2] + '.') === 0; }); }
+    var node = (projectData.model.nodes || []).filter(function (n) { return n.id === ws[2]; })[0];
+    return !!node && node.status === 'DELIVERED' && ran('close', function (c) { return c.id === ws[2]; });
+  }
+
+  // The page session an item's link opens: the one that finished it, else the newest still running,
+  // else the newest.
+  function sessionFor(ref, items) {
+    var mine = ((overview && overview.pageSessions) || []).filter(function (s) { return s.ref === ref && items.indexOf(s.item) >= 0; });
+    var done = mine.filter(doneIn);
+    var live = mine.filter(function (s) { return s.status !== 'ended'; });
+    var from = done.length ? done : (live.length ? live : mine);
+    return from.length ? { session: from[from.length - 1], done: done.length > 0 } : null;
+  }
+
+  // A box to write to a session in. It is no form field: the browser keeps what is typed in those, a text
+  // that was sent among it, in its own files, whatever 'autocomplete' says. 'value', 'disabled' and
+  // 'placeholder' work as a text area's do.
+  function textBox(cls, label) {
+    var box = el('div', cls + ' words');
+    var off = false;
+    // The text as its lines are seen. A line break at the end of a run of text is the browser's own, to put
+    // the caret after it; an element in between is a line of its own.
+    function read(node) {
+      var parts = [];
+      var run = null;
+      function close() { if (run !== null) { parts.push(run.replace(/\n$/, '')); run = null; } }
+      node.childNodes.forEach(function (c) {
+        if (c.nodeType === 3 || c.tagName === 'BR') { run = (run || '') + (c.nodeType === 3 ? c.data : '\n'); } else { close(); parts.push(read(c)); }
+      });
+      close();
+      return parts.join('\n');
+    }
+    function hint() { box.classList.toggle('blank', read(box) === ''); }
+    function show() { box.setAttribute('contenteditable', off ? 'false' : 'plaintext-only'); box.setAttribute('aria-disabled', String(off)); }
+    box.setAttribute('role', 'textbox');
+    box.setAttribute('aria-multiline', 'true');
+    box.setAttribute('aria-label', label);
+    Object.defineProperty(box, 'value', { get: function () { return read(box); }, set: function (v) { box.textContent = /\n$/.test(v) ? v + '\n' : v; hint(); } });
+    Object.defineProperty(box, 'disabled', { get: function () { return off; }, set: function (v) { if (off !== !!v) { off = !!v; show(); } } });
+    Object.defineProperty(box, 'placeholder', { get: function () { return box.getAttribute('aria-placeholder') || ''; }, set: function (v) { box.setAttribute('aria-placeholder', v); } });
+    // The hint goes by a class: taking out what the browser left in an emptied box would lose its undo.
+    box.addEventListener('input', hint);
+    box.addEventListener('compositionend', hint);
+    // The browser's own paste and drop lose or add a line break where the text ends in one, so that text is
+    // put in here, as text (its '&' and '<' written out), with its last line breaks as Shift+Enter gives
+    // them. True when it was.
+    function put(data, ready) {
+      var text = data.getData('text/plain').replace(/\r\n?/g, '\n');
+      var body = text.replace(/\n+$/, '');
+      if (body === text || !ready()) { return false; }
+      if (body) { document.execCommand('insertHTML', false, body.replace(/&/g, '&amp;').replace(/</g, '&lt;')); }
+      for (var i = body.length; i < text.length; i++) { document.execCommand('insertLineBreak'); }
+      return true;
+    }
+    box.addEventListener('paste', function (e) {
+      if (put(e.clipboardData, function () { return true; })) { e.preventDefault(); }
+    });
+    // Text moved within the box is left to the browser, which also takes it from where it was.
+    box.addEventListener('drop', function (e) {
+      var own = getSelection();
+      if (off || (!own.isCollapsed && box.contains(own.anchorNode))) { return; }
+      var at = document.caretRangeFromPoint(e.clientX, e.clientY);
+      function ready() {
+        if (!at || !box.contains(at.startContainer)) { return false; }
+        box.focus();
+        own.removeAllRanges();
+        own.addRange(at);
+        return true;
+      }
+      if (put(e.dataTransfer, ready)) { e.preventDefault(); }
+    });
+    hint();
+    show();
+    return box;
+  }
+
+  function button(cls, text, act) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', act);
+    return b;
+  }
+
+  function sessionLink(s, text) {
+    var a = el('a', 'session-link', text);
+    a.href = fragmentOf({ p: s.ref, s: s.id });
+    a.setAttribute('data-session', s.id);
+    return a;
+  }
+
+  function openLine(o) {
+    var on = o.item ? 'on ' + o.item : (o.phase ? 'last moved ' + o.phase : 'what it works on is not known');
+    var since = o.startedAt ? 'since ' + dayText(dayOf(o.startedAt), true) + ' ' + clockText(o.startedAt) : 'since when is not known';
+    var li = el('li', null, 'a session ' + (WHERE_TEXT[o.where] || WHERE_TEXT.program) + ', ' + since + ', ' + on + ' ');
+    li.setAttribute('data-session', o.session);
+    li.setAttribute('data-where', o.where);
+    var here = ((overview && overview.pageSessions) || []).filter(function (s) { return s.id === o.session; })[0];
+    if (here) { li.appendChild(sessionLink(here, 'Open session')); }
+    return li;
+  }
+
+  function fillAct(box) {
+    var place = box.getAttribute('data-place');
+    var ref = box.getAttribute('data-ref');
+    var ws = box.getAttribute('data-ws');
+    var item = ws ? '' : box.getAttribute('data-item');
+    var start = null;
+    if (ws) {
+      var derived = derivedOf(ref, ws);
+      if (derived) { item = derived.item; start = derived.start; }
+      box.setAttribute('data-item', item);
+    } else { start = startOf(place, ref, item); }
+    var held = sessionFor(ref, item ? [item] : ['close ' + ws, 'plan ' + ws]);
+    var boxKey = place + ':' + ref + ':' + (item || ws);
+    var mark = JSON.stringify(start);
+    if (notices[boxKey] && notices[boxKey].mark !== mark) { delete notices[boxKey]; }
+    var notice = notices[boxKey] || null;
+    var sig = JSON.stringify([start, held && [held.session.id, held.session.status, held.done], starting, notice]);
+    if (box.keelSig === sig) { return; }
+    box.keelSig = sig;
+    clear(box);
+    box.setAttribute('data-can', start && start.can ? '1' : '0');
+    if (start && start.can && !(notice && notice.open)) {
+      var go = button('act-start', starting === boxKey ? 'Starting' : (start.how === 'resume' ? 'Continue' : 'Start'), function () { startItem(boxKey, ref, item, false, mark); });
+      go.setAttribute('data-keep', 'act:' + boxKey);
+      go.setAttribute('data-how', start.how);
+      go.title = 'opens a session here with the message: ' + start.send;
+      go.disabled = !!starting;
+      box.appendChild(go);
+    }
+    ((start && start.why) || []).forEach(function (r) {
+      if (box.keelSaid.indexOf(r.kind) >= 0) { return; }
+      var why = el('span', 'act-why', reasonText(r));
+      why.setAttribute('data-why', r.kind);
+      box.appendChild(why);
+    });
+    if (held) {
+      var link = sessionLink(held.session, held.done ? 'done in session' : 'Open session');
+      link.setAttribute('data-keep', 'open:' + boxKey);
+      if (held.done) { link.setAttribute('data-done', '1'); }
+      box.appendChild(link);
+      if (!held.done) {
+        var status = el('span', 'act-status', STATUS_TEXT[held.session.status] || held.session.status);
+        status.setAttribute('data-status', held.session.status);
+        box.appendChild(status);
+      }
+    }
+    if (notice && notice.open) {
+      var warning = el('div', 'act-open');
+      warning.setAttribute('role', 'alert');
+      warning.appendChild(el('div', null, 'This project is already open:'));
+      var list = el('ul');
+      notice.open.forEach(function (o) { list.appendChild(openLine(o)); });
+      warning.appendChild(list);
+      warning.appendChild(el('div', null, "Two sessions in one folder can overwrite each other's files."));
+      var anyway = button('act-anyway', 'Start anyway', function () { startItem(boxKey, ref, item, true, mark); });
+      anyway.disabled = !!starting;
+      warning.appendChild(anyway);
+      var leave = button('act-leave', 'Leave it', function () { delete notices[boxKey]; drawControls(); focusBox(boxKey); });
+      leave.setAttribute('data-keep', 'leave:' + boxKey);
+      warning.appendChild(leave);
+      box.appendChild(warning);
+    } else if (notice) {
+      var error = el('div', 'act-error', notice.error);
+      error.setAttribute('role', 'alert');
+      box.appendChild(error);
+    }
+  }
+
+  function drawControls() {
+    Array.prototype.forEach.call(document.querySelectorAll('.act'), fillAct);
+  }
+
+  // Puts the focus back in a box whose pressed button was drawn again, unless it went elsewhere.
+  function focusBox(boxKey) {
+    if (document.activeElement && document.activeElement !== document.body) { return; }
+    var again = document.querySelector('.act [data-keep="leave:' + CSS.escape(boxKey) + '"], .act [data-keep="act:' + CSS.escape(boxKey) + '"]');
+    if (again) { again.focus({ preventScroll: true }); }
+  }
+
+  function startItem(boxKey, ref, item, confirm, mark) {
+    if (starting) { return; }
+    var from = window.location.hash;
+    starting = boxKey;
+    if (!confirm) { delete notices[boxKey]; }
+    drawControls();
+    whenChosen(function () {
+      var read = choices.state === 'read';
+      postJson('/api/session/start', {
+        project: ref, item: item, confirm: confirm,
+        mode: read ? choices.picked.mode : '', model: read ? choices.picked.model : '', effort: read ? choices.picked.effort : ''
+      }).then(function (a) {
+        starting = '';
+        delete notices[boxKey];
+        if (a.status !== 200) {
+          notices[boxKey] = { error: a.error, open: a.doc.kind === 'open' ? a.doc.open : null, mark: mark };
+          if (a.doc.kind === 'not-offered') { askChoices(); }
+        }
+        drawControls();
+        if (a.status !== 200) { focusBox(boxKey); return; }
+        // Someone who went elsewhere meanwhile is left there; the item's link opens the session.
+        if (window.location.hash === from) { window.location.hash = fragmentOf({ p: a.doc.ref || ref, s: a.doc.id }); } else { poll(); }
+      });
+    });
+  }
+
+  // ---- a message's text as elements
+  // Headings, bold, code, fenced code, lists and tables, built with textContent; anything else stays as it
+  // was written. Each pass reads the text once from left to right, so a long message costs no more
+  // than its length.
+  function addInline(node, text) {
+    var runs = {}; var used = {};
+    text.replace(/`+/g, function (ticks, at) { (runs[ticks.length] = runs[ticks.length] || []).push(at); return ticks; });
+    var into = node; var opened = null; var at = 0; var from = 0;
+    function flush(end) { if (end > from) { into.appendChild(document.createTextNode(text.substring(from, end))); } }
+    while (at < text.length) {
+      var c = text.charCodeAt(at);
+      if (c === 96) {
+        var n = 1;
+        while (text.charCodeAt(at + n) === 96) { n++; }
+        var list = runs[n]; var i = used[n] || 0;
+        while (i < list.length && list[i] <= at) { i++; }
+        used[n] = i;
+        if (i < list.length) {
+          flush(at);
+          into.appendChild(el('code', null, text.substring(at + n, list[i])));
+          at = from = list[i] + n;
+        } else { at += n; }
+      } else if (c === 42 && text.charCodeAt(at + 1) === 42) {
+        var before = at > 0 && !/\s/.test(text.charAt(at - 1));
+        var after = at + 2 < text.length && !/\s/.test(text.charAt(at + 2));
+        if (opened && before) {
+          flush(at);
+          into = node; opened = null;
+          at = from = at + 2;
+        } else if (!opened && after) {
+          flush(at);
+          opened = el('strong');
+          node.appendChild(opened);
+          into = opened;
+          at = from = at + 2;
+        } else { at += 2; }
+      } else { at++; }
+    }
+    flush(text.length);
+    if (opened) {
+      // Never closed: the two stars stand as they were written.
+      node.insertBefore(document.createTextNode('**'), opened);
+      while (opened.firstChild) { node.insertBefore(opened.firstChild, opened); }
+      node.removeChild(opened);
+      node.normalize();
+    }
+  }
+
+  function cellsOf(line) {
+    var cells = []; var cell = ''; var code = false;
+    var s = line.trim();
+    if (s.charAt(0) === '|') { s = s.substring(1); }
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === '\\' && s.charAt(i + 1) === '|') { cell += '|'; i++; continue; }
+      if (c === '`') { code = !code; }
+      if (c === '|' && !code) { cells.push(cell.trim()); cell = ''; continue; }
+      cell += c;
+    }
+    if (cell.trim() !== '') { cells.push(cell.trim()); }
+    return cells;
+  }
+
+  var FENCE = /^[ \t]*(```+|~~~+)/;
+  var ITEM = /^([ \t]*)([-*+]|[0-9]{1,9}[.)])[ \t]+(\S.*)$/;
+  function widthOf(space) { return space.replace(/\t/g, '    ').length; }
+  function isRule(line) { return !!line && line.indexOf('-') >= 0 && line.indexOf('|') >= 0 && /^[ \t|:-]+$/.test(line); }
+
+  function markdown(text) {
+    var box = el('div', 'md');
+    var lines = String(text).split('\n');
+    var i = 0;
+    function fence(into) {
+      var mark = FENCE.exec(lines[i])[1];
+      var body = [];
+      for (i++; i < lines.length; i++) {
+        var end = FENCE.exec(lines[i]);
+        if (end && end[1].charAt(0) === mark.charAt(0) && end[1].length >= mark.length && lines[i].trim() === end[1]) { i++; break; }
+        body.push(lines[i]);
+      }
+      var pre = el('pre');
+      pre.appendChild(el('code', null, body.join('\n')));
+      into.appendChild(pre);
+    }
+    function table() {
+      var t = el('table'); var head = el('thead'); var row = el('tr');
+      cellsOf(lines[i]).forEach(function (c) { var th = el('th'); addInline(th, c); row.appendChild(th); });
+      head.appendChild(row); t.appendChild(head);
+      var rows = el('tbody');
+      for (i += 2; i < lines.length && lines[i].indexOf('|') >= 0; i++) {
+        var tr = el('tr');
+        cellsOf(lines[i]).forEach(function (c) { var td = el('td'); addInline(td, c); tr.appendChild(td); });
+        rows.appendChild(tr);
+      }
+      t.appendChild(rows);
+      box.appendChild(t);
+    }
+    function listAt() {
+      var stack = [];
+      while (i < lines.length) {
+        var m = ITEM.exec(lines[i]);
+        if (m) {
+          var indent = widthOf(m[1]); var kind = /[0-9]/.test(m[2]) ? 'ol' : 'ul';
+          while (stack.length > 1 && indent < stack[stack.length - 1].indent) { stack.pop(); }
+          var top = stack[stack.length - 1];
+          if (!top || indent > top.indent + 1 || top.list.tagName.toLowerCase() !== kind) {
+            var list = el(kind);
+            if (kind === 'ol' && parseInt(m[2], 10) !== 1) { list.start = parseInt(m[2], 10); }
+            if (top && indent > top.indent + 1) { top.item.appendChild(list); } else {
+              (top ? top.list.parentNode : box).appendChild(list);
+              if (top) { stack.pop(); }
+            }
+            top = { indent: indent, list: list, item: null };
+            stack.push(top);
+          }
+          top.item = el('li');
+          addInline(top.item, m[3]);
+          top.list.appendChild(top.item);
+          i++;
+        } else if (lines[i].trim() === '') {
+          var next = i + 1;
+          while (next < lines.length && lines[next].trim() === '') { next++; }
+          if (next >= lines.length || !(ITEM.test(lines[next]) || /^[ \t]{2,}\S/.test(lines[next]))) { return; }
+          i = next;
+        } else if (/^[ \t]+\S/.test(lines[i])) {
+          var item = stack[stack.length - 1].item;
+          if (FENCE.test(lines[i])) { fence(item); } else {
+            item.appendChild(document.createTextNode('\n'));
+            addInline(item, lines[i].trim());
+            i++;
+          }
+        } else { return; }
+      }
+    }
+    while (i < lines.length) {
+      var heading = /^(#{1,6})[ \t]+(\S.*)$/.exec(lines[i]);
+      if (lines[i].trim() === '') { i++; }
+      else if (FENCE.test(lines[i])) { fence(box); }
+      else if (heading) {
+        // Two levels down, since the panel's own headings stand above a message's.
+        var h = el('h' + Math.min(6, heading[1].length + 2), 'md-' + heading[1].length);
+        addInline(h, heading[2]);
+        box.appendChild(h);
+        i++;
+      }
+      else if (ITEM.test(lines[i])) { listAt(); }
+      else if (lines[i].indexOf('|') >= 0 && isRule(lines[i + 1])) { table(); }
+      else {
+        var from = i;
+        for (i++; i < lines.length; i++) {
+          if (lines[i].trim() === '' || FENCE.test(lines[i]) || /^#{1,6}[ \t]+\S/.test(lines[i]) || ITEM.test(lines[i]) || (lines[i].indexOf('|') >= 0 && isRule(lines[i + 1]))) { break; }
+        }
+        var p = el('p');
+        addInline(p, lines.slice(from, i).join('\n'));
+        box.appendChild(p);
+      }
+    }
+    return box;
+  }
+
+  // ---- a tool's input
+  function valueText(value, pad) {
+    if (value instanceof Number) { return value.source; }
+    if (value === null || typeof value !== 'object') { return JSON.stringify(value); }
+    var list = Array.isArray(value);
+    var inner = pad + '  ';
+    var parts = list ? value.map(function (v) { return inner + valueText(v, inner); })
+      : Object.keys(value).map(function (k) { return inner + JSON.stringify(k) + ': ' + valueText(value[k], inner); });
+    if (!parts.length) { return list ? '[]' : '{}'; }
+    return (list ? '[' : '{') + '\n' + parts.join(',\n') + '\n' + pad + (list ? ']' : '}');
+  }
+
+  // A character that shows as nothing or turns the text around it is written as its code, so that what
+  // is allowed is what is read.
+  function plainly(text) {
+    return String(text).replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF]/g, function (c) {
+      return '[U+' + ('000' + c.charCodeAt(0).toString(16).toUpperCase()).slice(-4) + ']';
+    });
+  }
+
+  // Every field of an input: its name, and its text as it is, or its value as JSON.
+  function inputBox(input) {
+    var box = el('div', 'input');
+    if (input === null || typeof input !== 'object' || Array.isArray(input) || input instanceof Number) {
+      box.appendChild(el('pre', null, plainly(valueText(input === undefined ? null : input, ''))));
+      return box;
+    }
+    Object.keys(input).forEach(function (k) {
+      var field = el('div', 'field');
+      field.setAttribute('data-field', k);
+      field.appendChild(el('span', 'field-name', plainly(k)));
+      field.appendChild(el('pre', null, plainly(typeof input[k] === 'string' ? input[k] : valueText(input[k], ''))));
+      box.appendChild(field);
+    });
+    return box;
+  }
+
+  function firstInput(e) {
+    var text = e.inputText || '';
+    if (e.input && typeof e.input === 'object' && !(e.input instanceof Number)) {
+      var k = Object.keys(e.input)[0];
+      text = k === undefined ? '' : (typeof e.input[k] === 'string' ? e.input[k] : valueText(e.input[k], ''));
+    }
+    text = plainly(text.substring(0, 400).replace(/\s+/g, ' ')).trim();
+    return text.length > 120 ? text.substring(0, 117) + '...' : text;
+  }
+
+  function leftOut(count) {
+    var line = el('div', 'left-out', numberText(count) + ' more character' + (Number(count) === 1 ? '' : 's') + ' left out here');
+    line.setAttribute('data-left', String(count));
+    return line;
+  }
+
+  // ---- a session in the side panel
+  var MODES = ['manual', 'acceptEdits', 'auto', 'plan', 'dontAsk'];
+  var PROCEED = 'Proceed with recommendation';
+  // How long the cache of a conversation lives after its last response, in seconds: an hour on a Claude
+  // subscription within its usage, five minutes otherwise, each response starting it again. The
+  // server reads from the responses which of the two was asked for; until one says, the shorter is
+  // taken. Source: https://code.claude.com/docs/en/prompt-caching, read 2026-12-25.
+  var CACHE_SHORT = 300;
+
+  // The sessions opened since the page was, by id. Each keeps its elements while another is shown, and with
+  // them the text typed and not sent. 'talk' is the one shown.
+  var talks = Object.create(null);
+  var talk = null;
+  var panelBody = document.getElementById('panel-body');
+  var sessionBody = document.getElementById('session-body');
+
+  function newTalk(id) {
+    var t = { id: id, last: 0, doc: null, tools: Object.create(null), asks: Object.create(null), timer: null, reading: false, again: false, sending: false, top: 0, atEnd: true, lastText: null, gone: false };
+    t.root = el('div', 'talk');
+    t.root.setAttribute('data-session', id);
+
+    var head = el('div', 'talk-head');
+    var line = el('div', 'panel-head');
+    t.title = el('h2', null, 'Session');
+    t.stop = button('talk-stop', 'Stop', function () { act(t, '/api/session/interrupt', {}); });
+    t.stop.title = 'stops what it is doing now; the session goes on';
+    t.end = button('talk-end', 'End', function () { act(t, '/api/session/end', {}); });
+    t.end.title = 'ends the session';
+    var close = button('talk-close', 'Close', leavePanel);
+    close.title = 'closes the panel; the session goes on';
+    [t.title, t.stop, t.end, close].forEach(function (n) { line.appendChild(n); });
+    head.appendChild(line);
+    t.where = el('div', 'talk-where');
+    head.appendChild(t.where);
+    t.status = el('div', 'talk-status', 'reading');
+    t.status.setAttribute('role', 'status');
+    head.appendChild(t.status);
+    var facts = el('div', 'talk-facts');
+    function fact(name, node) {
+      var f = el('span', 'fact');
+      f.appendChild(document.createTextNode(name + ' '));
+      node.setAttribute('data-fact', name);
+      f.appendChild(node);
+      facts.appendChild(f);
+      return node;
+    }
+    t.mode = fact('mode', el('select'));
+    t.mode.setAttribute('aria-label', "the session's mode");
+    t.mode.addEventListener('change', function () {
+      var asked = t.mode.value;
+      // It shows what the session reports, so it goes back until the session says it changed.
+      t.mode.value = t.doc ? t.doc.mode : '';
+      act(t, '/api/session/mode', { mode: asked });
+    });
+    t.model = fact('model', el('span'));
+    t.effort = fact('effort', el('span'));
+    t.context = fact('context', el('span'));
+    t.cost = fact('cost', el('span'));
+    head.appendChild(facts);
+    t.cache = el('div', 'talk-cache');
+    head.appendChild(t.cache);
+    t.servers = el('details', 'talk-servers');
+    t.serversHead = el('summary');
+    t.serversList = el('ul');
+    t.servers.appendChild(t.serversHead);
+    t.servers.appendChild(t.serversList);
+    head.appendChild(t.servers);
+    t.root.appendChild(head);
+
+    var middle = el('div', 'talk-middle');
+    t.log = el('div', 'talk-log');
+    t.log.tabIndex = 0;
+    t.log.setAttribute('role', 'log');
+    t.log.setAttribute('aria-label', 'What was said');
+    t.log.addEventListener('scroll', function () {
+      if (talk !== t) { return; }
+      t.top = t.log.scrollTop;
+      t.atEnd = t.log.scrollHeight - t.log.clientHeight - t.top < 40;
+      showWaitingLink(t);
+    });
+    middle.appendChild(t.log);
+    t.toWaiting = button('to-waiting', 'Show what waits for you', function () {
+      if (!t.waits) { return; }
+      t.waits.scrollIntoView({ block: t.waits.offsetHeight > t.log.clientHeight ? 'start' : 'center' });
+      showWaitingLink(t);
+    });
+    t.toWaiting.hidden = true;
+    middle.appendChild(t.toWaiting);
+    t.root.appendChild(middle);
+
+    t.foot = el('div', 'talk-foot');
+    t.error = el('div', 'talk-error');
+    t.error.setAttribute('role', 'alert');
+    t.foot.appendChild(t.error);
+    t.box = textBox('talk-box', 'Your reply');
+    t.box.addEventListener('input', function () { fitBox(t); });
+    t.box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
+      e.preventDefault();
+      sendBox(t);
+    });
+    t.foot.appendChild(t.box);
+    var buttons = el('div', 'talk-buttons');
+    t.send = button('talk-send', 'Send', function () { sendBox(t); });
+    t.proceed = button('talk-proceed', PROCEED, function () { sendText(t, PROCEED, false); });
+    t.proceed.hidden = true;
+    buttons.appendChild(t.send);
+    buttons.appendChild(t.proceed);
+    buttons.appendChild(el('span', 'talk-keys', 'Enter sends, Shift+Enter starts a new line'));
+    t.foot.appendChild(buttons);
+    t.root.appendChild(t.foot);
+    return t;
+  }
+
+  // As tall as its text, up to 40% of the panel.
+  function fitBox(t) {
+    if (talk !== t) { return; }
+    t.box.style.height = 'auto';
+    var most = Math.floor(panel.clientHeight * 0.4);
+    t.box.style.height = Math.min(most, t.box.scrollHeight + 2) + 'px';
+    if (t.atEnd) { t.log.scrollTop = t.log.scrollHeight; }
+    showWaitingLink(t);
+  }
+
+  function sayError(t, text) { t.error.textContent = text || ''; }
+
+  // One request about a session; what comes of it is read at once.
+  function act(t, path, body) {
+    body.id = t.id;
+    sayError(t, '');
+    return postJson(path, body).then(function (a) {
+      if (a.status !== 200) { sayError(t, a.error); }
+      readTalk(t);
+      poll();
+      return a;
+    });
+  }
+
+  function sendText(t, text, fromBox) {
+    if (t.sending) { return; }
+    t.sending = true;
+    showControls(t);
+    act(t, '/api/session/reply', { text: text }).then(function (a) {
+      t.sending = false;
+      if (a.status === 200 && fromBox) {
+        // What was typed after it was sent stays.
+        t.box.value = t.box.value.indexOf(text) === 0 ? t.box.value.substring(text.length) : t.box.value;
+        fitBox(t);
+      }
+      showControls(t);
+    });
+  }
+
+  // The reply box: an answer to the first question without one while questions wait, else a reply.
+  function sendBox(t) {
+    var text = t.box.value;
+    if (text.trim() === '' || t.sending || !t.doc || t.doc.ended || t.doc.ending) { return; }
+    var ask = openQuestion(t);
+    if (!ask) { sendText(t, text, true); return; }
+    var open = ask.questions.filter(function (q) { return !q.answer().length; })[0];
+    if (!open) { sayError(t, 'Every question has an answer: press Answer, or clear one to answer it here.'); return; }
+    open.setOwn(text);
+    t.box.value = '';
+    fitBox(t);
+    if (ask.questions.every(function (q) { return q.answer().length; })) { ask.send(); }
+    showControls(t);
+  }
+
+  function openQuestion(t) {
+    if (!t.doc || t.doc.status !== 'question') { return null; }
+    var ask = t.asks[t.doc.waiting[0]];
+    return ask && ask.questions && !ask.sent ? ask : null;
+  }
+
+  // ---- what a session said
+  function eventNode(e, cls) {
+    var node = el('div', 'msg ' + cls);
+    node.setAttribute('data-n', String(e.n));
+    node.setAttribute('data-kind', e.kind);
+    node.title = clockText(e.at);
+    return node;
+  }
+
+  function noteNode(e, text, bad) {
+    var node = eventNode(e, bad ? 'said bad' : 'said');
+    node.textContent = text;
+    return node;
+  }
+
+  function toolNode(t, e) {
+    var node = eventNode(e, 'tool');
+    var fold = el('details');
+    var summary = el('summary');
+    summary.appendChild(el('span', 'tool-name', e.name));
+    summary.appendChild(document.createTextNode(' '));
+    summary.appendChild(el('span', 'tool-first', firstInput(e)));
+    var state = el('span', 'tool-state', '');
+    summary.appendChild(state);
+    fold.appendChild(summary);
+    fold.appendChild(e.inputText !== undefined ? el('pre', 'input', plainly(e.inputText)) : inputBox(e.input));
+    if (e.left) { fold.appendChild(leftOut(e.left)); }
+    var inside = el('div', 'tool-inside');
+    fold.appendChild(inside);
+    node.appendChild(fold);
+    t.tools[e.tool] = { inside: inside, state: state };
+    return node;
+  }
+
+  function resultNode(e) {
+    var node = eventNode(e, 'result' + (e.failed ? ' bad' : ''));
+    node.appendChild(el('div', 'result-word', e.failed ? 'it failed:' : 'its result:'));
+    node.appendChild(el('pre', null, e.text));
+    if (e.left > 0) { node.appendChild(leftOut(e.left)); }
+    return node;
+  }
+
+  // A request that waits: its card, and what sends the answer.
+  function askNode(t, e) {
+    var node = eventNode(e, 'ask');
+    node.setAttribute('data-request', e.request);
+    var ask = { node: node, name: e.name, kind: e.kind, sent: false, questions: null };
+    t.asks[e.request] = ask;
+    var controls = el('div', 'ask-controls');
+    var error = el('div', 'ask-error');
+    error.setAttribute('role', 'alert');
+    ask.controls = controls;
+    function answer(body) {
+      if (ask.sent) { return; }
+      ask.sent = true;
+      lock(true);
+      error.textContent = '';
+      body.request = e.request;
+      act(t, '/api/session/answer', body).then(function (a) {
+        if (a.status === 200) { return; }
+        sayError(t, '');
+        ask.sent = false;
+        lock(false);
+        error.textContent = a.error;
+        showControls(t);
+      });
+    }
+    function lock(on) { Array.prototype.forEach.call(controls.querySelectorAll('button, input, .words'), function (c) { c.disabled = on; }); }
+
+    if (e.kind === 'permission') {
+      node.appendChild(el('div', 'ask-title', 'It asks to use ' + e.name));
+      if (e.about) { node.appendChild(el('div', 'ask-about', plainly(e.about))); }
+      node.appendChild(inputBox(e.input));
+      var words = textBox('ask-words', 'What to say when you deny it');
+      words.placeholder = 'why not (optional)';
+      controls.appendChild(button('ask-allow', 'Allow', function () { answer({ allow: true }); }));
+      controls.appendChild(button('ask-deny', 'Deny', function () { answer({ allow: false, message: words.value }); }));
+      controls.appendChild(words);
+      controls.appendChild(el('div', 'ask-note', 'Deny refuses this one request. It does not steer the session, which may try another way: press Stop and reply to do that.'));
+    } else {
+      ask.questions = ((e.input && e.input.questions) || []).map(function (q, at) { return questionBox(t, controls, e.request + '-' + at, q); });
+      ask.send = function () {
+        var answers = {};
+        var missing = ask.questions.filter(function (q) { return !q.answer().length; });
+        if (missing.length) { error.textContent = 'There is no answer yet to: ' + missing[0].text; return; }
+        ask.questions.forEach(function (q) { answers[q.text] = q.answer(); });
+        answer({ allow: true, answers: answers });
+      };
+      controls.appendChild(button('ask-answer', 'Answer', ask.send));
+    }
+    controls.appendChild(error);
+    node.appendChild(controls);
+    return node;
+  }
+
+  // One question: its choices and a box for one's own words. Where one answer is taken, writing clears
+  // the choice and choosing clears the words, so that what shows is what is sent.
+  function questionBox(t, controls, name, q) {
+    var set = el('fieldset', 'question');
+    set.setAttribute('data-question', q.question);
+    set.appendChild(el('legend', null, q.question));
+    var inputs = [];
+    var own = textBox('own-words', 'Your own words for: ' + q.question);
+    own.placeholder = q.multiSelect ? 'and in your own words' : 'or in your own words';
+    (q.options || []).forEach(function (o) {
+      var label = el('label', 'option');
+      var input = el('input');
+      input.type = q.multiSelect ? 'checkbox' : 'radio';
+      input.autocomplete = 'off';
+      input.name = name;
+      input.value = o.label;
+      input.addEventListener('change', function () { if (!q.multiSelect) { own.value = ''; } showControls(t); });
+      inputs.push(input);
+      label.appendChild(input);
+      label.appendChild(el('span', 'option-label', o.label));
+      if (o.description) { label.appendChild(el('span', 'option-about', o.description)); }
+      if (typeof o.preview === 'string' && o.preview) { label.appendChild(el('pre', null, o.preview)); }
+      set.appendChild(label);
+    });
+    function wrote() { if (!q.multiSelect && own.value.trim()) { inputs.forEach(function (x) { x.checked = false; }); } showControls(t); }
+    own.addEventListener('input', wrote);
+    set.appendChild(own);
+    controls.appendChild(set);
+    return {
+      text: q.question,
+      answer: function () {
+        var out = inputs.filter(function (x) { return x.checked; }).map(function (x) { return x.value; });
+        if (own.value.trim()) { out.push(own.value); }
+        return out;
+      },
+      setOwn: function (text) { own.value = text; wrote(); }
+    };
+  }
+
+  function answeredNode(t, e) {
+    var node = eventNode(e, 'answered');
+    if (e.answers) {
+      Object.keys(e.answers).forEach(function (q) {
+        var line = el('div', null, q + ' ');
+        line.appendChild(el('strong', null, e.answers[q]));
+        node.appendChild(line);
+      });
+    } else { node.textContent = e.allowed ? 'You allowed it.' : 'You denied it: ' + e.message; }
+    return node;
+  }
+
+  function endedText(e) {
+    if (e.error) { return 'The session ended by itself: ' + e.error; }
+    if (e.stopped) { return 'The session was stopped: it had not ended 10 s after you asked.'; }
+    return e.asked ? 'You ended the session.' : 'The session ended by itself.';
+  }
+
+  function addEvent(t, e) {
+    var node = null;
+    var ask = e.request ? t.asks[e.request] : null;
+    var into = e.parent && t.tools[e.parent] ? t.tools[e.parent].inside : t.log;
+    switch (e.kind) {
+      case 'sent': node = eventNode(e, 'sent'); node.textContent = e.text; break;
+      case 'text':
+        node = eventNode(e, 'text');
+        node.appendChild(markdown(e.text));
+        if (into === t.log) { t.lastText = node; }
+        break;
+      case 'inserted':
+        node = eventNode(e, 'inserted');
+        node.appendChild(el('details'));
+        node.firstChild.appendChild(el('summary', null, 'text put in by Claude Code, ' + numberText(e.text.length) + ' characters'));
+        node.firstChild.appendChild(el('pre', null, e.text));
+        break;
+      case 'tool': node = toolNode(t, e); break;
+      case 'tool-result':
+        node = resultNode(e);
+        if (t.tools[e.tool]) {
+          into = t.tools[e.tool].inside;
+          t.tools[e.tool].state.textContent = e.failed ? ' failed' : '';
+        }
+        break;
+      case 'permission': case 'question': node = askNode(t, e); break;
+      case 'answered':
+        node = answeredNode(t, e);
+        if (ask) { ask.sent = true; ask.node.removeChild(ask.controls); ask.node.setAttribute('data-answered', '1'); into = ask.node; }
+        break;
+      case 'withdrawn':
+        node = noteNode(e, 'Its request' + (ask ? (ask.kind === 'question' ? ' for an answer' : ' to use ' + ask.name) : '') + ' was withdrawn.');
+        if (ask) { ask.sent = true; ask.node.parentNode.removeChild(ask.node); }
+        break;
+      case 'mode': node = noteNode(e, 'The mode is now ' + e.mode + '.'); break;
+      case 'result': if (e.failed) { node = noteNode(e, 'The turn ended early' + (e.error ? ': ' + e.error : '.'), true); } break;
+      case 'compacted': node = noteNode(e, 'The conversation was shortened here to make room.'); break;
+      case 'resumed': node = noteNode(e, 'The session was opened again here.'); break;
+      case 'ended': node = noteNode(e, endedText(e), !!e.error); break;
+      default: node = noteNode(e, e.text || e.kind);
+    }
+    if (node) { into.appendChild(node); }
+  }
+
+  // ---- what stands around the conversation
+  function cacheLine(doc, now) {
+    if (!doc.lastResponseAt) { return { state: 'none', text: 'No response yet, so nothing is cached.' }; }
+    var known = !!doc.cacheSeconds;
+    var seconds = known ? Number(doc.cacheSeconds) : CACHE_SHORT;
+    var until = Date.parse(doc.lastResponseAt) + seconds * 1000;
+    var warm = now < until;
+    return {
+      state: warm ? 'warm' : 'cold',
+      text: 'Cache probably ' + (warm ? 'warm until ' : 'cold since ') + clockText(until) + ', ' +
+        (seconds === 3600 ? 'one hour' : 'five minutes') + ' after the last response' + (known ? '.' : ' (assumed).') +
+        (warm ? '' : ' The next reply reads the whole conversation at full price.')
+    };
+  }
+
+  function showCache(t) {
+    if (!t.doc) { return; }
+    var line = cacheLine(t.doc, Date.now());
+    t.cache.setAttribute('data-cache', line.state);
+    if (t.cache.textContent !== line.text) { t.cache.textContent = line.text; }
+  }
+
+  function showHead(t) {
+    var doc = t.doc;
+    var owner = ((overview && overview.projects) || []).filter(function (p) { return p.ref === doc.ref; })[0];
+    t.title.textContent = doc.item;
+    clear(t.where);
+    t.where.appendChild(el('span', 'talk-project', doc.project));
+    if (owner && owner.quarantine) { t.where.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
+    t.where.appendChild(el('span', 'talk-since', 'started ' + dayText(dayOf(doc.startedAt), true) + ' ' + clockText(doc.startedAt)));
+    var said = doc.ending ? 'ending' : (STATUS_TEXT[doc.status] || doc.status);
+    if (t.status.textContent !== said) { t.status.textContent = said; }
+    t.status.setAttribute('data-status', doc.status);
+    var modes = MODES.concat(MODES.indexOf(doc.mode) < 0 ? [doc.mode] : []).join(' ');
+    if (t.modesShown !== modes) {
+      t.modesShown = modes;
+      clear(t.mode);
+      modes.split(' ').forEach(function (m) {
+        var o = el('option', null, m || 'not said yet');
+        o.value = m;
+        o.disabled = MODES.indexOf(m) < 0;
+        t.mode.appendChild(o);
+      });
+    }
+    t.mode.value = doc.mode;
+    t.model.textContent = doc.model || doc.chosen.model || 'not said yet';
+    t.effort.textContent = doc.chosen.effort || 'my settings';
+    t.context.textContent = doc.context === null ? 'not known yet' : numberText(doc.context) + (doc.window ? ' of ' + numberText(doc.window) : '') + ' tokens';
+    t.cost.textContent = doc.cost === null ? 'not known yet' : moneyText(Number(doc.cost));
+    t.cost.setAttribute('data-cost', doc.cost === null ? '' : String(doc.cost));
+    t.cost.title = 'at list price, not the amount billed';
+    var off = doc.servers.filter(function (s) { return s.status !== 'connected'; }).length;
+    var servers = JSON.stringify(doc.servers);
+    if (t.serversShown !== servers) {
+      t.serversShown = servers;
+      t.servers.hidden = !doc.servers.length;
+      t.serversHead.textContent = countText(doc.servers.length, 'MCP server') + (off ? ', ' + off + ' not connected' : ', all connected');
+      clear(t.serversList);
+      doc.servers.forEach(function (s) {
+        var li = el('li', null, s.name + ': ' + s.status);
+        li.setAttribute('data-server', s.name);
+        li.setAttribute('data-status', s.status);
+        t.serversList.appendChild(li);
+      });
+    }
+    showCache(t);
+  }
+
+  function showControls(t) {
+    var doc = t.doc;
+    var over = !doc || !!doc.ended || doc.ending || t.gone;
+    t.stop.hidden = over || doc.status === 'reply';
+    t.end.hidden = over;
+    t.mode.disabled = over;
+    t.box.disabled = over;
+    t.send.disabled = over || t.sending;
+    t.proceed.hidden = over || doc.status !== 'reply';
+    t.proceed.disabled = t.sending;
+    var hint = 'Write a reply';
+    if (over) { hint = t.gone || (doc && doc.ended) ? 'The session has ended' : ''; }
+    else if (openQuestion(t)) {
+      var open = openQuestion(t).questions.filter(function (q) { return !q.answer().length; })[0];
+      hint = open ? 'Answer: ' + open.text : 'Every question has an answer: press Answer';
+    } else if (doc.status !== 'reply') { hint = 'Write a message; it is read when the session gets to it'; }
+    t.box.placeholder = hint;
+  }
+
+  // Marks the message that waits: the oldest request, or the last text where a reply is waited on.
+  function showWaiting(t) {
+    var node = null;
+    if (t.doc.status === 'reply') { node = t.lastText; }
+    else if (WAITS[t.doc.status] && t.asks[t.doc.waiting[0]]) { node = t.asks[t.doc.waiting[0]].node; }
+    if (t.waits !== node) {
+      if (t.waits) { t.waits.removeAttribute('data-waits'); }
+      if (node) { node.setAttribute('data-waits', '1'); }
+      t.waits = node;
+    }
+    showWaitingLink(t);
+  }
+
+  function showWaitingLink(t) {
+    if (talk !== t || !t.waits) { t.toWaiting.hidden = true; return; }
+    var a = t.waits.getBoundingClientRect(); var b = t.log.getBoundingClientRect();
+    var seen = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    t.toWaiting.hidden = seen >= Math.min(a.height, 24);
+  }
+
+  // Reads what a session said since the last reading, and again while its panel is open.
+  function readTalk(t) {
+    if (t.timer) { window.clearTimeout(t.timer); t.timer = null; }
+    if (talk !== t || !key) { return; }
+    if (t.reading) { t.again = true; return; }
+    t.reading = true;
+    postJson('/api/session/read', { id: t.id, since: t.last }).then(function (a) {
+      t.reading = false;
+      var wait = 2000;
+      if (a.status === 200) {
+        if (t.unread) { t.unread = false; sayError(t, ''); }
+        var end = t.atEnd;
+        t.doc = a.doc;
+        a.doc.events.forEach(function (e) {
+          if (e.n <= t.last) { return; }
+          t.last = e.n;
+          addEvent(t, e);
+        });
+        showHead(t);
+        showControls(t);
+        if (talk === t && end) { t.log.scrollTop = t.log.scrollHeight; }
+        showWaiting(t);
+        if (a.doc.ended) { return; }
+        if (a.doc.status !== 'reply' || a.doc.ending) { wait = 700; }
+      } else {
+        sayError(t, a.error);
+        t.unread = true;
+        if (a.status === 404) {
+          t.gone = true;
+          t.status.textContent = 'not running here';
+          t.status.setAttribute('data-status', 'gone');
+          sayError(t, 'This dashboard runs no such session: it was started before the dashboard was last started, or by something else.');
+          showControls(t);
+          return;
+        }
+      }
+      if (t.again) { t.again = false; wait = 0; }
+      if (talk === t) { t.timer = window.setTimeout(function () { readTalk(t); }, wait); }
+    });
+  }
+
+  function openTalk(id) {
+    if (talk && talk.id === id) { return; }
+    closeTalk();
+    panelToken++;
+    panelFor = '';
+    panel.removeAttribute('data-phase');
+    talk = talks[id] = talks[id] || newTalk(id);
+    panel.setAttribute('data-session', id);
+    panel.setAttribute('aria-label', 'Session');
+    panelBody.hidden = true;
+    sessionBody.hidden = false;
+    sessionBody.appendChild(talk.root);
+    panel.hidden = false;
+    fitBox(talk);
+    talk.log.scrollTop = talk.atEnd ? talk.log.scrollHeight : talk.top;
+    showControls(talk);
+    showWaitingLink(talk);
+    talk.box.focus({ preventScroll: true });
+    readTalk(talk);
+  }
+
+  // Takes a session out of the panel. Nothing is sent: it goes on, and what was typed is kept.
+  function closeTalk() {
+    if (!talk) { return; }
+    var t = talk;
+    talk = null;
+    if (t.timer) { window.clearTimeout(t.timer); t.timer = null; }
+    sessionBody.removeChild(t.root);
+    sessionBody.hidden = true;
+    panel.removeAttribute('data-session');
+    panel.setAttribute('aria-label', 'Phase');
+  }
+
   // ---- the menu shown or hidden
   function setMenu(shown) {
     menu.hidden = !shown;
@@ -1375,6 +2606,7 @@
     home.hidden = !!route.p;
     project.hidden = !route.p;
     if (!route.p) { closePanel(); leaveProject(); }
+    else if (route.s) { openTalk(route.s); }
   }
 
   function leaveProject() {
@@ -1427,9 +2659,9 @@
       }
       // The address holds the project's ref: a name typed or kept from before a project had a code is
       // replaced by the code, and a code by the name once the project has none.
-      if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph }); }
+      if (route.p !== data.ref) { replaceRoute({ p: data.ref, ph: currentRoute().ph, s: currentRoute().s }); }
       var now = currentRoute();
-      if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
+      if (now.s) { openTalk(now.s); } else if (now.ph) { openPanel(now.p, now.ph, changed); } else { closePanel(); }
       if (failed) { throw failed; }
     });
   }
@@ -1444,14 +2676,20 @@
     getJson('/api/overview')
       .then(function (data) {
         var projects = data.projects || [];
+        overview = data;
         forgetQuarantined(projects);
         renderMenu(projects);
         renderHome(projects);
+        drawControls();
         setStatus(data.listError ? data.listError : 'updated ' + timeText(data.at), !!data.listError);
         return pollProject();
       })
       .catch(function (err) { setStatus(String(err.message || err), true); })
-      .then(function () { pollTimer = window.setTimeout(poll, 2000); });
+      .then(function () {
+        // One asked for while another ran leaves one timer, not two.
+        if (pollTimer) { window.clearTimeout(pollTimer); }
+        pollTimer = window.setTimeout(poll, 2000);
+      });
   }
 
   refreshButton.addEventListener('click', function () {
@@ -1471,7 +2709,7 @@
   panelClose.addEventListener('click', leavePanel);
 
   window.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && currentRoute().ph) { leavePanel(); }
+    if (e.key === 'Escape' && !e.isComposing && (currentRoute().ph || currentRoute().s)) { leavePanel(); }
   });
 
   // The panel's left edge, dragged.
@@ -1500,19 +2738,29 @@
   });
 
   window.addEventListener('hashchange', function () {
-    takeKey();
+    var took = takeKey();
     var before = projectData ? projectData.ref : '';
-    showRoute();
     var route = currentRoute();
     if (route.p !== before) { leaveProject(); closePanel(); }
+    showRoute();
+    // A server that was started again holds none of the choices read before, and another list perhaps.
+    if (took) { askChoices(); }
     if (key) { poll(); }
   });
 
-  window.addEventListener('resize', redrawArrows);
+  // The panel and the page below the top bar take the height that is left; the bar wraps in a narrow window.
+  function measureTop() { document.documentElement.style.setProperty('--top', document.getElementById('top').offsetHeight + 'px'); }
+  window.addEventListener('resize', function () { measureTop(); redrawArrows(); if (talk) { fitBox(talk); } });
+  // The cache line goes cold by the clock, also once a session that ended is read no more.
+  window.setInterval(function () { if (talk) { showCache(talk); } }, 5000);
 
   setMenu(readKept(MENU_NAME) !== 'hidden');
   var keptWidth = Number(readKept(WIDTH_NAME));
   if (keptWidth > 0) { panel.style.width = keptWidth + 'px'; }
+  measureTop();
+  buildChoices();
+  drawChoices();
   showRoute();
+  askChoices();
   poll();
 }());

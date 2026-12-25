@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: 1 finding deciding the verdict, in a measured fact: C5, text pasted at the end of a box and ending in a line break reaches the session with one line break too many or too few. 2 more not deciding it: undo does not bring back a box that was emptied; the hint stays hidden after cancelled input-method text. All three came in with the round 1 repair.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T20:00:42Z"
+}

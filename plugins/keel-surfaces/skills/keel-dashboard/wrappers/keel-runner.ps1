@@ -555,8 +555,12 @@ function Start-KrProcess {
         if ($krK -like 'CLAUDE*' -or $krK -eq 'NO_COLOR' -or $krK -eq 'PSExecutionPolicyPreference' -or $krK -eq '') { continue }
         $krV = [string]$KdGiven[$krK]
         if ($krK -eq 'PSModulePath') {
-            $krOwn = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'
-            $krV = @($krV -split ';' | Where-Object { $_.TrimEnd('\') -ne $krOwn }) -join ';'
+            # Empty where the user has no Documents folder: PowerShell then puts nothing in.
+            $krDocs = [Environment]::GetFolderPath('MyDocuments')
+            if ($krDocs -ne '') {
+                $krOwn = Join-Path $krDocs 'WindowsPowerShell\Modules'
+                $krV = @($krV -split ';' | Where-Object { $_.TrimEnd('\') -ne $krOwn }) -join ';'
+            }
         }
         $krPsi.EnvironmentVariables[$krK] = $krV
     }
@@ -736,7 +740,8 @@ function Invoke-KrStart {
         $krKept = @($krSet.Doc['sessions'] | Where-Object { $null -ne $_ })
         $krSet.Doc['sessions'] = @($krKept) + @([ordered]@{ id = $krId; project = $krP.Name; item = $krItem; message = $krMay.how; startedAt = $krAt })
         $krBefore = $krSet.Doc['choices']
-        Set-KrChoices $krSet.Doc $krChosen
+        # With no list read only "my settings" can be asked for, which is then no choice to remember.
+        if ($script:KrOffer.State -ceq 'read') { Set-KrChoices $krSet.Doc $krChosen }
         try { Save-KrSettings $krSet.Doc }
         catch { return (New-KrRefusal 409 'settings' "the dashboard's settings file could not be written: $(Get-KrInner $_)") }
     }
@@ -756,7 +761,7 @@ function Invoke-KrStart {
     $krS = [pscustomobject]@{
         Id = $krId; Project = $krP.Name; Item = $krItem; Run = $krRun; Started = $krAt; Events = $krEvents
         Turn = $false; Pending = [ordered]@{}; Mode = $krChosen.Mode; Chosen = $krChosen; Model = ''; Servers = @(); Cost = $null
-        Context = $null; Window = $null; LastResponse = $null; LastError = ''
+        Context = $null; Window = $null; LastResponse = $null; CacheSeconds = $null; LastError = ''
         EndAsked = $null; Stopped = $false; ExitSeen = $null; Ended = $false; Code = $null; Error = $null
     }
     if ($script:KrSessions.Contains($krId)) { $script:KrSessions.Remove($krId) }
@@ -861,11 +866,16 @@ function Read-KrOutput {
             elseif ($krSub -ceq 'local_command_output') { Add-KrEvent $KrS 'note' ([ordered]@{ text = (Get-KrText $krM 'content') }) }
         }
         'assistant' {
-            $KrS.LastResponse = [DateTime]::UtcNow.ToString('o')
+            # A subagent has a cache of its own, so its responses say nothing of this conversation's.
             if ((Get-KrText $krM 'parent_tool_use_id') -eq '' -and $krM['message'] -is [System.Collections.IDictionary]) {
+                $KrS.LastResponse = [DateTime]::UtcNow.ToString('o')
                 $krU = $krM['message']['usage']
                 $krN = (Get-KrNumber $krU 'input_tokens') + (Get-KrNumber $krU 'cache_read_input_tokens') + (Get-KrNumber $krU 'cache_creation_input_tokens')
                 if ($krN -gt 0) { $KrS.Context = [long]$krN }
+                # How long the cache written by this response lives; one that wrote none leaves what is known.
+                $krC = $(if ($krU -is [System.Collections.IDictionary]) { $krU['cache_creation'] } else { $null })
+                if ((Get-KrNumber $krC 'ephemeral_1h_input_tokens') -gt 0) { $KrS.CacheSeconds = 3600 }
+                elseif ((Get-KrNumber $krC 'ephemeral_5m_input_tokens') -gt 0) { $KrS.CacheSeconds = 300 }
             }
             Read-KrBlocks $KrS $krM 'assistant'
         }
@@ -987,7 +997,7 @@ function Get-KrSessionJson {
         id = $KrS.Id; project = $KrS.Project; ref = (Get-KrRef $KrS.Project); item = $KrS.Item; startedAt = $KrS.Started; status = (Get-KrStatus $KrS)
         mode = $KrS.Mode; model = $KrS.Model
         chosen = [ordered]@{ mode = $KrS.Chosen.Mode; model = $KrS.Chosen.Model; effort = $KrS.Chosen.Effort }
-        servers = @($KrS.Servers); cost = $KrS.Cost; context = $KrS.Context; window = $KrS.Window; lastResponseAt = $KrS.LastResponse
+        servers = @($KrS.Servers); cost = $KrS.Cost; context = $KrS.Context; window = $KrS.Window; lastResponseAt = $KrS.LastResponse; cacheSeconds = $KrS.CacheSeconds
         waiting = @($KrS.Pending.Keys | ForEach-Object { [string]$_ })
         ended = $(if ($KrS.Ended) { [ordered]@{ code = $KrS.Code; asked = ($null -ne $KrS.EndAsked); stopped = $KrS.Stopped; error = $KrS.Error } } else { $null })
         ending = ($null -ne $KrS.EndAsked -and -not $KrS.Ended); last = $KrS.Events.Count; at = [DateTime]::UtcNow.ToString('o')

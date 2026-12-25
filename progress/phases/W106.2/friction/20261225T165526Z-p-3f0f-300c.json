@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 5 findings, none in a measured fact: open/done link had no place on finished items; done must mean its own session finished it; lanes and home human-gate lines need a control; the transcript half of C9 passes on v0.103.0 in the page suite; a start or a load while the choices list is not read could lose the saved choices",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T16:55:26Z"
+}

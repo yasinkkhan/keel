@@ -802,7 +802,10 @@ function Get-KdOverviewJson {
             updated      = $kdP.Updated
             count        = $kdEntries.Count
             entries      = $kdEntries
-            human        = @($kdP.Human)
+            human        = @(foreach ($kdH in @($kdP.Human)) {
+                if ($null -eq $kdH) { continue }
+                [ordered]@{ id = $kdH.id; ws = $kdH.ws; wsTitle = $kdH.wsTitle; scope = $kdH.scope; start = (Get-KrStart $kdP $kdH.id) }
+            })
             localReadAt  = (Get-KdIso $kdP.LocalReadAt)
             remoteReadAt = (Get-KdIso $kdP.RemoteReadAt)
             reading      = ($null -ne $kdP.Run)
@@ -810,7 +813,7 @@ function Get-KdOverviewJson {
         }
     }
     $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; pageSessions = @(Get-KrOverview); settingsError = (Get-KrSettingsError); at = [DateTime]::UtcNow.ToString('o') }
-    return [string](ConvertTo-Json -InputObject $kdDoc -Depth 8 -Compress)
+    return [string](ConvertTo-Json -InputObject $kdDoc -Depth 10 -Compress)
 }
 
 function Send-KdResponse {

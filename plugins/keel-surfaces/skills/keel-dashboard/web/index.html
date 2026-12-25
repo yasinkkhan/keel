@@ -16,6 +16,7 @@
 <div id="layout">
   <nav id="menu" aria-label="Projects"></nav>
   <main id="main">
+    <section id="choices" aria-label="What a session started here runs with"></section>
     <section id="home">
       <h2>Needs you</h2>
     </section>
@@ -30,11 +31,13 @@
         <button id="panel-close" type="button">Close</button>
       </div>
       <p id="panel-scope"></p>
+      <div id="panel-act"></div>
       <h3>Prompt</h3>
       <pre id="panel-prompt" data-exists="0"></pre>
       <h3>Plan</h3>
       <pre id="panel-plan" data-exists="0"></pre>
     </div>
+    <div id="session-body" hidden></div>
   </aside>
 </div>
 <script src="app.js"></script>

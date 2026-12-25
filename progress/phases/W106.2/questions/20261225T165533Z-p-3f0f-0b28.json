@@ -1,0 +1,8 @@
+{
+    "question":  "Which places on the page get a start control? (replaces the earlier answer)",
+    "answer":  "Every place that shows an unfinished item: Next, others and unowned lines, tree and list lines, lanes, the side panel and the home list\u0027s human-gate lines. Finished items and workstream headings get the link and \u0027done in session\u0027 only when a page session has that item. From the plan review, against check C1\u0027s words \u0027every place that shows an unfinished item\u0027.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T16:55:33Z"
+}

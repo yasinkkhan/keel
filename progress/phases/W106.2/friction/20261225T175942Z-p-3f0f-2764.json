@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The start of a session called Join-Path on the Documents folder\u0027s path, empty on GitHub\u0027s runner; the suite\u0027s own row did the same, found only on the second look, by running the suite on GitHub from a temporary branch. A local run could not show either, because this machine\u0027s Documents folder does not follow USERPROFILE.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T17:59:42Z"
+}

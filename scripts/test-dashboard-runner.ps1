@@ -22,25 +22,30 @@
     -Only reasons:
       C2   over real projects holding eleven kinds of reason, each item starts or is refused with its
            reasons, as worked out here from the state tool's own report, and the page data says the
-           same / the needed phase delivered, the refused one starts
+           same, and the overview of a phase at the human gate / the needed phase delivered, the
+           refused one starts
     -Only talk:
       C3   replies, permissions and questions pass unchanged, both ways; a request answered twice,
            withdrawn or of another id is refused
       C4   a stop, a change of mode, End, what End does to a process that stays / a session beside it
       C7   the choices equal the stand-in's list; what is not offered is refused; a stand-in that
-           never answers holds nothing up / another list, another offer
+           never answers holds nothing up, and a start then keeps the saved choices / another list,
+           another offer; a start with the list read saves its own
       C8   the settings file: what it holds, that it survives a restart, that a broken one is left as
            it is / a marker sent to a session is in the stand-in's record and not in the file
       C9   each route without the key, with a foreign Origin, none, another type, another method, or a
            body over its cap / the same request with all of them right
       C16  sessions of two projects through the five statuses in the overview; the servers of a
-           session; the names denied / the marker is in the session route's answer
+           session; the names denied; the cache's time / the marker is in the session route's answer;
+           a subagent's response moves neither the time nor the last response, a main one both
     -Only bounds:
       C10  three sessions writing 2,000 lines each while the overview is asked for; a message of
            200,000 characters / a line dropped on purpose is missed by the count
       C11  what changed on disk over the whole part / a planted file is found
       C17  the server closed, and killed, takes its sessions and their children with it; a copy that
            can make no job object starts nothing / a stand-in started beside the server lives on
+      C1   a copy whose user has no Documents folder starts a session, which is given the module path
+           whole
 
     THE STAND-IN for claude.exe is a C# program compiled in the scratch root. It records its command
     line, folder, environment and input in its runs folder, leaves the file in .claude\sessions that
@@ -225,7 +230,7 @@ static class StandIn {
     static readonly Queue<string> Messages = new Queue<string>();
     static readonly string Here = AppDomain.CurrentDomain.BaseDirectory;
     static readonly int Pid = Process.GetCurrentProcess().Id;
-    static string Base, Sid = "", Mode = "default", SessionFile = "", Waiting = "";
+    static string Base, Sid = "", Mode = "default", SessionFile = "", Waiting = "", Cache = "";
     static bool Hang, StayOnClose; static int CodeOnClose; static Stream Out; static int Counter;
 
     static string Quote(string s) {
@@ -234,7 +239,8 @@ static class StandIn {
         return b.Append('"').ToString();
     }
     static void Say(string line) { byte[] b = new UTF8Encoding(false).GetBytes(line + "\n"); Out.Write(b, 0, b.Length); Out.Flush(); }
-    static void Text(string t) { Say("{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":" + Quote(t) + "}],\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":1000}},\"parent_tool_use_id\":null}"); }
+    static void Text(string t) { Say("{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":" + Quote(t) + "}],\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":1000" + Cache + "}},\"parent_tool_use_id\":null}"); }
+    static string Wrote(int hour, int five) { return ",\"cache_creation\":{\"ephemeral_5m_input_tokens\":" + five + ",\"ephemeral_1h_input_tokens\":" + hour + "}"; }
     static void Result(bool ok) {
         Say("{\"type\":\"result\",\"subtype\":\"" + (ok ? "success" : "error_during_execution") + "\",\"is_error\":" + (ok ? "false" : "true") + ",\"total_cost_usd\":0.0125,\"modelUsage\":{\"standin-model\":{\"contextWindow\":200000}}}");
         Waiting = ""; Hang = false;
@@ -272,6 +278,11 @@ static class StandIn {
             case "tool":
                 Say("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"thinking\",\"thinking\":\"hidden thought\"},{\"type\":\"tool_use\",\"id\":\"t1\",\"name\":\"Read\",\"input\":{\"file\":\"a\"}}]}}");
                 Say("{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"t1\",\"content\":" + Quote(text + new string('r', 9000)) + "}]}}"); break;
+            case "cache": Cache = w[1] == "1h" ? Wrote(500, 0) : w[1] == "5m" ? Wrote(0, 500) : ""; Text("cache " + w[1]); break;
+            case "side":
+                Say("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"id\":\"side1\",\"name\":\"Agent\",\"input\":{\"description\":\"look\"}}]},\"parent_tool_use_id\":null}"); Thread.Sleep(1500);
+                Say("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"said aside\"}],\"usage\":{\"input_tokens\":3" + Wrote(0, 9) + "}},\"parent_tool_use_id\":\"side1\"}");
+                Say("{\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"tool_result\",\"tool_use_id\":\"side1\",\"content\":\"looked\"}]}}"); break;
             case "odd": Say("this is no JSON"); Say("{\"type\":\"control_request\",\"request_id\":\"odd1\",\"request\":{\"subtype\":\"no_such_thing\"}}"); break;
             case "exit": Console.Error.WriteLine("a first line"); Console.Error.WriteLine("the stand-in broke"); return n;
             case "leave": CodeOnClose = n; break;
@@ -520,6 +531,9 @@ function New-DrProject {
 # Part starts: C1, C5, C6, and C2 for what is no unfinished phase
 # ---------------------------------------------------------------------------
 function Invoke-DrStarts {
+    # Where Windows takes the Documents folder from USERPROFILE, as on GitHub's runner, the scratch home
+    # needs one for the row on the module path to say anything.
+    New-Item -ItemType Directory -Path (Join-Path $script:DhHome 'Documents') -Force | Out-Null
     $drPlain = New-DrProject 'fplain'
     $drClose = New-DrProject 'fclose'
     Complete-DhPhase $drClose 'W1.1'
@@ -555,7 +569,8 @@ function Invoke-DrStarts {
     $drSees = @($drR.Env | Where-Object { $_ -cmatch '^(GIT_CONFIG_COUNT=1|GIT_CONFIG_KEY_0=user\.fixture|GIT_CONFIG_VALUE_0=own)$' })
     Add-DrRow 'C1-case-environment' (($drNoSee.Count -eq 0) -and ($drSees.Count -eq 3)) "must not see: [$($drNoSee -join '; ')]; its own git setting: [$($drSees -join '; ')]"
     $drMods = @($drR.Env | Where-Object { $_ -like 'PSModulePath=*' }) -join ''
-    Add-DrRow 'C1-case-module-path' (-not $drMods.Contains((Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'WindowsPowerShell\Modules'))) $drMods
+    $drDocs = [Environment]::GetFolderPath('MyDocuments')
+    Add-DrRow 'C1-case-module-path' (($drDocs -ne '') -and ($drMods.Length -gt 13) -and -not $drMods.Contains((Join-Path $drDocs 'WindowsPowerShell\Modules'))) "Documents [$drDocs]; $drMods"
     # The control: a plain child of the server's own shell environment.
     $drPsi = New-Object System.Diagnostics.ProcessStartInfo $DrStand, 'env'
     $drPsi.UseShellExecute = $false
@@ -667,10 +682,16 @@ function Invoke-DrReasons {
     if ($null -eq $script:DhOldWrapper) { throw 'the wrapper at v0.85.0 could not be extracted' }
     $drP = New-DhPageFixtures 'marker'
     $drTwo = New-DrProject 'ftwo' 2
-    [void](Assert-DhK @('set-stage', '-Path', $drTwo, '-Phase', 'W1.1', '-Stage', 'grounding'))
+    [void](Assert-DhK @('set-stage', '-Path', $drTwo, '-Phase', 'W1.1', '-Stage', 'awaiting-human'))
     $drDone = New-DrProject 'fdone'
+    [void](Assert-DhK @('set-stage', '-Path', $drDone, '-Phase', 'W1.1', '-Stage', 'awaiting-human'))
     [void](Assert-DhK @('conclude-project', '-Path', $drDone, '-Detail', 'fixture concluded'))
     $drSrv = Start-DrServer
+
+    # The overview says the same of a phase at the human gate.
+    $drHum = @((Get-DrOverview $drSrv).Doc.projects | ForEach-Object { $drPn = $_.name; $_.human | Where-Object { $null -ne $_ } | ForEach-Object { "$drPn $($_.id) $($_.start.can) $($_.start.how) [$(@($_.start.why | ForEach-Object { $_.kind }) -join ',')]" } })
+    Add-DrRow 'C2-case-overview-says-the-same' ($drHum -ccontains 'ftwo W1.1 True resume []') ($drHum -join '; ')
+    Add-DrRow 'C2-control-overview-of-a-concluded-one' ($drHum -ccontains 'fdone W1.1 False  [concluded]') ($drHum -join '; ')
 
     # C2: every unfinished phase of each project, judged here from the state tool's report.
     $drKinds = @()
@@ -728,6 +749,7 @@ function Invoke-DrTalk {
 
     # C7 first: a stand-in that never answers.
     Remove-Item -LiteralPath (Join-Path $DrStandDir 'models.json')
+    Set-DhFile $DrSettings '{"choices":{"mode":"plan","model":"m-one","effort":"low"}}'
     $drSrv = Start-DrServer
     Add-DrRow 'C7-case-not-asked-starts-nothing' ((Get-DrRunCount) -eq 0) "$(Get-DrRunCount) runs before anything asked"
     $drC = Invoke-DrPost $drSrv '/api/choices' @{}
@@ -741,6 +763,8 @@ function Invoke-DrTalk {
     $drS = Start-DrItem $drSrv 'fone' 'W1.1' @{ model = 'm-one' }
     $drT = Start-DrItem $drSrv 'fone' 'W1.1'
     Add-DrRow 'C7-case-unread-list-my-settings-only' (($drS.Code -eq 400) -and ($drT.Code -eq 200)) "a model: $($drS.Code); my settings: $($drT.Code)"
+    $drKept = ([System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json).choices
+    Add-DrRow 'C7-case-unread-start-keeps-the-choices' (("$($drKept.mode) $($drKept.model) $($drKept.effort)" -ceq 'plan m-one low') -and ($drT.Code -eq 200)) "$($drKept.mode) $($drKept.model) $($drKept.effort)"
     Stop-DrServer $drSrv
 
     Set-DhFile (Join-Path $DrStandDir 'models.json') $DrModelsA
@@ -762,6 +786,8 @@ function Invoke-DrTalk {
     $drS = Start-DrItem $drSrv 'fone' 'W1.1' @{ mode = 'manual' }
     $drId = $drS.Doc.id
     [void](Wait-DrStatus $drSrv $drId 'reply')
+    $drKept = ([System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json).choices
+    Add-DrRow 'C7-control-read-start-saves-them' ("$($drKept.mode)/$($drKept.model)/$($drKept.effort)" -ceq 'manual//') "$($drKept.mode)/$($drKept.model)/$($drKept.effort)"
     $drWords = "caf$([char]0xE9) $([char]0x4E2D)$([char]0xD83D)$([char]0xDE00)`nsecond ""line"" \ end`t$drMark"
     $drD = Send-DrReply $drSrv $drId $drWords
     $drEcho = @($drD.events | Where-Object { $_.kind -ceq 'text' })[-1].text
@@ -841,6 +867,17 @@ function Invoke-DrTalk {
     Add-DrRow 'C16-control-marker-in-the-session' ($drD.Body.Contains($drMark)) 'the session route holds what the overview leaves out'
     Add-DrRow 'C16-case-servers' ((@($drD.Doc.servers | ForEach-Object { "$($_.name)=$($_.status)" }) -join ' ') -ceq 'alpha=connected beta=failed') (@($drD.Doc.servers | ForEach-Object { "$($_.name)=$($_.status)" }) -join ' ')
     Add-DrRow 'C16-case-cost-context-model' (([string]$drD.Doc.cost -ceq '0.0125') -and ($drD.Doc.context -eq 1007) -and ($drD.Doc.window -eq 200000) -and ($drD.Doc.model -ceq 'standin-model')) "$($drD.Doc.cost) $($drD.Doc.context) $($drD.Doc.window) $($drD.Doc.model)"
+
+    # The cache's time, from the main conversation's responses alone.
+    $drSeen2 = @([string]$drD.Doc.cacheSeconds)
+    foreach ($drX in @('cache 5m', 'cache 1h', 'cache none')) { $drSeen2 += [string](Send-DrReply $drSrv $drId $drX).cacheSeconds }
+    Add-DrRow 'C16-case-cache-time-as-written' (($drSeen2 -join '/') -ceq '/300/3600/3600') "none, 5 minutes, an hour, none again: $($drSeen2 -join '/')"
+    $drD = Send-DrReply $drSrv $drId 'side'
+    $drMain = @($drD.events | Where-Object { $_.kind -ceq 'tool' -and $_.tool -ceq 'side1' })[-1].at
+    $drAside = @($drD.events | Where-Object { $_.kind -ceq 'text' -and $_.text -ceq 'said aside' })[-1].at
+    Add-DrRow 'C16-case-subagent-leaves-the-cache-alone' (($drD.cacheSeconds -eq 3600) -and (([datetime]$drAside - [datetime]$drD.lastResponseAt).TotalSeconds -gt 1) -and ([Math]::Abs(([datetime]$drMain - [datetime]$drD.lastResponseAt).TotalSeconds) -lt 0.5)) "seconds $($drD.cacheSeconds); last response $($drD.lastResponseAt), the main one $drMain, the subagent's $drAside"
+    $drD = Send-DrReply $drSrv $drId 'cache 5m'
+    Add-DrRow 'C16-control-main-response-moves-both' (($drD.cacheSeconds -eq 300) -and ([datetime]$drD.lastResponseAt -gt [datetime]$drAside)) "seconds $($drD.cacheSeconds); last response $($drD.lastResponseAt)"
 
     # C4: End, and exits.
     [void](Send-DrReply $drSrv $drId 'leave 3')
@@ -1062,6 +1099,28 @@ function Invoke-DrBounds {
     $drS = Start-DrItem $drSrv 'fa' 'W1.1'
     Start-Sleep -Milliseconds 500
     Add-DrRow 'C17-case-no-job-no-session' (($drS.Code -eq 409) -and $drS.Body.Contains('job object') -and ((Get-DrRunCount) -eq $drN) -and ([System.IO.File]::ReadAllText($DrSettings) -ceq $drText)) "$($drS.Code) $($drS.Body)"
+    Stop-DrServer $drSrv
+
+    # A copy whose user has no Documents folder, so that GetFolderPath gives an empty text. The module
+    # path it is given holds a folder of the user's own.
+    $drCopy = Join-Path $script:DhRoot 'nodocs'
+    Copy-Item -LiteralPath (Split-Path -Parent (Split-Path -Parent $DrServer)) -Destination $drCopy -Recurse
+    $drFile = Join-Path $drCopy 'wrappers\keel-runner.ps1'
+    $drText = [System.IO.File]::ReadAllText($drFile)
+    $drNew = $drText.Replace("[Environment]::GetFolderPath('MyDocuments')", "''")
+    if ($drNew -ceq $drText) { throw 'the copy with no Documents folder could not be made' }
+    [System.IO.File]::WriteAllText($drFile, $drNew)
+    $drWas = $env:PSModulePath
+    $drOwn = Join-Path $script:DhRoot 'own-modules'
+    $env:PSModulePath = "$drWas;$drOwn"
+    try { $drSrv = Start-DrServer (Join-Path $drCopy 'wrappers\keel-dashboard.ps1') } finally { $env:PSModulePath = $drWas }
+    $drS = Start-DrItem $drSrv 'fa' 'W1.1'
+    $drMods = @()
+    if ($drS.Code -eq 200) {
+        [void](Wait-DrStatus $drSrv $drS.Doc.id 'reply')
+        $drMods = @((@((Get-DrRun $drS.Doc.id).Env | Where-Object { $_ -like 'PSModulePath=*' }) -join '').Substring(13) -split ';')
+    }
+    Add-DrRow 'C1-case-no-documents-folder' (($drS.Code -eq 200) -and ($drMods -ccontains $drOwn)) "$($drS.Code) $($drS.Body) modules: $($drMods -join ';')"
     Stop-DrServer $drSrv
 
     # C11: over all of it.

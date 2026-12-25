@@ -1,6 +1,6 @@
 ---
 name: keel-dashboard
-description: Starts keel's local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". The server can also start and drive a Claude Code session for what a project names as next, on a request to its guarded routes; the page has no control for that yet. It changes no project and no state: it writes its own settings file, and the session reader it runs keeps one small record per session, both under .keel and with no text of a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". The page also starts a Claude Code session for what a project names as next and carries the conversation: replies, permissions, questions, stop and end. The dashboard itself changes no project and no state: it writes its own settings file, and the session reader it runs keeps one small record per session, both under .keel and with no text of a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
@@ -12,15 +12,18 @@ what its Claude Code sessions did and cost:
   its folder is gone, a `quarantine` badge when that is on, how many entries need the operator, and
   when it was last read;
 - **the home list** - every project's entries in one list, each as the state tool prints it, a
-  not-pushed or not-pulled line with the time the remote was read, then each phase waiting at the
-  human gate with its workstream's title and its scope;
+  not-pushed or not-pulled line with the time the remote was read, then each session of this dashboard
+  that waits for the operator, then each phase waiting at the human gate with its workstream's title and
+  its scope;
 - **a project's page**, opened from its name in the menu - its entries, then one list: its sessions
   by day, a **Next** marker that names who is next and each other person's next, and every unfinished
   phase in run order. Below the list come the goals and the plan as a tree, folded at first (each
   phase with its short name, stage, whom it waits on and when to check again, gate verdicts, cost,
   owner and the reasons it is or is not next, and each workstream with its sessions), the workstreams
   as lanes with an arrow for each declared need, and a side panel with a phase's scope, prompt and
-  plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly.
+  plan. A phase's address (`#p=<project>&ph=<phase>`) opens it directly;
+- **a session**, in the same side panel, at `#p=<project>&s=<session id>`: see "Sessions the server
+  starts" below.
 
 ## The list of sessions
 
@@ -68,12 +71,13 @@ reading of a project can take a minute. Every text is shown as text, never as ma
 
 **The server writes one file**, its settings (see "Sessions the server starts"): not a state file, not a
 project file, not a log, not a cache. The session reader it runs writes its records, and only those; see
-"The record of each session" below. The server never changes a project's state itself. The page has no
-control that starts a session yet; to act on what it shows, open a session in the project's folder.
+"The record of each session" below. The server never changes a project's state itself; a session it starts
+does, through keel's gates.
 
 **What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
 page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
-in each project, under the project's name. A project with `quarantine` on, or whose setting cannot be
+in each project, under the project's name. An address names a session by its id; nothing a session said
+and nothing typed to one is in an address or kept by the browser. A project with `quarantine` on, or whose setting cannot be
 read, is named in its address by a code (`#p=q-<16 hex characters>`) that stays the same at every
 start, and its folds last only until the page closes or is reloaded, so neither its history nor its
 storage gains the name from the page's own links. An address typed with that project's name still
@@ -81,8 +85,26 @@ opens it, and that visit is in the history. Names already in a browser's history
 
 ## Sessions the server starts
 
-The server's `/api/session/` routes start Claude Code sessions, pass on what they say and ask, and take
-replies, answers, a stop, a change of mode and an end. The page does not call them yet.
+**On the page.** An unfinished item has **Start**, or **Continue** where work on it has begun, wherever the
+server would start it, and the reason where it would not. The bar at the top holds the mode, model and
+effort the next start uses; "my settings" leaves each to Claude Code's own settings. A press opens the
+session in the side panel:
+
+- **Enter sends** what is typed and Shift+Enter starts a new line. A message sent while the session works is
+  read when it gets to it. **Proceed with recommendation** sends those words, and is there only while the
+  session waits for a reply.
+- **A permission** shows what it is for, whole, with **Allow** and **Deny**. Deny refuses that one request; it
+  does not steer the session, which may try another way. To steer it, press **Stop** and reply.
+- **A question** has its choices and a box for one's own words; the reply box answers the first question that
+  has no answer yet. Nothing is sent until every question has one.
+- **Stop** ends the turn and the session goes on. **End** ends the session at once, with no second question.
+  **Close**, or closing the page, ends nothing: the item's link opens the session again. Text typed and
+  not sent is lost when the page closes.
+- **The cache line** says whether the next reply is probably cheap. The cache of a conversation lives one hour
+  after its last response on a Claude subscription within its usage, and five minutes otherwise
+  (https://code.claude.com/docs/en/prompt-caching, read 2026-12-25). The server reads from the responses
+  which one was asked for; until a response says, the page takes five minutes and says so.
+- **The cost** is the figure Claude Code reports, at list price.
 
 - **What can start:** the phase, close-out or workstream to plan that the project names as next, and a
   phase that is only later in the order or tied. Anything else is refused with the state tool's reason.

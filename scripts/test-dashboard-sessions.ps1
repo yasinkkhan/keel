@@ -40,6 +40,8 @@
       C10  prices.json names a source and a date; an unknown model, speed or region is counted by
            model as unpriced and adds nothing; a long prompt takes the long-prompt rate / the same
            response with a known model adds its cost
+      C11  of two sessions in one project at the same time, each record holds the phase its own session
+           moved and that session's cost / their commands exchanged, the phases change places
       PRINT the printed document names the rates' source and date and the transcript folder names of
            the project and its linked worktree
       ARGS a bad project name, no phase and an unusable price file exit 2 and write nothing
@@ -662,6 +664,32 @@ function Invoke-DsForkCases {
     Test-DsEqual 'C5-case-chain-all-gone' (Get-DsBegin $dsRunD $dsLast) ($dsWantLast -replace '0\.004$', '0.012')
 }
 
+# Two sessions of one project at the same time, each moving a phase of its own and its lines between the
+# other's; then the same two with their commands exchanged.
+function Invoke-DsSideCases {
+    $dsOneA = Get-DsId '1.1'; $dsOneB = Get-DsId '1.2'
+    $script:DsPhaseList = "$dsOneA,$dsOneB"
+    $dsLeft = Get-DsSession 31; $dsRight = Get-DsSession 32
+    foreach ($dsTurn in @(@('beside', $dsOneA, $dsOneB, 'g'), @('exchanged', $dsOneB, $dsOneA, 'h'))) {
+        $script:DsProj = Join-Path $script:DsRoot $dsTurn[0]
+        New-Item -ItemType Directory -Path $script:DsProj -Force | Out-Null
+        $dsP = $script:DsProj
+        # Input tokens at 4 dollars a million: 1,000 then 100,000 on the left, 10,000 then 50,000 on the right.
+        $dsMinute = 0
+        foreach ($dsOne in @(@($dsLeft, $dsTurn[1], 1000, 100000, 'l'), @($dsRight, $dsTurn[2], 10000, 50000, 'r'))) {
+            $dsKey = $dsTurn[3] + $dsOne[4]
+            $dsLines = @((New-DsUser "2026-04-20T01:0$($dsMinute):00.000Z" $dsP), (New-DsReply "2026-04-20T01:0$($dsMinute + 2):00.000Z" $dsP "$($dsKey)1" @($dsOne[2], 0, 0, 0, 0)))
+            $dsLines += @(New-DsRun "2026-04-20T01:0$($dsMinute + 4):00.000Z" $dsP "$($dsKey)2" "powershell.exe -File keel-state.ps1 set-stage -Phase $($dsOne[1]) -Stage planning" "KEEL: $($dsOne[1]) -> planning")
+            $dsLines += New-DsReply "2026-04-20T01:0$($dsMinute + 6):00.000Z" $dsP "$($dsKey)3" @($dsOne[3], 0, 0, 0, 0)
+            Write-DsTranscript (Get-DsTranscript $dsP $dsOne[0]) $dsLines
+            $dsMinute++
+        }
+        $dsRun = Invoke-DsReader -DsProject $dsTurn[0]
+        $dsSaid = @(foreach ($dsS in $dsLeft, $dsRight) { $dsR = Get-DsRecord $dsRun $dsS; "$(Get-DsShare $dsR) moved $(@($dsR.commands | ForEach-Object { $_.id }) -join ',')" }) -join '; '
+        Test-DsEqual $(if ($dsTurn[0] -ceq 'beside') { 'C11-case-each-its-own' } else { 'C11-control-commands-exchanged' }) $dsSaid "$($dsTurn[1])=0.004 project=0.4 moved $($dsTurn[1]); $($dsTurn[2])=0.04 project=0.2 moved $($dsTurn[2])"
+    }
+}
+
 # ---------------------------------------------------------------------------
 # Isolation, then the run
 # ---------------------------------------------------------------------------
@@ -696,7 +724,7 @@ New-Item -ItemType Directory -Path (Split-Path -Parent $env:PSModuleAnalysisCach
 $DsFailed = 0
 $DsAbort = ''
 try {
-    try { Invoke-DsCases; Invoke-DsForkCases }
+    try { Invoke-DsCases; Invoke-DsForkCases; Invoke-DsSideCases }
     catch { $DsAbort = $_.Exception.Message + ' (at line ' + $_.InvocationInfo.ScriptLineNumber + ')' }
 
     Write-Output ''

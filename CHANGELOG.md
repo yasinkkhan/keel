@@ -6,9 +6,22 @@ changed and why.
 
 ## marketplace 0.104.0 - 2026-12-25
 
-- **`keel-surfaces` 0.8.0: the dashboard's server can start and drive Claude Code sessions.** To act on what
+- **`keel-surfaces` 0.8.0: Claude Code sessions are started and answered from the dashboard.** To act on what
   the page showed, a terminal had to be opened in the project's folder and the item's name typed there.
-  The page has no control for this yet; what follows is the server's.
+  - **Start or Continue stands beside each unfinished item the server would start**: on the home list, under
+    Next, in the list, the tree, the lanes and a phase's side panel. Where it would not, the reason stands
+    there, unless that line shows it already. An item with a session has a link to it, which reads
+    "done in session" once that session finished the item.
+  - **A bar at the top chooses the mode, model and effort** of the next start; "my settings" comes first.
+  - **A session opens in the side panel**, at an address of its own: the conversation with its formatting,
+    each tool call folded to a line, permissions with Allow and Deny, questions with their choices and a box
+    for one's own words, a reply box, **Proceed with recommendation**, **Stop** and **End**. It shows the
+    status, mode, model, effort, context, cost, MCP servers and whether the prompt cache is probably warm.
+    The mode can be changed there. The message that waits is marked, with a link to it when out of view.
+  - **The home list has a line for each of these sessions that waits** for a permission, an answer or a
+    reply, and the menu counts it. A session waits for a reply whenever its turn is over.
+  - **Nothing a session said, and nothing typed to one, is in an address or kept by the browser.** What is
+    typed and not sent goes when the page closes.
   - **It starts a session for what a project names as next** (a phase, a close-out or a workstream to
     plan), or for a phase whose only reason is that another comes first or is tied with it. It refuses the
     rest with the state tool's reasons. A request names an item and never a text: the server writes the
@@ -35,7 +48,8 @@ changed and why.
     machine is not seen.
   - **`scripts/test-dashboard-runner.ps1`** is the suite, with a stand-in for Claude Code, run by section
     31 of `scripts/check-suite-docs.ps1 -Strict`. `-Live` runs paid rows against the installed Claude
-    Code, by hand only.
+    Code, by hand only. `scripts/test-dashboard.ps1` has the page's rows, in a part of their own,
+    `-Only talk`.
 
 ## marketplace 0.103.0 - 2026-12-24
 
