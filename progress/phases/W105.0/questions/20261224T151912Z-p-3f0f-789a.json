@@ -1,8 +1,0 @@
-{
-    "question":  "How are sessions from other machines of a shared project shown?",
-    "answer":  "Only sessions on this machine are shown; a phase with none here says so and its cost reads not known, from E4 section 9 and the lack of any such transcript here.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T15:19:12Z"
-}

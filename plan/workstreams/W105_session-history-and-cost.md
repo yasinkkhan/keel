@@ -1,6 +1,6 @@
 # W105 - The dashboard shows each workstream's session history and each phase's cost at list price
 
-**Status: PLANNED - no build phase delivered yet.** · **Created:** 2026-12-24 · **Last updated:** 2026-12-24
+**Status: DELIVERED 2026-12-24 - closed out; every phase delivered.** · **Created:** 2026-12-24 · **Last updated:** 2026-12-24
 
 **Parent:** E4 (`plan/epics/E4_local-web-dashboard.md`)
 **Goals:** G1
@@ -516,7 +516,31 @@ Remaining phases: no phases remain
   the first to make such data.
 - Why Claude Code's own cost figure is a few percent above ours on many sessions, and far from it on
   two: W105.1 looks while building C5's second program, and records the answer or that it is not known.
+  Answered 2026-12-24 by W105.1 (its delivery record): Claude Code also counts requests whose response is
+  in no transcript, and the two far-off sessions had their counter restart when they were reopened.
 
 ## 8. Process lessons
 
+- None kept here. The two lessons this work gave apply to any phase, so they are rules:
+  `CONTRIBUTING.md`, "The change process", and `.claude/rules/powershell-scripts.md`, "Native commands".
+
 ## 9. Was it worth it
+
+*Judged 2026-12-24 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with
+the goal W105 claims, G1 (a large project's plan survives sessions, compaction and months of gaps);
+rung 1 is unavailable because the charter has no *Why this is worth doing* section, and this broader
+standard is the weaker test.
+
+**Did it achieve what it was for? It was built as planned; whether it helps is not judgeable yet.**
+The epic's done-means for W105, as amended, is met: a released page shows each workstream's sessions by
+day and each phase's list-price cost from this machine's transcripts. Re-taken at close-out,
+`git ls-remote` shows `release` and `v0.103.0` at `7978e97`, GitHub's suites run 51692241964 on that
+commit succeeded, and 45 session records of this project stand on this machine, so its history no longer
+goes when Claude Code deletes a transcript. That is the part of G1 it plainly serves. No record shows
+the page used to decide anything; the trial at the end of W107 is where that is judged.
+
+**Is the order still right?** Yes: W106 (sessions started and answered from the page) next, then W107,
+W94, W95 and W100, as placed. What changed: sessions are recorded only while the dashboard runs, so a
+machine that never starts it keeps nothing past Claude Code's own limit; W106 makes a running dashboard
+the ordinary case. W106 is also the first work here to act on a session rather than read one, so its
+planning carries more risk than W105's did. Nothing is proposed for dropping.

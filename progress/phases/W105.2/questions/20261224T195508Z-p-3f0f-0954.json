@@ -1,8 +1,0 @@
-{
-    "question":  "How does the page show a reader failure without showing a path?",
-    "answer":  "It says that the session reader exited with a code; the reader\u0027s own first line, which can name a file, goes to the server\u0027s error stream only.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T19:55:08Z"
-}

@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: 7 findings, 1 in a measured fact: two section 1 counts (subagent files, lines) moved because records with no timestamp passed the cut; the rest are gaps in the spec (run order source, registering verbs, worktrees, forked sessions, abandoned phases with no verdict) and one plan step already made",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T15:24:03Z"
-}

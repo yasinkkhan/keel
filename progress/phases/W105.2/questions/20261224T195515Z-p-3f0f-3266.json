@@ -1,8 +1,0 @@
-{
-    "question":  "When does the server look again after the reader failed?",
-    "answer":  "Not until a transcript moves or the server restarts, so a permanent fault does not start a process every minute.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T19:55:15Z"
-}

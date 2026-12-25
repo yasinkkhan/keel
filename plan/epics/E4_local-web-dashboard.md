@@ -132,6 +132,8 @@ then W104's planning phase, W104.0.
 - 2026-12-24: W104 closed as delivered, in two releases, `v0.101.0` and `v0.102.0`. It answers two of
   section 7's questions, both measured at W104.2: the browser's cache kept no copy of an API response,
   and a change reached the page in about 4 s on a small project and about 10 s on keel.
+- 2026-12-24: W105 closed as delivered, released as `v0.103.0`. Section 7's question on a shared project
+  is answered there.
 
 ## 5. Workstream manifest
 

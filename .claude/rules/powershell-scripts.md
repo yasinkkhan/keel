@@ -99,6 +99,11 @@ adds the pattern; that hook never refuses.
   errors; call `gh` and `git` through `Invoke-Native`, or set `Continue` around the call, and let the
   exit code decide. Example: a `gh` call closed the issue and exited 0, yet raised an error, so the
   script's own success line never ran. **Hook:** `Test-MergeUnderStop`.
+- A child `powershell.exe` started with `-EncodedCommand` writes progress records and uncaught errors
+  to a redirected error stream as XML, so its first line reads `#< CLIXML` and not the message;
+  `-OutputFormat Text` does not stop it, and `-File` or `-Command` does not do it. Start the child with
+  `-File`, or take the text out of the XML. Example: a server printed `#< CLIXML` as the reason a child
+  failed.
 - Windows PowerShell decodes a native command's output with `[Console]::OutputEncoding`, code page 437
   here, so non-ASCII text is mangled and storing it writes the mangling down; set UTF-8 around the
   call, once, in `Invoke-Native`, and never remove it or copy it to a call site. Example: an issue

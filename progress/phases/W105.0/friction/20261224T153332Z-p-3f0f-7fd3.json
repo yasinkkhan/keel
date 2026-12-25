@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: 1 failing finding, in a measured fact: section 1 said four projects have no transcript folder, and two have a folder holding no transcript; 4 noted items that decide nothing",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T15:33:32Z"
-}

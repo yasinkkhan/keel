@@ -1,8 +1,0 @@
-{
-    "question":  "What does a card say of an enact that sent nothing (N/A or DEFERRED), or whose verdict was recorded again later?",
-    "answer":  "The spec gives one mark, \u0027sent something out\u0027, for every recorded enact; for an N/A that is untrue. The card says \u0027sent something out\u0027 when the matching verdict is DONE, \u0027nothing to send out\u0027 for N/A, \u0027sending held back\u0027 for DEFERRED, and \u0027enact step recorded\u0027 where no verdict matches. This replaces the earlier entry; it is shown at the human gate as a departure from the spec\u0027s wording.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T20:01:08Z"
-}

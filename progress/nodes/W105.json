@@ -6,10 +6,10 @@
     "goals":  [
                   "G1"
               ],
-    "status":  "PLANNED",
+    "status":  "DELIVERED",
     "created":  "2026-12-10T01:40:20Z",
     "revisedAt":  null,
-    "closedAt":  null,
+    "closedAt":  "2026-12-25T01:54:54Z",
     "abandonedReason":  null,
     "abandonedAt":  null,
     "order":  2.90625,
@@ -19,7 +19,15 @@
                       "at":  "2026-12-24T01:28:50Z"
                   }
               ],
+    "phaseStages":  {
+                        "W105.0":  "delivered",
+                        "W105.1":  "delivered",
+                        "W105.2":  "delivered"
+                    },
+    "handedOver":  {
+
+                   },
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T01:28:50Z"
+    "at":  "2026-12-25T01:54:54Z"
 }

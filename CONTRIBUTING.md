@@ -42,6 +42,10 @@ move with the change.
   show <tag>:plugins/<name>/.claude-plugin/plugin.json`), the plugin already carries the release's
   bump: a further change to it needs its `CHANGELOG.md` entry staged and no manifest. Otherwise the
   change stages a bump in both manifests, and the commit gate refuses it while either is unstaged.
+- Before a verify round, re-take every statement in the changelog entry and in the changed skill's
+  `SKILL.md` against what was built, the sentences the change did not touch included, since a change can
+  make an old sentence false. Example: two verify rounds in a row failed on two `SKILL.md` sentences
+  each, while the code passed both times.
 - A release note for a detector says what was tested and lists, as known limits, what it does not
   see; never describe the detector in general, which promises more than the tests showed.
 

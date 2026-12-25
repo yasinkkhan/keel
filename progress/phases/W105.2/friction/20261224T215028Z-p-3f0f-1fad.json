@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: 2 findings that fail C12, both statements in SKILL.md re-taken against the page: what a gray dot means, and that every line carries its stage (an abandoned phase\u0027s no-session line did not). 2 more noted that decide nothing: a child\u0027s uncaught error leaves an empty reason, and a phase added after a reading waits for a transcript to move. No measured figure was wrong.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T21:50:28Z"
-}

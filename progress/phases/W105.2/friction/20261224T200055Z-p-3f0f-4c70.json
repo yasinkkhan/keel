@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 1 triggered by plan: 8 findings, 0 in a measured fact: no transcript stamp before a first run; a repaired reader not reaching stored records; stored start tied to a deleted source; next mark and stage missing from the plan; the sent-out mark not as the spec words it; a phase only abandoned here read as having no session; two kinds of undated phase given one wording; planned phases\u0027 cost worded against D7",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T20:00:55Z"
-}

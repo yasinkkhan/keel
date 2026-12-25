@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: Round 1 returned PASS on all thirteen checks and 4 further findings, 1 in a measured fact: a fork whose copy ends on a prompt with no response takes its start, days and modes from the first session, which investigation.md section 1 denied. Also: a fork with nothing of its own got a record, synthetic notes counted as unpriced responses, and -Pat for -Path was not read. All four are being repaired before the records start being kept.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T17:09:26Z"
-}

@@ -1,8 +1,0 @@
-{
-    "question":  "Does a forked session\u0027s transcript hold the earlier responses with the same ids, and can a copy be told from the original?",
-    "answer":  "Yes, same ids and times, and nothing marks the copy (one real fork measured). So each stored record keeps a short hash per response it counted, which the approved record did not name; it is shown at the human gate.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-24T16:33:08Z"
-}
