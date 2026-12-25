@@ -1,0 +1,8 @@
+{
+    "question":  "Do permission prompts and questions reach a program that hosts Claude Code headless, and how is a page-started session found again?",
+    "answer":  "Yes, through --permission-prompt-tool stdio, measured on 2.1.357; its transcript carries entrypoint sdk-cli and the first message word for word. The value stdio is in no public page, so an update could change it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T02:16:45Z"
+}
