@@ -592,6 +592,16 @@ workstream to plan stays refused on the page, recorded as D18 of the spec.
 **GitHub's suites run** for `f686a47` had started and not ended when this was written; no check of this phase rests on it.
 The page of the run: `gh run view 51812633886`.
 
+**Added after delivery, 2026-12-25: GitHub's suites run failed, on a defect in what this phase shipped.** Run
+51812633886 for `f686a47` ended in failure: fifteen suites passed and `scripts/test-dashboard-runner.ps1` did not. No
+session starts on a machine where Windows gives no Documents folder. `Start-KrProcess` in `keel-runner.ps1` joins
+`[Environment]::GetFolderPath('MyDocuments')` with the module folder's name, and that call answers an empty text when the
+folder does not exist, as on GitHub's runner under the suite's scratch user folder. Reproduced here with the Music folder,
+which gives the same empty text and the same message; the Documents folder of this machine exists, so no local run
+showed it. The run's other failures in that suite look like consequences of no session starting, which is not proven.
+Neither the plan review, the 72 rows nor the verifier could see it on this machine. The repair is the first item of
+W106.2's prompt.
+
 **Next phase's prompt:** `plan/prompts/W106.2-prompt.md`, registered with `revise-phase -Phase W106.2 -PromptPath
 plan/prompts/W106.2-prompt.md`.
 

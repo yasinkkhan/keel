@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 8d30adae0570bb42
+Inputs hash: dbd7d1991acc3319
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -122,7 +122,7 @@ W105 - The dashboard shows each workstream's session history and each phase's co
 - 9. Was it worth it
 
 ### `plan/workstreams/W106_sessions-from-the-page.md`
-W106 - Phase sessions are started, answered and reopened from the dashboard  (51821 bytes, modified 2026-12-25, sha 0ddffba1c9b8)
+W106 - Phase sessions are started, answered and reopened from the dashboard  (52775 bytes, modified 2026-12-25, sha 203ebda9d493)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -373,7 +373,7 @@ W106.1 - the runner  (17351 bytes, modified 2026-12-24, sha 79bbdce5a52b)
 - Do not
 
 ### `plan/prompts/W106.2-prompt.md`
-W106.2 - the page  (15208 bytes, modified 2026-12-25, sha d164a6b0ce79)
+W106.2 - the page  (16265 bytes, modified 2026-12-25, sha 3822fa36979d)
 - Start here
 - What this phase changes
 - What is already true
