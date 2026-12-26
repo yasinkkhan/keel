@@ -1,0 +1,8 @@
+{
+    "question":  "Where are the project order and the archived names kept?",
+    "answer":  "In the server settings file: the browser must never hold the name of a quarantined project (SKILL.md, What the browser keeps).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T16:38:09Z"
+}

@@ -1,10 +1,10 @@
 {
-    "stage":  "investigating",
+    "stage":  "delivered",
     "waitingOn":  null,
     "reviewOn":  null,
-    "iterations":  0,
+    "iterations":  2,
     "abandonedReason":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-26T15:59:55Z"
+    "at":  "2026-12-26T17:03:01Z"
 }

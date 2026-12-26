@@ -1,0 +1,22 @@
+{
+    "id":  "W107.1",
+    "ws":  "W107",
+    "scope":  "The five items built and released together: projects ordered by grip or arrow keys, a page-only archive, a session with no phase in a project, a New project button that runs keel setup in a folder of the dashboard, and colour schemes; suite rows for each, a paid row that creates a scratch project from the button, the skill text and the release cut",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W107.1-prompt.md",
+    "created":  "2026-12-26T16:59:57Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T17:01:08Z"
+}

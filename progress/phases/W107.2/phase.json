@@ -1,0 +1,22 @@
+{
+    "id":  "W107.2",
+    "ws":  "W107",
+    "scope":  "The whole dashboard in regular use: the operator does ordinary keel work through the released page on at least two separate days, starts a new project from the button, and has two sessions open in two projects at once; what was wrong, missing and right is recorded and each defect filed as a signal",
+    "actor":  "self",
+    "runOrder":  2,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-26T17:00:06Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T17:00:06Z"
+}

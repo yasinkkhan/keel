@@ -1,6 +1,6 @@
 # E4 - keel has a local web dashboard
 
-**Status: PLANNING - 4 of 4 build areas decomposed.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-24
+**Status: PLANNING - 4 of 4 build areas decomposed.** · **Created:** 2026-12-09 · **Last updated:** 2026-12-26
 
 **Groups:** the dashboard investigation and the build workstreams it decides: a read-only page of the plan, the session history and cost, sessions started from the page, and the items the copy never built
 **Parent:** project root
@@ -136,6 +136,8 @@ then W104's planning phase, W104.0.
   is answered there.
 - 2026-12-26: W106 closed as delivered, released as `v0.104.0`. Section 7's two questions marked W106 were
   answered at W106.0.
+- 2026-12-26: W107.0 delivered: W107 is planned in two phases (D21 to D24); record
+  `progress/phases/W107.0/artifacts/delivery-record.md`.
 
 ## 5. Workstream manifest
 
@@ -186,6 +188,10 @@ KEEL: order of keel - 8 unfinished workstream(s), 0 placed phase(s)
 | **D18** | 2026-12-24 | On a project's page the day-by-day list of W105 comes first; the tree stays below it, folded at first, and the lanes stay. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W105.0's Q2 ("proceed with recommendation"), answering section 9's question. Rejected: the list replacing the tree; the tree first with the list below it. |
 | **D19** | 2026-12-24 | A session started from the page in a project that already has one open starts only after a warning that names the open one and what it works on, and a confirm. Sessions open in an editor or a terminal count. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W106.0's Q1 ("proceed with recommendation"). The state tool locks its own writes and nothing locks a project's other files. Rejected: refusing it, since an idle session would block Start; a copy of the folder for each session. Cost kept: once confirmed, two sessions can still clash. |
 | **D20** | 2026-12-24 | Widens the done-means of W106 in section 4: Start works on whatever the project names as next, so a workstream's close-out and a workstream still to plan have it too, not phases alone. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-24, approving option A put to them at W106.0's Q2 ("proceed with recommendation"). Rejected: phases only, which would send them back to a terminal at the end of every workstream. |
+| **D21** | 2026-12-26 | D13 stands: the one trial of the whole dashboard comes after W107's items are built. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-26, choosing option B in their own word ("B") at W107.0's Q1. W106's close-out had asked W107's planning to weigh the order again, since nobody had used the page. Rejected: the trial first, which was recommended; reordering and hiding first, then the trial. Cost kept: as D13. |
+| **D22** | 2026-12-26 | Answers D15's first question: a session with no phase starts only in the folder of a keel project on the page's list. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-26, at W107.0's Q2, in their own words: "only my keel projects, proceed with recommendation". Claude Code started by a program does not ask whether a folder is trusted, and a folder's own hook was seen to run unasked. Rejected: also folders listed by hand; any existing folder. |
+| **D23** | 2026-12-26 | Answers D15's second question and widens W107's done-means: the home page has a New project button. It starts a session in an empty folder of the dashboard's own, with what the operator typed, and keel's existing setup asks where the project goes and makes it. Amends D11 and D17: the server also makes that folder. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-26, at W107.0's Q3: they want "a button that can be used to create a new project instead of having to do it in the terminal", since keel should "become something others can use", and approved this design put to them ("Yep proceed with this plan"). Rejected: no button, first recommended; a parent folder written into the settings file by hand. |
+| **D24** | 2026-12-26 | Amends D13 on what the trial runs from: this repository's own `plugins` folder, where the operator's Claude Code reads keel, as long as it equals the released tag on each day of use. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-26, approving option A put to them at W107.0's human gate ("approved, run the trial from this repository, proceed with recommendation"). Rejected: a separate installed copy, which would also test installing keel. Cost kept: installing is not tested. |
 
 ## 7. Open questions
 
@@ -270,3 +276,7 @@ decides (D15); "left out" means not built. No item was already there whole; "Nex
 
 **Done means, amended (D13):** W104 no longer needs a real-use phase, and also needs W104.5 released.
 W105 and W106 need no real-use record. W107 also needs the trial of the whole dashboard recorded.
+
+**Done means, amended (D22, D23, 2026-12-26):** W107 also needs a New project button on the home page. Section 9's two
+items marked "ask" are answered: plain sessions in any existing folder are left out, and a new project from the home
+page is W107's.

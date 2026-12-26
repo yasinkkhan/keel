@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: a238fec7b2021891
+Inputs hash: d1f919b2e1c650cc
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -15,7 +15,7 @@ read the document, or measure with keel-state.ps1.
 ## charter
 
 ### `CHARTER.md`
-keel - the tooling itself  (5741 bytes, modified 2026-12-01, sha 5bb30ce46173)
+keel - the tooling itself  (6295 bytes, modified 2026-12-26, sha eaba918e1f72)
 - 1. What keel is
 - 2. What "done" means
 - 3. Scope boundary
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (28717 bytes, modified 2026-12-26, sha a9fc6d159b94)
+E4 - keel has a local web dashboard  (31309 bytes, modified 2026-12-26, sha a43ef4d882ee)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -135,6 +135,21 @@ W106 - Phase sessions are started, answered and reopened from the dashboard  (62
 - Delivery record - W106.1 (appended 2026-12-25, from `progress/phases/W106.1/artifacts/delivery-record.md`)
 - Delivery record - W106.2 (appended 2026-12-25, from `progress/phases/W106.2/artifacts/delivery-record.md`)
 - Delivery record - W106.3 (appended 2026-12-26, from `progress/phases/W106.3/artifacts/delivery-record.md`)
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W107_the-dashboards-last-items.md`
+W107 - The dashboard's last items are built together, then the whole dashboard is used  (27986 bytes, modified 2026-12-26, sha e29523f1272a)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W107.1 - the five items, and the release
+- Phase W107.2 - the whole dashboard in regular use
+- Delivery record - W107.0 (appended 2026-12-26, from `progress/phases/W107.0/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -387,6 +402,17 @@ W106.2 - the page  (16265 bytes, modified 2026-12-25, sha 3822fa36979d)
 
 ### `plan/prompts/W106.3-prompt.md`
 W106.3 - after a stop, images, and the release  (14991 bytes, modified 2026-12-25, sha a857b1a6a3c1)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W107.1-prompt.md`
+W107.1 - the five items, and the release  (15837 bytes, modified 2026-12-26, sha 0ec497d9c013)
 - Start here
 - What this phase changes
 - What is already true

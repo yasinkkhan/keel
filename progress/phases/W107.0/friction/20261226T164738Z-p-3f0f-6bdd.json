@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: Round 1: 5 findings, 1 deciding (the spec offered a Start on a machine registered as no one, against E4 D2), 1 in a measured fact (three dashboard suites, not two); C1 to C7 passed; all repaired",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T16:47:38Z"
+}

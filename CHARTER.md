@@ -1,6 +1,6 @@
 # keel - the tooling itself
 
-**Created:** 2026-12-01 · **Last updated:** 2026-12-01
+**Created:** 2026-12-01 · **Last updated:** 2026-12-26
 **Config:** `keel.json` - git: yes · tracker: none · quarantine: no · progress: shared through this repo
 
 > **Two charters live in this repo, and they are different documents.**
@@ -80,6 +80,7 @@ their own documents under `plan/`.
 | **C3** | 2026-11-27 | Public records never carry a private-names entry or a user folder path. The commit and push checks refuse both, and every machine that writes keel's records holds the private-names list. | **Proposed by the planning session.** Recorded as E3 D10. |
 | **C4** | 2026-11-30 | Ids continue from the frozen records: W92 to W95 keep their numbers here and new work starts at W96. | **Decided by the operator**, 2026-11-30, approving option A put to them at W92's planning. Recorded as W92 spec D2. |
 | **C5** | 2026-12-01 | Amends E3 D3 for checks on GitHub: the twelve suites run on GitHub after a push to `main` that changes code, a records-only push runs none, and a release waits for GitHub's result; the push itself keeps the quick checks, private names and user paths among them. Outside pull requests, templates and a security policy stay with the later epic. | **Decided by the operator**, 2026-12-01, approving option 1 put to them on this point during W92.3's plan gate ("proceed with recommendation"), whose text said the work "would amend D3 as your decision"; the sentence on what stays with the later epic is the planning session's reading. Recorded as E3 D13 and W96 spec D1 to D3 and D9. |
+| **C6** | 2026-12-26 | Work on keel is planned as fewer, fuller builds, and the operator tests the result in regular use at the end, not one feature at a time. The suites and the fresh verifier still run in every phase. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-26, in their own words at W107's planning: "it's better to just build something more complete and then test it in regular use ... I would normally agree, but I want to avoid doing that for Keel projects in general." The second sentence is the planning session's reading. |
 
 ## 7. Open questions
 
