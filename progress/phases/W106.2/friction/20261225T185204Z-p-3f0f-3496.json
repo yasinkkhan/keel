@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: 1 failing check and 1 false sentence, both the same measured fact: C11, Edge keeps text typed in the session panel in its profile (session file, Web Data), and SKILL.md and app.js said it does not; plus 2 gaps in suite rows that decide nothing",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T18:52:04Z"
-}

@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "GitHub\u0027s suites run failed after the push: no session starts where Windows gives no Documents folder. Every local run and the verifier passed because this machine has one. A new suite was pushed to main without first being run on GitHub\u0027s runner from a temporary branch.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T17:33:30Z"
-}

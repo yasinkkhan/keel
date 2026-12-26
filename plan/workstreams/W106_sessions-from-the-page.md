@@ -1,6 +1,6 @@
 # W106 - Phase sessions are started, answered and reopened from the dashboard
 
-**Status: PLANNED - no phase delivered yet.** · **Created:** 2026-12-24 · **Last updated:** 2026-12-24
+**Status: DELIVERED 2026-12-26 - closed out; every phase delivered.** · **Created:** 2026-12-24 · **Last updated:** 2026-12-26
 
 **Parent:** E4 (`plan/epics/E4_local-web-dashboard.md`)
 **Goals:** G1, G7
@@ -721,8 +721,33 @@ Remaining phases: no phases remain
 
 - Whether a permission can wait for hours without the session giving up: W106.1 measures ten minutes, and
   W107's trial shows the rest.
+  Answered in part 2026-12-25 by W106.1 (its delivery record): one left waiting 610 s was still answered.
+  Hours are not measured.
 - W105's question, whether tying a session to a phase by its commands holds side by side: W106.2-C9.
+  Answered 2026-12-25 by W106.2-C9: it holds for two made-up sessions side by side, each keeping its own
+  phase and cost. Two real ones have not been read; W107's trial runs them.
 
 ## 8. Process lessons
 
+- None kept here. The two lessons this work gave apply to any phase, so they are rules:
+  `CONTRIBUTING.md`, "Pushing", and `.claude/rules/shell-and-measurement.md`, "Writing files and commands".
+
 ## 9. Was it worth it
+
+*Judged 2026-12-26 at close-out.* **Standard used:** rung 2, the charter's *What "done" means* with the
+goals W106 claims, G1 (a large project's plan survives sessions, compaction and months of gaps) and G7
+(several people work on one project without losing each other's work); rung 1 is unavailable because the
+charter has no *Why this is worth doing* section, and this broader standard is the weaker test.
+
+**Did it achieve what it was for? It was built as planned; whether it helps is not judgeable yet.** The
+epic's done-means for W106, as amended, is met: a released page starts, resumes and reopens phase sessions
+and answers their permission prompts and questions, and the paid rows run only under `-Live`. Re-taken at
+close-out, `git ls-remote` shows `release` and `v0.104.0` at `5149b5f`, and GitHub's suites run 51953625898
+on that commit succeeded. Nobody has used it: this machine has no `%USERPROFILE%\.keel\dashboard\settings.json`,
+the file the server writes when a page session starts. For G7 it refuses another person's phase and never
+opens one session twice, which the suites show and no shared use has.
+
+**Is the order still right?** Yes: W107 (the unbuilt items, then the one trial of the whole dashboard) next,
+then W94, W95 and W100, as placed. What changed: three workstreams of dashboard are now built and none has
+been used by hand, so the trial at the end of W107 is worth more than any item before it. W107's planning
+should weigh how much to build ahead of it. Nothing is proposed for dropping.

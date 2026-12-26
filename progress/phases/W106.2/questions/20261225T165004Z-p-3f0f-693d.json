@@ -1,8 +1,0 @@
-{
-    "question":  "Where a page session already works on an item, does the page still offer Start or Continue?",
-    "answer":  "Yes, beside Open session: check C1 asks for a control exactly where the server would start one, and the server does so after its warning.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T16:50:04Z"
-}

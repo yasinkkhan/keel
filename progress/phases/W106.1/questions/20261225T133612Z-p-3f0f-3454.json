@@ -1,8 +1,0 @@
-{
-    "question":  "How is the model list asked for without running the operator\u0027s session-start hooks each time?",
-    "answer":  "With --safe-mode: same 15 models and effort levels as without it, no hook message, 0.4 s instead of 2.2 s (scratch g2.out).",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T13:36:12Z"
-}

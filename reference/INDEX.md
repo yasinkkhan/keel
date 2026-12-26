@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 8bf7d9be920e5aa9
+Inputs hash: a238fec7b2021891
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -38,7 +38,7 @@ E3 - keel is one public repo, built as a product  (21396 bytes, modified 2026-12
 - 8. Session log
 
 ### `plan/epics/E4_local-web-dashboard.md`
-E4 - keel has a local web dashboard  (28588 bytes, modified 2026-12-24, sha 10e97be0c936)
+E4 - keel has a local web dashboard  (28717 bytes, modified 2026-12-26, sha a9fc6d159b94)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -122,7 +122,7 @@ W105 - The dashboard shows each workstream's session history and each phase's co
 - 9. Was it worth it
 
 ### `plan/workstreams/W106_sessions-from-the-page.md`
-W106 - Phase sessions are started, answered and reopened from the dashboard  (60382 bytes, modified 2026-12-26, sha fbd6e981ee97)
+W106 - Phase sessions are started, answered and reopened from the dashboard  (62441 bytes, modified 2026-12-26, sha 67e084ba7bd1)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -598,6 +598,11 @@ Handoff - run-w105-0-the-planning-phase-of-w105-each-works  (1270 bytes, modifie
 
 ### `plan/handoffs/p-3f0f-run-w106-0-the-planning-phase-of-w106-phase-sess.md`
 Handoff - run-w106-0-the-planning-phase-of-w106-phase-sess  (1198 bytes, modified 2026-12-24, sha 9b7dff77986a)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w107-0-the-planning-phase-of-w107-the-dashbo.md`
+Handoff - run-w107-0-the-planning-phase-of-w107-the-dashbo  (1558 bytes, modified 2026-12-26, sha 64d9b332cffa)
 - Next
 - Why this is next
 

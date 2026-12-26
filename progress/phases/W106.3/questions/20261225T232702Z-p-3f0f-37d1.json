@@ -1,8 +1,0 @@
-{
-    "question":  "What limits do pasted images get?",
-    "answer":  "20 images, 10 MiB each, 20 MiB a message: Claude Code 2.1.357 took a single image of 11 MB and messages of 21 and 22 MB.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T23:27:02Z"
-}

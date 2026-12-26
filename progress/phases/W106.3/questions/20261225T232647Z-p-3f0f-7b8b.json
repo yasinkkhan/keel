@@ -1,8 +1,0 @@
-{
-    "question":  "Which record does a resumed session go on from when its transcript branches?",
-    "answer":  "The record the last last-prompt names, unless the last user or assistant record of the file descends from it, or it is not in the file; then that last one. 12 edited copies of a real transcript and the two of the planning phase all fit.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T23:26:47Z"
-}

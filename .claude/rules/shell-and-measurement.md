@@ -170,6 +170,10 @@ a rule marked **Check**, `scripts/check-suite-docs.ps1` refuses the mistake at c
   a verifier's probe printed rows of real history; a fresh profile was then counted at 755 web
   addresses, and at 4 when started with the dashboard suite's flags, `--disable-sync` among them.
 
+- List the keys of a file under `%USERPROFILE%\.claude`, never its values: some hold live tokens, and a
+  printed value stays in the session's transcript. Example: a listing of the open-session files' values
+  printed Claude Code's local peer tokens into the session.
+
 ## Commits and pushes
 
 - A killed push proves nothing: the local `origin/<branch>` ref is a cache. Settle it with

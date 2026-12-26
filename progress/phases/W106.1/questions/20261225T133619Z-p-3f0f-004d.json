@@ -1,8 +1,0 @@
-{
-    "question":  "Whose session is it when one project\u0027s folder holds another project\u0027s?",
-    "answer":  "The deepest known project folder that holds the session\u0027s working directory; the spec\u0027s check asks that a session in another project draw no warning.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T13:36:19Z"
-}

@@ -114,6 +114,11 @@ needs no release.
   that changes a path outside the records paths (`keel.json`, `CHARTER.md`, `plan/`, `record/`,
   `reference/`, `progress/`, and a docs root `keel.json` declares), not after a push holding only
   those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour.
+- Run a new suite, or one that now starts processes or reads system folders, on GitHub's runner from a
+  temporary branch before it is pushed to `main`, with the branch's workflow cut to that suite so it
+  takes minutes; delete the branch afterwards. A local run cannot show what only the runner lacks.
+  Example: a new suite passed every local run and a fresh verifier, then failed on `main`, because the
+  runner gives no Documents folder; from a branch, the repair took two runs of under three minutes.
 - Read a run with `gh run list --workflow suites.yml` and `gh run view <id>`, and a failure with
   `gh run view <id> --log-failed`. A failed run is answered by a follow-up commit; nothing blocks the
   push it ran after, so read the run before building on it.

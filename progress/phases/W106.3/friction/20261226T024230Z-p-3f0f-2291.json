@@ -1,7 +1,0 @@
-{
-    "kind":  "rework",
-    "detail":  "iteration 2 triggered by verify: Round 1: 1 failing check of 11 (C7), 2 causes, neither in a measured fact and neither in the product: a paid test row rejected the right answer \u0027Red, then blue.\u0027; a timing row outside this phase\u0027s diff failed once in three runs on a loaded machine. Plus 2 small wrong sentences, one in a comment and one in the skill text, repaired too.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-26T02:42:30Z"
-}

@@ -1,8 +1,0 @@
-{
-    "question":  "How long does Claude Code keep a conversation in its prompt cache, and which time does a session have?",
-    "answer":  "One hour on a Claude subscription within plan usage, five minutes otherwise, restarted by each request that hits it (Claude Code docs, page prompt-caching, read 2026-12-25). Which one is read from the session\u0027s own responses, whose usage says for how long each write was made; where a session does not say, the page takes five minutes and says it is assumed.",
-    "resolvedBy":  "agent",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T16:49:57Z"
-}

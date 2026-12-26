@@ -134,6 +134,8 @@ then W104's planning phase, W104.0.
   and a change reached the page in about 4 s on a small project and about 10 s on keel.
 - 2026-12-24: W105 closed as delivered, released as `v0.103.0`. Section 7's question on a shared project
   is answered there.
+- 2026-12-26: W106 closed as delivered, released as `v0.104.0`. Section 7's two questions marked W106 were
+  answered at W106.0.
 
 ## 5. Workstream manifest
 

@@ -1,7 +1,0 @@
-{
-    "kind":  "gap",
-    "detail":  "The paid rows\u0027 cleanup looked in the .keel and .claude folders alone; a plugin the session loaded had left two files in Temp named after the scratch project. The row nothing-left-behind passed over them. Cleanup and row now cover Temp.",
-    "by":  "p-3f0f",
-    "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T14:31:06Z"
-}
