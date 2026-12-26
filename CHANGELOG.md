@@ -20,8 +20,16 @@ changed and why.
     The mode can be changed there. The message that waits is marked, with a link to it when out of view.
   - **The home list has a line for each of these sessions that waits** for a permission, an answer or a
     reply, and the menu counts it. A session waits for a reply whenever its turn is over.
-  - **Nothing a session said, and nothing typed to one, is in an address or kept by the browser.** What is
-    typed and not sent goes when the page closes.
+  - **Images can be pasted into a reply**: up to 20, each PNG, JPEG, GIF or WebP and at most 10 MB, 20 MB
+    together, each shown small with Remove. A reply may hold images alone.
+  - **After the server was stopped, an item says what its session was doing**: "stopped while waiting on
+    you", with the first line of its last message, its question or the tool it asked for, or "stopped
+    mid-work". Its panel shows the earlier conversation.
+  - **Reopen goes on with that session** under its own id. It is offered only for a session this server
+    started, whose transcript is there and begins as the server began it, and which no process holds;
+    otherwise the reason stands there. A session ended from the page can be reopened too.
+  - **Nothing a session said, and nothing typed or pasted to one, is in an address or kept by the browser.**
+    What is not sent goes when the page closes.
   - **It starts a session for what a project names as next** (a phase, a close-out or a workstream to
     plan), or for a phase whose only reason is that another comes first or is tied with it. It refuses the
     rest with the state tool's reasons. A request names an item and never a text: the server writes the
@@ -38,18 +46,21 @@ changed and why.
     a cap on its body.
   - **The server now writes one file**, `%USERPROFILE%\.keel\dashboard\settings.json`: the last choices,
     one line per session it started, and `denyServers`, the names of MCP servers to keep out of these
-    sessions. It holds no text of a session.
+    sessions. It holds no text of a session. **It opens the transcripts of the sessions it started**, and no
+    other's; a transcript is read again only when it changed, from where the last read stopped.
   - **Sessions end with the server**, however it ends, so start it from a terminal and not from a Claude
     Code session.
   - **`-Claude <path>`** names the `claude.exe` to use. **`keel-runner.ps1`**, in the skill's `wrappers`
     folder, holds all of this; the server exits 2 without it.
   - **Known limits.** Sessions are hosted through `--permission-prompt-tool stdio`, which Claude Code's
-    public pages do not describe, so an update of Claude Code may change it. A session open on another
-    machine is not seen.
+    public pages do not describe, so an update of Claude Code may change it, and the same holds for a
+    transcript's shape. A session open on another machine is not seen. A session cut off while a tool that
+    only reads was running is said to have asked for that tool. Claude Code leaves the images it is sent in
+    `%TEMP%\claude`.
   - **`scripts/test-dashboard-runner.ps1`** is the suite, with a stand-in for Claude Code, run by section
     31 of `scripts/check-suite-docs.ps1 -Strict`. `-Live` runs paid rows against the installed Claude
-    Code, by hand only. `scripts/test-dashboard.ps1` has the page's rows, in a part of their own,
-    `-Only talk`.
+    Code, by hand only. `scripts/test-dashboard.ps1` has the page's rows, in two parts of their
+    own, `-Only talk` and `-Only stop`.
 
 ## marketplace 0.103.0 - 2026-12-24
 

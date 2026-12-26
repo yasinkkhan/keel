@@ -1,0 +1,8 @@
+{
+    "question":  "Does the branch rule hold where parallel tool calls fork a transcript?",
+    "answer":  "Not as first written. Measured on 6 edited copies: the session goes on from the end of the file when it descends from the same response\u0027s calls. The rule was replaced; this supersedes the first logged answer on branches.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T23:37:31Z"
+}

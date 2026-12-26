@@ -387,7 +387,7 @@ body {
 .act .act-start { background: var(--accent); color: #fff; }
 .act button:disabled, .talk button:disabled { opacity: 0.5; cursor: default; }
 .act button:focus-visible, .talk button:focus-visible, .session-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.act-why, .act-status { display: inline-block; color: var(--muted); }
+.act-why, .act-status, .act-stopped, .act-not, .talk-not { display: inline-block; color: var(--muted); overflow-wrap: anywhere; }
 .session-link { color: var(--accent); }
 .act-open, .act-error {
   margin: 4px 0;
@@ -401,6 +401,8 @@ body {
 .act-error { color: var(--warn); }
 .act-open ul { margin: 2px 0; padding-left: 18px; }
 .act-open button { margin: 4px 6px 0 0; }
+.talk-again { margin-bottom: 4px; font-size: 12px; }
+.talk-again > * { margin-right: 6px; }
 
 /* A session in the side panel: its head, what was said, and the reply box, filling the height */
 
@@ -464,5 +466,9 @@ body {
 .md th, .md td { padding: 2px 6px; border: 1px solid var(--line); text-align: left; }
 .md code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px; }
 .talk-foot { flex: none; }
+.talk-images { display: flex; flex-wrap: wrap; gap: 6px; max-height: 25vh; margin-bottom: 4px; overflow-y: auto; font-size: 12px; }
+.talk-images[hidden] { display: none; }
+.talk-image { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 3px; background: var(--bg); }
+.sent-images { color: var(--muted); font-size: 12px; }
 .talk-box { width: 100%; min-height: calc(2lh + 6px); max-height: 40vh; }
 .talk-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; font-size: 12px; }

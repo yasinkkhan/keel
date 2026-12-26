@@ -1,10 +1,10 @@
 {
-    "stage":  "planned",
+    "stage":  "enacting",
     "waitingOn":  null,
     "reviewOn":  null,
-    "iterations":  0,
+    "iterations":  2,
     "abandonedReason":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-25T03:22:11Z"
+    "at":  "2026-12-26T13:19:58Z"
 }

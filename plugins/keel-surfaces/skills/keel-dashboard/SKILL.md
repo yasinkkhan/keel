@@ -1,6 +1,6 @@
 ---
 name: keel-dashboard
-description: Starts keel's local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". The page also starts a Claude Code session for what a project names as next and carries the conversation: replies, permissions, questions, stop and end. The dashboard itself changes no project and no state: it writes its own settings file, and the session reader it runs keeps one small record per session, both under .keel and with no text of a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
+description: Starts keel's local dashboard - a page in the browser that lists every keel project on this machine and, on one home list, what needs the operator in each (warnings, overdue and chase lines, work not pushed, phases waiting at the human gate), with a page per project that opens on its Claude Code sessions by day, what each did and cost at list price, then what is next and every unfinished phase in run order, and below that the plan as a tree and as lanes with each phase's owner, gates, cost and reasons, and a phase's prompt and plan. Use when the operator asks to "open the dashboard", "show keel in the browser" or "see all my projects at once". The page also starts a Claude Code session for what a project names as next and carries the conversation: replies with pasted images, permissions, questions, stop and end. Stopping the server ends the sessions it started, so it is started from a terminal; once started again, the page says what each was doing and reopens it with its earlier conversation. The server itself changes no project and no state: it writes its own settings file and opens the transcripts of the sessions it started, and the session reader it runs keeps one small record per session, both under .keel and with no text of a session. It listens on 127.0.0.1 only and refuses every request without the key printed when it starts. Windows only.
 ---
 
 # The dashboard
@@ -70,14 +70,16 @@ changed in the project's own transcript folders or in one whose name begins as t
 reading of a project can take a minute. Every text is shown as text, never as markup.
 
 **The server writes one file**, its settings (see "Sessions the server starts"): not a state file, not a
-project file, not a log, not a cache. The session reader it runs writes its records, and only those; see
+project file, not a log, not a cache. **It opens the transcripts of the sessions it started** and of no
+other, to say what a stopped one was doing and to show its conversation; what it reads there is kept in
+memory only. The session reader it runs writes its records, and only those; see
 "The record of each session" below. The server never changes a project's state itself; a session it starts
 does, through keel's gates.
 
 **What the browser keeps.** The addresses it opens, in its history; and, in its local storage, the
 page's own choices: whether the menu is shown, the side panel's width, and which headings are folded
 in each project, under the project's name. An address names a session by its id; nothing a session said
-and nothing typed to one is in an address or kept by the browser. A project with `quarantine` on, or whose setting cannot be
+and nothing typed or pasted to one is in an address or kept by the browser. A project with `quarantine` on, or whose setting cannot be
 read, is named in its address by a code (`#p=q-<16 hex characters>`) that stays the same at every
 start, and its folds last only until the page closes or is reloaded, so neither its history nor its
 storage gains the name from the page's own links. An address typed with that project's name still
@@ -99,7 +101,10 @@ session in the side panel:
   has no answer yet. Nothing is sent until every question has one.
 - **Stop** ends the turn and the session goes on. **End** ends the session at once, with no second question.
   **Close**, or closing the page, ends nothing: the item's link opens the session again. Text typed and
-  not sent is lost when the page closes.
+  images pasted but not sent are lost when the page closes.
+- **Paste an image** into the reply box with Ctrl+V. It is shown small above the box, with **Remove**. A reply
+  holds at most 20 images, each PNG, JPEG, GIF or WebP and at most 10 MB, 20 MB together, and needs no
+  text. When one is refused the page says why. While a question is open no image can be sent.
 - **The cache line** says whether the next reply is probably cheap. The cache of a conversation lives one hour
   after its last response on a Claude subscription within its usage, and five minutes otherwise
   (https://code.claude.com/docs/en/prompt-caching, read 2026-12-25). The server reads from the responses
@@ -114,7 +119,7 @@ session in the side panel:
   another only after a warning that names it and a confirm. Two sessions in one folder can overwrite
   each other's files. A session that a running process holds is never opened a second time.
 - **They end with the server.** Stopping it, or closing its terminal, ends every session it started, at
-  once and in the middle of a turn. Work already in files stays.
+  once and in the middle of a turn. Work already in files stays, and see "After a stop" below.
 - **They use the account Claude Code is signed in with**, and cost what any session costs.
 - **The settings file**, `%USERPROFILE%\.keel\dashboard\settings.json`, holds the last mode, model and
   effort chosen and one line per session started: its id, project, item, which of the four messages, and
@@ -122,6 +127,26 @@ session in the side panel:
   starts until it is mended or removed.
 - **To keep an MCP server out of these sessions**, for example a connector that hides a plugin's server of the
   same kind, add its name to that file by hand: `"denyServers": ["<name>"]`.
+- **Claude Code keeps the images it is sent** in `%TEMP%\claude\<code>\<session id>\images\`, and leaves them
+  there when the session ends.
+
+**After a stop.** Once the server runs again, an item whose session stopped says what it was doing:
+
+- **"stopped while waiting on you"**, with the first line of its last message, the question it asked or the
+  tool it asked to use; or that its turn had been stopped;
+- **"stopped mid-work"** where it was still working.
+
+**Reopen** goes on with that session, under its own id, in the mode, model and effort the bar shows. Nothing is
+sent to it: it waits for a reply. Its panel shows the earlier conversation before it is reopened and after.
+Start or Continue stays beside it, for a new session instead. A session ended with **End** can be reopened in
+the same way, from its panel. Where the project has another session open, the same warning comes first.
+
+Where a session cannot be reopened, the reason stands there: another process holds it, its transcript is gone,
+or the transcript is not of a session this server began. Only sessions in the settings file are looked at, and
+beside an item stands only its newest one.
+
+- **Known limit.** Claude Code does not record that a tool which only reads has begun, so a session cut off
+  during such a call is said to have asked for that tool.
 
 ## Start it
 

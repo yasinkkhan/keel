@@ -7,17 +7,24 @@
     carries the lines 'status -Actionable' prints, each with its kind. It reads a project again only
     when the write time of the path its report names has moved (checked every 2 s), and takes the
     reading of the git remote ('status -Report -Remote') once a minute per project and when the page
-    asks. It opens no transcript, and writes one file, its settings (see STARTING SESSIONS).
+    asks. It writes one file, its settings, and opens the transcripts of the sessions it started and no
+    other's (see STARTING SESSIONS and AFTER A STOP).
 
     STARTING SESSIONS. On a request that names an item, never a text, it starts a Claude Code session
     for what the project names as next, or for a phase that may start out of order, passes what it
-    says and asks to the page, and takes replies, answers, a stop, a change of mode and an end. It
+    says and asks to the page, and takes replies, with images or without, answers, a stop, a change of mode and an end. It
     refuses every other item with the reasons the state tool gave; asks for a confirm where the project
     is already open in a session, this page's or not; and never resumes a session that a running
     process holds. Its sessions end when it does, however it ends, so start it from a terminal and not
     from a Claude Code session. keel-runner.ps1 beside this script holds all of it, and its header says
     what is started, with which arguments and environment, and what %USERPROFILE%\.keel\dashboard\
     settings.json holds.
+
+    AFTER A STOP. A session this dashboard started, and that runs no more, says beside its item what it
+    was doing, shows its earlier conversation and can be reopened under its own id. Both are read from
+    the transcript Claude Code keeps of it. 'stoppedSessions' in /api/overview names such sessions and
+    holds nothing they said; /api/session/stopped and /api/session/read, which take an id of the
+    settings file's list, say the rest.
 
     THE SESSIONS. What each Claude Code session of a project did and cost comes from a script of its
     own, keel-sessions.ps1 beside this one, run as a child: one at a time for all projects, beside the
@@ -43,7 +50,8 @@
     page only in the address's fragment (#k=...), so it never travels in a request line or a log.
     Every /api/ request must carry the key in the X-Keel-Key header; a key in the query string is
     never read. A POST must also carry this server's own Origin and Content-Type application/json,
-    and a body of at most 4096 bytes, but 1 MB for a reply and 256 KB for an answer (413 over it).
+    and a body of at most 4096 bytes, but 28 MB for a reply, whose images are in it, and 256 KB for an
+    answer (413 over it).
     /api/refresh, /api/choices and the /api/session/ routes take a POST and nothing else; any other
     POST, and any method but GET, HEAD and POST, is 405. No response carries a CORS header. Every response
     but the two static files says Cache-Control: no-store; the static script and style carry no
@@ -66,7 +74,8 @@
     project's exact name wins.
 
     DOCUMENTS. GET /api/doc?project=<project>&phase=<id>&doc=plan|prompt sends one document of one
-    phase as text, and these two are the only files this server opens besides its own page files:
+    phase as text, and besides its own page files, its settings, Claude Code's files of open sessions
+    and the transcripts of its own sessions, these two are the only files this server opens:
     'plan' is plan.md in the folder the project's last report names for that phase; 'prompt' is the
     phase's stored promptPath, read only when its full path lies inside the project's root. A request
     names a phase id and a document name, never a path: a document name other than the two is 400, a
@@ -149,7 +158,7 @@ $KdCsp = "default-src 'none'; script-src 'self'; style-src 'self'; connect-src '
 $KdBodyCap = 4096
 
 # A state-tool child reading a shared project runs 'git status' and 'git diff HEAD', each of which
-# may rewrite .git\index to refresh a stale stat. This server only reads, so its children run with
+# may rewrite .git\index to refresh a stale stat. A reading must change no repository, so its children run with
 # git's optional locks off, which stops the write 'git status' makes, and with diff.autoRefreshIndex
 # false, which stops the one 'git diff' makes whatever the locks say. Both are set in this process's
 # environment, which every child but a session inherits; the setting is added after any GIT_CONFIG_COUNT entries
@@ -812,7 +821,7 @@ function Get-KdOverviewJson {
             error        = $kdP.Error
         }
     }
-    $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; pageSessions = @(Get-KrOverview); settingsError = (Get-KrSettingsError); at = [DateTime]::UtcNow.ToString('o') }
+    $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; pageSessions = @(Get-KrOverview); stoppedSessions = @($script:KrStopped); settingsError = (Get-KrSettingsError); at = [DateTime]::UtcNow.ToString('o') }
     return [string](ConvertTo-Json -InputObject $kdDoc -Depth 10 -Compress)
 }
 
@@ -855,7 +864,7 @@ function Test-KdKey {
 function Read-KdBody {
     param($KdReq, [int]$KdCap)
     if ($KdReq.ContentLength64 -gt $KdCap) { return $null }
-    $kdBuf = New-Object byte[] ($KdCap + 1)
+    $kdBuf = New-Object byte[] ($(if ($KdReq.ContentLength64 -ge 0) { $KdReq.ContentLength64 } else { $KdCap }) + 1)
     $kdTotal = 0
     $kdStream = $KdReq.InputStream
     while ($kdTotal -lt $kdBuf.Length) {
@@ -957,6 +966,7 @@ while ($KdListener.IsListening) {
             }
         }
         Update-KrSessions
+        Update-KrStopped
         Update-KdTick
     }
     catch {

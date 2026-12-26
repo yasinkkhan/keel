@@ -157,11 +157,26 @@
       T11  what a session said is in no address, in no answer but the session route's and in no file of
            the browser, nor is what was typed and stood 8 s in each box, sent or not; a quarantined
            project's name is in no address / the session route holds it, and a title is in those files
+    AFTER A STOP, AND IMAGES, a sixth server session (-Only stop) over two projects of its own; the stand-in
+    writes a transcript of each session, and the server is stopped and started again:
+      P1   beside an item whose session stopped: what it was doing, Reopen, its own control and a link,
+           a reply's text as text / an item with no session has none of it
+      P2   Reopen beside the item and in the panel resumes that session; the reply box is off until
+           then; with another session open the warning names it first, and Leave it starts nothing; one
+           that was ended here reopens too
+      P3   one whose transcript is gone says why it cannot be reopened, in both places / put back, it
+           is offered
+      P4   the panel shows what was said before the stop as it did then / what is said after stands below
+      P5   pasted images are shown small, one can be removed, the rest reach the session byte for byte
+           and in order; an image alone; a real paste; each limit refused and said; kept when sending
+           fails; none with Proceed or with an answer; none in a file of the browser / at each limit
+           they are taken, a message without one holds none, a text beside an image is the paste
     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
 
     NOT COVERED: how a transcript becomes a record (scripts/test-dashboard-sessions.ps1 holds that);
-    that the server opens no transcript, which is read in its source; the reader stopped after 600 s;
+    which transcripts the server opens (scripts/test-dashboard-runner.ps1 holds that); the reader
+    stopped after 600 s;
     a linked worktree's transcripts; that a redraw keeps the list's place and open details;
     browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
     lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
@@ -188,13 +203,13 @@
     where a row needs it, and otherwise runs the reader beside the server under test. A third, given as
     -Claude to every server that takes it, stands for claude.exe: the C# program in the source of
     scripts/test-dashboard-runner.ps1, read out of that file and compiled here. A DECLARED coupling: a
-    value or word renamed there stops the fifth session.
+    value or word renamed there stops the fifth and the sixth session.
 
     Run it:
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard.ps1
       ... -List                    every row, passing rows included
-      ... -Only pages|list|talk    the first three sessions, the fourth or the fifth, so that the
-                                   three can run at once
+      ... -Only pages|list|talk|stop   the first three sessions, the fourth, the fifth or the sixth, so
+                                   that the four can run at once
       ... -AgainstServer <path>    run against another keel-dashboard.ps1 laid out as the skill is
                                    (its web folder beside its wrappers folder); for a mutation pass.
                                    Human-invoked, not on the push path.
@@ -208,7 +223,7 @@
 param(
     [switch]$List,
     [string]$AgainstServer = '',
-    [ValidateSet('', 'pages', 'list', 'talk')][string]$Only = ''
+    [ValidateSet('', 'pages', 'list', 'talk', 'stop')][string]$Only = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -2280,8 +2295,8 @@ function Invoke-DhListCases {
         foreach ($dhG in @('ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record')) { $dhVerdicts["$($dhPh.id) $dhG"] = [string](Get-DhProp (Get-DhProp (Get-DhProp $dhPh 'gates' $null) $dhG $null) 'verdict' '') }
     }
 
-    # The reader waits 20 s for flist and exits 5 for ftwo.
-    Set-DhFile $script:DhReaderModes "flist=20`nftwo=fail`n"
+    # The reader waits 40 s for flist and exits 5 for ftwo.
+    Set-DhFile $script:DhReaderModes "flist=40`nftwo=fail`n"
     $dhPort = Get-DhFreePort 47600 47699
     $dhSrv = Start-DhServer $dhPort
     $dhEdge = $null
@@ -2291,8 +2306,9 @@ function Invoke-DhListCases {
 
         # --- S7: the overview while the reader for flist runs, with a change to read in that time.
         [void](Wait-DhUntil { @(Get-DhReaderRuns 'flist').Count -gt 0 } 45 200)
+        # The reader is held for 40 s, so that on a busy machine too both state reads can begin in it.
         $dhSlow = 0; $dhAsked = 0; $dhBadCode = 0; $dhChanged = $false; $dhPressed = $false
-        $dhStop = [DateTime]::UtcNow.AddSeconds(45)
+        $dhStop = [DateTime]::UtcNow.AddSeconds(75)
         while ([DateTime]::UtcNow -lt $dhStop) {
             $dhRun = @(Get-DhReaderRuns 'flist')
             if ($dhRun.Count -eq 0 -or $null -ne $dhRun[0].End) { break }
@@ -2315,7 +2331,7 @@ function Invoke-DhListCases {
         $dhTook = $(if ($dhRun.Count -and $null -ne $dhRun[0].End) { ($dhRun[0].End - $dhRun[0].Begin).TotalSeconds } else { -1 })
         $dhNear = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $false $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
         $dhFar = $(if ($dhRun.Count) { Get-DhCallCount $dhFx.List $true $dhRun[0].Begin $dhRun[0].Begin.AddSeconds([Math]::Max(0, $dhTook)) } else { 0 })
-        Add-DhRow 'S7-case-overview-beside-a-slow-reader' (($dhTook -ge 20) -and ($dhAsked -ge 20) -and ($dhBadCode -eq 0) -and ($dhSlow -lt 2000)) "the reader took $([Math]::Round($dhTook, 1)) s; $dhAsked overview requests in it, $dhBadCode not answered 200, the slowest in $dhSlow ms"
+        Add-DhRow 'S7-case-overview-beside-a-slow-reader' (($dhTook -ge 40) -and ($dhAsked -ge 20) -and ($dhBadCode -eq 0) -and ($dhSlow -lt 2000)) "the reader took $([Math]::Round($dhTook, 1)) s; $dhAsked overview requests in it, $dhBadCode not answered 200, the slowest in $dhSlow ms"
         Add-DhRow 'S7-case-both-state-reads-beside-it' (($dhNear -ge 1) -and ($dhFar -ge 1)) "state-tool readings of flist begun while the reader ran: $dhNear local, $dhFar of the remote"
         Set-DhFile $script:DhReaderModes "ftwo=fail`n"
 
@@ -3293,8 +3309,11 @@ function Invoke-DhTalkCases {
 
         # --- T11: a quarantined project, and where the text of a conversation is.
         Invoke-DhStep @('T11-case-quarantined-by-its-code') {
-            [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="thide"] a.name')
-            [void](Wait-DhUntil { (Get-DhTalk $dhEdge).name -ceq 'thide' } 20 200)
+            # A press can fall on a menu that is being drawn again.
+            for ($dhI = 0; $dhI -lt 5 -and (Get-DhTalk $dhEdge).name -cne 'thide'; $dhI++) {
+                [void](Invoke-DhClick $dhEdge '#menu li.project[data-project="thide"] a.name')
+                [void](Wait-DhUntil { (Get-DhTalk $dhEdge).name -ceq 'thide' } 5 200)
+            }
             $dhG = Start-DhFromPage $dhEdge 'next' 'W1.1'
             $dhT = Get-DhTalk $dhEdge
             Add-DhRow 'T11-case-quarantined-by-its-code' (($dhT.url -cmatch '#p=q-[0-9a-f]{16}&s=[0-9a-f-]{36}$') -and $dhT.where.Contains('quarantine') -and ((Get-DhRunOf $dhG).Cwd -ieq $dhHide)) "the address [$($dhT.url -replace '^[^#]*', '')], the head [$($dhT.where)]"
@@ -3318,7 +3337,7 @@ function Invoke-DhTalkCases {
         }
 
         # --- T3 control: another server, another list of models. The choice kept is no longer offered.
-        Invoke-DhStep @('T3-control-another-list-changes-the-bar', 'T4-control-a-session-of-the-last-server-said-gone') {
+        Invoke-DhStep @('T3-control-another-list-changes-the-bar', 'T4-control-a-session-never-listed-said-gone') {
             Stop-DhServer $dhSrv
             Set-DhFile (Join-Path $script:DhClaudeDir 'models.json') $script:DhModelsB
             $dhSrv = Start-DhServer $dhSrv.Port
@@ -3329,10 +3348,10 @@ function Invoke-DhTalkCases {
             $dhT = Get-DhTalk $dhEdge
             $dhModel = @((Get-DhSelectOf $dhT 'model').options) -join ','
             Add-DhRow 'T3-control-another-list-changes-the-bar' (($dhModel -ceq '=my settings,m-three=Three') -and ((Get-DhSelectOf $dhT 'model').value -ceq '')) "with another list the bar offers [$dhModel] and shows [$((Get-DhSelectOf $dhT 'model').value)]"
-            Set-DhRoute $dhEdge "#p=tmain&s=$($dhS.A)"
+            Set-DhRoute $dhEdge "#p=tmain&s=$([guid]::NewGuid())"
             [void](Wait-DhUntil { (Get-DhTalk $dhEdge).status -ceq 'gone' } 15 200)
             $dhT = Get-DhTalk $dhEdge
-            Add-DhRow 'T4-control-a-session-of-the-last-server-said-gone' (($dhS.A -ne '') -and ($dhT.status -ceq 'gone') -and $dhT.error.Contains('runs no such session') -and $dhT.boxOff) "the panel says [$($dhT.statusText)] and [$($dhT.error)]; its reply box is off: $($dhT.boxOff)"
+            Add-DhRow 'T4-control-a-session-never-listed-said-gone' (($dhS.A -ne '') -and ($dhT.status -ceq 'gone') -and $dhT.error.Contains('runs no such session') -and $dhT.boxOff) "the panel says [$($dhT.statusText)] and [$($dhT.error)]; its reply box is off: $($dhT.boxOff)"
         }
     }
     finally {
@@ -3355,6 +3374,341 @@ function Invoke-DhTalkCases {
     Add-DhRow 'HARNESS-every-page-session-ran-the-stand-in' ($dhLost.Count -eq 0) "sessions started from the page: $($script:DhPageIds.Count); not run by the stand-in, once each: [$($dhLost -join ' ')]"
 }
 
+# ---------------------------------------------------------------------------
+# The sixth server session: images in a reply, and sessions after their server stopped
+# ---------------------------------------------------------------------------
+
+# What this session adds to the page: the boxes with a stopped session, the panel's way to reopen, the
+# images waiting to be sent.
+$DhStopExpr = @'
+JSON.stringify((function () {
+  function txt(e) { return e ? e.textContent : ''; }
+  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
+  function seen(e) { return !!e && !e.hidden && e.getClientRects().length > 0; }
+  var foot = document.querySelector('.talk-foot'); var again = document.querySelector('.talk-again');
+  return {
+    boxes: Array.prototype.map.call(document.querySelectorAll('#project .act'), function (b) {
+      return { place: attr(b, 'data-place'), item: attr(b, 'data-item'), said: txt(b.querySelector('.act-stopped')), stopped: attr(b.querySelector('.act-stopped'), 'data-stopped'),
+        start: seen(b.querySelector('.act-start')), reopen: seen(b.querySelector('.act-reopen')), not: attr(b.querySelector('.act-not'), 'data-not-reopened'), notText: txt(b.querySelector('.act-not')),
+        link: attr(b.querySelector('.session-link'), 'data-session'), warned: Array.prototype.map.call(b.querySelectorAll('.act-open li'), function (l) { return attr(l, 'data-session'); }), anyway: txt(b.querySelector('.act-anyway')) };
+    }),
+    again: { shown: seen(again), reopen: seen(document.querySelector('.talk-reopen')), not: attr(document.querySelector('.talk-not'), 'data-not-reopened'), text: txt(document.querySelector('.talk-not')),
+      warned: Array.prototype.map.call(again ? again.querySelectorAll('.act-open li') : [], function (l) { return attr(l, 'data-session'); }), anyway: txt(again && again.querySelector('.act-anyway')) },
+    images: Array.prototype.map.call(document.querySelectorAll('.talk-image'), function (i) { var c = i.querySelector('canvas'); return { drawn: attr(i, 'data-drawn'), size: c.width + 'x' + c.height, colour: Array.prototype.slice.call(c.getContext('2d').getImageData(0, 0, 1, 1).data, 0, 3).join(','), remove: seen(i.querySelector('.image-remove')) }; }),
+    sentImages: Array.prototype.map.call(document.querySelectorAll('.talk-log .sent-images'), function (i) { return attr(i, 'data-images') + ':' + i.textContent; }),
+    inFoot: !!foot
+  };
+})())
+'@
+function Get-DhStop { param($DhEdge) return (Invoke-DhJs $DhEdge $DhStopExpr) }
+function Get-DhStopBox {
+    param($DhEdge, [string]$DhItem, [string]$DhPlace = 'next')
+    $dhHit = @(@((Get-DhStop $DhEdge).boxes) | Where-Object { $_.place -ceq $DhPlace -and $_.item -ceq $DhItem })
+    if ($dhHit.Count -eq 0) { return [pscustomobject]@{ place = ''; item = ''; said = ''; stopped = ''; start = $false; reopen = $false; not = ''; notText = ''; link = ''; warned = @(); anyway = '' } }
+    return $dhHit[0]
+}
+
+# One colour as a PNG, with a text after its last chunk, which a reader of images passes over.
+function New-DhPicture {
+    param([string]$DhColour, [string]$DhAfter)
+    Add-Type -AssemblyName System.Drawing
+    $dhB = New-Object System.Drawing.Bitmap 120, 60
+    $dhG = [System.Drawing.Graphics]::FromImage($dhB)
+    $dhG.Clear([System.Drawing.Color]::FromName($DhColour))
+    $dhM = New-Object System.IO.MemoryStream
+    $dhB.Save($dhM, [System.Drawing.Imaging.ImageFormat]::Png)
+    $dhG.Dispose(); $dhB.Dispose()
+    return [Convert]::ToBase64String([byte[]]($dhM.ToArray() + [System.Text.Encoding]::ASCII.GetBytes($DhAfter)))
+}
+# Gives the reply box a paste of files, each '<type>|<base64>|<size to fill up to>', and of a text. The event
+# is the suite's own, so that the bytes are known; one row makes a real paste.
+function Send-DhPasteFiles {
+    param($DhEdge, [string[]]$DhFiles, [string]$DhText = '')
+    $dhLit = ConvertTo-Json -InputObject @($DhFiles) -Compress
+    $dhT = ConvertTo-Json -InputObject $DhText
+    return (Invoke-DhJs $DhEdge ("(function(){ var d = new DataTransfer(); $dhLit.forEach(function (s, n) { var p = s.split('|'); var b = Uint8Array.from(atob(p[1]), function (c) { return c.charCodeAt(0); }); var parts = [b]; if (Number(p[2]) > b.length) { parts.push(new Uint8Array(Number(p[2]) - b.length)); } d.items.add(new File(parts, 'image' + n, { type: p[0] })); });" +
+        " if ($dhT) { d.setData('text/plain', $dhT); } var e = new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }); var box = document.querySelector('.talk-box'); box.focus(); box.dispatchEvent(e); return JSON.stringify(e.defaultPrevented); })()"))
+}
+function Wait-DhImages { param($DhEdge, [int]$DhCount) return (Wait-DhUntil { $dhI = @((Get-DhStop $DhEdge).images); ($dhI.Count -eq $DhCount) -and (@($dhI | Where-Object { $_.drawn -cne '1' }).Count -eq 0) } 10 150) }
+function Clear-DhImages { param($DhEdge) for ($dhI = 0; $dhI -lt 25 -and @((Get-DhStop $DhEdge).images).Count -gt 0; $dhI++) { [void](Invoke-DhClick $DhEdge '.image-remove') } }
+# The blocks of the last message a session was given, as '<type> <base64>' and 'text <text>'; a plain text as 'plain <text>'.
+function Get-DhLastBlocks {
+    param([string]$DhId)
+    $dhC = ((Get-DhLastIn $DhId) | ConvertFrom-Json).message.content
+    if ($dhC -is [string]) { return @("plain $dhC") }
+    return @($dhC | ForEach-Object { if ($_.type -ceq 'image') { "$($_.source.media_type) $($_.source.data)" } else { "text $($_.text)" } })
+}
+# What was said, without what only a running session says: its mode, its requests and their answers.
+# The stand-in's stream leaves out the call of a question it asks and that call's result, and its
+# transcript holds both, as Claude Code's does, so both are left out here.
+function Get-DhSaidList { param($DhEdge) return (@((Get-DhTalk $DhEdge).msgs | Where-Object { @('sent', 'text', 'tool', 'tool-result') -ccontains $_.kind -and -not (($_.kind -clike 'tool*') -and ($_.text -cmatch '^(AskUserQuestion|its result:refused$)')) } | ForEach-Object { "$($_.kind):$($_.size):$($_.text)" }) -join "`n") }
+
+function Invoke-DhStopCases {
+    param([string]$DhMarker, [string]$DhEdgeExe)
+    $script:DhHome = Join-Path $script:DhRoot 'home-stop'
+    New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
+    $script:DhLastSnap = $null
+    Set-DhFile $script:DhReaderModes ''
+    # The stand-in writes transcripts, as Claude Code does.
+    $dhFlag = Join-Path $script:DhClaudeDir 'transcripts'
+    Set-DhFile $dhFlag 'yes'
+
+    # pstop: three phases, the first next. pgo: one.
+    $dhStop = New-DhTalkProject 'pstop'
+    foreach ($dhN in 1..3) { Add-DhTalkPhase $dhStop "W1.$dhN" "$dhN" }
+    $dhGo = New-DhTalkProject 'pgo'
+    Add-DhTalkPhase $dhGo 'W1.1' '1'
+
+    $script:DhPageIds = @()
+    $dhS = @{ A = ''; B = ''; G = ''; SaidA = ''; SaidB = ''; Sent = $false }
+    $dhImageMark = 'kdimage' + ([guid]::NewGuid().ToString('N'))
+    $dhRed = New-DhPicture 'Red' $dhImageMark
+    $dhGreen = New-DhPicture 'Lime' $dhImageMark
+    $dhBlue = New-DhPicture 'Blue' $dhImageMark
+    $dhSrv = Start-DhServer (Get-DhFreePort 47400 47499)
+    $script:DhTalkSrv = $dhSrv
+    $dhEdge = $null
+    try {
+        if ($dhSrv.Key -eq '') { throw "the sixth server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
+        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-6' 47300 47399
+        Set-DhWindow $dhEdge 1500 900
+        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
+        $dhRead = Wait-DhUntil { $dhPg = Get-DhPage $dhEdge; (@($dhPg.menu).Count -eq 2) -and (@(@($dhPg.menu) | Where-Object { [string]::IsNullOrEmpty($_.local) }).Count -eq 0) } 90 500
+        Add-DhRow 'HARNESS-sixth-page-shows-every-fixture' $dhRead "menu rows $(@((Get-DhPage $dhEdge).menu).Count) (wanted 2, each read)"
+        if (-not $dhRead) { throw "the sixth page did not show every fixture: $(Get-DhServerErr $dhSrv)" }
+        [void](Wait-DhUntil { (Get-DhTalk $dhEdge).bar.state -ceq 'read' } 10 200)
+
+        # Two sessions: one that will wait for a permission, one for a reply.
+        Show-DhProject $dhEdge 'pstop'
+        $dhS.A = Start-DhFromPage $dhEdge 'next' 'W1.1'
+        Send-DhSay $dhEdge $dhS.A 'the first words'
+        Send-DhSay $dhEdge $dhS.A 'tool'
+        Send-DhSay $dhEdge $dhS.A 'perm' 'permission'
+        $dhS.SaidA = Get-DhSaidList $dhEdge
+        Show-DhProject $dhEdge 'pgo'
+        $dhS.B = Start-DhFromPage $dhEdge 'next' 'W1.1'
+
+        # --- P5: images.
+        Invoke-DhStep @('P5-case-images-reach-it-as-pasted', 'P5-case-each-shown-small-with-remove', 'P5-control-no-image-sends-none') {
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhRed|0", "image/png|$dhGreen|0"))
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhBlue|0"))
+            [void](Wait-DhImages $dhEdge 3)
+            $dhI = @((Get-DhStop $dhEdge).images)
+            Add-DhRow 'P5-case-each-shown-small-with-remove' ((@($dhI | ForEach-Object { "$($_.size) $($_.colour) $($_.remove)" }) -join '; ') -ceq '72x36 255,0,0 True; 72x36 0,255,0 True; 72x36 0,0,255 True') "after pasting a red, a green and a blue one of 120x60: [$(@($dhI | ForEach-Object { "$($_.size) $($_.colour) $($_.remove)" }) -join '; ')]"
+            [void](Invoke-DhClick $dhEdge '.talk-image:nth-child(2) .image-remove')
+            [void](Wait-DhImages $dhEdge 2)
+            Send-DhSay $dhEdge $dhS.B 'look at these'
+            $dhGot = @(Get-DhLastBlocks $dhS.B)
+            $dhD = Get-DhStop $dhEdge
+            $dhS.Sent = (($dhGot -join '|') -ceq "image/png $dhRed|image/png $dhBlue|text look at these")
+            Add-DhRow 'P5-case-images-reach-it-as-pasted' ($dhS.Sent -and (@($dhD.images).Count -eq 0) -and ((@($dhD.sentImages) -join ',') -ceq '2:with 2 images')) "with the green one removed the session was given $($dhGot.Count) blocks, the red, the blue and the text as pasted: $($dhS.Sent); the message says [$(@($dhD.sentImages) -join ',')]; left by the box: $(@($dhD.images).Count)"
+            Send-DhSay $dhEdge $dhS.B 'just words'
+            $dhGot = @(Get-DhLastBlocks $dhS.B)
+            Add-DhRow 'P5-control-no-image-sends-none' ($dhS.Sent -and (($dhGot -join '|') -ceq 'plain just words') -and (@((Get-DhStop $dhEdge).sentImages).Count -eq 1)) "after a message with images, one without: [$($dhGot -join '|')]"
+        }
+        Invoke-DhStep @('P5-case-an-image-alone', 'P5-case-a-real-paste', 'P5-control-a-text-beside-it-is-the-paste') {
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhGreen|0"))
+            [void](Wait-DhImages $dhEdge 1)
+            Send-DhSay $dhEdge $dhS.B ''
+            $dhGot = @(Get-DhLastBlocks $dhS.B)
+            Add-DhRow 'P5-case-an-image-alone' (($dhGot -join '|') -ceq "image/png $dhGreen") "blocks given: $($dhGot.Count)"
+            $dhTook = Send-DhPasteFiles $dhEdge @("image/png|$dhGreen|0") 'a cell'
+            Add-DhRow 'P5-control-a-text-beside-it-is-the-paste' ($dhS.Sent -and -not $dhTook -and (@((Get-DhStop $dhEdge).images).Count -eq 0)) "a paste holding a text and an image was taken as an image: $dhTook"
+            [void](Invoke-DhCdp $dhEdge 'Browser.grantPermissions' @{ origin = $dhSrv.Base; permissions = @('clipboardReadWrite', 'clipboardSanitizedWrite') })
+            [void](Invoke-DhJs $dhEdge "(function(){ window.kdCopied = ''; navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([Uint8Array.from(atob('$dhBlue'), function (c) { return c.charCodeAt(0); })], { type: 'image/png' }) })]).then(function () { window.kdCopied = 'yes'; }, function (e) { window.kdCopied = String(e); }); document.querySelector('.talk-box').focus(); return JSON.stringify('ok'); })()")
+            [void](Wait-DhUntil { (Invoke-DhJs $dhEdge 'JSON.stringify(window.kdCopied)') -cne '' } 10 100)
+            Send-DhEdit $dhEdge 'v' 86 2 'paste'
+            [void](Wait-DhImages $dhEdge 1)
+            $dhI = @((Get-DhStop $dhEdge).images)
+            Add-DhRow 'P5-case-a-real-paste' (($dhI.Count -eq 1) -and ($dhI[0].colour -ceq '0,0,255')) "copied [$(Invoke-DhJs $dhEdge 'JSON.stringify(window.kdCopied)')]; images in the box after Ctrl+V: [$(@($dhI | ForEach-Object { "$($_.size) $($_.colour)" }) -join '; ')]"
+            Clear-DhImages $dhEdge
+        }
+        Invoke-DhStep @('P5-case-over-a-limit-refused-and-said', 'P5-control-at-the-limit-taken') {
+            $dhBad = @()
+            $dhTry = {
+                param([string]$DhWhat, [string[]]$DhFiles, [string]$DhSay, [int]$DhLeft)
+                [void](Send-DhPasteFiles $dhEdge $DhFiles)
+                [void](Wait-DhUntil { (Get-DhTalk $dhEdge).error -cne '' } 5 100)
+                [void](Wait-DhImages $dhEdge $DhLeft)
+                $dhE = (Get-DhTalk $dhEdge).error; $dhC = @((Get-DhStop $dhEdge).images).Count
+                if (-not $dhE.Contains($DhSay) -or $dhC -ne $DhLeft) { "$($DhWhat): [$dhE], $dhC left" }
+            }
+            $dhBad += @(& $dhTry 'another type' @("image/bmp|$dhRed|0") 'image/bmp' 0)
+            $dhBad += @(& $dhTry 'over 10 MB' @("image/png|$dhRed|10485761") 'larger than 10 MB' 0)
+            $dhBad += @(& $dhTry 'no image' @('image/png|AAAA|0') 'could not be read' 0)
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhRed|10485760", "image/png|$dhBlue|10485760"))
+            $dhTwo = Wait-DhImages $dhEdge 2
+            $dhBad += @(& $dhTry 'over 20 MB together' @("image/png|$dhGreen|0") '20 MB together' 2)
+            Clear-DhImages $dhEdge
+            [void](Send-DhPasteFiles $dhEdge @(1..20 | ForEach-Object { "image/png|$dhRed|0" }))
+            $dhTwenty = (Wait-DhImages $dhEdge 20) -and ((Get-DhTalk $dhEdge).error -ceq '')
+            $dhBad += @(& $dhTry 'the twenty-first' @("image/png|$dhGreen|0") '20 images at most' 20)
+            Clear-DhImages $dhEdge
+            Add-DhRow 'P5-case-over-a-limit-refused-and-said' ($dhBad.Count -eq 0) "not refused as wanted: [$($dhBad -join ' || ')]"
+            Add-DhRow 'P5-control-at-the-limit-taken' ($dhTwo -and $dhTwenty) "two of 10 MB taken: $dhTwo; twenty taken: $dhTwenty"
+        }
+        Invoke-DhStep @('P5-case-kept-when-sending-fails', 'P5-case-proceed-sends-its-words-alone', 'P5-case-not-sent-as-an-answer') {
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhRed|0"))
+            [void](Wait-DhImages $dhEdge 1)
+            [void](Invoke-DhJs $dhEdge "(function(){ var f = window.fetch; window.fetch = function (u, o) { if (String(u).indexOf('/reply') < 0) { return f.call(window, u, o); } window.fetch = f; return Promise.reject(new Error('cut off')); }; return JSON.stringify('ok'); })()")
+            Send-DhText $dhEdge '.talk-box' 'kept words'
+            Send-DhKey $dhEdge 'Enter'
+            [void](Wait-DhUntil { (Get-DhTalk $dhEdge).error.Contains('cut off') } 5 100)
+            $dhT = Get-DhTalk $dhEdge
+            $dhC = @((Get-DhStop $dhEdge).images).Count
+            Add-DhRow 'P5-case-kept-when-sending-fails' (($dhC -eq 1) -and ($dhT.box -ceq 'kept words') -and $dhT.error.Contains('cut off')) "after a request cut off the box holds [$($dhT.box)] and $dhC image(s), and says [$($dhT.error)]"
+            $dhN = Get-DhResults $dhSrv $dhS.B
+            [void](Invoke-DhClick $dhEdge '.talk-proceed')
+            [void](Wait-DhUntil { (Get-DhResults $dhSrv $dhS.B) -gt $dhN } 15 150)
+            [void](Wait-DhFresh $dhEdge $dhS.B)
+            $dhGot = @(Get-DhLastBlocks $dhS.B)
+            Add-DhRow 'P5-case-proceed-sends-its-words-alone' ((($dhGot -join '|') -ceq 'plain Proceed with recommendation') -and (@((Get-DhStop $dhEdge).images).Count -eq 1) -and ((Get-DhTalk $dhEdge).box -ceq 'kept words')) "sent [$($dhGot -join '|')], with $(@((Get-DhStop $dhEdge).images).Count) image(s) and [$((Get-DhTalk $dhEdge).box)] still in the box"
+            Clear-DhImages $dhEdge
+            Invoke-DhJs $dhEdge "(function(){ document.querySelector('.talk-box').value = ''; return JSON.stringify('ok'); })()" | Out-Null
+            Send-DhSay $dhEdge $dhS.B 'ask' 'question'
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhRed|0"))
+            [void](Wait-DhImages $dhEdge 1)
+            $dhWas = (Get-DhRunOf $dhS.B).In.Length
+            Send-DhText $dhEdge '.talk-box' 'Lima'
+            Send-DhKey $dhEdge 'Enter'
+            [void](Wait-DhUntil { (Get-DhTalk $dhEdge).error -cne '' } 5 100)
+            $dhT = Get-DhTalk $dhEdge
+            Add-DhRow 'P5-case-not-sent-as-an-answer' ($dhT.error.Contains('holds no image') -and ($dhT.box -ceq 'Lima') -and (@((Get-DhStop $dhEdge).images).Count -eq 1) -and ((Get-DhRunOf $dhS.B).In.Length -eq $dhWas)) "with a question open the page says [$($dhT.error)] and keeps [$($dhT.box)]; sent to the session: $((Get-DhRunOf $dhS.B).In.Length - $dhWas) characters"
+            Clear-DhImages $dhEdge
+            Invoke-DhJs $dhEdge "(function(){ document.querySelector('.talk-box').value = ''; return JSON.stringify('ok'); })()" | Out-Null
+            [void](Invoke-DhClick $dhEdge '.talk-stop')
+            [void](Wait-DhStatus $dhS.B 'reply')
+            [void](Wait-DhFresh $dhEdge $dhS.B)
+        }
+        Send-DhSay $dhEdge $dhS.B $DhMarker
+        $dhS.SaidB = Get-DhSaidList $dhEdge
+
+        # --- P1: the server stops, and another starts.
+        Stop-DhServer $dhSrv
+        $dhSrv = Start-DhServer $dhSrv.Port
+        $script:DhTalkSrv = $dhSrv
+        if ($dhSrv.Key -eq '') { throw "the server did not start again: $(Get-DhServerErr $dhSrv)" }
+        [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
+        [void](Wait-DhUntil { (Get-DhTalk $dhEdge).bar.state -ceq 'read' } 30 300)
+        Invoke-DhStep @('P1-case-item-says-what-it-was-doing', 'P1-control-an-item-with-no-session', 'P1-case-a-reply-waited-on-as-text') {
+            Show-DhProject $dhEdge 'pstop'
+            [void](Wait-DhUntil { (Get-DhStopBox $dhEdge 'W1.1').reopen } 20 300)
+            $dhA = Get-DhStopBox $dhEdge 'W1.1'
+            Add-DhRow 'P1-case-item-says-what-it-was-doing' (($dhA.said -ceq 'stopped while waiting on you: it asked to use Bash') -and $dhA.reopen -and $dhA.start -and ($dhA.link -ceq $dhS.A)) "beside W1.1: [$($dhA.said)], Reopen $($dhA.reopen), its own control $($dhA.start), a link to [$($dhA.link)]"
+            $dhB = Get-DhStopBox $dhEdge 'W1.2' 'ahead'
+            Add-DhRow 'P1-control-an-item-with-no-session' (($dhA.said -cne '') -and ($dhB.said -ceq '') -and -not $dhB.reopen) "beside W1.2: [$($dhB.said)], Reopen $($dhB.reopen)"
+            Show-DhProject $dhEdge 'pgo'
+            [void](Wait-DhUntil { (Get-DhStopBox $dhEdge 'W1.1').reopen } 20 300)
+            $dhB = Get-DhStopBox $dhEdge 'W1.1'
+            Add-DhRow 'P1-case-a-reply-waited-on-as-text' (($dhB.said -ceq "stopped while waiting on you: `"echo $DhMarker`"") -and ((Get-DhTalk $dhEdge).probe -ceq 'none')) "beside pgo's W1.1: [$($dhB.said)]; an element made of it: $((Get-DhTalk $dhEdge).probe)"
+        }
+
+        # --- P2 and P4: reopened from the panel, with what was said before.
+        Invoke-DhStep @('P4-case-earlier-conversation-shown', 'P2-case-panel-offers-it-with-the-box-off', 'P2-case-reopened-from-the-panel', 'P4-control-goes-on-below-it') {
+            Show-DhSession $dhEdge 'pgo' $dhS.B
+            [void](Wait-DhUntil { (Get-DhStop $dhEdge).again.reopen } 10 200)
+            $dhT = Get-DhTalk $dhEdge
+            $dhNow = Get-DhSaidList $dhEdge
+            Add-DhRow 'P4-case-earlier-conversation-shown' (($dhNow -ceq $dhS.SaidB) -and $dhNow.Contains('with 2 images') -and $dhNow.Contains('just words')) "what the panel shows equals what it showed before the stop: $($dhNow -ceq $dhS.SaidB) ($(@($dhNow -split "`n").Count) messages); before only: [$(@(Compare-Object @($dhS.SaidB -split "`n") @($dhNow -split "`n") | Where-Object { $_.SideIndicator -ceq '<=' } | ForEach-Object { $_.InputObject }) -join ' / ')]; after only: [$(@(Compare-Object @($dhS.SaidB -split "`n") @($dhNow -split "`n") | Where-Object { $_.SideIndicator -ceq '=>' } | ForEach-Object { $_.InputObject }) -join ' / ')]"
+            Add-DhRow 'P2-case-panel-offers-it-with-the-box-off' (($dhT.status -ceq 'stopped') -and $dhT.statusText.StartsWith('stopped while waiting on you') -and $dhT.boxOff -and -not $dhT.end -and (Get-DhStop $dhEdge).again.reopen) "the panel says [$($dhT.statusText)]; its box is off: $($dhT.boxOff); Reopen: $((Get-DhStop $dhEdge).again.reopen)"
+            $dhN = @(Get-DhRuns).Count
+            [void](Invoke-DhClick $dhEdge '.talk-reopen')
+            [void](Wait-DhUntil { $dhT = Get-DhTalk $dhEdge; ($dhT.status -ceq 'reply') -and -not $dhT.boxOff } 20 200)
+            [void](Wait-DhFresh $dhEdge $dhS.B)
+            $dhT = Get-DhTalk $dhEdge
+            $dhRun = Get-DhRunOf $dhS.B
+            Add-DhRow 'P2-case-reopened-from-the-panel' (($dhT.status -ceq 'reply') -and ((Get-DhArgOf $dhRun '--resume') -ceq $dhS.B) -and ($dhRun.Cwd -ieq $dhGo) -and (@($dhT.msgs | Where-Object { $_.text -ceq 'The session was reopened here.' }).Count -eq 1) -and $dhT.focus.Contains('talk-box') -and (@(Get-DhRuns).Count -eq $dhN + 1)) "the panel is at [$($dhT.status)], run with --resume [$(Get-DhArgOf $dhRun '--resume')]; the focus is in [$($dhT.focus)]"
+            Send-DhSay $dhEdge $dhS.B 'and after'
+            $dhT = Get-DhTalk $dhEdge
+            $dhNow = Get-DhSaidList $dhEdge
+            $dhNs = @($dhT.msgs | ForEach-Object { [int]$_.n })
+            Add-DhRow 'P4-control-goes-on-below-it' ($dhNow.StartsWith($dhS.SaidB) -and $dhNow.EndsWith('text:14:echo and after') -and (($dhNs -join ' ') -ceq (@($dhNs | Sort-Object -Unique) -join ' '))) "the earlier conversation once, then the new: $($dhNow.StartsWith($dhS.SaidB)), its end [$(@($dhNow -split "`n")[-1])]"
+        }
+        Invoke-DhStep @('P2-case-ended-here-reopens-too') {
+            [void](Invoke-DhClick $dhEdge '.talk-end')
+            [void](Wait-DhStatus $dhS.B 'ended')
+            [void](Wait-DhUntil { (Get-DhStop $dhEdge).again.reopen } 15 200)
+            $dhWas = Get-DhSaidList $dhEdge
+            [void](Invoke-DhClick $dhEdge '.talk-reopen')
+            [void](Wait-DhStatus $dhS.B 'reply')
+            [void](Wait-DhFresh $dhEdge $dhS.B)
+            Send-DhSay $dhEdge $dhS.B 'once more'
+            $dhNow = Get-DhSaidList $dhEdge
+            Add-DhRow 'P2-case-ended-here-reopens-too' (($dhWas -cne '') -and $dhNow.StartsWith($dhWas) -and $dhNow.EndsWith('text:14:echo once more')) "after End and Reopen the same conversation goes on: $($dhNow.StartsWith($dhWas)), its end [$(@($dhNow -split "`n")[-1])]"
+        }
+
+        # --- P2: from the item, with another session of the project open.
+        Invoke-DhStep @('P2-case-warned-of-the-open-one', 'P2-case-leave-it-starts-nothing', 'P2-case-reopen-anyway-opens-it') {
+            Show-DhProject $dhEdge 'pstop'
+            $dhS.G = Start-DhFromPage $dhEdge 'ahead' 'W1.2'
+            Show-DhProject $dhEdge 'pstop'
+            $dhN = @(Get-DhRuns).Count
+            [void](Invoke-DhClick $dhEdge '#project .act[data-place="next"][data-item="W1.1"] .act-reopen')
+            [void](Wait-DhUntil { @((Get-DhStopBox $dhEdge 'W1.1').warned).Count -gt 0 } 10 200)
+            $dhA = Get-DhStopBox $dhEdge 'W1.1'
+            Add-DhRow 'P2-case-warned-of-the-open-one' (((@($dhA.warned) -join ' ') -ceq $dhS.G) -and ($dhA.anyway -ceq 'Reopen anyway') -and (@(Get-DhRuns).Count -eq $dhN) -and (@((Get-DhTalk $dhEdge).warned).Count -eq 1)) "the box names [$(@($dhA.warned) -join ' ')] under [$($dhA.anyway)]; started meanwhile: $(@(Get-DhRuns).Count - $dhN)"
+            [void](Invoke-DhClick $dhEdge '#project .act[data-place="next"][data-item="W1.1"] .act-leave')
+            [void](Wait-DhUntil { (Get-DhStopBox $dhEdge 'W1.1').reopen } 5 200)
+            $dhA = Get-DhStopBox $dhEdge 'W1.1'
+            Add-DhRow 'P2-case-leave-it-starts-nothing' ((@($dhA.warned).Count -eq 0) -and $dhA.reopen -and $dhA.start -and (@(Get-DhRuns).Count -eq $dhN)) "after Leave it: warnings $(@($dhA.warned).Count), Reopen $($dhA.reopen), its own control $($dhA.start); started $(@(Get-DhRuns).Count - $dhN)"
+            [void](Invoke-DhClick $dhEdge '#project .act[data-place="next"][data-item="W1.1"] .act-reopen')
+            [void](Wait-DhUntil { @((Get-DhStopBox $dhEdge 'W1.1').warned).Count -gt 0 } 10 200)
+            [void](Invoke-DhClick $dhEdge '#project .act[data-place="next"][data-item="W1.1"] .act-anyway')
+            [void](Wait-DhUntil { $dhT = Get-DhTalk $dhEdge; ($dhT.talk -ceq $dhS.A) -and ($dhT.status -ceq 'reply') } 20 200)
+            [void](Wait-DhFresh $dhEdge $dhS.A)
+            $dhT = Get-DhTalk $dhEdge
+            $dhNow = Get-DhSaidList $dhEdge
+            Add-DhRow 'P2-case-reopen-anyway-opens-it' (($dhT.talk -ceq $dhS.A) -and ($dhT.status -ceq 'reply') -and $dhNow.Contains('echo the first words') -and $dhNow.Contains('sent:4:perm') -and ((Get-DhArgOf (Get-DhRunOf $dhS.A) '--resume') -ceq $dhS.A)) "the panel shows [$($dhT.talk)] at [$($dhT.status)] with its earlier conversation: $($dhNow.Contains('echo the first words'))"
+        }
+        Invoke-DhStep @('P2-case-the-panel-warns-too') {
+            [void](Invoke-DhClick $dhEdge '.talk-end')
+            [void](Wait-DhStatus $dhS.A 'ended')
+            [void](Wait-DhUntil { (Get-DhStop $dhEdge).again.reopen } 15 200)
+            [void](Invoke-DhClick $dhEdge '.talk-reopen')
+            [void](Wait-DhUntil { @((Get-DhStop $dhEdge).again.warned).Count -gt 0 } 10 200)
+            $dhW = (Get-DhStop $dhEdge).again
+            Add-DhRow 'P2-case-the-panel-warns-too' (((@($dhW.warned) -join ' ') -ceq $dhS.G) -and ($dhW.anyway -ceq 'Reopen anyway') -and (Get-DhTalk $dhEdge).boxOff) "the panel names [$(@($dhW.warned) -join ' ')] under [$($dhW.anyway)]"
+            [void](Invoke-DhClick $dhEdge '.talk-again .act-leave')
+        }
+
+        # --- P3: one whose transcript is gone, in the panel and beside its item, and put back.
+        Invoke-DhStep @('P3-case-says-why-not', 'P3-control-put-back-is-offered') {
+            Show-DhSession $dhEdge 'pstop' $dhS.G
+            [void](Invoke-DhClick $dhEdge '.talk-end')
+            [void](Wait-DhStatus $dhS.G 'ended')
+            $dhLog = Join-Path $script:DhHome ('.claude\projects\' + ($dhStop -replace '[^A-Za-z0-9]', '-') + "\$($dhS.G).jsonl")
+            Move-Item -LiteralPath $dhLog -Destination "$dhLog.away"
+            [void](Wait-DhUntil { (Get-DhStop $dhEdge).again.not -ceq 'gone' } 15 200)
+            $dhW = (Get-DhStop $dhEdge).again
+            Stop-DhServer $dhSrv
+            $dhSrv = Start-DhServer $dhSrv.Port
+            $script:DhTalkSrv = $dhSrv
+            [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhSrv.Url })
+            [void](Wait-DhUntil { (Get-DhTalk $dhEdge).bar.state -ceq 'read' } 30 300)
+            Show-DhProject $dhEdge 'pstop'
+            [void](Wait-DhUntil { (Get-DhStopBox $dhEdge 'W1.2' 'ahead').not -cne '' } 15 300)
+            $dhB = Get-DhStopBox $dhEdge 'W1.2' 'ahead'
+            $dhSay = 'It cannot be reopened: its conversation is no longer on this machine.'
+            Add-DhRow 'P3-case-says-why-not' (($dhW.text -ceq $dhSay) -and -not $dhW.reopen -and ($dhB.notText -ceq $dhSay) -and -not $dhB.reopen) "in the panel [$($dhW.text)], Reopen $($dhW.reopen); beside its item [$($dhB.notText)], Reopen $($dhB.reopen)"
+            Move-Item -LiteralPath "$dhLog.away" -Destination $dhLog
+            $dhBack = Wait-DhUntil { (Get-DhStopBox $dhEdge 'W1.2' 'ahead').reopen } 15 300
+            Add-DhRow 'P3-control-put-back-is-offered' $dhBack "with its transcript back Reopen stands beside W1.2: $dhBack"
+        }
+    }
+    finally {
+        Stop-DhServer $script:DhTalkSrv
+        Stop-DhEdge $dhEdge
+        Remove-Item -LiteralPath $dhFlag -Force -ErrorAction SilentlyContinue
+    }
+    if ($null -ne $dhEdge) {
+        $dhPart = [Convert]::ToBase64String([Convert]::FromBase64String($dhRed), 90, 60)
+        $dhN = Get-DhMarkerFileCount $dhEdge.Profile $dhImageMark
+        $dhM = Get-DhMarkerFileCount $dhEdge.Profile $dhPart
+        $dhOwn = Get-DhMarkerFileCount (Join-Path $dhEdge.Profile 'Default\Cache') $script:DhStaticMarker
+        Add-DhRow 'P5-case-no-image-in-a-browser-file' ($dhS.Sent -and ($dhN -eq 0) -and ($dhM -eq 0) -and ($dhOwn -ge 1)) "files of the closed browser's profile holding a pasted image: $dhN, holding it as it was sent: $dhM; cache files holding the page's own script, by the same search: $dhOwn; images were sent: $($dhS.Sent)"
+    }
+}
+
 function Invoke-DhCases {
     $dhHome = $script:DhHome
 
@@ -3373,6 +3727,7 @@ function Invoke-DhCases {
     }
 
     if ($Only -eq 'talk') { Invoke-DhTalkCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
+    if ($Only -eq 'stop') { Invoke-DhStopCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
 
     # --- the markers. Built at run time so no history or private-names pattern sees a fixture term.
     $dhMarker = '<b id="dashprobe">x</b>'
@@ -3820,6 +4175,9 @@ function Invoke-DhCases {
 
     # The fifth session: sessions started and worked from the page.
     if ($Only -eq '') { Invoke-DhTalkCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
+
+    # The sixth session: images in a reply, and sessions after their server stopped.
+    if ($Only -eq '') { Invoke-DhStopCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
 
     # C12 over the first four sessions: every window from the first fixtures to the end.
     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"

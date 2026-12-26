@@ -8,7 +8,7 @@
     project open, never open one session twice, pass each question and answer unchanged, refuse a
     request that is not its own page's, and leave no session running once it is gone. Each is a row.
 
-    WHAT IT COVERS, in four parts with a scratch root and ports each, run at once by default.
+    WHAT IT COVERS, in five parts with a scratch root and ports each, run at once by default.
     -Only starts:
       C1   the command line, folder, environment and first message of a start, for the four kinds of
            item; the chosen mode, model and effort once each, and none for "my settings"; the added
@@ -47,9 +47,27 @@
       C1   a copy whose user has no Documents folder starts a session, which is given the module path
            whole
 
+    -Only stops:
+      C1   what a stopped session was doing, over made-up transcripts of fourteen endings, each also
+           with the records Claude Code writes after them / one more reply after each says the other
+      C2   a session whose server was killed goes on under the next, in the same folder and transcript,
+           with its earlier conversation; a second open session is warned of / a copy of the server
+           that forks makes a second transcript
+      C3   not offered and refused: a session a process holds, one whose transcript is gone, begun
+           elsewhere or with another message, and one not listed / each put right is offered and goes on
+      C4   the conversation of a transcript, against a list written by hand; calls made side by side;
+           of two branches the one the session goes on from
+      C5   images: byte for byte and in order, each limit, the largest message beside the overview, a
+           body of no announced length / twenty are taken; no image sends none
+      C6   a marker in a terminal session's transcript reaches no answer; the calls in the server's
+           scripts that open a file are the ones listed here / the marker of a page session does
+      C11  a transcript of 30 MB: the overview's time, not opened again when left alone, only its new
+           end read when it grows / one made shorter is read from its start
+
     THE STAND-IN for claude.exe is a C# program compiled in the scratch root. It records its command
     line, folder, environment and input in its runs folder, leaves the file in .claude\sessions that
-    Claude Code leaves, and acts on the words of a reply (see its source below). The installed Claude
+    Claude Code leaves, writes a transcript where a file named transcripts lies beside it, and acts on
+    the words of a reply (see its source below). The installed Claude
     Code is never started but under -Live.
 
     THE FIXTURE FUNCTIONS are read out of scripts/test-dashboard.ps1 by name, so that the projects
@@ -62,13 +80,13 @@
     Run it:
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard-runner.ps1
       ... -List                    every row, passing rows included
-      ... -Only starts|reasons|talk|bounds   one part
+      ... -Only starts|reasons|talk|bounds|stops   one part
       ... -AgainstServer <path>    another keel-dashboard.ps1 with its keel-runner.ps1 and web folder
       ... -Mutations               breaks one thing at a time in copies of the server and expects the
                                    rows of that check to fail, and an unbroken copy to pass
       ... -Live                    the installed Claude Code, signed in as this Windows user: it costs
                                    money (Haiku, each session capped at 0.50 dollars) and takes about
-                                   twelve minutes. It makes one scratch project under the real profile
+                                   fifteen minutes. It makes one scratch project under the real profile
                                    and removes what it made, by exact path or id.
     -Mutations and -Live are run by hand, never by a hook or on GitHub.
 
@@ -80,7 +98,7 @@
 [CmdletBinding()]
 param(
     [switch]$List,
-    [ValidateSet('', 'starts', 'reasons', 'talk', 'bounds')][string]$Only = '',
+    [ValidateSet('', 'starts', 'reasons', 'talk', 'bounds', 'stops')][string]$Only = '',
     [string]$AgainstServer = '',
     [switch]$Mutations,
     [switch]$Live
@@ -142,14 +160,20 @@ if ($Mutations) {
     $DrMuts = @(
         @{ Name = 'reason-test';     Part = 'reasons';Row = 'C2-';  File = 'keel-runner.ps1';    Old = "@('lower-first', 'tie') -ccontains"; New = "@('lower-first', 'tie', 'phase-need', 'waiting') -ccontains" },
         @{ Name = 'warning';         Part = 'starts'; Row = 'C5-';  File = 'keel-runner.ps1';    Old = 'if ($krHere.Count -gt 0 -and -not $krGo) {'; New = 'if ($false) {' },
-        @{ Name = 'one-holder-test'; Part = 'starts'; Row = 'C6-';  File = 'keel-runner.ps1';    Old = 'if ($krHeld.Count -gt 0) {'; New = 'if ($false) {' },
+        @{ Name = 'one-holder-test'; Part = 'starts'; Row = 'C6-';  File = 'keel-runner.ps1';    Old = '$krHeld = @($krOpen | Where-Object { $_.Id -ceq $krId })'; New = '$krHeld = @()' },
         @{ Name = 'environment';     Part = 'starts'; Row = 'C1-';  File = 'keel-runner.ps1';    Old = "if (`$krK -like 'CLAUDE*' -or"; New = "if (`$krK -like 'NOSUCH*' -or" },
         @{ Name = 'origin-test';     Part = 'talk';   Row = 'C9-';  File = 'keel-dashboard.ps1'; Old = 'if ([string]$kdReq.Headers[''Origin''] -cne $KdOrigin) {'; New = 'if ($false) {' },
         @{ Name = 'job-object';      Part = 'bounds'; Row = 'C17-'; File = 'keel-runner.ps1';    Old = 'const uint EndWithLastHandle = 0x2000;'; New = 'const uint EndWithLastHandle = 0;' },
+        @{ Name = 'branch-rule';     Part = 'stops';  Row = 'C4-';  File = 'keel-runner.ps1';    Old = 'if (recs[b].Results.Count > 0) for'; New = 'if (recs[b].Results.Count > 9999) for' },
+        @{ Name = 'started-calls';   Part = 'stops';  Row = 'C1-';  File = 'keel-runner.ps1';    Old = 'if (started.ContainsKey(c.Id) ||'; New = 'if (' },
+        @{ Name = 'first-message';   Part = 'stops';  Row = 'C3-';  File = 'keel-runner.ps1';    Old = '-cne (Get-KrFirst $KrLine)'; New = '-ceq ''none''' },
+        @{ Name = 'list-test';       Part = 'stops';  Row = 'C6-';  File = 'keel-runner.ps1';    Old = "if (`$null -eq `$krLine) { return `$null }"; New = "if (`$null -eq `$krLine) { `$krLine = [ordered]@{ id = `$KrId; project = 'fstop'; item = 'W1.1'; message = 'start'; startedAt = '' } }" },
+        @{ Name = 'reading-place';   Part = 'stops';  Row = 'C11-'; File = 'keel-runner.ps1';    Old = 'if (s.Length < offset) Forget();'; New = 'Forget();' },
         @{ Name = 'unbroken';        Part = 'starts'; Row = '';     File = ''; Old = ''; New = '' },
         @{ Name = 'unbroken';        Part = 'reasons'; Row = '';    File = ''; Old = ''; New = '' },
         @{ Name = 'unbroken';        Part = 'talk';   Row = '';     File = ''; Old = ''; New = '' },
-        @{ Name = 'unbroken';        Part = 'bounds'; Row = '';     File = ''; Old = ''; New = '' }
+        @{ Name = 'unbroken';        Part = 'bounds'; Row = '';     File = ''; Old = ''; New = '' },
+        @{ Name = 'unbroken';        Part = 'stops';  Row = '';     File = ''; Old = ''; New = '' }
     )
     $DrBad = 0
     try {
@@ -191,7 +215,7 @@ if ($Only -eq '' -and -not $Live) {
     $DrCases = 0
     $DrFails = 0
     Write-Output "== dashboard runner: $DrServer"
-    foreach ($DrRun in @(@('starts', 'reasons', 'talk', 'bounds') | ForEach-Object { Start-DrPart $_ $AgainstServer })) {
+    foreach ($DrRun in @(@('starts', 'reasons', 'talk', 'bounds', 'stops') | ForEach-Object { Start-DrPart $_ $AgainstServer })) {
         $DrR = Wait-DrPart $DrRun
         $DrCases += $DrR.Cases
         $DrFails += $DrR.Fails
@@ -227,10 +251,10 @@ static class StandIn {
     [DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
     static readonly JavaScriptSerializer Json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
     static readonly BlockingCollection<string> Lines = new BlockingCollection<string>();
-    static readonly Queue<string> Messages = new Queue<string>();
+    static readonly Queue<object> Messages = new Queue<object>();
     static readonly string Here = AppDomain.CurrentDomain.BaseDirectory;
     static readonly int Pid = Process.GetCurrentProcess().Id;
-    static string Base, Sid = "", Mode = "default", SessionFile = "", Waiting = "", Cache = "";
+    static string Base, Sid = "", Mode = "default", SessionFile = "", Waiting = "", Cache = "", Log = "", Last = "null", Asked = "";
     static bool Hang, StayOnClose; static int CodeOnClose; static Stream Out; static int Counter;
 
     static string Quote(string s) {
@@ -238,8 +262,19 @@ static class StandIn {
         foreach (char c in s) { if (c == '"' || c == '\\') b.Append('\\').Append(c); else if (c < ' ' || c > '~') b.Append("\\u").Append(((int)c).ToString("x4")); else b.Append(c); }
         return b.Append('"').ToString();
     }
-    static void Say(string line) { byte[] b = new UTF8Encoding(false).GetBytes(line + "\n"); Out.Write(b, 0, b.Length); Out.Flush(); }
-    static void Text(string t) { Say("{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":" + Quote(t) + "}],\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":1000" + Cache + "}},\"parent_tool_use_id\":null}"); }
+    // The transcript, where the suite asked for one: each record hangs from the one before it.
+    static void Keep(string fields) {
+        if (Log == "") return;
+        string id = "\"" + Guid.NewGuid() + "\"";
+        File.AppendAllText(Log, "{\"parentUuid\":" + Last + ",\"isSidechain\":false,\"uuid\":" + id + ",\"timestamp\":\"" + DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ss.fffZ") + "\",\"entrypoint\":\"sdk-cli\"," + fields + "}\n", new UTF8Encoding(false));
+        Last = id;
+    }
+    static void KeepUser(string content) { Keep("\"type\":\"user\",\"message\":{\"role\":\"user\",\"content\":" + content + "}"); }
+    static void Settled(string how) { if (Asked != "") KeepUser("[{\"type\":\"tool_result\",\"tool_use_id\":\"" + Asked + "\",\"content\":\"" + how + "\"}]"); Asked = ""; }
+    static void Say(string line) {
+        if ((line.StartsWith("{\"type\":\"assistant\"") || line.StartsWith("{\"type\":\"user\"")) && !line.Contains("\"parent_tool_use_id\":\"")) Keep(line.Substring(1, line.Length - 2));
+        byte[] b = new UTF8Encoding(false).GetBytes(line + "\n"); Out.Write(b, 0, b.Length); Out.Flush(); }
+    static void Text(string t) { Say("{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"standin-model\",\"stop_reason\":\"end_turn\",\"content\":[{\"type\":\"text\",\"text\":" + Quote(t) + "}],\"usage\":{\"input_tokens\":7,\"cache_read_input_tokens\":1000" + Cache + "}},\"parent_tool_use_id\":null}"); }
     static string Wrote(int hour, int five) { return ",\"cache_creation\":{\"ephemeral_5m_input_tokens\":" + five + ",\"ephemeral_1h_input_tokens\":" + hour + "}"; }
     static void Result(bool ok) {
         Say("{\"type\":\"result\",\"subtype\":\"" + (ok ? "success" : "error_during_execution") + "\",\"is_error\":" + (ok ? "false" : "true") + ",\"total_cost_usd\":0.0125,\"modelUsage\":{\"standin-model\":{\"contextWindow\":200000}}}");
@@ -253,21 +288,43 @@ static class StandIn {
         File.WriteAllText(SessionFile, "{\"pid\":" + Pid + ",\"sessionId\":" + Quote(id) + ",\"cwd\":" + Quote(cwd) + ",\"startedAt\":" + ms + ",\"procStart\":\"" + Process.GetCurrentProcess().StartTime.ToFileTimeUtc() + "\",\"entrypoint\":" + Quote(entry) + "}");
     }
     static void Ask(string id, string tool, string input) {
-        Waiting = id;
+        Waiting = id; Asked = "tu_" + id;
+        Keep("\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"model\":\"standin-model\",\"stop_reason\":\"tool_use\",\"content\":[{\"type\":\"tool_use\",\"id\":\"" + Asked + "\",\"name\":\"" + tool + "\",\"input\":" + input + "}]}");
         Say("{\"type\":\"control_request\",\"request_id\":\"" + id + "\",\"request\":{\"subtype\":\"can_use_tool\",\"tool_name\":\"" + tool + "\",\"input\":" + input + ",\"tool_use_id\":\"tu_" + id + "\",\"description\":\"what it does\"}}");
+    }
+    // The text of a message, and of its images the count, and of each its size and the first digits of its hash.
+    static string Read(object content, out string images) {
+        images = ""; string text = content as string; int n = 0;
+        if (text != null) return text;
+        text = "";
+        using (System.Security.Cryptography.SHA256 sha = System.Security.Cryptography.SHA256.Create())
+            foreach (object o in (IEnumerable)content) {
+                IDictionary<string, object> b = (IDictionary<string, object>)o;
+                if ((string)b["type"] == "text") { text += (string)b["text"]; continue; }
+                byte[] d = Convert.FromBase64String((string)((IDictionary<string, object>)b["source"])["data"]); n++;
+                images += " " + d.Length + "/" + BitConverter.ToString(sha.ComputeHash(d), 0, 4).Replace("-", "").ToLowerInvariant();
+            }
+        if (n > 0) images = "images " + n + ":" + images;
+        return text;
     }
     static int Leave(int code) { try { if (SessionFile != "") File.Delete(SessionFile); } catch { } return code; }
 
     // What a message makes it do, by its first word. A message with no such word is echoed.
-    static int Turn(string text) {
+    static int Turn(object content) {
+        string images, text = Read(content, out images);
+        if (Log != "") {
+            Keep("\"type\":\"user\",\"promptSource\":\"sdk\",\"message\":{\"role\":\"user\",\"content\":" + Json.Serialize(content) + "}");
+            File.AppendAllText(Log, "{\"type\":\"last-prompt\",\"leafUuid\":" + Last + "}\n");
+        }
         Say("{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"" + Sid + "\",\"model\":\"standin-model\",\"permissionMode\":\"" + Mode + "\",\"mcp_servers\":[{\"name\":\"alpha\",\"status\":\"connected\"},{\"name\":\"beta\",\"status\":\"failed\"}]}");
         string[] w = text.Split(' '); string id = "req-" + Pid + "-" + (++Counter);
         int n = w.Length > 1 && Regex.IsMatch(w[1], "^[0-9]+$") ? int.Parse(w[1]) : 0;
+        if (images != "") { Text((images + " " + text).Trim()); Result(true); return -1; }
         switch (w[0]) {
             case "perm": Ask(id, "Bash", "{\"command\":\"echo \\u00e9\",\"__type\":\"kept\",\"n\":1.50,\"big\":12345678901234567890,\"none\":null}"); return -1;
             case "bigperm": Ask(id, "Bash", "{\"command\":" + Quote(new string('p', 30000)) + "}"); return -1;
             case "ask": Ask(id, "AskUserQuestion", "{\"questions\":[{\"question\":\"Which town?\",\"header\":\"Town\",\"options\":[{\"label\":\"Lima\"},{\"label\":\"Oslo\"}],\"multiSelect\":false},{\"question\":\"Which fruits?\",\"header\":\"Fruits\",\"options\":[{\"label\":\"Apple\"},{\"label\":\"Pear\"}],\"multiSelect\":true}]}"); return -1;
-            case "withdraw": Ask(id, "Bash", "{\"command\":\"x\"}"); Thread.Sleep(1200); Say("{\"type\":\"control_cancel_request\",\"request_id\":\"" + id + "\"}"); break;
+            case "withdraw": Ask(id, "Bash", "{\"command\":\"x\"}"); Thread.Sleep(1200); Say("{\"type\":\"control_cancel_request\",\"request_id\":\"" + id + "\"}"); Settled("withdrawn"); Waiting = ""; break;
             case "wait": Hang = true; return -1;
             case "hang": {
                 Hang = true;
@@ -314,11 +371,21 @@ static class StandIn {
             File.WriteAllText(Base + ".child", p.Id.ToString());
             p.WaitForExit(); return p.ExitCode;
         }
-        bool asked = false;
+        bool asked = false, resume = false, fork = false;
         for (int i = 0; i < a.Length; i++) {
             if ((a[i] == "--session-id" || a[i] == "--resume") && i + 1 < a.Length) Sid = a[i + 1];
             if (a[i] == "--permission-mode" && i + 1 < a.Length && a[i + 1] != "manual") Mode = a[i + 1];
             if (a[i] == "--safe-mode") asked = true;
+            if (a[i] == "--resume") resume = true;
+            if (a[i] == "--fork-session") fork = true;
+        }
+        if (!asked && File.Exists(Path.Combine(Here, "transcripts"))) {
+            string dir = Path.Combine(Environment.GetEnvironmentVariable("USERPROFILE"), ".claude\\projects", Regex.Replace(Environment.CurrentDirectory, "[^A-Za-z0-9]", "-"));
+            Directory.CreateDirectory(dir);
+            Log = Path.Combine(dir, Sid + ".jsonl");
+            if (resume && !File.Exists(Log)) { Console.Error.WriteLine("No conversation found with session ID: " + Sid); return 1; }
+            if (fork) { string to = Path.Combine(dir, Guid.NewGuid() + ".jsonl"); File.Copy(Log, to); Log = to; }
+            if (resume) foreach (string l in File.ReadAllLines(Log)) { Match m = Regex.Match(l, "^.{0,120}\"uuid\":(\"[^\"]+\")"); if (m.Success) Last = m.Groups[1].Value; }
         }
         Out = Console.OpenStandardOutput();
         if (!asked) WriteSession(Sid, Environment.CurrentDirectory, "sdk-cli");
@@ -332,13 +399,14 @@ static class StandIn {
             Match id = Regex.Match(l, "\"request_id\":\"([^\"]+)\"");
             if (l.StartsWith("{\"type\":\"user\"")) {
                 IDictionary<string, object> m = (IDictionary<string, object>)((IDictionary<string, object>)Json.DeserializeObject(l))["message"];
-                Messages.Enqueue((string)m["content"]);
+                Messages.Enqueue(m["content"]);
             }
             else if (l.Contains("\"subtype\":\"initialize\"")) {
                 string list = Path.Combine(Here, "models.json");
                 if (File.Exists(list)) Say("{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"" + id.Groups[1].Value + "\",\"response\":{\"models\":" + File.ReadAllText(list) + "}}}");
             }
             else if (l.Contains("\"subtype\":\"interrupt\"")) {
+                Settled("refused"); KeepUser("\"[Request interrupted by user]\"");
                 if (Waiting != "") Say("{\"type\":\"control_cancel_request\",\"request_id\":\"" + Waiting + "\"}");
                 Say("{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"" + id.Groups[1].Value + "\"}}");
                 Result(false);
@@ -347,7 +415,7 @@ static class StandIn {
                 Mode = Regex.Match(l, "\"mode\":\"([^\"]+)\"").Groups[1].Value; if (Mode == "manual") Mode = "default";
                 Say("{\"type\":\"control_response\",\"response\":{\"subtype\":\"success\",\"request_id\":\"" + id.Groups[1].Value + "\",\"response\":{\"mode\":\"" + Mode + "\"}}}");
             }
-            else if (l.StartsWith("{\"type\":\"control_response\"") && Waiting != "" && id.Groups[1].Value == Waiting) { Waiting = ""; Text("answered"); Result(true); }
+            else if (l.StartsWith("{\"type\":\"control_response\"") && Waiting != "" && id.Groups[1].Value == Waiting) { Waiting = ""; Settled("done"); Text("answered"); Result(true); }
             while (Waiting == "" && !Hang && Messages.Count > 0) { int code = Turn(Messages.Dequeue()); if (code >= 0) return Leave(code); }
         }
         if (StayOnClose) Thread.Sleep(600000);
@@ -531,6 +599,7 @@ function New-DrProject {
 # Part starts: C1, C5, C6, and C2 for what is no unfinished phase
 # ---------------------------------------------------------------------------
 function Invoke-DrStarts {
+    Set-DhFile (Join-Path $DrStandDir 'transcripts') 'yes'
     # Where Windows takes the Documents folder from USERPROFILE, as on GitHub's runner, the scratch home
     # needs one for the row on the module path to say anything.
     New-Item -ItemType Directory -Path (Join-Path $script:DhHome 'Documents') -Force | Out-Null
@@ -743,6 +812,7 @@ function Invoke-DrReasons {
 # Part talk: C3, C4, C7, C8, C9, C16
 # ---------------------------------------------------------------------------
 function Invoke-DrTalk {
+    Set-DhFile (Join-Path $DrStandDir 'transcripts') 'yes'
     $drOne = New-DrProject 'fone'
     $drTwo = New-DrProject 'ftwo'
     $drMark = 'mk' + [guid]::NewGuid().ToString('N')
@@ -960,11 +1030,14 @@ function Invoke-DrTalk {
         '/api/choices' = @{ save = @{ mode = 'plan' } }; '/api/session/start' = @{ project = 'ftwo'; item = 'W1.1' }; '/api/session/resume' = @{ id = $drB; confirm = $true }
         '/api/session/read' = @{ id = $drId; since = 0 }; '/api/session/reply' = @{ id = $drId; text = 'x' }; '/api/session/answer' = @{ id = $drId; request = 'r'; allow = $true }
         '/api/session/interrupt' = @{ id = $drId }; '/api/session/mode' = @{ id = $drId; mode = 'plan' }; '/api/session/end' = @{ id = $drId }
+        '/api/session/stopped' = @{ id = $drB }
     }
+    $drOwnRoutes = @([regex]::Matches([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $DrServer) 'keel-runner.ps1')), "'(/api/[a-z/]+)' = [0-9]+") | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+    Add-DrRow 'C9-case-every-route-is-walked' ((($drOwnRoutes -join ' ') -ceq (@($drRoutes.Keys | Sort-Object) -join ' ')) -and ($drOwnRoutes.Count -gt 5)) ($drOwnRoutes -join ' ')
     foreach ($drPath in @($drRoutes.Keys)) {
         $drBody = ConvertTo-Json -InputObject $drRoutes[$drPath] -Compress
         $drUrl = $drSrv.Base + $drPath
-        $drCap = $(if ($drPath -like '*reply') { 1048576 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
+        $drCap = $(if ($drPath -like '*reply') { 29360128 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
         $drGot = @(
             (Invoke-DhHttp 'POST' $drUrl @{ 'Origin' = $drSrv.Base } $drBody 'application/json'),
             (Invoke-DhHttp 'POST' $drUrl @{ 'X-Keel-Key' = ('0' * 64); 'Origin' = $drSrv.Base } $drBody 'application/json'),
@@ -983,10 +1056,11 @@ function Invoke-DrTalk {
     Add-DrRow 'C9-case-refusals-did-nothing' (((Get-DrRunCount) -eq $drN) -and ((Get-DrRun $drId).In -ceq $drInBefore) -and ([System.IO.File]::ReadAllText($DrSettings) -ceq $drText) -and ((Read-DrSession $drSrv $drId).Doc.status -ceq 'reply')) "$(Get-DrRunCount) runs, $drN before"
     $drBad = @()
     foreach ($drPath in @($drRoutes.Keys)) {
-        # An answer to nothing waiting and a stop with no turn are refused for what they ask, not by the guard.
-        $drWant = $(if ($drPath -like '*answer' -or $drPath -like '*interrupt') { 409 } else { 200 })
+        # An answer to nothing waiting, a stop with no turn and what a session that runs was doing when it
+        # stopped are refused for what they ask, not by the guard.
+        $drWant = $(if ($drPath -like '*answer' -or $drPath -like '*interrupt' -or $drPath -like '*stopped') { 409 } else { 200 })
         $drBody = ConvertTo-Json -InputObject $drRoutes[$drPath] -Compress
-        $drCap = $(if ($drPath -like '*reply') { 1048576 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
+        $drCap = $(if ($drPath -like '*reply') { 29360128 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
         $drS = Invoke-DrPost $drSrv $drPath ($drBody + (' ' * ($drCap - $drBody.Length)))
         if ($drS.Code -ne $drWant) { $drBad += "$drPath : $($drS.Code) $($drS.Body)" }
     }
@@ -1134,6 +1208,506 @@ function Invoke-DrBounds {
 }
 
 # ---------------------------------------------------------------------------
+# Part stops: after a stop, and images
+# ---------------------------------------------------------------------------
+
+# A made-up transcript in Claude Code's shape: its lines, and the id of the last record, which the next
+# one hangs from. A record's id is its number.
+function New-DrTalkFile { return [pscustomobject]@{ Lines = (New-Object 'System.Collections.Generic.List[string]'); Last = $null; N = 0 } }
+function Add-DrRecord {
+    param($DrT, [string]$DrType, $DrMore, $DrParent = '')
+    $DrT.N++
+    $drId = '{0:x8}-0000-4000-8000-000000000000' -f $DrT.N
+    $drD = [ordered]@{ parentUuid = $(if ($DrParent -is [string] -and $DrParent -eq '') { $DrT.Last } else { $DrParent }); isSidechain = $false; type = $DrType; uuid = $drId
+        timestamp = ('2026-01-02T03:04:{0:d2}.000Z' -f ($DrT.N % 60)); entrypoint = 'sdk-cli' }
+    foreach ($drK in @($DrMore.Keys)) { $drD[$drK] = $DrMore[$drK] }
+    $DrT.Lines.Add((ConvertTo-Json -InputObject $drD -Depth 9 -Compress))
+    $DrT.Last = $drId
+    return $drId
+}
+function Add-DrMark { param($DrT, $DrMore) $DrT.Lines.Add((ConvertTo-Json -InputObject $DrMore -Depth 9 -Compress)) }
+function Add-DrTyped { param($DrT, $DrText, $DrParent = '') return (Add-DrRecord $DrT 'user' ([ordered]@{ promptSource = 'sdk'; message = [ordered]@{ role = 'user'; content = $DrText } }) $DrParent) }
+function Add-DrBlock {
+    param($DrT, [string]$DrMessage, $DrBlock, $DrStop, $DrParent = '', [string]$DrModel = 'made-up')
+    return (Add-DrRecord $DrT 'assistant' ([ordered]@{ message = [ordered]@{ id = $DrMessage; model = $DrModel; role = 'assistant'; stop_reason = $DrStop; content = @($DrBlock)
+        usage = [ordered]@{ input_tokens = 5; cache_read_input_tokens = 100; cache_creation = [ordered]@{ ephemeral_1h_input_tokens = 3 } } } }) $DrParent)
+}
+function Add-DrAnswer { param($DrT, [string]$DrMessage, [string]$DrText, $DrParent = '') return (Add-DrBlock $DrT $DrMessage ([ordered]@{ type = 'text'; text = $DrText }) 'end_turn' $DrParent) }
+function Add-DrCall { param($DrT, [string]$DrMessage, [string]$DrTool, [string]$DrName, $DrInput = @{ a = 1 }, $DrParent = '') return (Add-DrBlock $DrT $DrMessage ([ordered]@{ type = 'tool_use'; id = $DrTool; name = $DrName; input = $DrInput }) 'tool_use' $DrParent) }
+function Add-DrResult { param($DrT, [string]$DrTool, [string]$DrText, $DrParent = '') return (Add-DrRecord $DrT 'user' ([ordered]@{ message = [ordered]@{ role = 'user'; content = @([ordered]@{ type = 'tool_result'; tool_use_id = $DrTool; content = $DrText }) } }) $DrParent) }
+function Add-DrUserText { param($DrT, [string]$DrText) return (Add-DrRecord $DrT 'user' ([ordered]@{ message = [ordered]@{ role = 'user'; content = $DrText } })) }
+
+function Get-DrLogPath { param([string]$DrRoot, [string]$DrId) return (Join-Path $script:DhHome ('.claude\projects\' + ($DrRoot -replace '[^A-Za-z0-9]', '-') + "\$DrId.jsonl")) }
+# Written beside its place and moved there, so that the server never sees half of it.
+function Save-DrTalk {
+    param($DrT, [string]$DrRoot, [string]$DrId)
+    $drFile = Get-DrLogPath $DrRoot $DrId
+    Set-DhFile "$drFile.new" (($DrT.Lines -join "`n") + "`n")
+    if ([System.IO.File]::Exists($drFile)) { [System.IO.File]::Delete($drFile) }
+    [System.IO.File]::Move("$drFile.new", $drFile)
+}
+# The settings file's list, written while no server has it open.
+$script:DrListed = @()
+function Save-DrListed { Set-DhFile $DrSettings (ConvertTo-Json -InputObject ([ordered]@{ sessions = @($script:DrListed) }) -Depth 5) }
+function New-DrListed {
+    param([string]$DrProject, [string]$DrItem = 'W1.1')
+    $drId = [guid]::NewGuid().ToString()
+    $script:DrListed += [ordered]@{ id = $drId; project = $DrProject; item = $DrItem; message = 'start'; startedAt = '2026-01-02T03:04:05.0000000Z' }
+    return $drId
+}
+# What the server says of a stopped session, once it has read it.
+function Get-DrStopped {
+    param($DrSrv, [string]$DrId)
+    [void](Wait-DhUntil { $script:DrOne = Invoke-DrPost $DrSrv '/api/session/stopped' @{ id = $DrId }; $script:DrOne.Code -ne 200 -or $script:DrOne.Doc.state -cne 'reading' } 20 30)
+    return $script:DrOne
+}
+# An event as one text, for a list written by hand.
+function Get-DrShort {
+    param($DrE)
+    switch ($DrE.kind) {
+        'sent' { return "sent $($DrE.text)$(if ($DrE.PSObject.Properties['images']) { " +$($DrE.images)" })" }
+        'tool' { return "tool $($DrE.name) $($DrE.tool)" }
+        'tool-result' { return "result $($DrE.tool) $($DrE.text)$(if ($DrE.failed) { ' failed' })" }
+        default { return "$($DrE.kind) $(Get-DhProp $DrE 'text')".Trim() }
+    }
+}
+# Every call that reads or writes a file in the server's two scripts, as 'function: call'.
+function Get-DrFileCalls {
+    param([string]$DrFolder)
+    $drOut = @()
+    foreach ($drF in @('keel-dashboard.ps1', 'keel-runner.ps1')) {
+        $drErr = $null
+        $drAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $DrFolder $drF), [ref]$null, [ref]$drErr)
+        $drHits = $drAst.FindAll({ param($drN)
+            ($drN -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $drN.Static -and $drN.Expression.Extent.Text -match '^\[(System\.)?IO\.File(Stream|Info)?\]$' -and $drN.Member.Extent.Text -match '^(Read|Open|Copy|Move|Write|Append|Create|Replace|new)') -or
+            ($drN -is [System.Management.Automation.Language.CommandAst] -and $drN.Extent.Text -match '^(Get-Content|Set-Content|Out-File|Add-Content|Copy-Item|Import-\w+|New-Object (System\.)?IO\.(File|Stream)\w*|New-Object KeelTranscript)') }, $true)
+        foreach ($drH in $drHits) {
+            $drUp = $drH.Parent
+            while ($null -ne $drUp -and $drUp -isnot [System.Management.Automation.Language.FunctionDefinitionAst]) { $drUp = $drUp.Parent }
+            $drOut += "$(if ($null -ne $drUp) { $drUp.Name } else { 'script' }): $(if ($drH -is [System.Management.Automation.Language.CommandAst]) { @($drH.CommandElements | Select-Object -First 2 | ForEach-Object { $_.Extent.Text }) -join ' ' } else { $drH.Member.Extent.Text })"
+        }
+        foreach ($drH in [regex]::Matches([System.IO.File]::ReadAllText((Join-Path $DrFolder $drF)), 'new (FileStream|StreamReader)\((\w+)|[^.\w]File\.\w+\(')) { $drOut += "C#: $($drH.Value.Trim())" }
+    }
+    return @($drOut | Sort-Object -Unique)
+}
+# An image of a type and size: the first bytes of the type, then bytes made from a number.
+function New-DrImage {
+    param([string]$DrType, [int]$DrSize, [int]$DrSeed)
+    $drB = New-Object byte[] $DrSize
+    (New-Object System.Random $DrSeed).NextBytes($drB)
+    $drHead = [byte[]]$(switch ($DrType) { 'image/png' { 0x89, 0x50, 0x4E, 0x47, 13, 10, 26, 10 } 'image/jpeg' { 0xFF, 0xD8, 0xFF, 0xE0 } 'image/gif' { 0x47, 0x49, 0x46, 0x38, 0x39, 0x61 } default { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 } })
+    [Array]::Copy($drHead, $drB, $drHead.Length)
+    return [ordered]@{ type = $DrType; data = [Convert]::ToBase64String($drB) }
+}
+function Send-DrImages { param($DrSrv, [string]$DrId, [string]$DrText, $DrImages) return (Invoke-DrPost $DrSrv '/api/session/reply' ([ordered]@{ id = $DrId; text = $DrText; images = @($DrImages) })) }
+
+function Invoke-DrStops {
+    Set-DhFile (Join-Path $DrStandDir 'transcripts') 'yes'
+    $drRoot = New-DrProject 'fstop' 2
+    $drGo = New-DrProject 'fgo' 2
+    $drMark = 'mk' + [guid]::NewGuid().ToString('N')
+
+    # C1: one transcript for each way a session can stop: its name, what makes it, what is said.
+    $drWait = 'stopped while waiting on you'
+    $drStates = [ordered]@{
+        'reply' = @({ param($t) [void](Add-DrAnswer $t 'm1' "Shall I go on?`nThere is more.") }, "${drWait}: ""Shall I go on?""")
+        'permission' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'Write') }, "${drWait}: it asked to use Write")
+        'question' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'AskUserQuestion' @{ questions = @(@{ question = 'Which town?'; header = 'Town' }) }) }, "$drWait, for an answer: ""Which town?""")
+        'command-under-way' = @({ param($t) Add-DrMark $t @{ type = 'call-started'; toolUseId = 'c1' }; [void](Add-DrCall $t 'm1' 'c1' 'Bash') }, 'stopped mid-work')
+        'subagent-under-way' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'Agent') }, 'stopped mid-work')
+        'two-tools-one-waits' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'Read'); [void](Add-DrResult $t 'c1' 'read'); [void](Add-DrCall $t 'm1' 'c2' 'Write') }, "${drWait}: it asked to use Write")
+        'two-commands-first-runs' = @({ param($t) Add-DrMark $t @{ type = 'call-started'; toolUseId = 'c1' }; [void](Add-DrCall $t 'm1' 'c1' 'Bash'); [void](Add-DrCall $t 'm1' 'c2' 'Bash') }, 'stopped mid-work')
+        'interrupted' = @({ param($t) [void](Add-DrUserText $t '[Request interrupted by user]') }, "${drWait}: its turn had been stopped")
+        'interrupted-in-a-tool' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'Bash'); [void](Add-DrResult $t 'c1' 'refused'); [void](Add-DrUserText $t '[Request interrupted by user for tool use]') }, "${drWait}: its turn had been stopped")
+        'command-finished' = @({ param($t) [void](Add-DrUserText $t '<command-name>/compact</command-name>'); [void](Add-DrUserText $t '<local-command-stdout>Compacted </local-command-stdout>') }, $drWait)
+        'own-closing-message' = @({ param($t) [void](Add-DrBlock $t 'm1' ([ordered]@{ type = 'text'; text = 'API Error: overloaded' }) 'stop_sequence' '' '<synthetic>') }, "${drWait}: ""API Error: overloaded""")
+        'message-unanswered' = @({ param($t) [void](Add-DrTyped $t 'and then?') }, 'stopped mid-work')
+        'result-unanswered' = @({ param($t) [void](Add-DrCall $t 'm1' 'c1' 'Read'); [void](Add-DrResult $t 'c1' 'read') }, 'stopped mid-work')
+        'thinking' = @({ param($t) [void](Add-DrBlock $t 'm1' ([ordered]@{ type = 'thinking'; thinking = 'hm' }) $null) }, 'stopped mid-work')
+    }
+    $drCases = @()
+    foreach ($drK in @($drStates.Keys)) {
+        foreach ($drV in @('bare', 'earlier-named', 'last-named', 'one-more-reply')) {
+            $drT = New-DrTalkFile
+            $drTyped = Add-DrTyped $drT 'start phase W1.1'
+            & $drStates[$drK][0] $drT
+            if ($drV -cne 'bare') {
+                # The message before, as in sessions killed at that moment, or the last one.
+                Add-DrMark $drT @{ type = 'last-prompt'; leafUuid = $(if ($drV -ceq 'last-named') { $drT.Last } else { $drTyped }) }
+                Add-DrMark $drT @{ type = 'cost-state'; totalCostUSD = 1 }
+            }
+            if ($drV -ceq 'one-more-reply') { [void](Add-DrTyped $drT 'go on'); [void](Add-DrAnswer $drT 'm9' 'Another word.') }
+            $drId = New-DrListed 'fstop'
+            Save-DrTalk $drT $drRoot $drId
+            $drCases += [pscustomobject]@{ State = $drK; Variant = $drV; Id = $drId; Want = $(if ($drV -ceq 'one-more-reply') { "${drWait}: ""Another word.""" } else { $drStates[$drK][1] }) }
+        }
+    }
+
+    # C4: what was said, beside a list written by hand. 'hidden' stands in everything that is no part of it.
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT 'start phase W1.1')
+    [void](Add-DrRecord $drT 'attachment' @{ attachment = @{ type = 'environment'; content = 'hidden' } })
+    [void](Add-DrBlock $drT 'm1' ([ordered]@{ type = 'thinking'; thinking = 'hidden' }) $null)
+    [void](Add-DrBlock $drT 'm1' ([ordered]@{ type = 'text'; text = "I look. $drMark" }) $null)
+    [void](Add-DrCall $drT 'm1' 'c1' 'Read')
+    [void](Add-DrResult $drT 'c1' 'found')
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ isMeta = $true; message = @{ role = 'user'; content = 'hidden' } }))
+    [void](Add-DrRecord $drT 'attachment' @{ attachment = [ordered]@{ type = 'queued_command'; commandMode = 'prompt'; prompt = 'and this' } })
+    [void](Add-DrRecord $drT 'attachment' @{ attachment = [ordered]@{ type = 'queued_command'; commandMode = 'task-notification'; prompt = 'hidden' } })
+    [void](Add-DrAnswer $drT 'm2' 'Both done.')
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ promptSource = 'system'; message = @{ role = 'user'; content = '<task-notification>hidden</task-notification>' } }))
+    Add-DrMark $drT @{ type = 'queue-operation'; content = 'hidden' }
+    $drT.Lines.Add('{"type":"user","uuid":"cut in the mid')
+    $drOn = Add-DrRecord $drT 'made-up-kind' @{ message = 'hidden' }
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ isSidechain = $true; promptSource = 'sdk'; message = @{ role = 'user'; content = 'hidden' } }) $null)
+    [void](Add-DrTyped $drT @([ordered]@{ type = 'image'; source = @{ type = 'base64'; data = 'hidden' } }, [ordered]@{ type = 'image'; source = @{ type = 'base64'; data = 'hidden' } }, [ordered]@{ type = 'text'; text = 'see these' }) $drOn)
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ isMeta = $true; message = @{ role = 'user'; content = @(@{ type = 'text'; text = '[Image: source: hidden]' }) } }))
+    [void](Add-DrCall $drT 'm3' 'c2' 'Bash')
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ message = [ordered]@{ role = 'user'; content = @([ordered]@{ type = 'tool_result'; tool_use_id = 'c2'; is_error = $true; content = @([ordered]@{ type = 'text'; text = 'no' }, @{ type = 'image' }) }) } }))
+    [void](Add-DrUserText $drT '[Request interrupted by user for tool use]')
+    [void](Add-DrBlock $drT 'm4' ([ordered]@{ type = 'text'; text = 'No response requested.' }) 'stop_sequence' '' '<synthetic>')
+    # The record the boundary names is not in the file.
+    [void](Add-DrRecord $drT 'system' ([ordered]@{ subtype = 'compact_boundary'; logicalParentUuid = 'not-here'; content = 'hidden' }) $null)
+    [void](Add-DrRecord $drT 'user' ([ordered]@{ isCompactSummary = $true; message = @{ role = 'user'; content = 'hidden' } }))
+    [void](Add-DrUserText $drT "<command-name>/compact</command-name>`n<command-args>short</command-args>")
+    [void](Add-DrUserText $drT '<local-command-stdout>Compacted</local-command-stdout>')
+    [void](Add-DrTyped $drT 'last one')
+    [void](Add-DrAnswer $drT 'm5' 'The end.')
+    $drWhole = New-DrListed 'fstop'
+    Save-DrTalk $drT $drRoot $drWhole
+    $drWholeWant = @('sent start phase W1.1', "text I look. $drMark", 'tool Read c1', 'result c1 found', 'sent and this', 'text Both done.', 'sent see these +2', 'tool Bash c2', "result c2 no`n[image] failed",
+        'inserted [Request interrupted by user for tool use]', 'compacted', 'sent /compact short', 'note Compacted', 'sent last one', 'text The end.')
+
+    # Calls made side by side: each result hangs from its own call, and the conversation goes on from the
+    # second. 'last-prompt' names the first result. Then two branches made by two processes.
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT 'start phase W1.1')
+    $drC1 = Add-DrCall $drT 'm1' 'c1' 'Read'
+    $drC2 = Add-DrCall $drT 'm1' 'c2' 'Read'
+    $drR1 = Add-DrResult $drT 'c1' 'one' $drC1
+    $drR2 = Add-DrResult $drT 'c2' 'two' $drC2
+    [void](Add-DrAnswer $drT 'm2' 'Read both.' $drR2)
+    Add-DrMark $drT @{ type = 'last-prompt'; leafUuid = $drR1 }
+    $drSide = New-DrListed 'fstop'
+    Save-DrTalk $drT $drRoot $drSide
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT 'start phase W1.1')
+    $drFork = Add-DrAnswer $drT 'm1' 'Ready.'
+    [void](Add-DrTyped $drT 'first way' $drFork)
+    $drTipA = Add-DrAnswer $drT 'm2' 'Went the first way.'
+    [void](Add-DrTyped $drT 'second way' $drFork)
+    $drTipB = Add-DrAnswer $drT 'm3' 'Went the second way.'
+    $drKeep = $drT.Lines.Count
+    $drBranches = @(foreach ($drTip in @($drTipA, $drTipB)) {
+        Add-DrMark $drT @{ type = 'last-prompt'; leafUuid = $drTip }
+        $drId = New-DrListed 'fstop'
+        Save-DrTalk $drT $drRoot $drId
+        $drT.Lines.RemoveRange($drKeep, 1)
+        $drId
+    })
+
+    # C3: five that may not be reopened, each made right afterwards. The last is not in the list.
+    $drGood = New-DrTalkFile
+    [void](Add-DrTyped $drGood 'start phase W1.1')
+    [void](Add-DrAnswer $drGood 'm1' 'Ready.')
+    $drNot = [ordered]@{}
+    foreach ($drK in @('held', 'gone', 'not-headless', 'other-message', 'not-listed')) {
+        $drNot[$drK] = New-DrListed 'fstop'
+        if ($drK -cne 'gone') { Save-DrTalk $drGood $drRoot $drNot[$drK] }
+    }
+    $drLastLine = $script:DrListed[-1]
+    $script:DrListed = @($script:DrListed[0..($script:DrListed.Count - 2)])
+    $drFile = Get-DrLogPath $drRoot $drNot['not-headless']
+    Set-DhFile $drFile ([System.IO.File]::ReadAllText($drFile).Replace('sdk-cli', 'cli'))
+    $drFile = Get-DrLogPath $drRoot $drNot['other-message']
+    Set-DhFile $drFile ([System.IO.File]::ReadAllText($drFile).Replace('start phase W1.1', 'something else'))
+
+    # C6: a session of a terminal in the same folder, and in no list.
+    $drSecret = 'sk' + [guid]::NewGuid().ToString('N')
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT "start phase W1.1 $drSecret")
+    [void](Add-DrAnswer $drT 'm1' $drSecret)
+    $drOwn = [guid]::NewGuid().ToString()
+    Save-DrTalk $drT $drRoot $drOwn
+    Save-DrListed
+
+    $drSrv = Start-DrServer
+    $drBad = @{ bare = @(); 'earlier-named' = @(); 'last-named' = @(); 'one-more-reply' = @() }
+    foreach ($drC in $drCases) {
+        $drS = Get-DrStopped $drSrv $drC.Id
+        if ($drS.Code -ne 200 -or $drS.Doc.said -cne $drC.Want) { $drBad[$drC.Variant] += "$($drC.State): [$(Get-DhProp $drS.Doc 'said')]" }
+    }
+    Add-DrRow 'C1-case-says-what-it-was-doing' ($drBad['bare'].Count -eq 0) "$(@($drStates.Keys).Count) states; $($drBad['bare'] -join ' || ')"
+    Add-DrRow 'C1-case-an-earlier-message-named-last' ($drBad['earlier-named'].Count -eq 0) ($drBad['earlier-named'] -join ' || ')
+    Add-DrRow 'C1-case-the-last-message-named-last' ($drBad['last-named'].Count -eq 0) ($drBad['last-named'] -join ' || ')
+    Add-DrRow 'C1-control-one-more-reply' ($drBad['one-more-reply'].Count -eq 0) ($drBad['one-more-reply'] -join ' || ')
+
+    # C4.
+    [void](Get-DrStopped $drSrv $drWhole)
+    $drR = Read-DrSession $drSrv $drWhole
+    $drGot = @($drR.Doc.events | ForEach-Object { Get-DrShort $_ })
+    Add-DrRow 'C4-case-the-conversation-once-in-order' (($drGot -join '|') -ceq ($drWholeWant -join '|')) ($drGot -join '|')
+    Add-DrRow 'C4-case-nothing-internal' (($drGot.Count -gt 0) -and -not $drR.Body.Contains('hidden')) 'no text of an internal record is in the answer'
+    Add-DrRow 'C4-control-a-message-is-there' ($drR.Body.Contains($drMark)) 'the marker of a reply is'
+    Add-DrRow 'C4-case-numbered-and-measured' (((@($drR.Doc.events | ForEach-Object { $_.n }) -join ' ') -ceq (@(1..$drWholeWant.Count) -join ' ')) -and ($drR.Doc.status -ceq 'stopped') -and ($drR.Doc.model -ceq 'made-up') -and ($drR.Doc.context -eq 105) -and ($drR.Doc.cacheSeconds -eq 3600)) "$($drR.Doc.status) $($drR.Doc.model) $($drR.Doc.context) $($drR.Doc.cacheSeconds)"
+    [void](Get-DrStopped $drSrv $drSide)
+    $drGot = @((Read-DrSession $drSrv $drSide).Doc.events | ForEach-Object { Get-DrShort $_ }) -join '|'
+    Add-DrRow 'C4-case-calls-side-by-side' ($drGot -ceq 'sent start phase W1.1|tool Read c1|tool Read c2|result c1 one|result c2 two|text Read both.') $drGot
+    $drGot = @(foreach ($drI in $drBranches) { [void](Get-DrStopped $drSrv $drI); @((Read-DrSession $drSrv $drI).Doc.events | ForEach-Object { Get-DrShort $_ }) -join '|' })
+    Add-DrRow 'C4-case-only-the-branch-it-goes-on-from' (($drGot[0] -ceq 'sent start phase W1.1|text Ready.|sent first way|text Went the first way.') -and ($drGot[1] -ceq 'sent start phase W1.1|text Ready.|sent second way|text Went the second way.')) ($drGot -join ' || ')
+
+    # C6: the terminal session asked for by every route that takes an id or a project.
+    $drSeen = @()
+    foreach ($drP in @('/api/session/read', '/api/session/stopped', '/api/session/resume', '/api/session/reply', '/api/session/answer', '/api/session/interrupt', '/api/session/mode', '/api/session/end')) {
+        foreach ($drI in @($drOwn, "..\$(Split-Path -Leaf (Split-Path -Parent (Get-DrLogPath $drRoot $drOwn)))\$drOwn")) {
+            $drS = Invoke-DrPost $drSrv $drP @{ id = $drI; confirm = $true; text = 'x'; since = 0 }
+            Start-Sleep -Milliseconds 50
+            if ($drP -ceq '/api/session/read') { $drS = Invoke-DrPost $drSrv $drP @{ id = $drI; since = 0 } }
+            if ($drS.Body.Contains($drSecret) -or $drS.Code -eq 200) { $drSeen += "$drP : $($drS.Code)" }
+        }
+    }
+    foreach ($drB in @((Get-DrOverview $drSrv).Body, (Get-DrPage $drSrv 'fstop').Body, (Invoke-DhHttp 'GET' ($drSrv.Base + '/api/sessions?name=fstop') @{ 'X-Keel-Key' = $drSrv.Key }).Body)) { if ($drB.Contains($drSecret) -or $drB.Contains($drMark)) { $drSeen += 'a page answer' } }
+    Add-DrRow 'C6-case-no-other-transcript' ($drSeen.Count -eq 0) ($drSeen -join ' || ')
+    # What each may be given: the server's page files and a phase's plan or prompt; the settings file; Claude
+    # Code's files of open sessions; and, through KeelTranscript, the one path Get-KrTranscript makes.
+    $drWantCalls = @(
+        'C#: new FileStream(Path'
+        'Get-KrOpen: ReadAllText'
+        'Get-KrTranscript: New-Object KeelTranscript'
+        'Invoke-KdRequest: ReadAllBytes'
+        'Read-KrSettings: ReadAllText'
+        'Save-KrSettings: Move'
+        'Save-KrSettings: Replace'
+        'Save-KrSettings: WriteAllText'
+        'Send-KdDoc: ReadAllBytes'
+    )
+    $drCalls = @(Get-DrFileCalls (Split-Path -Parent $DrServer))
+    $drOdd = @(Compare-Object $drWantCalls $drCalls | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
+    Add-DrRow 'C6-case-the-calls-that-open-files' ($drOdd.Count -eq 0) ($drOdd -join ' || ')
+    Invoke-DrStopsMore $drSrv $drRoot $drGo $drMark $drNot $drGood $drLastLine
+}
+# C3, C2, C11 and C5 of the part.
+function Invoke-DrStopsMore {
+    param($DrSrv, [string]$DrRoot, [string]$DrGo, [string]$DrMark, $DrNot, $DrGood, $DrLastLine)
+    $drWait = 'stopped while waiting on you'
+
+    # C3.
+    $drH = Start-DrHold 'cli' $DrGo $DrNot['held']
+    $drBad = @()
+    foreach ($drK in @($DrNot.Keys)) {
+        [void](Wait-DhUntil { $drK -cne 'held' -or (Get-DrStopped $DrSrv $DrNot[$drK]).Doc.reopen.kind -ceq 'held' } 5 200)
+        $drS = Get-DrStopped $DrSrv $DrNot[$drK]
+        $drR = Invoke-DrPost $DrSrv '/api/session/resume' @{ id = $DrNot[$drK]; confirm = $true }
+        $drOffer = Get-DhProp $drS.Doc 'reopen'
+        if ($drK -ceq 'not-listed') { if ($drS.Code -ne 404) { $drBad += "$drK is offered: $($drS.Body)" } }
+        elseif ($null -eq $drOffer -or $drOffer.can -or $drOffer.kind -cne $drK) { $drBad += "$drK is offered: $($drS.Body)" }
+        if ($drR.Code -ne 409 -or $drR.Doc.kind -cne $drK) { $drBad += "$drK is accepted: $($drR.Code) $($drR.Body)" }
+    }
+    Add-DrRow 'C3-case-not-offered-and-refused' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    $drS = Get-DrStopped $DrSrv $DrNot['held']
+    Add-DrRow 'C3-case-held-is-not-called-stopped' ((Get-DhProp $drS.Doc 'said') -ceq 'open in a terminal') "$(Get-DhProp $drS.Doc 'said')"
+    Stop-DrServer $DrSrv
+    Stop-DrHold $drH
+    foreach ($drK in @('gone', 'not-headless', 'other-message')) { Save-DrTalk $DrGood $DrRoot $DrNot[$drK] }
+    $script:DrListed += $DrLastLine
+    Save-DrListed
+    $drSrv2 = Start-DrServer
+    $drBad = @()
+    foreach ($drK in @($DrNot.Keys)) {
+        $drS = Get-DrStopped $drSrv2 $DrNot[$drK]
+        $drR = Invoke-DrPost $drSrv2 '/api/session/resume' @{ id = $DrNot[$drK]; confirm = $true }
+        if (-not (Get-DhProp $drS.Doc 'reopen').can -or $drR.Code -ne 200) { $drBad += "$drK : $($drS.Body) $($drR.Code) $($drR.Body)" }
+        else { Stop-DrSession $drSrv2 $DrNot[$drK] }
+    }
+    Add-DrRow 'C3-control-each-put-right' ($drBad.Count -eq 0) ($drBad -join ' || ')
+
+    # C2: a session of this server that waits when the server is killed, then goes on under the next.
+    $drId = (Start-DrItem $drSrv2 'fgo' 'W1.1').Doc.id
+    [void](Wait-DrStatus $drSrv2 $drId 'reply')
+    [void](Send-DrReply $drSrv2 $drId "before the stop $DrMark")
+    [void](Send-DrReply $drSrv2 $drId 'perm' 'permission')
+    Stop-DrServer $drSrv2
+    $drLog = Get-DrLogPath $DrGo $drId
+    $drLogs = Split-Path -Parent $drLog
+    $drSize = (Get-Item -LiteralPath $drLog).Length
+    $drSrv2 = Start-DrServer
+    $drS = Get-DrStopped $drSrv2 $drId
+    [void](Wait-DhUntil { @((Get-DrOverview $drSrv2).Doc.stoppedSessions | Where-Object { $_.id -ceq $drId }).Count -eq 1 } 10 200)
+    $drV = Get-DrOverview $drSrv2
+    $drMine = @($drV.Doc.stoppedSessions | Where-Object { $_.id -ceq $drId })
+    $drStart = @((Get-DrPage $drSrv2 'fgo').Doc.model.unfinished | Where-Object { $_.id -ceq 'W1.1' })[0].start
+    Add-DrRow 'C2-case-the-item-names-it' (($drMine.Count -eq 1) -and ("$($drMine[0].project)/$($drMine[0].item)" -ceq 'fgo/W1.1') -and ($drS.Doc.said -ceq "${drWait}: it asked to use Bash") -and $drS.Doc.reopen.can -and $drStart.can) "$($drS.Body) start $($drStart.can)"
+    Add-DrRow 'C2-case-the-overview-holds-no-words' (($drMine.Count -eq 1) -and -not $drV.Body.Contains($DrMark) -and -not $drV.Body.Contains('asked to use')) (ConvertTo-Json -InputObject $drMine -Compress)
+    $drBeside = (Start-DrItem $drSrv2 'fgo' 'W1.2').Doc.id
+    [void](Wait-DrStatus $drSrv2 $drBeside 'reply')
+    $drN = Get-DrRunCount
+    $drR = Invoke-DrPost $drSrv2 '/api/session/resume' @{ id = $drId }
+    Add-DrRow 'C2-case-another-session-warned-of' (($drR.Code -eq 409) -and ($drR.Doc.kind -ceq 'open') -and (@($drR.Doc.open)[0].session -ceq $drBeside) -and ((Get-DrRunCount) -eq $drN)) "$($drR.Code) $($drR.Body)"
+    Stop-DrSession $drSrv2 $drBeside
+    $drGen = (Read-DrSession $drSrv2 $drId).Doc.gen
+    $drR = Invoke-DrPost $drSrv2 '/api/session/resume' @{ id = $drId }
+    $drD = Send-DrReply $drSrv2 $drId 'after the stop'
+    $drRun = Get-DrRun $drId 1
+    $drShort = @($drD.events | Where-Object { @('result', 'mode') -cnotcontains $_.kind } | ForEach-Object { Get-DrShort $_ }) -join '|'
+    $drWant = "sent start phase W1.1|text echo start phase W1.1|sent before the stop $DrMark|text echo before the stop $DrMark|sent perm|tool Bash "
+    $drAfter = @($drD.events | Where-Object { $_.kind -ceq 'resumed' })
+    $drCount = @(Get-ChildItem -LiteralPath $drLogs -Filter '*.jsonl').Count
+    Add-DrRow 'C2-case-same-id-folder-and-transcript' (($drR.Code -eq 200) -and ($null -ne $drRun) -and ($drRun.Cwd.TrimEnd('\') -ieq $DrGo) -and ((Get-DrArg $drRun '--resume') -ceq $drId) -and ((Get-Item -LiteralPath $drLog).Length -gt $drSize) -and (Read-DrShared $drLog).Contains('echo after the stop') -and ($drCount -eq 2)) "$($drR.Code); $drCount transcripts, one of them the other session's"
+    Add-DrRow 'C2-case-earlier-conversation-then-reopened' ($drShort.StartsWith($drWant) -and ($drAfter.Count -eq 1) -and $drShort.Contains('|resumed|') -and $drShort.EndsWith('|sent after the stop|text echo after the stop')) $drShort
+    $drR = Invoke-DrPost $drSrv2 '/api/session/read' @{ id = $drId; since = 5; gen = $drGen }
+    $drT = Invoke-DrPost $drSrv2 '/api/session/read' @{ id = $drId; since = 5; gen = $drD.gen }
+    Add-DrRow 'C2-case-another-list-is-sent-whole' (($drGen -cne $drD.gen) -and (@($drR.Doc.events)[0].n -eq 1) -and (@($drT.Doc.events)[0].n -eq 6)) "asked with the old list from $(@($drR.Doc.events)[0].n), with this one from $(@($drT.Doc.events)[0].n)"
+    Stop-DrSession $drSrv2 $drId
+    [void](Wait-DhUntil { (Read-DrSession $drSrv2 $drId).Doc.reopen.can } 10 200)
+    $drD = (Read-DrSession $drSrv2 $drId).Doc
+    Add-DrRow 'C2-case-ended-here-is-offered-too' (($drD.status -ceq 'ended') -and $drD.reopen.can) "$($drD.status) $($drD.reopen.kind)"
+    Stop-DrServer $drSrv2
+    $drCopy = Join-Path $script:DhRoot 'fork'
+    Copy-Item -LiteralPath (Split-Path -Parent (Split-Path -Parent $DrServer)) -Destination $drCopy -Recurse
+    $drFile = Join-Path $drCopy 'wrappers\keel-runner.ps1'
+    $drText = [System.IO.File]::ReadAllText($drFile)
+    $drNew = $drText.Replace("@('--resume', `$krId)", "@('--resume', `$krId, '--fork-session')")
+    if ($drNew -ceq $drText) { throw 'the copy that forks could not be made' }
+    [System.IO.File]::WriteAllText($drFile, $drNew)
+    $drSrv2 = Start-DrServer (Join-Path $drCopy 'wrappers\keel-dashboard.ps1')
+    [void](Get-DrStopped $drSrv2 $drId)
+    $drSize = (Get-Item -LiteralPath $drLog).Length
+    $drR = Invoke-DrPost $drSrv2 '/api/session/resume' @{ id = $drId }
+    [void](Send-DrReply $drSrv2 $drId 'in a fork')
+    $drCount = @(Get-ChildItem -LiteralPath $drLogs -Filter '*.jsonl').Count
+    Add-DrRow 'C2-control-a-fork-makes-a-second' (($drR.Code -eq 200) -and ((Get-Item -LiteralPath $drLog).Length -eq $drSize) -and ($drCount -eq 3)) "$drCount transcripts"
+    Stop-DrServer $drSrv2
+
+    # C11: 30 MB.
+    $drBig = New-DrListed 'fstop' 'W1.2'
+    Save-DrListed
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT 'start phase W1.2')
+    $drFill = 'f' * 100000
+    for ($drI = 0; $drI -lt 300; $drI++) { [void](Add-DrCall $drT "m$drI" "c$drI" 'Read'); [void](Add-DrResult $drT "c$drI" $drFill) }
+    [void](Add-DrAnswer $drT 'mz' 'All read.')
+    $drSrv2 = Start-DrServer
+    Save-DrTalk $drT $DrRoot $drBig
+    $drFile = Get-DrLogPath $DrRoot $drBig
+    $drSize = (Get-Item -LiteralPath $drFile).Length
+    $drSlow = 0
+    $drAsked = 0
+    $drClock = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        $drOne = [System.Diagnostics.Stopwatch]::StartNew()
+        $drS = Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }
+        $drV = Get-DrOverview $drSrv2
+        $drSlow = [Math]::Max($drSlow, $drOne.ElapsedMilliseconds)
+        $drAsked++
+    } while ($drS.Doc.said -cne "${drWait}: ""All read.""" -and $drClock.Elapsed.TotalSeconds -lt 30)
+    Add-DrRow 'C11-case-overview-within-2-s-of-30-MB' (($drSize -gt 30000000) -and ($drSlow -lt 2000) -and ($drS.Doc.said -ceq "${drWait}: ""All read.""") -and ($drS.Doc.read.bytes -eq $drSize)) "$drSize bytes, $drAsked overviews, the slowest $drSlow ms; $($drS.Doc.read.bytes) bytes read within $($drClock.ElapsedMilliseconds) ms"
+    Start-Sleep -Seconds 5
+    $drA = (Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }).Doc.read
+    Add-DrRow 'C11-case-left-alone-not-opened-again' (($drA.opens -ge 1) -and ($drA.opens -eq $drS.Doc.read.opens) -and ($drA.bytes -eq $drS.Doc.read.bytes)) "opened $($drS.Doc.read.opens) then $($drA.opens) times"
+    $drKeep = $drT.Lines.Count
+    [void](Add-DrTyped $drT 'more')
+    [void](Add-DrAnswer $drT 'my' 'And more.')
+    $drAdd = (@($drT.Lines.GetRange($drKeep, 2)) -join "`n") + "`n"
+    [System.IO.File]::AppendAllText($drFile, $drAdd, (New-Object System.Text.UTF8Encoding($false)))
+    [void](Wait-DhUntil { (Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }).Doc.said -ceq "${drWait}: ""And more.""" } 10 50)
+    $drB = (Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }).Doc
+    Add-DrRow 'C11-case-grown-read-from-there' (($drB.said -ceq "${drWait}: ""And more.""") -and (($drB.read.bytes - $drA.bytes) -eq $drAdd.Length)) "$($drAdd.Length) bytes were added and $($drB.read.bytes - $drA.bytes) read"
+    $drT = New-DrTalkFile
+    [void](Add-DrTyped $drT 'start phase W1.2')
+    [void](Add-DrAnswer $drT 'm1' 'Shorter.')
+    # Written in its place: a file that is gone for a moment is another case.
+    Set-DhFile $drFile (($drT.Lines -join "`n") + "`n")
+    [void](Wait-DhUntil { (Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }).Doc.said -ceq "${drWait}: ""Shorter.""" } 10 50)
+    $drC = (Invoke-DrPost $drSrv2 '/api/session/stopped' @{ id = $drBig }).Doc
+    Add-DrRow 'C11-control-shorter-read-from-its-start' (($drC.said -ceq "${drWait}: ""Shorter.""") -and (($drC.read.bytes - $drB.read.bytes) -ge (Get-Item -LiteralPath $drFile).Length)) "$($drC.said), $($drC.read.bytes - $drB.read.bytes) bytes read of $((Get-Item -LiteralPath $drFile).Length)"
+
+    # C5: images.
+    $drId = (Start-DrItem $drSrv2 'fgo' 'W1.2').Doc.id
+    [void](Wait-DrStatus $drSrv2 $drId 'reply')
+    $drFour = @((New-DrImage 'image/png' 3001 1), (New-DrImage 'image/jpeg' 4002 2), (New-DrImage 'image/gif' 5003 3), (New-DrImage 'image/webp' 6004 4))
+    $drR = Send-DrImages $drSrv2 $drId 'what are these' $drFour
+    [void](Wait-DhUntil { @(Get-DrEvents $drSrv2 $drId 'result').Count -eq 2 } 20 100)
+    $drIn = @((@((Get-DrRun $drId).In.Trim() -split "`n")[-1] | ConvertFrom-Json).message.content)
+    $drGot = @($drIn | ForEach-Object { if ($_.type -ceq 'image') { "$($_.source.type) $($_.source.media_type) $($_.source.data)" } else { "text $($_.text)" } }) -join '|'
+    $drWant = (@($drFour | ForEach-Object { "base64 $($_.type) $($_.data)" }) + @('text what are these')) -join '|'
+    $drE = @(Get-DrEvents $drSrv2 $drId 'sent')[-1]
+    Add-DrRow 'C5-case-byte-for-byte-in-order' (($drR.Code -eq 200) -and ($drGot -ceq $drWant) -and ($drE.images -eq 4) -and ($drE.text -ceq 'what are these')) "$($drR.Code); $($drIn.Count) blocks; the event says $($drE.images)"
+    $drR = Send-DrImages $drSrv2 $drId '' @($drFour[2])
+    [void](Wait-DhUntil { @(Get-DrEvents $drSrv2 $drId 'result').Count -eq 3 } 20 100)
+    $drIn = @((@((Get-DrRun $drId).In.Trim() -split "`n")[-1] | ConvertFrom-Json).message.content)
+    Add-DrRow 'C5-case-an-image-alone' (($drR.Code -eq 200) -and ($drIn.Count -eq 1) -and ($drIn[0].source.data -ceq $drFour[2].data)) "$($drR.Code), $($drIn.Count) block(s)"
+    $drMega = 1048576
+    $drTen = New-DrImage 'image/png' (10 * $drMega) 5
+    $drOver = New-DrImage 'image/png' (10 * $drMega + 1) 6
+    $drSmall = New-DrImage 'image/png' 100 7
+    $drBefore = (Get-DrRun $drId).In.Length
+    $drBad = @()
+    foreach ($drX in @(
+        @('twenty-one', @(1..21 | ForEach-Object { $drSmall }), 413, 'too-many-images'),
+        @('one over 10 MB', @($drOver), 413, 'image-too-large'),
+        @('over 20 MB together', @($drTen, $drTen, $drSmall), 413, 'image-too-large'),
+        @('another type', @([ordered]@{ type = 'image/bmp'; data = $drSmall.data }), 400, 'bad-image'),
+        @('no base64', @([ordered]@{ type = 'image/png'; data = 'iVBO*' }), 400, 'bad-image'),
+        @('a jpeg called png', @([ordered]@{ type = 'image/png'; data = $drFour[1].data }), 400, 'bad-image'),
+        @('no type', @([ordered]@{ data = $drSmall.data }), 400, 'bad-image'))) {
+        $drR = Send-DrImages $drSrv2 $drId 'x' $drX[1]
+        if ($drR.Code -ne $drX[2] -or $drR.Doc.kind -cne $drX[3]) { $drBad += "$($drX[0]): $($drR.Code) $($drR.Body)" }
+    }
+    $drR = Invoke-DrPost $drSrv2 '/api/session/reply' @{ id = $drId; text = ('y' * ($drMega + 1)) }
+    if ($drR.Code -ne 413) { $drBad += "a text over 1 MB: $($drR.Code)" }
+    $drR = Invoke-DrPost $drSrv2 '/api/session/reply' @{ id = $drId; text = ' '; images = @() }
+    if ($drR.Code -ne 400) { $drBad += "neither text nor image: $($drR.Code)" }
+    Start-Sleep -Milliseconds 300
+    Add-DrRow 'C5-case-over-a-limit-refused' (($drBad.Count -eq 0) -and ((Get-DrRun $drId).In.Length -eq $drBefore)) ($drBad -join ' || ')
+    $drR = Send-DrImages $drSrv2 $drId 'x' @(1..20 | ForEach-Object { $drSmall })
+    [void](Wait-DhUntil { @(Get-DrEvents $drSrv2 $drId 'result').Count -eq 4 } 20 100)
+    $drIn = @((@((Get-DrRun $drId).In.Trim() -split "`n")[-1] | ConvertFrom-Json).message.content)
+    Add-DrRow 'C5-control-twenty-are-taken' (($drR.Code -eq 200) -and ($drIn.Count -eq 21)) "$($drR.Code), $($drIn.Count) blocks"
+    # The largest: 20 MB of images and 1 MB of text, sent beside a run of overviews.
+    $drBody = '{"id":"' + $drId + '","text":"' + ('z' * $drMega) + '","images":[{"type":"image/png","data":"' + $drTen.data + '"},{"type":"image/png","data":"' + $drTen.data + '"}]}'
+    $drSend = [PowerShell]::Create().AddScript({ param($u, $k, $o, $b) $c = New-Object System.Net.WebClient; $c.Proxy = $null; $c.Headers['X-Keel-Key'] = $k; $c.Headers['Origin'] = $o; $c.Headers['Content-Type'] = 'application/json'; try { $c.UploadString($u, $b) } catch { "failed: $($_.Exception.InnerException.Message)" } }).AddArgument($drSrv2.Base + '/api/session/reply').AddArgument($drSrv2.Key).AddArgument($drSrv2.Base).AddArgument($drBody)
+    $drRunning = $drSend.BeginInvoke()
+    $drSlow = 0
+    $drAsked = 0
+    $drClock = [System.Diagnostics.Stopwatch]::StartNew()
+    do {
+        $drOne = [System.Diagnostics.Stopwatch]::StartNew()
+        $drV = Get-DrOverview $drSrv2
+        $drSlow = [Math]::Max($drSlow, $drOne.ElapsedMilliseconds)
+        $drAsked++
+        $drAt = @($drV.Doc.pageSessions | Where-Object { $_.id -ceq $drId })[0].status
+    } while (-not ($drRunning.IsCompleted -and $drAt -ceq 'reply') -and $drClock.Elapsed.TotalSeconds -lt 60)
+    $drSaid = [string]@($drSend.EndInvoke($drRunning))[0]
+    $drSend.Dispose()
+    [void](Wait-DhUntil { @(Get-DrEvents $drSrv2 $drId 'result').Count -eq 5 } 30 200)
+    $drT = [string]@(Get-DrEvents $drSrv2 $drId 'text')[-1].text
+    Add-DrRow 'C5-case-the-largest-holds-nothing-up' (($drSaid -ceq '{"ok":true}') -and ($drSlow -lt 2000) -and ($drAsked -ge 3) -and $drT.StartsWith('images 2: 10485760/')) "a body of $($drBody.Length) bytes: [$drSaid]; $drAsked overviews, the slowest $drSlow ms; it answered [$($drT.Substring(0, [Math]::Min(60, $drT.Length)))]"
+    $drD = Send-DrReply $drSrv2 $drId 'words alone'
+    $drIn = @((Get-DrRun $drId).In.Trim() -split "`n")[-1]
+    Add-DrRow 'C5-control-no-image-sends-none' (($drIn -ceq '{"type":"user","message":{"role":"user","content":"words alone"}}') -and ($null -eq @($drD.events | Where-Object { $_.kind -ceq 'sent' })[-1].PSObject.Properties['images'])) $drIn.Substring(0, [Math]::Min(120, $drIn.Length))
+    # A body whose length was not announced.
+    $drReq = [System.Net.HttpWebRequest]::Create($drSrv2.Base + '/api/session/read')
+    $drReq.Method = 'POST'
+    $drReq.Proxy = $null
+    $drReq.SendChunked = $true
+    $drReq.ContentType = 'application/json'
+    $drReq.Headers.Add('X-Keel-Key', $drSrv2.Key)
+    $drReq.Headers.Add('Origin', $drSrv2.Base)
+    $drBytes = [System.Text.Encoding]::UTF8.GetBytes('{"id":"' + $drId + '","since":0}')
+    $drS = $drReq.GetRequestStream()
+    $drS.Write($drBytes, 0, $drBytes.Length)
+    $drS.Close()
+    try { $drRes = $drReq.GetResponse(); $drCode = [int]$drRes.StatusCode; $drRes.Close() } catch { $drCode = $_.Exception.Message }
+    Add-DrRow 'C5-case-a-body-of-no-announced-length' ($drCode -eq 200) "$drCode"
+    # The images of each message, read back from the transcript.
+    Stop-DrServer $drSrv2
+    $drSrv2 = Start-DrServer
+    [void](Get-DrStopped $drSrv2 $drId)
+    $drE = @((Read-DrSession $drSrv2 $drId).Doc.events | Where-Object { $_.kind -ceq 'sent' } | ForEach-Object { $drP = $_.PSObject.Properties['images']; $(if ($null -ne $drP) { $drP.Value } else { 0 }) }) -join ' '
+    Add-DrRow 'C5-case-counted-after-a-stop' ($drE -ceq '0 4 1 20 2 0') "images of each message: $drE"
+}
+
+# ---------------------------------------------------------------------------
 # -Live: the installed Claude Code. C13.
 # ---------------------------------------------------------------------------
 
@@ -1262,6 +1836,115 @@ function Invoke-DrLive {
         Stop-DrServer $drSrv
         $drClean = Wait-DhUntil { @($drPids | Where-Object { Test-DrLives $_ }).Count -eq 0 } 10 200
         Add-DrRow 'C13-case-killed-server-leaves-none' (($drMid.status -ceq 'working') -and ($drWere -eq 2) -and $drClean) "it was $($drMid.status), $drWere process(es); after the kill: $(@($drPids | Where-Object { Test-DrLives $_ }) -join ', ')"
+
+        # After that stop, under the next server.
+        # A model is taken only from the list the server reads, so it is read first.
+        function Wait-DrModels { [void](Wait-DhUntil { (Invoke-DrPost $drSrv '/api/choices' @{}).Doc.state -cne 'asking' } 30 300) }
+        function Open-DrAgain {
+            param([string]$DrId)
+            $drO = Invoke-DrPost $drSrv '/api/session/resume' (@{ id = $DrId } + $drHaiku)
+            if ($drO.Code -ne 200) { throw "session $DrId was not reopened: $($drO.Body)" }
+            return $drO
+        }
+        $drSrv = Start-DrServer
+        Wait-DrModels
+        $drD = (Get-DrStopped $drSrv $drW).Doc
+        Add-DrRow 'C1-case-live-killed-in-a-turn' (($drD.said -ceq 'stopped mid-work') -and $drD.reopen.can) "$($drD.said) $($drD.reopen.kind)"
+        $drA = Open-DrAgain $drW
+        [void](Send-DrReply $drSrv $drW ($drAskText -f 'harbour.txt') 'permission' 120)
+        $drCosts['session 1, reopened'] = (Read-DrSession $drSrv $drW).Doc.cost
+        Stop-DrServer $drSrv
+        $drSrv = Start-DrServer
+        Wait-DrModels
+        $drD = (Get-DrStopped $drSrv $drW).Doc
+        $drA = Open-DrAgain $drW
+        $drX = Send-DrReply $drSrv $drW 'What is the name of the last file I asked you to write? Reply with it alone and use no tool.' 'reply' 120
+        $drSaid = [string]@($drX.events | Where-Object { $_.kind -ceq 'text' })[-1].text
+        Add-DrRow 'C2-case-live-killed-while-a-permission-waits' (($drD.said -ceq 'stopped while waiting on you: it asked to use Write') -and ($drA.Code -eq 200) -and $drSaid.Contains('harbour')) "[$($drD.said)] $($drA.Code): $drSaid"
+        $drCosts['session 1, reopened again'] = $drX.cost
+        Stop-DrSession $drSrv $drW 30
+
+        # What is shown of a session against what it says it remembers.
+        function Compare-DrMemory {
+            param([string]$DrId, [string[]]$DrWords)
+            [void](Wait-DhUntil { (Read-DrSession $drSrv $DrId).Doc.reopen.can } 20 200)
+            $drO = Invoke-DrPost $drSrv '/api/session/resume' (@{ id = $DrId } + $drHaiku)
+            if ($drO.Code -ne 200) { return [pscustomobject]@{ Same = $false; Say = "not resumed: $($drO.Body)" } }
+            $drIn = @((Read-DrSession $drSrv $DrId).Doc.events | Where-Object { $_.kind -ceq 'sent' } | ForEach-Object { $_.text }) -join ' '
+            $drY = Send-DrReply $drSrv $DrId "Which of these words did I ask you to remember earlier in this conversation: $($DrWords -join ', ')? Reply with only those words, use no tool, and leave out each word I did not ask for." 'reply' 120
+            $drOut = [string]@($drY.events | Where-Object { $_.kind -ceq 'text' })[-1].text
+            $drShown = @($DrWords | Where-Object { $drIn.Contains($_) }) -join ' '
+            $drKept = @($DrWords | Where-Object { $drOut.ToLowerInvariant().Contains($_) }) -join ' '
+            $drCosts["session $($DrId.Substring(0, 8)), compared"] = $drY.cost
+            return [pscustomobject]@{ Same = ($drShown -ceq $drKept -and $drShown -ne ''); Say = "shown [$drShown], remembered [$drKept]" }
+        }
+        # Two more processes, as terminals, each told a word while the server holds the session.
+        function Invoke-DrBeside {
+            param([string]$DrId, [string[]]$DrWords)
+            $drRuns = @(foreach ($drO in $DrWords) {
+                $drF = Join-Path $script:DhRoot "beside-$drO"
+                Set-DhFile "$drF.in" "Remember the word $drO. Reply with ok and use no tool."
+                Start-Process -FilePath $drReal[0] -ArgumentList @('-p', '--resume', $DrId, '--model', 'haiku', '--max-budget-usd', '0.50') -WorkingDirectory $drRoot -RedirectStandardInput "$drF.in" -RedirectStandardOutput "$drF.out" -RedirectStandardError "$drF.err" -WindowStyle Hidden -PassThru
+            })
+            foreach ($drO in $drRuns) { if (-not $drO.WaitForExit(120000)) { Stop-Process -Id $drO.Id -Force; throw 'a process beside the server did not end' } }
+        }
+        foreach ($drK in @(Get-ChildItem env: | Where-Object { $_.Name -like 'CLAUDE*' })) { Remove-Item -LiteralPath "env:$($drK.Name)" }
+
+        # One session, held by the server and one process, the server's last; it was told marmalade before.
+        [void](Open-DrAgain $drS)
+        [void](Send-DrReply $drSrv $drS 'Remember the word compass. Reply with ok and use no tool.' 'reply' 120)
+        Invoke-DrBeside $drS @('lantern')
+        [void](Send-DrReply $drSrv $drS 'Remember the word granite. Reply with ok and use no tool.' 'reply' 120)
+        Stop-DrSession $drSrv $drS 30
+        $drX = Compare-DrMemory $drS @('marmalade', 'compass', 'lantern', 'granite', 'umbrella')
+        Add-DrRow 'C4-case-live-held-by-two-processes' $drX.Same $drX.Say
+        Stop-DrSession $drSrv $drS 30
+
+        # One held by three, the other two last; before that, two calls side by side and two images.
+        Set-DhFile (Join-Path $drRoot 'one.txt') 'The first code is quartz.'
+        Set-DhFile (Join-Path $drRoot 'two.txt') 'The second code is saffron.'
+        $drT = (Start-DrItem $drSrv $drName 'W1.1' $drHaiku).Doc.id
+        $script:DrLiveIds += $drT
+        [void](Complete-DrTurn $drT)
+        [void](Invoke-DrPost $drSrv '/api/session/reply' @{ id = $drT; text = 'This is a test. Use the Read tool on one.txt and on two.txt in this folder, both calls together in one message, then name the two codes.' })
+        Start-Sleep -Seconds 2
+        [void](Complete-DrTurn $drT)
+        Add-Type -AssemblyName System.Drawing
+        $drImgs = @(foreach ($drO in @('Red', 'Blue')) {
+            $drB = New-Object System.Drawing.Bitmap 96, 96
+            $drGr = [System.Drawing.Graphics]::FromImage($drB)
+            $drGr.Clear([System.Drawing.Color]::FromName($drO))
+            $drMem = New-Object System.IO.MemoryStream
+            $drB.Save($drMem, [System.Drawing.Imaging.ImageFormat]::Png)
+            [ordered]@{ type = 'image/png'; data = [Convert]::ToBase64String($drMem.ToArray()) }
+            $drGr.Dispose(); $drB.Dispose()
+        })
+        $drN = @(Get-DrEvents $drSrv $drT 'result').Count
+        $drA = Send-DrImages $drSrv $drT 'Name the colour of each image, in order, one word each, and use no tool.' $drImgs
+        [void](Wait-DhUntil { @(Get-DrEvents $drSrv $drT 'result').Count -gt $drN } 120 300)
+        $drSaid = [string]@(Get-DrEvents $drSrv $drT 'text')[-1].text
+        # The colours it named, in order, whatever other words stand between them.
+        $drNamed = @([regex]::Matches($drSaid.ToLowerInvariant(), '\b(red|blue|green|yellow|orange|purple|pink|brown|black|white|gr[ae]y)\b') | ForEach-Object { $_.Value }) -join ' '
+        Add-DrRow 'C5-case-live-two-colours-named' (($drA.Code -eq 200) -and ($drNamed -ceq 'red blue')) "$($drA.Code): $drSaid"
+        $drLiveText = @((Read-DrSession $drSrv $drT).Doc.events | Where-Object { @('sent', 'text', 'tool', 'tool-result') -ccontains $_.kind } | ForEach-Object { Get-DrShort $_ })
+        $drCosts['session 3'] = (Read-DrSession $drSrv $drT).Doc.cost
+        Stop-DrServer $drSrv
+        $drSrv = Start-DrServer
+        Wait-DrModels
+        [void](Get-DrStopped $drSrv $drT)
+        $drShown = @((Read-DrSession $drSrv $drT).Doc.events | Where-Object { @('sent', 'text', 'tool', 'tool-result') -ccontains $_.kind } | ForEach-Object { Get-DrShort $_ })
+        # The order of calls and results made at once can differ from the order they were announced in.
+        $drOff = @(Compare-Object @($drLiveText) @($drShown) | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
+        $drReads = @($drShown | Where-Object { $_.StartsWith('tool Read ') }).Count
+        Add-DrRow 'C4-case-live-shown-as-it-was-said' (($drOff.Count -eq 0) -and ($drReads -ge 2) -and ($drShown.Count -gt 6)) "$($drShown.Count) event(s), $drReads read(s); $($drOff -join ' || ')"
+        [void](Open-DrAgain $drT)
+        [void](Send-DrReply $drSrv $drT 'Remember the word violin. Reply with ok and use no tool.' 'reply' 120)
+        Invoke-DrBeside $drT @('pepper', 'anchor')
+        Stop-DrSession $drSrv $drT 30
+        $drX = Compare-DrMemory $drT @('violin', 'pepper', 'anchor', 'umbrella')
+        Add-DrRow 'C4-case-live-held-by-three-processes' $drX.Same $drX.Say
+        Stop-DrSession $drSrv $drT 30
+        Stop-DrServer $drSrv
     }
     finally {
         $ErrorActionPreference = $drErr0
@@ -1278,9 +1961,16 @@ function Invoke-DrLive {
         }
         foreach ($drI in (Get-DrLiveIds)) {
             foreach ($drSub in @('file-history', 'session-env', 'tasks', 'todos')) { $drX = Join-Path $DrRealHome ".claude\$drSub\$drI"; if (Test-Path -LiteralPath $drX) { $drMade += $drX } }
+            # Claude Code keeps a session's pasted images here after it ends.
+            $drMade += @(Get-ChildItem -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) 'claude') -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName $drI } | Where-Object { Test-Path -LiteralPath $_ })
         }
         $drMade += @(Get-DrTempTraces $drName)
         foreach ($drX in $drMade) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
+        # A plugin of a session that just ended can still write its own file in the temporary folder.
+        foreach ($drN in 1..5) {
+            Start-Sleep -Seconds 3
+            foreach ($drX in @(Get-DrTempTraces $drName)) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
+        }
         if ([System.IO.File]::Exists($DrSettings)) {
             $drJ = [System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json
             $drMine = @(@($drJ.sessions) | Where-Object { (Get-DrLiveIds) -ccontains $_.id })
@@ -1299,14 +1989,14 @@ function Invoke-DrLive {
         Add-DrRow 'C13-case-nothing-left-behind' ($drTraces.Count -eq 0) "still naming the scratch project: $($drTraces -join ', ')"
         $drSum = 0.0
         foreach ($drK in @($drCosts.Keys)) { Write-Output "  cost of $drK : $($drCosts[$drK]) dollars"; if ($null -ne $drCosts[$drK]) { $drSum += [double]$drCosts[$drK] } }
-        Write-Output "  cost together, less the turn that was killed: $drSum dollars"
+        Write-Output "  cost together, less the turns that were killed: $drSum dollars"
     }
 }
 
 # ---------------------------------------------------------------------------
 # Isolation, then the run
 # ---------------------------------------------------------------------------
-$DrPorts = $(switch ($Only) { 'starts' { @(48100, 48199) } 'reasons' { @(48500, 48599) } 'talk' { @(48200, 48299) } 'bounds' { @(48300, 48399) } default { @(48400, 48499) } })
+$DrPorts = $(switch ($Only) { 'starts' { @(48100, 48199) } 'reasons' { @(48500, 48599) } 'talk' { @(48200, 48299) } 'bounds' { @(48300, 48399) } 'stops' { @(47200, 47299) } default { @(48400, 48499) } })
 foreach ($DrVar in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) { Remove-Item -LiteralPath "Env:$($DrVar.Name)" }
 if (-not $Live) {
     $env:USERPROFILE = $script:DhHome
@@ -1335,7 +2025,7 @@ $DrFailed = 0
 $DrAbort = ''
 try {
     Add-Type -TypeDefinition $DrStandInSource -ReferencedAssemblies 'System.Web.Extensions' -OutputAssembly $DrStand -OutputType ConsoleApplication
-    try { switch ($Only) { 'starts' { Invoke-DrStarts } 'reasons' { Invoke-DrReasons } 'talk' { Invoke-DrTalk } 'bounds' { Invoke-DrBounds } default { Invoke-DrLive } } }
+    try { switch ($Only) { 'starts' { Invoke-DrStarts } 'reasons' { Invoke-DrReasons } 'talk' { Invoke-DrTalk } 'bounds' { Invoke-DrBounds } 'stops' { Invoke-DrStops } default { Invoke-DrLive } } }
     catch { $DrAbort = $_.Exception.Message + ' (at line ' + $_.InvocationInfo.ScriptLineNumber + ')' }
     foreach ($DrRow in @($script:DrRows)) {
         if (-not $DrRow.Ok) { $DrFailed++ }

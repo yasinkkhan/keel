@@ -1,0 +1,8 @@
+{
+    "question":  "Can a tool under way be told from one waiting for a permission?",
+    "answer":  "Only for calls that write a call-started record. A read-only call cut short leaves the same records as a waiting permission, so it reads as waiting. Measured on Claude Code 2.1.357; the spec says call-started marks every tool that ran.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-25T23:26:54Z"
+}

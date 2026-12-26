@@ -9,18 +9,20 @@
 // The page starts Claude Code sessions and talks with them, through the server. Whether an item may
 // start is the server's answer (startOf), shown and never worked out here, and a start names the item:
 // the server writes the message. A session is stopped, ended or answered only by a press or a
-// reply in its panel; closing the panel or the page's tab ends nothing.
+// reply in its panel; closing the panel or the page's tab ends nothing. A session that stopped with its
+// server says what it was doing, and whether it may be reopened is the server's answer too.
 //
 // An address names a project by the 'ref' the server gives it: its name, or a code where its
 // quarantine is on or could not be read, because the browser keeps every address it opens. What
 // the page itself keeps in the browser is the key (for the tab), whether the menu is shown, the
 // side panel's width, and which headings are folded in each project whose ref is its name. The
 // folds of any other project are held by this page alone and go when it closes. An address names a
-// session by its id. Nothing a session said and nothing typed to one is in an address or kept in the
-// browser: it goes when the page closes, and the server holds what was said.
+// session by its id. Nothing a session said, nothing typed to one and no image pasted for one is in an
+// address or kept in the browser: it goes when the page closes. What was said comes from the server
+// each time, which reads that of a stopped session from Claude Code's own transcript.
 //
 // What past sessions did and cost comes from the server's session records: ids, times, counts and
-// money. They hold no text of a conversation, so none of a past one can be shown. A gate's verdict is always the
+// money. They hold no text of a conversation. A gate's verdict is always the
 // state tool's; a session's card shows one only where that session's command recorded it.
 //
 // keel-dashboard static marker: kdstatic-5e1f0c2a. The server sends this file with no-cache and
@@ -1573,7 +1575,8 @@
   // ---- starting: a box beside every place that shows an item
   var overview = null;
   var starting = '';
-  // What a press on one box led to, by the box's key: { error, open, mark }. It outlasts every redraw.
+  // What a press on one box led to, by the box's key: { error, open, again, mark }, 'again' being the id of a
+  // session that was to be reopened. It outlasts every redraw.
   var notices = Object.create(null);
   var STATUS_TEXT = {
     working: 'at work', permission: 'waits for your permission', question: 'waits for your answer', reply: 'waits for your reply', ended: 'ended'
@@ -1633,7 +1636,64 @@
     var done = mine.filter(doneIn);
     var live = mine.filter(function (s) { return s.status !== 'ended'; });
     var from = done.length ? done : (live.length ? live : mine);
+    var stopped = done.length || live.length ? null : stoppedOf(ref, items);
+    if (stopped) { return { session: stopped, done: false, stopped: true }; }
     return from.length ? { session: from[from.length - 1], done: done.length > 0 } : null;
+  }
+
+  // ---- after a stop
+  // What the server said of each stopped session, by its id: { mark, doc }. It is asked again when the
+  // overview's mark moved, and while the server is still reading.
+  var stops = Object.create(null);
+
+  function stoppedOf(ref, items) {
+    var mine = ((overview && overview.stoppedSessions) || []).filter(function (s) { return s.ref === ref && items.indexOf(s.item) >= 0; });
+    return mine[mine.length - 1] || null;
+  }
+
+  function loadStops() {
+    var list = (overview && overview.stoppedSessions) || [];
+    Object.keys(stops).forEach(function (id) { if (!list.some(function (s) { return s.id === id; })) { delete stops[id]; } });
+    list.forEach(function (s) {
+      var had = stops[s.id];
+      if (had && had.mark === s.mark && !(had.doc && had.doc.reopen.kind === 'reading')) { return; }
+      var now = stops[s.id] = { mark: s.mark, doc: had ? had.doc : null };
+      postJson('/api/session/stopped', { id: s.id }).then(function (a) {
+        if (stops[s.id] !== now) { return; }
+        if (a.status === 200) { now.doc = a.doc; } else { now.mark = ''; }
+        drawControls();
+      });
+    });
+  }
+
+  // Asks for a stopped session to go on, with the choices of the bar. 'then' gets the answer.
+  function askReopen(id, confirm, then) {
+    whenChosen(function () {
+      var read = choices.state === 'read';
+      postJson('/api/session/resume', {
+        id: id, confirm: confirm,
+        mode: read ? choices.picked.mode : '', model: read ? choices.picked.model : '', effort: read ? choices.picked.effort : ''
+      }).then(function (a) {
+        if (a.doc.kind === 'not-offered') { askChoices(); }
+        then(a);
+      });
+    });
+  }
+
+  // The warning that a project is open already, with its two buttons.
+  function openWarning(open, verb, go, leave) {
+    var warning = el('div', 'act-open');
+    warning.setAttribute('role', 'alert');
+    warning.appendChild(el('div', null, 'This project is already open:'));
+    var list = el('ul');
+    open.forEach(function (o) { list.appendChild(openLine(o)); });
+    warning.appendChild(list);
+    warning.appendChild(el('div', null, "Two sessions in one folder can overwrite each other's files."));
+    var anyway = button('act-anyway', verb + ' anyway', go);
+    anyway.disabled = !!starting;
+    warning.appendChild(anyway);
+    warning.appendChild(button('act-leave', 'Leave it', leave));
+    return warning;
   }
 
   // A box to write to a session in. It is no form field: the browser keeps what is typed in those, a text
@@ -1736,10 +1796,11 @@
     } else { start = startOf(place, ref, item); }
     var held = sessionFor(ref, item ? [item] : ['close ' + ws, 'plan ' + ws]);
     var boxKey = place + ':' + ref + ':' + (item || ws);
-    var mark = JSON.stringify(start);
+    var stop = held && held.stopped ? (stops[held.session.id] || {}).doc || null : null;
+    var mark = JSON.stringify([start, held && held.stopped ? held.session.id : '', stop && stop.reopen]);
     if (notices[boxKey] && notices[boxKey].mark !== mark) { delete notices[boxKey]; }
     var notice = notices[boxKey] || null;
-    var sig = JSON.stringify([start, held && [held.session.id, held.session.status, held.done], starting, notice]);
+    var sig = JSON.stringify([start, held && [held.session.id, held.session.status, held.done], stop, starting, notice]);
     if (box.keelSig === sig) { return; }
     box.keelSig = sig;
     clear(box);
@@ -1758,31 +1819,39 @@
       why.setAttribute('data-why', r.kind);
       box.appendChild(why);
     });
+    if (stop) {
+      if (stop.reopen.can && !(notice && notice.open)) {
+        var again = button('act-reopen', starting === 'again:' + boxKey ? 'Reopening' : 'Reopen', function () { reopenItem(boxKey, held.session, false, mark); });
+        again.setAttribute('data-keep', 'again:' + boxKey);
+        again.title = 'opens that session again here, with its earlier conversation; nothing is sent to it';
+        again.disabled = !!starting;
+        box.appendChild(again);
+      }
+      var was = el('span', 'act-stopped', stop.said);
+      was.setAttribute('data-stopped', held.session.id);
+      box.appendChild(was);
+      if (!stop.reopen.can && stop.reopen.kind !== 'reading') {
+        var not = el('span', 'act-not', 'It cannot be reopened: ' + stop.reopen.why + '.');
+        not.setAttribute('data-not-reopened', stop.reopen.kind);
+        box.appendChild(not);
+      }
+    }
     if (held) {
       var link = sessionLink(held.session, held.done ? 'done in session' : 'Open session');
       link.setAttribute('data-keep', 'open:' + boxKey);
       if (held.done) { link.setAttribute('data-done', '1'); }
       box.appendChild(link);
-      if (!held.done) {
+      if (!held.done && !held.stopped) {
         var status = el('span', 'act-status', STATUS_TEXT[held.session.status] || held.session.status);
         status.setAttribute('data-status', held.session.status);
         box.appendChild(status);
       }
     }
     if (notice && notice.open) {
-      var warning = el('div', 'act-open');
-      warning.setAttribute('role', 'alert');
-      warning.appendChild(el('div', null, 'This project is already open:'));
-      var list = el('ul');
-      notice.open.forEach(function (o) { list.appendChild(openLine(o)); });
-      warning.appendChild(list);
-      warning.appendChild(el('div', null, "Two sessions in one folder can overwrite each other's files."));
-      var anyway = button('act-anyway', 'Start anyway', function () { startItem(boxKey, ref, item, true, mark); });
-      anyway.disabled = !!starting;
-      warning.appendChild(anyway);
-      var leave = button('act-leave', 'Leave it', function () { delete notices[boxKey]; drawControls(); focusBox(boxKey); });
-      leave.setAttribute('data-keep', 'leave:' + boxKey);
-      warning.appendChild(leave);
+      var warning = openWarning(notice.open, notice.again ? 'Reopen' : 'Start', function () {
+        if (notice.again) { reopenItem(boxKey, held.session, true, mark); } else { startItem(boxKey, ref, item, true, mark); }
+      }, function () { delete notices[boxKey]; drawControls(); focusBox(boxKey); });
+      warning.querySelector('.act-leave').setAttribute('data-keep', 'leave:' + boxKey);
       box.appendChild(warning);
     } else if (notice) {
       var error = el('div', 'act-error', notice.error);
@@ -1798,8 +1867,24 @@
   // Puts the focus back in a box whose pressed button was drawn again, unless it went elsewhere.
   function focusBox(boxKey) {
     if (document.activeElement && document.activeElement !== document.body) { return; }
-    var again = document.querySelector('.act [data-keep="leave:' + CSS.escape(boxKey) + '"], .act [data-keep="act:' + CSS.escape(boxKey) + '"]');
+    var again = document.querySelector('.act [data-keep="leave:' + CSS.escape(boxKey) + '"], .act [data-keep="act:' + CSS.escape(boxKey) + '"], .act [data-keep="again:' + CSS.escape(boxKey) + '"]');
     if (again) { again.focus({ preventScroll: true }); }
+  }
+
+  function reopenItem(boxKey, session, confirm, mark) {
+    if (starting) { return; }
+    var from = window.location.hash;
+    starting = 'again:' + boxKey;
+    if (!confirm) { delete notices[boxKey]; }
+    drawControls();
+    askReopen(session.id, confirm, function (a) {
+      starting = '';
+      delete notices[boxKey];
+      if (a.status !== 200) { notices[boxKey] = { error: a.error, open: a.doc.kind === 'open' ? a.doc.open : null, again: session.id, mark: mark }; }
+      drawControls();
+      if (a.status !== 200) { focusBox(boxKey); return; }
+      if (window.location.hash === from) { window.location.hash = fragmentOf({ p: a.doc.ref || session.ref, s: a.doc.id }); } else { poll(); }
+    });
   }
 
   function startItem(boxKey, ref, item, confirm, mark) {
@@ -2049,16 +2134,23 @@
   // server reads from the responses which of the two was asked for; until one says, the shorter is
   // taken. Source: https://code.claude.com/docs/en/prompt-caching, read 2026-12-25.
   var CACHE_SHORT = 300;
+  // What a reply's images may be: the server's limits as well ($KrImages, $KrImageBytes and $KrImagesBytes
+  // in keel-runner.ps1), which decides.
+  var IMAGES_MOST = 20;
+  var IMAGE_BYTES = 10485760;
+  var IMAGES_BYTES = 20971520;
+  var IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
   // The sessions opened since the page was, by id. Each keeps its elements while another is shown, and with
-  // them the text typed and not sent. 'talk' is the one shown.
+  // them the text typed and the images pasted and not sent. 'talk' is the one shown.
   var talks = Object.create(null);
   var talk = null;
   var panelBody = document.getElementById('panel-body');
   var sessionBody = document.getElementById('session-body');
 
   function newTalk(id) {
-    var t = { id: id, last: 0, doc: null, tools: Object.create(null), asks: Object.create(null), timer: null, reading: false, again: false, sending: false, top: 0, atEnd: true, lastText: null, gone: false };
+    var t = { id: id, last: 0, doc: null, tools: Object.create(null), asks: Object.create(null), timer: null, reading: false, again: false, sending: false, top: 0, atEnd: true, lastText: null, gone: false,
+      gen: '', images: [], opening: false, warned: null, againSig: '' };
     t.root = el('div', 'talk');
     t.root.setAttribute('data-session', id);
 
@@ -2135,7 +2227,24 @@
     t.error = el('div', 'talk-error');
     t.error.setAttribute('role', 'alert');
     t.foot.appendChild(t.error);
+    t.reopen = el('div', 'talk-again');
+    t.reopen.hidden = true;
+    t.foot.appendChild(t.reopen);
+    t.pictures = el('div', 'talk-images');
+    t.pictures.setAttribute('role', 'list');
+    t.pictures.setAttribute('aria-label', 'Images of your reply');
+    t.pictures.hidden = true;
+    t.foot.appendChild(t.pictures);
     t.box = textBox('talk-box', 'Your reply');
+    // An image goes beside the text. Where the clipboard holds a text too, as a table's cells do, the text is
+    // what is pasted.
+    t.box.addEventListener('paste', function (e) {
+      var files = Array.prototype.filter.call(e.clipboardData.files, function (f) { return f.type.indexOf('image/') === 0; });
+      if (!files.length || e.clipboardData.getData('text/plain') || t.box.disabled) { return; }
+      e.preventDefault();
+      sayError(t, '');
+      files.forEach(function (f) { addImage(t, f); });
+    });
     t.box.addEventListener('input', function () { fitBox(t); });
     t.box.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
@@ -2167,6 +2276,64 @@
 
   function sayError(t, text) { t.error.textContent = text || ''; }
 
+  // ---- the images of a reply
+  // Kept by the page alone until they are sent: { type, size, data, ready, node }. Each is drawn small on a
+  // canvas, so that the page needs no address for it.
+  function addImage(t, file) {
+    var no = '';
+    var held = t.images.reduce(function (sum, i) { return sum + i.size; }, 0);
+    if (IMAGE_TYPES.indexOf(file.type) < 0) { no = 'it is ' + file.type + ', and only png, jpeg, gif and webp are taken'; }
+    else if (t.images.length >= IMAGES_MOST) { no = 'a reply holds ' + IMAGES_MOST + ' images at most'; }
+    else if (file.size > IMAGE_BYTES) { no = 'it is larger than ' + IMAGE_BYTES / 1048576 + ' MB'; }
+    else if (held + file.size > IMAGES_BYTES) { no = 'the images of a reply hold ' + IMAGES_BYTES / 1048576 + ' MB together at most'; }
+    function refuse(why) { sayError(t, 'The image was not added: ' + why + '.'); }
+    if (no) { refuse(no); return; }
+    var image = { type: file.type, size: file.size, data: '' };
+    var node = el('span', 'talk-image');
+    node.setAttribute('role', 'listitem');
+    var canvas = el('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', 'image, ' + numberText(Math.ceil(file.size / 1024)) + ' KB');
+    canvas.width = canvas.height = 1;
+    node.appendChild(canvas);
+    var remove = button('image-remove', 'Remove', function () { dropImages(t, [image]); t.box.focus({ preventScroll: true }); });
+    remove.setAttribute('aria-label', 'Remove this image');
+    node.appendChild(remove);
+    image.node = node;
+    t.images.push(image);
+    t.pictures.appendChild(node);
+    image.ready = Promise.all([
+      new Promise(function (done, fail) {
+        var reader = new FileReader();
+        reader.onload = function () { image.data = reader.result.substring(reader.result.indexOf(',') + 1); done(); };
+        reader.onerror = fail;
+        reader.readAsDataURL(file);
+      }),
+      window.createImageBitmap(file).then(function (map) {
+        var scale = Math.min(1, 72 / Math.max(map.width, map.height));
+        canvas.width = Math.max(1, Math.round(map.width * scale));
+        canvas.height = Math.max(1, Math.round(map.height * scale));
+        canvas.getContext('2d').drawImage(map, 0, 0, canvas.width, canvas.height);
+        map.close();
+        node.setAttribute('data-drawn', '1');
+        fitBox(t);
+      })
+    ]).then(function () { return true; }, function () { dropImages(t, [image]); refuse('it could not be read as an image'); return false; });
+    showImages(t);
+  }
+
+  function dropImages(t, gone) {
+    gone.forEach(function (i) { if (i.node.parentNode) { t.pictures.removeChild(i.node); } });
+    t.images = t.images.filter(function (i) { return gone.indexOf(i) < 0; });
+    showImages(t);
+  }
+
+  function showImages(t) {
+    t.pictures.hidden = !t.images.length;
+    Array.prototype.forEach.call(t.pictures.querySelectorAll('button'), function (b) { b.disabled = t.sending; });
+    fitBox(t);
+  }
+
   // One request about a session; what comes of it is read at once.
   function act(t, path, body) {
     body.id = t.id;
@@ -2182,9 +2349,18 @@
   function sendText(t, text, fromBox) {
     if (t.sending) { return; }
     t.sending = true;
+    var images = fromBox ? t.images.slice() : [];
     showControls(t);
-    act(t, '/api/session/reply', { text: text }).then(function (a) {
+    showImages(t);
+    Promise.all(images.map(function (i) { return i.ready; })).then(function (read) {
+      // One that could not be read is gone from the box and said; the rest waits for another press.
+      if (read.indexOf(false) >= 0) { return { status: 0 }; }
+      var body = { text: text };
+      if (images.length) { body.images = images.map(function (i) { return { type: i.type, data: i.data }; }); }
+      return act(t, '/api/session/reply', body);
+    }).then(function (a) {
       t.sending = false;
+      if (a.status === 200) { dropImages(t, images); } else { showImages(t); }
       if (a.status === 200 && fromBox) {
         // What was typed after it was sent stays.
         t.box.value = t.box.value.indexOf(text) === 0 ? t.box.value.substring(text.length) : t.box.value;
@@ -2197,9 +2373,10 @@
   // The reply box: an answer to the first question without one while questions wait, else a reply.
   function sendBox(t) {
     var text = t.box.value;
-    if (text.trim() === '' || t.sending || !t.doc || t.doc.ended || t.doc.ending) { return; }
+    if ((text.trim() === '' && !t.images.length) || t.sending || isOver(t)) { return; }
     var ask = openQuestion(t);
     if (!ask) { sendText(t, text, true); return; }
+    if (t.images.length) { sayError(t, 'An answer to a question holds no image: answer it first, then send the images, or remove them.'); return; }
     var open = ask.questions.filter(function (q) { return !q.answer().length; })[0];
     if (!open) { sayError(t, 'Every question has an answer: press Answer, or clear one to answer it here.'); return; }
     open.setOwn(text);
@@ -2372,7 +2549,15 @@
     var ask = e.request ? t.asks[e.request] : null;
     var into = e.parent && t.tools[e.parent] ? t.tools[e.parent].inside : t.log;
     switch (e.kind) {
-      case 'sent': node = eventNode(e, 'sent'); node.textContent = e.text; break;
+      case 'sent':
+        node = eventNode(e, 'sent');
+        node.textContent = e.text;
+        if (e.images) {
+          var withImages = el('div', 'sent-images', 'with ' + countText(Number(e.images), 'image'));
+          withImages.setAttribute('data-images', String(e.images));
+          node.appendChild(withImages);
+        }
+        break;
       case 'text':
         node = eventNode(e, 'text');
         node.appendChild(markdown(e.text));
@@ -2404,7 +2589,7 @@
       case 'mode': node = noteNode(e, 'The mode is now ' + e.mode + '.'); break;
       case 'result': if (e.failed) { node = noteNode(e, 'The turn ended early' + (e.error ? ': ' + e.error : '.'), true); } break;
       case 'compacted': node = noteNode(e, 'The conversation was shortened here to make room.'); break;
-      case 'resumed': node = noteNode(e, 'The session was opened again here.'); break;
+      case 'resumed': node = noteNode(e, 'The session was reopened here.'); break;
       case 'ended': node = noteNode(e, endedText(e), !!e.error); break;
       default: node = noteNode(e, e.text || e.kind);
     }
@@ -2441,7 +2626,7 @@
     t.where.appendChild(el('span', 'talk-project', doc.project));
     if (owner && owner.quarantine) { t.where.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
     t.where.appendChild(el('span', 'talk-since', 'started ' + dayText(dayOf(doc.startedAt), true) + ' ' + clockText(doc.startedAt)));
-    var said = doc.ending ? 'ending' : (STATUS_TEXT[doc.status] || doc.status);
+    var said = doc.ending ? 'ending' : (doc.status === 'stopped' ? doc.said : STATUS_TEXT[doc.status] || doc.status);
     if (t.status.textContent !== said) { t.status.textContent = said; }
     t.status.setAttribute('data-status', doc.status);
     var modes = MODES.concat(MODES.indexOf(doc.mode) < 0 ? [doc.mode] : []).join(' ');
@@ -2457,7 +2642,7 @@
     }
     t.mode.value = doc.mode;
     t.model.textContent = doc.model || doc.chosen.model || 'not said yet';
-    t.effort.textContent = doc.chosen.effort || 'my settings';
+    t.effort.textContent = doc.chosen.effort || (doc.status === 'stopped' ? 'not known' : 'my settings');
     t.context.textContent = doc.context === null ? 'not known yet' : numberText(doc.context) + (doc.window ? ' of ' + numberText(doc.window) : '') + ' tokens';
     t.cost.textContent = doc.cost === null ? 'not known yet' : moneyText(Number(doc.cost));
     t.cost.setAttribute('data-cost', doc.cost === null ? '' : String(doc.cost));
@@ -2479,9 +2664,53 @@
     showCache(t);
   }
 
+  function isOver(t) { return !t.doc || !!t.doc.ended || t.doc.ending || t.doc.status === 'stopped' || t.gone; }
+
+  // Reopen, or why not, under a session that stopped or ended.
+  function showAgain(t) {
+    var reopen = (isOver(t) && !t.gone && t.doc && t.doc.reopen) || null;
+    if (!reopen || !reopen.can) { t.warned = null; }
+    var sig = JSON.stringify([reopen, t.opening, t.warned]);
+    if (t.againSig === sig) { return; }
+    t.againSig = sig;
+    clear(t.reopen);
+    t.reopen.hidden = !reopen;
+    if (!reopen) { return; }
+    if (t.warned) {
+      t.reopen.appendChild(openWarning(t.warned, 'Reopen', function () { reopenTalk(t, true); }, function () { t.warned = null; showAgain(t); }));
+      t.reopen.querySelector('.act-anyway').disabled = t.opening;
+    } else if (reopen.can) {
+      var go = button('talk-reopen', t.opening ? 'Reopening' : 'Reopen', function () { reopenTalk(t, false); });
+      go.disabled = t.opening;
+      t.reopen.appendChild(go);
+      t.reopen.appendChild(el('span', 'talk-keys', 'It goes on in the same conversation, with the mode, model and effort chosen above; nothing is sent to it.'));
+    } else {
+      var not = el('span', 'talk-not', 'It cannot be reopened: ' + reopen.why + '.');
+      not.setAttribute('data-not-reopened', reopen.kind);
+      t.reopen.appendChild(not);
+    }
+  }
+
+  function reopenTalk(t, confirm) {
+    if (t.opening) { return; }
+    t.opening = true;
+    sayError(t, '');
+    showAgain(t);
+    askReopen(t.id, confirm, function (a) {
+      t.opening = false;
+      t.warned = a.doc.kind === 'open' ? a.doc.open : null;
+      if (a.status !== 200 && !t.warned) { sayError(t, a.error); }
+      showAgain(t);
+      if (a.status === 200) { t.toBox = true; }
+      readTalk(t);
+      poll();
+    });
+  }
+
   function showControls(t) {
     var doc = t.doc;
-    var over = !doc || !!doc.ended || doc.ending || t.gone;
+    var over = isOver(t);
+    showAgain(t);
     t.stop.hidden = over || doc.status === 'reply';
     t.end.hidden = over;
     t.mode.disabled = over;
@@ -2490,7 +2719,7 @@
     t.proceed.hidden = over || doc.status !== 'reply';
     t.proceed.disabled = t.sending;
     var hint = 'Write a reply';
-    if (over) { hint = t.gone || (doc && doc.ended) ? 'The session has ended' : ''; }
+    if (over) { hint = t.gone || (doc && !doc.ending) ? (doc && doc.reopen && doc.reopen.can ? 'Reopen the session to write to it' : 'The session has ended') : ''; }
     else if (openQuestion(t)) {
       var open = openQuestion(t).questions.filter(function (q) { return !q.answer().length; })[0];
       hint = open ? 'Answer: ' + open.text : 'Every question has an answer: press Answer';
@@ -2518,19 +2747,34 @@
     t.toWaiting.hidden = seen >= Math.min(a.height, 24);
   }
 
+  // The server counts what a session said anew when it is reopened or its transcript is read from its start;
+  // 'gen' says which count an answer belongs to, and with another one the conversation is drawn again.
+  function startOver(t, gen) {
+    if (t.gen) {
+      clear(t.log);
+      t.last = 0;
+      t.tools = Object.create(null);
+      t.asks = Object.create(null);
+      t.lastText = null;
+      t.waits = null;
+    }
+    t.gen = gen;
+  }
+
   // Reads what a session said since the last reading, and again while its panel is open.
   function readTalk(t) {
     if (t.timer) { window.clearTimeout(t.timer); t.timer = null; }
     if (talk !== t || !key) { return; }
     if (t.reading) { t.again = true; return; }
     t.reading = true;
-    postJson('/api/session/read', { id: t.id, since: t.last }).then(function (a) {
+    postJson('/api/session/read', { id: t.id, since: t.last, gen: t.gen }).then(function (a) {
       t.reading = false;
       var wait = 2000;
       if (a.status === 200) {
         if (t.unread) { t.unread = false; sayError(t, ''); }
         var end = t.atEnd;
         t.doc = a.doc;
+        if (a.doc.gen !== t.gen) { startOver(t, a.doc.gen); }
         a.doc.events.forEach(function (e) {
           if (e.n <= t.last) { return; }
           t.last = e.n;
@@ -2540,8 +2784,9 @@
         showControls(t);
         if (talk === t && end) { t.log.scrollTop = t.log.scrollHeight; }
         showWaiting(t);
-        if (a.doc.ended) { return; }
-        if (a.doc.status !== 'reply' || a.doc.ending) { wait = 700; }
+        if (t.toBox && !isOver(t)) { t.toBox = false; if (talk === t) { t.box.focus({ preventScroll: true }); } }
+        // One that is over is read on: whether it may be reopened can change.
+        if (isOver(t) ? (a.doc.ending || (a.doc.reopen && a.doc.reopen.kind === 'reading')) : a.doc.status !== 'reply') { wait = 700; }
       } else {
         sayError(t, a.error);
         t.unread = true;
@@ -2549,7 +2794,7 @@
           t.gone = true;
           t.status.textContent = 'not running here';
           t.status.setAttribute('data-status', 'gone');
-          sayError(t, 'This dashboard runs no such session: it was started before the dashboard was last started, or by something else.');
+          sayError(t, 'This dashboard runs no such session, and its list of the sessions it started does not hold it.');
           showControls(t);
           return;
         }
@@ -2681,6 +2926,7 @@
         renderMenu(projects);
         renderHome(projects);
         drawControls();
+        loadStops();
         setStatus(data.listError ? data.listError : 'updated ' + timeText(data.at), !!data.listError);
         return pollProject();
       })

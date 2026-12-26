@@ -7,7 +7,8 @@
     WHAT IT STARTS. For one item of one project, in the project's root:
       claude.exe -p --input-format stream-json --output-format stream-json --verbose
                  --permission-prompt-tool stdio
-    with --session-id <new id> and --append-system-prompt <$KrInstruction>, or --resume <id> alone;
+    with --session-id <new id> and --append-system-prompt <$KrInstruction>, or --resume <id> alone,
+    which reopens a session of its own list that stopped, under the same id;
     --permission-mode, --model and --effort only where one was chosen; and --settings only where the
     settings file names servers to deny. A request names an item, never a text: the first message is
     'start phase <id>', 'resume <id>', 'close out <workstream>' or 'plan <workstream>'.
@@ -16,7 +17,16 @@
     and 'close W<n>' or 'plan W<n>' where the project names that as next. Everything else is refused
     with the reasons the state tool gave, and so is everything in a project that is concluded, whose
     folder is missing, that was not read yet, or that shares its progress and lists this machine as
-    no person's.
+    no person's. A session is reopened only where it is in the settings file's list, no process holds
+    it, and its transcript is there, was begun headless and begins with the message sent for its line;
+    Get-KrReopen decides both what the page offers and what is refused.
+
+    WHAT IT READS OF A STOPPED SESSION. The transcript Claude Code keeps, %USERPROFILE%\.claude\
+    projects\<folder of the project's root>\<id>.jsonl, of the sessions in the settings file's list
+    and of no other (Get-KrTranscript makes every such path): what was said, for its panel, and from
+    its end what it was doing. One thread reads them, one at a time and beside the request loop; a
+    file is opened again only when its size or time moved, and read from where the last reading
+    stopped. The overview holds none of what was said.
 
     WHO HAS A PROJECT OPEN. Claude Code keeps a file per open session in
     %USERPROFILE%\.claude\sessions\. One counts when its process is alive; where Windows does not
@@ -32,13 +42,17 @@
     'denyServers', the names of MCP servers to keep out of every session, which the operator adds by
     hand. It is written to a temporary file beside it, then replaced. It holds no text of a session. A
     file that cannot be read is reported and never written over, and starts are refused meanwhile.
-    What a session says is kept in memory only. Add-Type compiles the class below through a temporary
+    What a session says, and an image pasted into a reply, is kept in memory only. Add-Type compiles the class below through a temporary
     folder of Windows PowerShell's own, which it empties again.
 
     KNOWN LIMITS.
       - Between a process starting and being put in its job there is a moment in which a server that
         is killed leaves that process running.
       - '--permission-prompt-tool stdio' is on no public page of Claude Code's; an update may change it.
+      - Claude Code writes down that a command or an MCP tool began, but not that a tool which only
+        reads did, so a session cut off during such a call reads as waiting for a permission.
+      - Claude Code leaves the images it is sent in %TEMP%\claude\<code>\<session id>\images\.
+      - A transcript's shape is on no public page. A record of an unknown kind is passed over.
       - A session on another machine, or run with another configuration folder, is not seen.
 
     Windows PowerShell 5.1 compatible. ASCII only.
@@ -262,6 +276,310 @@ public sealed class KeelHosted {
         if (job != IntPtr.Zero) { TerminateJobObject(job, 1); CloseHandle(job); job = IntPtr.Zero; }
     }
 }
+
+// What one session said, read from the transcript Claude Code keeps of it, by one thread for all of
+// them. Look() compares the file's size and time with the last reading's; a file that moved is read
+// from where the last whole line ended, and from its start when it became shorter or that place no
+// longer begins a line. Of a record it keeps what the page shows and what finds the branch.
+public sealed class KeelTranscript {
+    // One finished reading; never changed afterwards. State: reading, read, gone or failed.
+    public sealed class Reading {
+        public string State = "reading", Error = "", Said = "", Entrypoint = "", First = "", Model = "", LastResponse, Gen = "";
+        public long Context; public int CacheSeconds, Version;
+        internal List<string> Parts = new List<string>();
+        public int Count { get { return Parts.Count; } }
+        // The events from a number on, as the list of a session here holds them.
+        public List<string> Events(int since) {
+            List<string> o = new List<string>();
+            for (int i = Math.Max(0, since); i < Parts.Count; i++) o.Add("{\"n\":" + (i + 1).ToString(CultureInfo.InvariantCulture) + "," + Parts[i]);
+            return o;
+        }
+    }
+    sealed class Call { public string Id, Name, Question; }
+    sealed class Rec {
+        public int Parent = -1, Logical = -1; public char Kind = 'o'; public bool Boundary;
+        public string Message = "", Model = "", At, End = "", EndText = ""; public long Context; public int Cache;
+        public List<Call> Calls = new List<Call>(); public List<string> Results = new List<string>(), Events = new List<string>();
+    }
+    const int Cut = 8000;
+    const string Unasked = "No response requested.";
+    static readonly BlockingCollection<KeelTranscript> work = new BlockingCollection<KeelTranscript>();
+    static Thread worker; static int gens;
+
+    public readonly string Path;
+    public DateTime Used = DateTime.UtcNow;
+    volatile Reading view = new Reading(); volatile bool busy;
+    long seenLength = -2, seenTime, offset, opens, bytes;
+    List<Rec> recs; Dictionary<string, int> at; Dictionary<string, bool> started; string leaf, entrypoint, first;
+
+    public KeelTranscript(string path) { Path = path; Forget(); }
+    public Reading View { get { return view; } }
+    public long Opens { get { return Interlocked.Read(ref opens); } }
+    public long Bytes { get { return Interlocked.Read(ref bytes); } }
+
+    // True when the reading is of the file as it is now.
+    public bool Look() {
+        Used = DateTime.UtcNow;
+        if (busy) return false;
+        FileInfo f = new FileInfo(Path);
+        long length = f.Exists ? f.Length : -1, time = f.Exists ? f.LastWriteTimeUtc.Ticks : 0;
+        if (length == seenLength && time == seenTime) return true;
+        seenLength = length; seenTime = time;
+        if (length < 0) { Forget(); Publish(new Reading { State = "gone" }); return true; }
+        busy = true;
+        if (worker == null) { worker = new Thread(Work); worker.IsBackground = true; worker.Start(); }
+        work.Add(this);
+        return false;
+    }
+    static void Work() { foreach (KeelTranscript t in work.GetConsumingEnumerable()) t.Run(); }
+    void Run() {
+        try { Read(); Publish(Build()); }
+        catch (Exception e) { Forget(); seenLength = -2; Publish(new Reading { State = "failed", Error = e.Message }); }
+        finally { busy = false; }
+    }
+    void Forget() {
+        offset = 0; leaf = null; entrypoint = ""; first = null;
+        recs = new List<Rec>(); at = new Dictionary<string, int>(StringComparer.Ordinal); started = new Dictionary<string, bool>(StringComparer.Ordinal);
+    }
+    // The numbers of the events go on where the earlier ones stand unchanged; else it is another list.
+    void Publish(Reading r) {
+        Reading was = view;
+        bool on = was.Gen != "" && was.Parts.Count <= r.Parts.Count;
+        for (int i = 0; on && i < was.Parts.Count; i++) on = was.Parts[i] == r.Parts[i];
+        r.Gen = on ? was.Gen : "t" + Interlocked.Increment(ref gens).ToString(CultureInfo.InvariantCulture);
+        r.Version = was.Version + 1;
+        view = r;
+    }
+
+    void Read() {
+        using (FileStream s = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 4096)) {
+            Interlocked.Increment(ref opens);
+            if (s.Length < offset) Forget();
+            while (!ReadFrom(s)) Forget();
+        }
+    }
+    // False when the place it went on from does not begin a line any more.
+    bool ReadFrom(FileStream s) {
+        bool check = offset > 0;
+        s.Seek(offset, SeekOrigin.Begin);
+        byte[] b = new byte[1 << 17]; int have = 0;
+        while (true) {
+            if (have == b.Length) Array.Resize(ref b, b.Length * 2);
+            int n = s.Read(b, have, b.Length - have);
+            if (n <= 0) return true;
+            Interlocked.Add(ref bytes, n);
+            int line = 0, end;
+            for (int from = have; (end = Array.IndexOf(b, (byte)10, from, have + n - from)) >= 0; from = line) {
+                object x = null;
+                try { x = KeelJson.Parse(Encoding.UTF8.GetString(b, line, end - line)); } catch (FormatException) { }
+                if (check && x == null) return false;
+                check = false;
+                Take(x as Dictionary<string, object>);
+                offset += end + 1 - line; line = end + 1;
+            }
+            have = have + n - line;
+            if (line > 0) Buffer.BlockCopy(b, line, b, 0, have);
+        }
+    }
+
+    static object Get(object d, string k) { Dictionary<string, object> m = d as Dictionary<string, object>; object v; return m != null && m.TryGetValue(k, out v) ? v : null; }
+    static string Text(object d, string k) { return Get(d, k) as string ?? ""; }
+    static bool Is(object d, string k) { object v = Get(d, k); return v is bool && (bool)v; }
+    static long Number(object d, string k) { object v = Get(d, k); return v is long ? (long)v : 0; }
+    static object[] Blocks(object content) {
+        string s = content as string;
+        if (s == null) return content as object[] ?? new object[0];
+        Dictionary<string, object> d = new Dictionary<string, object>(); d["type"] = "text"; d["text"] = s;
+        return new object[] { d };
+    }
+    static string Joined(object content) {
+        List<string> o = new List<string>();
+        foreach (object b in Blocks(content)) { if (Text(b, "type") == "text") o.Add(Text(b, "text")); }
+        return string.Join("\n", o.ToArray());
+    }
+    static int Images(object content) { int n = 0; foreach (object b in Blocks(content)) if (Text(b, "type") == "image") n++; return n; }
+    static string Between(string s, string tag) {
+        int a = s.IndexOf("<" + tag + ">", StringComparison.Ordinal), z = s.IndexOf("</" + tag + ">", StringComparison.Ordinal);
+        return a < 0 || z < a ? "" : s.Substring(a + tag.Length + 2, z - a - tag.Length - 2).Trim();
+    }
+    static string FirstLine(string s) {
+        foreach (string l in s.Split('\n')) { string t = l.Trim(); if (t != "") return t.Length > 200 ? t.Substring(0, char.IsHighSurrogate(t[199]) ? 199 : 200) + "..." : t; }
+        return "";
+    }
+    static void Event(Rec r, string kind, params object[] more) {
+        System.Collections.Specialized.OrderedDictionary d = new System.Collections.Specialized.OrderedDictionary();
+        d["at"] = r.At; d["kind"] = kind;
+        for (int i = 0; i < more.Length; i += 2) d[(string)more[i]] = more[i + 1];
+        r.Events.Add(KeelJson.Write(d).Substring(1));
+    }
+    static void Said(Rec r, string text, int images) {
+        if (images > 0) Event(r, "sent", "text", text, "images", images); else Event(r, "sent", "text", text);
+        r.End = "work";
+    }
+
+    void Take(Dictionary<string, object> x) {
+        if (x == null) return;
+        string type = Text(x, "type");
+        if (type == "last-prompt") { leaf = Get(x, "leafUuid") as string; return; }
+        if (type == "call-started") { started[Text(x, "toolUseId")] = true; return; }
+        string id = Text(x, "uuid");
+        if (id == "" || Is(x, "isSidechain")) return;
+        Rec r = new Rec(); int p;
+        if (at.TryGetValue(Text(x, "parentUuid"), out p)) r.Parent = p;
+        if (at.TryGetValue(Text(x, "logicalParentUuid"), out p)) r.Logical = p;
+        r.At = Text(x, "timestamp");
+        object content = Get(Get(x, "message"), "content");
+        if (type == "user") { r.Kind = 'u'; if (!Is(x, "isMeta") && !Is(x, "isCompactSummary")) TakeUser(r, x, content); }
+        else if (type == "assistant") { r.Kind = 'a'; TakeAssistant(r, Get(x, "message"), content); }
+        else if (type == "system" && Text(x, "subtype") == "compact_boundary") { r.Boundary = true; Event(r, "compacted"); }
+        else if (type == "attachment") {
+            object a = Get(x, "attachment");
+            if (Text(a, "type") == "queued_command" && Text(a, "commandMode") == "prompt") Said(r, Joined(Get(a, "prompt")), Images(Get(a, "prompt")));
+        }
+        at[id] = recs.Count; recs.Add(r);
+    }
+    void TakeUser(Rec r, object x, object content) {
+        bool result = false;
+        foreach (object b in Blocks(content)) {
+            if (Text(b, "type") != "tool_result") continue;
+            result = true;
+            List<string> parts = new List<string>();
+            object inner = Get(b, "content");
+            foreach (object c in Blocks(inner)) parts.Add(Get(c, "text") is string ? Text(c, "text") : "[" + Text(c, "type") + "]");
+            string t = string.Join("\n", parts.ToArray());
+            r.Results.Add(Text(b, "tool_use_id"));
+            Event(r, "tool-result", "tool", Text(b, "tool_use_id"), "failed", Is(b, "is_error"), "left", Math.Max(0, t.Length - Cut), "text", t.Length > Cut ? t.Substring(0, Cut) : t);
+        }
+        if (result) { r.End = "work"; return; }
+        string text = Joined(content), source = Text(x, "promptSource");
+        if (first == null && source != "system") { first = text; entrypoint = Text(x, "entrypoint"); }
+        if (text.StartsWith("[Request interrupted by user", StringComparison.Ordinal)) { Event(r, "inserted", "text", text); r.End = "interrupted"; }
+        else if (text.StartsWith("<command-name>", StringComparison.Ordinal)) Said(r, (Between(text, "command-name") + " " + Between(text, "command-args")).Trim(), 0);
+        else if (text.StartsWith("<local-command-std", StringComparison.Ordinal)) {
+            Event(r, "note", "text", Between(text, "local-command-stdout") + Between(text, "local-command-stderr")); r.End = "wait";
+        }
+        else if (source == "system") r.End = "work";
+        else if (source != "") Said(r, text, Images(content));
+        else { Event(r, "inserted", "text", text); r.End = "work"; }
+    }
+    void TakeAssistant(Rec r, object m, object content) {
+        r.Message = Text(m, "id");
+        string stop = Text(m, "stop_reason"), model = Text(m, "model");
+        if (model != "<synthetic>") {
+            object u = Get(m, "usage"), c = Get(u, "cache_creation");
+            r.Model = model;
+            r.Context = Number(u, "input_tokens") + Number(u, "cache_read_input_tokens") + Number(u, "cache_creation_input_tokens");
+            r.Cache = Number(c, "ephemeral_1h_input_tokens") > 0 ? 3600 : Number(c, "ephemeral_5m_input_tokens") > 0 ? 300 : 0;
+        }
+        foreach (object b in Blocks(content)) {
+            string type = Text(b, "type");
+            if (type == "text") {
+                string t = Text(b, "text");
+                if (model == "<synthetic>" && t == Unasked) continue;
+                Event(r, "text", "text", t);
+                r.End = stop != "" && stop != "tool_use" ? "wait" : "work"; r.EndText = FirstLine(t);
+            }
+            else if (type == "tool_use") {
+                Call k = new Call(); k.Id = Text(b, "id"); k.Name = Text(b, "name"); k.Question = "";
+                object[] asked = Get(Get(b, "input"), "questions") as object[];
+                if (k.Name == "AskUserQuestion" && asked != null && asked.Length > 0) k.Question = FirstLine(Text(asked[0], "question"));
+                string j = KeelJson.Write(Get(b, "input"));
+                if (j.Length > Cut) Event(r, "tool", "tool", k.Id, "name", k.Name, "inputText", j.Substring(0, Cut), "left", j.Length - Cut);
+                else Event(r, "tool", "tool", k.Id, "name", k.Name, "input", Get(b, "input"));
+                r.Calls.Add(k); r.End = "work";
+            }
+            else r.End = "work";
+        }
+    }
+
+    // The record a resumed session goes on from. 'last-prompt' names one, and the last message of the
+    // file is another; where the second hangs from the first, or from the response the first belongs
+    // to, the session goes on from the second, and otherwise from the first.
+    int Tip(out bool last) {
+        int l = recs.Count - 1, n;
+        while (l >= 0 && recs[l].Kind == 'o') l--;
+        last = true;
+        if (leaf == null || !at.TryGetValue(leaf, out n)) return l;
+        int b = n;
+        while (recs[b].Kind == 'o' && recs[b].Parent >= 0) b = recs[b].Parent;
+        if (recs[b].Results.Count > 0) for (int i = b - 1; i >= 0; i--) if (Makes(recs[i], recs[b].Results[0])) { b = i; break; }
+        if (recs[b].Calls.Count > 0 && recs[b].Message != "") for (int i = 0; i < b; i++) if (recs[i].Message == recs[b].Message) { b = i; break; }
+        for (int i = l; i >= b; i = recs[i].Parent) if (i == b) return l;
+        last = false;
+        return n;
+    }
+    static bool Makes(Rec r, string tool) { foreach (Call c in r.Calls) if (c.Id == tool) return true; return false; }
+
+    // The records of the branch in the file's order. Calls made side by side fork the file, each with its
+    // result, so the results are found by the call's id and the calls by the response's.
+    List<Rec> Branch() {
+        bool last; int tip = Tip(out last);
+        bool[] on = new bool[recs.Count];
+        Dictionary<string, bool> messages = new Dictionary<string, bool>(StringComparer.Ordinal), open = new Dictionary<string, bool>(StringComparer.Ordinal);
+        for (int i = tip; i >= 0; ) {
+            on[i] = true;
+            if (recs[i].Message != "") messages[recs[i].Message] = true;
+            int up = recs[i].Parent;
+            if (up < 0 && recs[i].Boundary) {
+                up = recs[i].Logical;
+                // What came before a shortened conversation is often not named by a record of this file.
+                if (up < 0) for (up = i - 1; up >= 0 && recs[up].Kind == 'o'; ) up--;
+            }
+            i = up;
+        }
+        for (int i = 0; i < on.Length; i++) {
+            if (last && !on[i] && recs[i].Calls.Count > 0 && messages.ContainsKey(recs[i].Message)) on[i] = true;
+            if (on[i]) foreach (Call c in recs[i].Calls) open[c.Id] = true;
+        }
+        for (int i = 0; i < on.Length; i++) if (on[i]) foreach (string t in recs[i].Results) open.Remove(t);
+        for (int i = on.Length - 1; i >= 0; i--) if (!on[i]) foreach (string t in recs[i].Results) if (open.Remove(t)) on[i] = true;
+        List<Rec> o = new List<Rec>();
+        for (int i = 0; i < on.Length; i++) if (on[i]) o.Add(recs[i]);
+        return o;
+    }
+
+    Reading Build() {
+        Reading v = new Reading(); v.State = "read"; v.Entrypoint = entrypoint; v.First = first ?? "";
+        List<Call> open = new List<Call>(); string end = "work", text = "", message = "";
+        foreach (Rec r in Branch()) {
+            v.Parts.AddRange(r.Events);
+            if (r.Context > 0) { v.Context = r.Context; v.Model = r.Model; v.LastResponse = r.At; }
+            if (r.Cache > 0) v.CacheSeconds = r.Cache;
+            if (r.End == "") continue;
+            end = r.End; text = r.EndText;
+            if (r.Results.Count == 0 && (r.Kind != 'a' || r.Message != message)) open.Clear();
+            if (r.Kind == 'a') message = r.Message;
+            open.AddRange(r.Calls);
+            foreach (string t in r.Results) open.RemoveAll(delegate(Call c) { return c.Id == t; });
+        }
+        const string Waiting = "stopped while waiting on you";
+        if (open.Count > 0) {
+            Call c = open[0];
+            if (c.Name == "AskUserQuestion") v.Said = Waiting + ", for an answer" + Quoted(c.Question);
+            else if (started.ContainsKey(c.Id) || c.Name == "Agent" || c.Name == "Task") v.Said = "stopped mid-work";
+            else v.Said = Waiting + ": it asked to use " + c.Name;
+        }
+        else if (end == "interrupted") v.Said = Waiting + ": its turn had been stopped";
+        else v.Said = end == "wait" ? Waiting + Quoted(text) : "stopped mid-work";
+        return v;
+    }
+    static string Quoted(string s) { return s == "" ? "" : ": \"" + s + "\""; }
+}
+
+public static class KeelImage {
+    // The size of an image given as base64, -1 when it is no plain base64, -2 when it is not of the type.
+    public static long Size(string type, string data) {
+        byte[] b;
+        try { b = Convert.FromBase64String(data); } catch (FormatException) { return -1; }
+        if (data.Length != (b.Length + 2) / 3 * 4) return -1;
+        string h = Encoding.GetEncoding(28591).GetString(b, 0, Math.Min(12, b.Length));
+        bool ok = type == "image/png" ? h.StartsWith("\x0089PNG\r\n\x001a\n", StringComparison.Ordinal)
+            : type == "image/jpeg" ? h.StartsWith("\x00ff\x00d8\x00ff", StringComparison.Ordinal)
+            : type == "image/gif" ? h.StartsWith("GIF8", StringComparison.Ordinal)
+            : type == "image/webp" && h.StartsWith("RIFF", StringComparison.Ordinal) && h.EndsWith("WEBP", StringComparison.Ordinal);
+        return ok ? b.Length : -2;
+    }
+}
 '@
 
 $KrHostError = ''
@@ -282,6 +600,7 @@ $KrInstruction = 'This session runs in the keel dashboard, a page in the operato
 # Sessions started here since the server started, by id, in the order they started.
 $script:KrSessions = [ordered]@{}
 $script:KrBusy = $false
+$script:KrGen = 0
 # The offered choices: State is none, asking, read or failed.
 $script:KrOffer = [pscustomobject]@{ State = 'none'; Models = @(); Error = $null; Run = $null; Started = [DateTime]::MinValue }
 
@@ -509,6 +828,189 @@ function Get-KrOpen {
 }
 
 # ---------------------------------------------------------------------------
+# After a stop: what a listed session said
+# ---------------------------------------------------------------------------
+
+# The transcripts read, by session id; what the overview says of stopped sessions; and who had a
+# session open when last looked, at most every 2 s.
+$script:KrTranscripts = @{}
+$script:KrStopped = @()
+$script:KrStoppedAt = [DateTime]::MinValue
+$script:KrOpenList = @()
+$script:KrOpenAt = [DateTime]::MinValue
+
+# The transcript of one line of the settings file, looked at now, or $null when there is none. This is
+# the only place that makes a transcript's path: an id of the server's own list, in the folder of the
+# project's root.
+function Get-KrTranscript {
+    param($KrLine, $KrP)
+    $krId = Get-KrText $KrLine 'id'
+    if ($krId -cnotmatch '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') { return $null }
+    $krBase = Join-Path $env:USERPROFILE '.claude\projects'
+    $krHead = Get-KdHead $KrP.Root
+    $krFile = [System.IO.Path]::Combine($krBase, $krHead, "$krId.jsonl")
+    # Claude Code cuts a long folder name and adds characters of its own.
+    if ($krHead.Length -ge 200 -and [System.IO.Directory]::Exists($krBase)) {
+        foreach ($krD in [System.IO.Directory]::GetDirectories($krBase, "$krHead*")) {
+            $krF = [System.IO.Path]::Combine($krD, "$krId.jsonl")
+            if ([System.IO.File]::Exists($krF)) { $krFile = $krF; break }
+        }
+    }
+    $krT = $script:KrTranscripts[$krId]
+    if ($null -eq $krT -or $krT.Path -ne $krFile) { $krT = New-Object KeelTranscript $krFile; $script:KrTranscripts[$krId] = $krT }
+    [void]$krT.Look()
+    return $krT
+}
+
+# The first message the server sent a session, from its line.
+function Get-KrFirst {
+    param($KrLine)
+    $krItem = Get-KrText $KrLine 'item'
+    switch -CaseSensitive (Get-KrText $KrLine 'message') {
+        'start' { return "start phase $krItem" }
+        'resume' { return "resume $krItem" }
+        'close' { return ($krItem -creplace '^close ', 'close out ') }
+        'plan' { return $krItem }
+    }
+    return ''
+}
+
+function Get-KrWhere { param([string]$KrPlace) if ($KrPlace -ceq 'page') { return 'in this dashboard' } elseif ($KrPlace -ceq 'editor') { return 'in an editor' } elseif ($KrPlace -ceq 'terminal') { return 'in a terminal' }; return 'in another program' }
+
+# May a listed session be reopened: { can; kind; why }. The offer and the refusal both come from here.
+# It takes one reading of the transcript, since the next can arrive between two looks at it.
+function Get-KrReopen {
+    param($KrLine, $KrP, $KrV, $KrHeld)
+    $krKind = ''
+    $krWhy = ''
+    if ($null -eq $KrP -and @($script:KdOrder).Count -eq 0) { $krKind = 'reading'; $krWhy = 'the projects are still being read; try again in a moment' }
+    elseif ($null -eq $KrP) { $krKind = 'no-project'; $krWhy = 'its project is not on this machine''s list any more' }
+    elseif (-not $KrP.RootExists) { $krKind = 'not-startable'; $krWhy = "it cannot be resumed: $(Get-KrReasonText @(New-KrReason 'no-folder'))" }
+    elseif ($null -ne $KrHeld) { $krKind = 'held'; $krWhy = "that session is open in process $($KrHeld.Pid); a session open twice loses messages" }
+    elseif ($null -eq $KrV -or $KrV.State -ceq 'gone') { $krKind = 'gone'; $krWhy = 'its conversation is no longer on this machine' }
+    elseif ($KrV.State -ceq 'failed') { $krKind = 'gone'; $krWhy = "its conversation could not be read: $($KrV.Error)" }
+    elseif ($KrV.State -ceq 'reading') { $krKind = 'reading'; $krWhy = 'its conversation is still being read; try again in a moment' }
+    elseif ($KrV.Entrypoint -cne 'sdk-cli') { $krKind = 'not-headless'; $krWhy = 'its conversation was not begun by this dashboard but in another program' }
+    elseif ($KrV.First -cne (Get-KrFirst $KrLine)) { $krKind = 'other-message'; $krWhy = 'its conversation does not begin with the message this dashboard sent' }
+    return [ordered]@{ can = ($krKind -eq ''); kind = $krKind; why = $krWhy }
+}
+
+# The open process of a session, or $null, from a list at most 2 s old.
+function Get-KrHeld {
+    param([string]$KrId)
+    if (([DateTime]::UtcNow - $script:KrOpenAt).TotalSeconds -ge 2) { $script:KrOpenList = @(Get-KrOpen); $script:KrOpenAt = [DateTime]::UtcNow }
+    foreach ($krO in $script:KrOpenList) { if ($krO.Id -ceq $KrId) { return $krO } }
+    return $null
+}
+
+# A listed session, looked at now: { Line; P; T; V; Held; Reopen; Said }. $null when it is not listed.
+function Get-KrListed {
+    param([string]$KrId)
+    $krSet = Read-KrSettings
+    if ($KrId -eq '' -or $null -ne $krSet.Error) { return $null }
+    $krLine = Get-KrLine $krSet.Doc $KrId
+    if ($null -eq $krLine) { return $null }
+    $krP = Find-KdProject (Get-KrText $krLine 'project')
+    $krT = $(if ($null -ne $krP -and -not [string]::IsNullOrWhiteSpace($krP.Root)) { Get-KrTranscript $krLine $krP } else { $null })
+    $krV = $(if ($null -ne $krT) { $krT.View } else { $null })
+    $krHeld = Get-KrHeld $KrId
+    $krSaid = 'stopped'
+    if ($null -ne $krHeld) { $krSaid = "open $(Get-KrWhere $krHeld.Where)" }
+    elseif ($null -ne $krV -and $krV.State -ceq 'reading') { $krSaid = 'stopped; what it was doing is being read' }
+    elseif ($null -ne $krV -and $krV.State -ceq 'read') { $krSaid = $krV.Said }
+    return [pscustomobject]@{ Line = $krLine; P = $krP; T = $krT; V = $krV; Held = $krHeld; Reopen = (Get-KrReopen $krLine $krP $krV $krHeld); Said = $krSaid }
+}
+
+# What the overview says of stopped sessions, at most every 2 s: of each unfinished item the newest
+# listed session, where that is none of this server's. The mark moves when there is something new to
+# ask for; nothing that was said is in it.
+function Update-KrStopped {
+    $krNow = [DateTime]::UtcNow
+    if (($krNow - $script:KrStoppedAt).TotalSeconds -lt 2) { return }
+    $script:KrStoppedAt = $krNow
+    $krOut = @()
+    $krSet = Read-KrSettings
+    $krLines = @($(if ($null -eq $krSet.Error) { $krSet.Doc['sessions'] }) | Where-Object { $_ -is [System.Collections.IDictionary] })
+    $krItems = @{}
+    $krDone = @{}
+    for ($krI = $krLines.Count - 1; $krI -ge 0; $krI--) {
+        $krLine = $krLines[$krI]
+        $krName = Get-KrText $krLine 'project'
+        $krItem = Get-KrText $krLine 'item'
+        if ($krDone.ContainsKey("$krName|$krItem")) { continue }
+        $krP = Find-KdProject $krName
+        if ($null -eq $krP -or $null -eq $krP.Model) { continue }
+        if (-not $krItems.ContainsKey($krName)) { $krItems[$krName] = @(@($krP.Model.unfinished | ForEach-Object { $_.id }) + @(Get-KrDerived $krP.Model)) }
+        if ($krItems[$krName] -cnotcontains $krItem) { continue }
+        $krDone["$krName|$krItem"] = $true
+        $krId = Get-KrText $krLine 'id'
+        if ($script:KrSessions.Contains($krId)) { continue }
+        $krT = Get-KrTranscript $krLine $krP
+        if ($null -eq $krT) { continue }
+        $krHeld = Get-KrHeld $krId
+        $krV = $krT.View
+        $krOut += [ordered]@{ id = $krId; project = $krP.Name; ref = $krP.Ref; item = $krItem; startedAt = (Get-KrText $krLine 'startedAt')
+            mark = "$($krV.Gen).$($krV.Version).$($krP.RootExists).$(if ($null -ne $krHeld) { $krHeld.Pid })" }
+    }
+    $script:KrStopped = $krOut
+    foreach ($krId in @($script:KrTranscripts.Keys)) { if (($krNow - $script:KrTranscripts[$krId].Used).TotalSeconds -gt 300) { $script:KrTranscripts.Remove($krId) } }
+}
+
+# One stopped session as JSON text, in the shape of one that runs here.
+function Get-KrStoppedJson {
+    param($KrL, [int]$KrSince, [string]$KrGen)
+    $krV = $KrL.V
+    $krHas = ($null -ne $krV)
+    $krD = [ordered]@{
+        id = (Get-KrText $KrL.Line 'id'); project = (Get-KrText $KrL.Line 'project'); ref = (Get-KrRef (Get-KrText $KrL.Line 'project')); item = (Get-KrText $KrL.Line 'item')
+        startedAt = (Get-KrText $KrL.Line 'startedAt'); status = 'stopped'; mode = ''; model = $(if ($krHas) { $krV.Model } else { '' })
+        chosen = [ordered]@{ mode = ''; model = ''; effort = '' }; servers = @(); cost = $null
+        context = $(if ($krHas -and $krV.Context -gt 0) { $krV.Context } else { $null }); window = $null
+        lastResponseAt = $(if ($krHas) { $krV.LastResponse } else { $null }); cacheSeconds = $(if ($krHas -and $krV.CacheSeconds -gt 0) { $krV.CacheSeconds } else { $null })
+        waiting = @(); ended = $null; ending = $false; last = $(if ($krHas) { $krV.Count } else { 0 }); at = [DateTime]::UtcNow.ToString('o')
+        gen = $(if ($krHas) { $krV.Gen } else { '' }); said = $KrL.Said; reopen = $KrL.Reopen
+    }
+    $krText = [KeelJson]::Write($krD)
+    $krFrom = $(if ($KrGen -ne '' -and $KrGen -cne $krD['gen']) { 0 } else { $KrSince })
+    return $krText.Substring(0, $krText.Length - 1) + ',"events":[' + $(if ($krHas) { [string]::Join(',', $krV.Events($krFrom)) } else { '' }) + ']}'
+}
+
+# ---------------------------------------------------------------------------
+# Images in a reply
+# ---------------------------------------------------------------------------
+
+# The page holds the same three limits, in web/app.js; this server decides.
+$KrImages = 20
+$KrImageBytes = 10485760
+$KrImagesBytes = 20971520
+$KrTextBytes = 1048576
+
+# The blocks for Claude Code, or a refusal: { No; Blocks }.
+function Read-KrImages {
+    param($KrBody)
+    $krOut = [pscustomobject]@{ No = $null; Blocks = @() }
+    $krList = $KrBody['images']
+    if ($null -eq $krList) { return $krOut }
+    if ($krList -isnot [array]) { $krOut.No = New-KrRefusal 400 'bad-request' 'images must be a list'; return $krOut }
+    if ($krList.Count -gt $KrImages) { $krOut.No = New-KrRefusal 413 'too-many-images' "a reply holds at most $KrImages images"; return $krOut }
+    $krSum = [long]0
+    $krN = 0
+    foreach ($krI in $krList) {
+        $krN++
+        $krType = Get-KrText $krI 'type'
+        $krData = Get-KrText $krI 'data'
+        if (@('image/png', 'image/jpeg', 'image/gif', 'image/webp') -cnotcontains $krType) { $krOut.No = New-KrRefusal 400 'bad-image' "image $krN is not a PNG, JPEG, GIF or WebP image"; return $krOut }
+        $krSize = [KeelImage]::Size($krType, $krData)
+        if ($krSize -lt 0) { $krOut.No = New-KrRefusal 400 'bad-image' $(if ($krSize -eq -1) { "image $krN is not base64" } else { "image $krN does not hold what its type says" }); return $krOut }
+        $krSum += $krSize
+        if ($krSize -gt $KrImageBytes) { $krOut.No = New-KrRefusal 413 'image-too-large' "image $krN is over $($KrImageBytes / 1048576) MB"; return $krOut }
+        if ($krSum -gt $KrImagesBytes) { $krOut.No = New-KrRefusal 413 'image-too-large' "the images are over $($KrImagesBytes / 1048576) MB together"; return $krOut }
+        $krOut.Blocks += [ordered]@{ type = 'image'; source = [ordered]@{ type = 'base64'; media_type = $krType; data = $krData } }
+    }
+    return $krOut
+}
+
+# ---------------------------------------------------------------------------
 # Starting a process
 # ---------------------------------------------------------------------------
 
@@ -698,6 +1200,12 @@ function Invoke-KrStart {
     $krMay = $null
     if ($KrResume) {
         if (-not $krP.RootExists) { return (New-KrRefusal 409 'not-startable' "it cannot be resumed: $(Get-KrReasonText @(New-KrReason 'no-folder'))" @{ why = @(New-KrReason 'no-folder') }) }
+        # Read to its end before it goes on; the wait is short, since it holds up every other answer.
+        $krT = Get-KrTranscript $krLine $krP
+        $krClock = [System.Diagnostics.Stopwatch]::StartNew()
+        $krFresh = ($null -eq $krT -or $krT.Look())
+        while (-not $krFresh -and $krT.View.State -cne 'failed' -and $krClock.ElapsedMilliseconds -lt 1500) { Start-Sleep -Milliseconds 15; $krFresh = $krT.Look() }
+        $krV = $(if ($null -ne $krT) { $krT.View } else { $null })
     }
     else {
         $krMay = Get-KrStart $krP $krItem
@@ -707,7 +1215,10 @@ function Invoke-KrStart {
     $krOpen = @(Get-KrOpen)
     if ($KrResume) {
         $krHeld = @($krOpen | Where-Object { $_.Id -ceq $krId })
-        if ($krHeld.Count -gt 0) { return (New-KrRefusal 409 'held' "that session is open in process $($krHeld[0].Pid); a session open twice loses messages" @{ pid = $krHeld[0].Pid; where = $krHeld[0].Where }) }
+        $krCan = Get-KrReopen $krLine $krP $krV $(if ($krHeld.Count -gt 0) { $krHeld[0] } else { $null })
+        if ($krHeld.Count -gt 0) { return (New-KrRefusal 409 $krCan.kind $krCan.why @{ pid = $krHeld[0].Pid; where = $krHeld[0].Where }) }
+        if (-not $krCan.can) { return (New-KrRefusal 409 $krCan.kind $krCan.why) }
+        if (-not $krFresh) { return (New-KrRefusal 409 'reading' 'its conversation is still being read; try again in a moment') }
     }
     $krHere = @($krOpen | Where-Object { $_.Project -ceq $krP.Name })
     $krGo = ($KrBody['confirm'] -is [bool] -and $KrBody['confirm'])
@@ -718,7 +1229,7 @@ function Invoke-KrStart {
         })
         $krSaid = @($krList | ForEach-Object {
             $krOn = $(if ($_.item -ne '') { "on $($_.item)" } elseif ($_.phase -ne '') { "last moved $($_.phase)" } else { 'what it works on is not known' })
-            "a session in $(if ($_.where -ceq 'page') { 'this dashboard' } elseif ($_.where -ceq 'editor') { 'an editor' } elseif ($_.where -ceq 'terminal') { 'a terminal' } else { 'another program' }), started $($_.startedAt), $krOn"
+            "a session $(Get-KrWhere $_.where), started $($_.startedAt), $krOn"
         }) -join '; '
         return (New-KrRefusal 409 'open' "this project is already open: $krSaid. Two sessions in one folder can overwrite each other's files." @{ open = $krList })
     }
@@ -757,13 +1268,22 @@ function Invoke-KrStart {
     }
     # Assigned in the branch: an 'if' used as a value would unroll the list.
     $krEvents = New-Object 'System.Collections.Generic.List[string]'
-    if ($script:KrSessions.Contains($krId)) { $krEvents = $script:KrSessions[$krId].Events }
+    if ($KrResume) { $krEvents = $krV.Events(0) }
+    $script:KrGen++
     $krS = [pscustomobject]@{
-        Id = $krId; Project = $krP.Name; Item = $krItem; Run = $krRun; Started = $krAt; Events = $krEvents
+        Id = $krId; Project = $krP.Name; Item = $krItem; Run = $krRun; Started = $krAt; Events = $krEvents; Gen = "s$($script:KrGen)"
         Turn = $false; Pending = [ordered]@{}; Mode = $krChosen.Mode; Chosen = $krChosen; Model = ''; Servers = @(); Cost = $null
         Context = $null; Window = $null; LastResponse = $null; CacheSeconds = $null; LastError = ''
         EndAsked = $null; Stopped = $false; ExitSeen = $null; Ended = $false; Code = $null; Error = $null
     }
+    if ($KrResume) {
+        $krS.Model = $krV.Model
+        $krS.LastResponse = $krV.LastResponse
+        if ($krV.Context -gt 0) { $krS.Context = $krV.Context }
+        if ($krV.CacheSeconds -gt 0) { $krS.CacheSeconds = $krV.CacheSeconds }
+    }
+    $script:KrOpenAt = [DateTime]::MinValue
+    $script:KrStoppedAt = [DateTime]::MinValue
     if ($script:KrSessions.Contains($krId)) { $script:KrSessions.Remove($krId) }
     $script:KrSessions[$krId] = $krS
     if ($KrResume) { Add-KrEvent $krS 'resumed' ([ordered]@{}) }
@@ -782,10 +1302,17 @@ function Add-KrEvent {
     $KrS.Events.Add([KeelJson]::Write($krD))
 }
 function Send-KrMessage {
-    param($KrS, [string]$KrText)
-    Add-KrEvent $KrS 'sent' ([ordered]@{ text = $KrText })
+    param($KrS, [string]$KrText, $KrBlocks = @())
+    $krBlocks = @($KrBlocks)
+    $krD = [ordered]@{ text = $KrText }
+    $krContent = $KrText
+    if ($krBlocks.Count -gt 0) {
+        $krD['images'] = $krBlocks.Count
+        $krContent = @($krBlocks) + @(if ($KrText.Trim() -ne '') { [ordered]@{ type = 'text'; text = $KrText } })
+    }
+    Add-KrEvent $KrS 'sent' $krD
     $KrS.Turn = $true
-    $KrS.Run.Send([KeelJson]::Write([ordered]@{ type = 'user'; message = [ordered]@{ role = 'user'; content = $KrText } }))
+    $KrS.Run.Send([KeelJson]::Write([ordered]@{ type = 'user'; message = [ordered]@{ role = 'user'; content = $krContent } }))
 }
 function Send-KrControl {
     param($KrS, $KrRequest)
@@ -929,6 +1456,7 @@ function Close-KrSession {
     foreach ($krId in @($KrS.Pending.Keys)) { $KrS.Pending.Remove($krId); Add-KrEvent $KrS 'withdrawn' ([ordered]@{ request = [string]$krId }) }
     $KrS.Turn = $false
     $KrS.Ended = $true
+    $script:KrOpenAt = [DateTime]::MinValue
     $KrS.Run.Finish()
     Add-KrEvent $KrS 'ended' ([ordered]@{ code = $KrS.Code; asked = ($null -ne $KrS.EndAsked); stopped = $KrS.Stopped; error = $KrS.Error })
 }
@@ -990,9 +1518,12 @@ function Get-KrOverview {
     })
 }
 
-# One session as JSON text: its status, and its events after a number.
+# One session as JSON text: its status, and its events after a number, or all of them where the number
+# is of another list of events than this one ('gen').
 function Get-KrSessionJson {
-    param($KrS, [int]$KrSince)
+    param($KrS, [int]$KrSince, [string]$KrGen)
+    if ($KrGen -ne '' -and $KrGen -cne $KrS.Gen) { $KrSince = 0 }
+    $krL = $(if ($KrS.Ended) { Get-KrListed $KrS.Id } else { $null })
     $krD = [ordered]@{
         id = $KrS.Id; project = $KrS.Project; ref = (Get-KrRef $KrS.Project); item = $KrS.Item; startedAt = $KrS.Started; status = (Get-KrStatus $KrS)
         mode = $KrS.Mode; model = $KrS.Model
@@ -1001,6 +1532,7 @@ function Get-KrSessionJson {
         waiting = @($KrS.Pending.Keys | ForEach-Object { [string]$_ })
         ended = $(if ($KrS.Ended) { [ordered]@{ code = $KrS.Code; asked = ($null -ne $KrS.EndAsked); stopped = $KrS.Stopped; error = $KrS.Error } } else { $null })
         ending = ($null -ne $KrS.EndAsked -and -not $KrS.Ended); last = $KrS.Events.Count; at = [DateTime]::UtcNow.ToString('o')
+        gen = $KrS.Gen; said = ''; reopen = $(if ($null -ne $krL) { $krL.Reopen } else { $null })
     }
     $krText = [KeelJson]::Write($krD)
     $krFrom = [Math]::Min([Math]::Max(0, $KrSince), $KrS.Events.Count)
@@ -1050,8 +1582,9 @@ function Invoke-KrAnswer {
 
 # The routes, each with its body's cap in bytes.
 $KrRoutes = @{
-    '/api/choices' = 4096; '/api/session/start' = 4096; '/api/session/resume' = 4096; '/api/session/read' = 4096
-    '/api/session/reply' = 1048576; '/api/session/answer' = 262144; '/api/session/interrupt' = 4096
+    '/api/choices' = 4096; '/api/session/start' = 4096; '/api/session/resume' = 4096; '/api/session/read' = 4096; '/api/session/stopped' = 4096
+    # A reply's images as base64, its text, and what stands around them.
+    '/api/session/reply' = 29360128; '/api/session/answer' = 262144; '/api/session/interrupt' = 4096
     '/api/session/mode' = 4096; '/api/session/end' = 4096
 }
 
@@ -1069,16 +1602,31 @@ function Invoke-KrRoute {
     else {
         $krId = Get-KrText $krBody 'id'
         $krS = $(if ($krId -ne '' -and $script:KrSessions.Contains($krId)) { $script:KrSessions[$krId] } else { $null })
-        if ($null -eq $krS) { $krR = New-KrRefusal 404 'no-session' 'this dashboard runs no such session' }
-        elseif ($KrPath -ceq '/api/session/read') {
-            Send-KdJson $KrCtx 200 (Get-KrSessionJson $krS ([int][Math]::Min(2147483647, (Get-KrNumber $krBody 'since'))))
-            return
+        if ($KrPath -ceq '/api/session/read' -or $KrPath -ceq '/api/session/stopped') {
+            $krSince = [int][Math]::Min(2147483647, (Get-KrNumber $krBody 'since'))
+            $krL = $(if ($null -eq $krS -or $KrPath -ceq '/api/session/stopped') { Get-KrListed $krId } else { $null })
+            if ($null -eq $krS -and $null -eq $krL) { $krR = New-KrRefusal 404 'no-session' 'this dashboard started no such session' }
+            elseif ($KrPath -ceq '/api/session/stopped') {
+                if ($null -eq $krL -or ($null -ne $krS -and -not $krS.Ended)) { $krR = New-KrRefusal 409 'not-stopped' 'that session runs here' }
+                else {
+                    $krR = New-KrAnswer 200 ([ordered]@{ id = $krId; state = $(if ($null -ne $krL.V) { $krL.V.State } else { 'gone' }); said = $krL.Said; reopen = $krL.Reopen
+                        read = [ordered]@{ opens = $(if ($null -ne $krL.T) { $krL.T.Opens } else { 0 }); bytes = $(if ($null -ne $krL.T) { $krL.T.Bytes } else { 0 }) } })
+                }
+            }
+            else {
+                Send-KdJson $KrCtx 200 $(if ($null -ne $krS) { Get-KrSessionJson $krS $krSince (Get-KrText $krBody 'gen') } else { Get-KrStoppedJson $krL $krSince (Get-KrText $krBody 'gen') })
+                return
+            }
         }
+        elseif ($null -eq $krS) { $krR = New-KrRefusal 404 'no-session' 'this dashboard runs no such session' }
         elseif ($krS.Ended -or $null -ne $krS.EndAsked) { $krR = New-KrRefusal 409 'ended' 'that session has ended' }
         elseif ($KrPath -ceq '/api/session/reply') {
             $krT = Get-KrText $krBody 'text'
-            if ($krT.Trim() -eq '') { $krR = New-KrRefusal 400 'bad-request' 'the reply is empty' }
-            else { Send-KrMessage $krS $krT; $krR = New-KrAnswer 200 ([ordered]@{ ok = $true }) }
+            $krI = Read-KrImages $krBody
+            if ($null -ne $krI.No) { $krR = $krI.No }
+            elseif ($krT.Trim() -eq '' -and $krI.Blocks.Count -eq 0) { $krR = New-KrRefusal 400 'bad-request' 'the reply is empty' }
+            elseif ([System.Text.Encoding]::UTF8.GetByteCount($krT) -gt $KrTextBytes) { $krR = New-KrRefusal 413 'too-long' 'the text of a reply is over 1 MB' }
+            else { Send-KrMessage $krS $krT $krI.Blocks; $krR = New-KrAnswer 200 ([ordered]@{ ok = $true }) }
         }
         elseif ($KrPath -ceq '/api/session/answer') { $krR = Invoke-KrAnswer $krS $krBody }
         elseif ($KrPath -ceq '/api/session/interrupt') {
