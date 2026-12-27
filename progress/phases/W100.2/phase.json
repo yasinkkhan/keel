@@ -8,7 +8,7 @@
 
               ],
     "due":  null,
-    "promptPath":  null,
+    "promptPath":  "plan/prompts/W100.2-prompt.md",
     "created":  "2026-12-27T21:04:33Z",
     "revisedAt":  null,
     "owner":  "p-3f0f",
@@ -18,5 +18,5 @@
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-27T21:04:33Z"
+    "at":  "2026-12-27T22:56:08Z"
 }

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 183e3a4a40797718
+Inputs hash: 83fc989989813819
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687 
 ## spec
 
 ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
-W100 - What every session carries, cut down  (64113 bytes, modified 2026-12-27, sha 8ee9d0c7106b)
+W100 - What every session carries, cut down  (70307 bytes, modified 2026-12-27, sha c7a7b8ff466d)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -78,6 +78,7 @@ W100 - What every session carries, cut down  (64113 bytes, modified 2026-12-27, 
 - Phase W100.4 - the planning and closing files, the templates, the descriptions, released
 - Phase W100.5 - the figures after
 - Delivery record - W100.0 (appended 2026-12-27, from `progress/phases/W100.0/artifacts/delivery-record.md`)
+- Delivery record - W100.1 (appended 2026-12-27, from `progress/phases/W100.1/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -281,6 +282,17 @@ W100.1 - the instrument and the figures before  (11270 bytes, modified 2026-12-2
 - What this phase changes
 - Checks this phase must pass
 - What is already true
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
+
+### `plan/prompts/W100.2-prompt.md`
+W100.2 - the map and the layout  (15672 bytes, modified 2026-12-27, sha 7fd28580d107)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
 - Out of scope for this phase
 - The enact step
 - The delivery record
