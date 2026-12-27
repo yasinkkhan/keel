@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 6 triggered by enact: 1 finding, in the suite and not in the product, none in a measured fact of the records: GitHub\u0027s suites run 52041364434 on ef049ac failed 9 rows of test-dashboard.ps1\u0027s part home, because the made-up user folder\u0027s name makes a new project\u0027s transcript path 262 characters there, over Windows\u0027 260. Reproduced here with a longer temporary folder; with a shorter name 40 cases, 0 failures.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T04:18:36Z"
+}

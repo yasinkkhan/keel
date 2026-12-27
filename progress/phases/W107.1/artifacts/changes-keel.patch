@@ -3100,7 +3100,7 @@ index f8acd63..4db9090 100644
      foreach ($DrRow in @($script:DrRows)) {
          if (-not $DrRow.Ok) { $DrFailed++ }
 diff --git a/scripts/test-dashboard.ps1 b/scripts/test-dashboard.ps1
-index 89b68e2..a3ace8f 100644
+index 89b68e2..fe3d401 100644
 --- a/scripts/test-dashboard.ps1
 +++ b/scripts/test-dashboard.ps1
 @@ -4,7 +4,7 @@
@@ -3298,7 +3298,7 @@ index 89b68e2..a3ace8f 100644
  }
  function Wait-DhImages { param($DhEdge, [int]$DhCount) return (Wait-DhUntil { $dhI = @((Get-DhStop $DhEdge).images); ($dhI.Count -eq $DhCount) -and (@($dhI | Where-Object { $_.drawn -cne '1' }).Count -eq 0) } 10 150) }
  function Clear-DhImages { param($DhEdge) for ($dhI = 0; $dhI -lt 25 -and @((Get-DhStop $DhEdge).images).Count -gt 0; $dhI++) { [void](Invoke-DhClick $DhEdge '.image-remove') } }
-@@ -3709,6 +3746,533 @@ function Invoke-DhStopCases {
+@@ -3709,6 +3746,535 @@ function Invoke-DhStopCases {
      }
  }
  
@@ -3454,7 +3454,9 @@ index 89b68e2..a3ace8f 100644
 +
 +function Invoke-DhHomeCases {
 +    param([string]$DhEdgeExe)
-+    $script:DhHome = Join-Path $script:DhRoot 'home-home'
++    # Short, as 'hn' below is: a new project's transcript has this folder in its path twice, and Windows takes
++    # 260 characters. On GitHub's runner, whose temporary folder is longer than most, 'home-home' made 262.
++    $script:DhHome = Join-Path $script:DhRoot 'hh'
 +    New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
 +    $script:DhLastSnap = $null
 +    Set-DhFile $script:DhReaderModes ''
@@ -3805,7 +3807,7 @@ index 89b68e2..a3ace8f 100644
 +
 +        # --- C7: with no project.
 +        Invoke-DhStep @('C7-case-with-no-project-only-the-box', 'C7-case-first-project-from-there') {
-+            $script:DhHome = Join-Path $script:DhRoot 'home-none'
++            $script:DhHome = Join-Path $script:DhRoot 'hn'
 +            New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
 +            $dhBare = Start-DhServer (Get-DhFreePort 47500 47549)
 +            $script:DhTalkSrv = $dhBare
@@ -3832,7 +3834,7 @@ index 89b68e2..a3ace8f 100644
  function Invoke-DhCases {
      $dhHome = $script:DhHome
  
-@@ -3728,6 +4292,7 @@ function Invoke-DhCases {
+@@ -3728,6 +4294,7 @@ function Invoke-DhCases {
  
      if ($Only -eq 'talk') { Invoke-DhTalkCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
      if ($Only -eq 'stop') { Invoke-DhStopCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
@@ -3840,7 +3842,7 @@ index 89b68e2..a3ace8f 100644
  
      # --- the markers. Built at run time so no history or private-names pattern sees a fixture term.
      $dhMarker = '<b id="dashprobe">x</b>'
-@@ -4179,6 +4744,9 @@ function Invoke-DhCases {
+@@ -4179,6 +4746,9 @@ function Invoke-DhCases {
      # The sixth session: images in a reply, and sessions after their server stopped.
      if ($Only -eq '') { Invoke-DhStopCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
  

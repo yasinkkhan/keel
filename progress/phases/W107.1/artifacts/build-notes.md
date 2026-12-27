@@ -78,3 +78,15 @@ and that a new-project session asks before most commands unless the settings or 
 
 The close of that verifier's dispatch named `SKILL.md` and `changes-keel.patch`. The working session wrote both, in a last
 wording change made just after the dispatch was opened and before the verifier was started.
+
+## After verify round 5, and GitHub's failed run
+
+The close of round 5's dispatch named `wrappers/keel-dashboard.ps1` and `changes-keel.patch`. The working session wrote both, in a last
+wording change of that script's header made just after the dispatch was opened and before the verifier was started.
+
+Commit `ef049ac` was pushed to `main` on the operator's approval. GitHub's suites run 52041364434 for it failed nine rows, all of
+`test-dashboard.ps1`'s part `home`, and nothing was released. The cause is in the suite: the made-up user folder `home-home`
+stands twice in the path of a new project's transcript, 262 characters on the runner and 250 here, where Windows takes 260. With a
+temporary folder as long as the runner's, the committed suite fails the same nine rows here; with the folder named `hh`, and `hn` for the
+one of the server with no project, all 40 rows pass at that length. The change is those two names and a comment.
+The operator allowed one more round for it. `changes-keel.patch` is now taken against `24c8fb1`, so it holds the whole phase.

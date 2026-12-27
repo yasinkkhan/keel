@@ -3898,7 +3898,9 @@ function Get-DhLooseColours {
 
 function Invoke-DhHomeCases {
     param([string]$DhEdgeExe)
-    $script:DhHome = Join-Path $script:DhRoot 'home-home'
+    # Short, as 'hn' below is: a new project's transcript has this folder in its path twice, and Windows takes
+    # 260 characters. On GitHub's runner, whose temporary folder is longer than most, 'home-home' made 262.
+    $script:DhHome = Join-Path $script:DhRoot 'hh'
     New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
     $script:DhLastSnap = $null
     Set-DhFile $script:DhReaderModes ''
@@ -4249,7 +4251,7 @@ function Invoke-DhHomeCases {
 
         # --- C7: with no project.
         Invoke-DhStep @('C7-case-with-no-project-only-the-box', 'C7-case-first-project-from-there') {
-            $script:DhHome = Join-Path $script:DhRoot 'home-none'
+            $script:DhHome = Join-Path $script:DhRoot 'hn'
             New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
             $dhBare = Start-DhServer (Get-DhFreePort 47500 47549)
             $script:DhTalkSrv = $dhBare

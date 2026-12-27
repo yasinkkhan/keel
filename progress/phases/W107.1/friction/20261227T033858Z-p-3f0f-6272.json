@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "GitHub\u0027s suites run 52041364434 on ef049ac failed: 9 rows of test-dashboard.ps1\u0027s part home, 1 cause, none in the product and none in a measured fact of the records: the made-up user folder\u0027s name makes a new project\u0027s transcript path 262 characters on the runner, over Windows\u0027 260. No local run or verifier could see it, since the temporary folder here is 6 characters shorter. Reproduced here with a longer temporary folder, all 9; with a shorter name 40 cases, 0 failures.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T03:38:58Z"
+}

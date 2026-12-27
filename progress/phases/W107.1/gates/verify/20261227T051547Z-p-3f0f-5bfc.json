@@ -1,0 +1,49 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-27T05:15:47Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "grounding.md":  "ce2f906ba3fd5be0451f909b4c24e265352fed599b40f82a03fb35ab2c268d18",
+                                   "changes-keel.patch":  "1bac2bd63cfb0913a805ded48b80743579add8bed9c3d59205b2e9bbceff236d",
+                                   "verify-report-round-3.md":  "eb3d4a08ce4ad5ad57ca241f083970b308bd7df4b9c47ed48639b1a7d0d90e95",
+                                   "verify-report-round-4.md":  "0ac77bb7e93047a52ba63eb39b36822043d365c8723e534eb23cfdc9f3a103c9",
+                                   "verify-report-round-5.md":  "76473d954df53df4af87f437701e9b64635f41e0acef274168b8a39cdf27a258",
+                                   "verify-report-round-2.md":  "d83190c40b247d4d855fa5e76f70ab58606df2070bd87ebd1854f210338b6e2d",
+                                   "plan.md":  "aa63f90ab7c92a654ea5d8aaf461a93e941f756bd37a39d9838383f2cb237e0f",
+                                   "build-notes.md":  "0a5b53e75eb54c6e4f1b2f6c0c8994c623c48a23eef6eb657a2e750e9bee19a1",
+                                   "verify-report-round-1.md":  "1f25ad004af8d66c39a23fb9ee709b67da505941833f8f748e0e2213a36c1586",
+                                   "investigation.md":  "4e7aba18ede4a6c7b30d0a67a375ea955464559734fcd7f7b075049565802586",
+                                   "verify-report.md":  "fd6a1b2a1dddcf671f58a1b1b3502bfbcbe379b1f58a9529d1382454ff33213b"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "ef049ac4be03dff0a6dd283c2f566349bf0dc921",
+                                      "count":  9,
+                                      "digest":  "394637c58fdbf96437517a91ba8e6cac97f64a01e782c53cc327d02e6610a553",
+                                      "files":  {
+                                                    "progress/phases/W107.1/artifacts/changes-keel.patch":  "71d3436c0afeddb6242a95b3dc1d76e0264f48e7",
+                                                    "progress/phases/W107.1/artifacts/verify-report.md":  "f219c945f60fa113950e4cde2bb72d7a7951f2f2",
+                                                    "progress/phases/W107.1/run.json":  "d497987921a31393cbe633ca4fb2277b88b06324",
+                                                    "progress/phases/W107.1/artifacts/verify-report-round-5.md":  "c8041158e4cdd62c5a99d207ee603437ec7233ed",
+                                                    "scripts/test-dashboard.ps1":  "fe3d401b367e4c8e3be265de5c4978e7db4fdf33",
+                                                    "progress/phases/W107.1/artifacts/build-notes.md":  "ecefc13868ebaf21bb5c265736c21bec4bd4a4aa",
+                                                    "progress/phases/W107.1/cap-lifts/20261227T041828Z-p-3f0f-7c20.json":  "01bba585c221a3a2fccd038ed14005ff634a7d72",
+                                                    "progress/phases/W107.1/friction/20261227T041836Z-p-3f0f-5f9c.json":  "f2088f180520a6302d90cc6a288ce8459afe216d",
+                                                    "progress/phases/W107.1/friction/20261227T033858Z-p-3f0f-6272.json":  "9b0cbccc194ce05f96fcc58f6ad1f90e96a658d6"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T05:15:47Z"
+}
