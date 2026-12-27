@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: d1f919b2e1c650cc
+Inputs hash: 5fb35a2bdb7bc3b2
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -141,7 +141,7 @@ W106 - Phase sessions are started, answered and reopened from the dashboard  (62
 - 9. Was it worth it
 
 ### `plan/workstreams/W107_the-dashboards-last-items.md`
-W107 - The dashboard's last items are built together, then the whole dashboard is used  (27986 bytes, modified 2026-12-26, sha e29523f1272a)
+W107 - The dashboard's last items are built together, then the whole dashboard is used  (33401 bytes, modified 2026-12-27, sha 6ea1a1beae49)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -150,6 +150,7 @@ W107 - The dashboard's last items are built together, then the whole dashboard i
 - Phase W107.1 - the five items, and the release
 - Phase W107.2 - the whole dashboard in regular use
 - Delivery record - W107.0 (appended 2026-12-26, from `progress/phases/W107.0/artifacts/delivery-record.md`)
+- Delivery record - W107.1 (appended 2026-12-27, from `progress/phases/W107.1/artifacts/delivery-record.md`)
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -420,6 +421,18 @@ W107.1 - the five items, and the release  (15837 bytes, modified 2026-12-26, sha
 - Out of scope for this phase
 - The enact step
 - The delivery record
+- Do not
+
+### `plan/prompts/W107.2-prompt.md`
+W107.2 - the whole dashboard in regular use  (7701 bytes, modified 2026-12-27, sha 64196f9ae9b8)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- If this phase waits
 - Do not
 
 ### `plan/prompts/W92.3-prompt.md`
