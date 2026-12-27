@@ -1,0 +1,8 @@
+{
+    "question":  "Which model do the helper probes run on?",
+    "answer":  "The smallest model for every probe but one, so each start costs under a cent; the way the skills start a helper today is run once on the session\u0027s own model, about 0.30 US dollars. The script prices each probe from its transcript and probing stops before 1 dollar (spec decision D10, the cap the operator approved with the spec).",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:33:31Z"
+}

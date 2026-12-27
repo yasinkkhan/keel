@@ -1,0 +1,8 @@
+{
+    "question":  "Does the text a compaction holds for reload (the second invoked_skills row, reloadTexts) count as skill bodies carried?",
+    "answer":  "No. The script counts the skills field alone, as the earlier script did, which is what reproduces the spec\u0027s carried figures exactly; it prints the reload text as a separate figure. Evidence: probe4 found the last 2,000 characters of the reload text absent from the first request after each of the five compactions.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:33:00Z"
+}

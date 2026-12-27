@@ -1,0 +1,66 @@
+{
+    "gate":  "verify",
+    "verdict":  "PASS",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-27T22:44:54Z",
+                    "boundTo":  "PASS",
+                    "folder":  {
+                                   "plan.md":  "6b34d3c2816aafd48ac526671fd9b8101def640ed99fdfb588098a60b5523608",
+                                   "changes-keel.patch":  "186c3ec7e0e12941ce5ba7ec4bfda4a0dd2d6f6ca9cc942018b96818d2fc00c9",
+                                   "investigation.md":  "1ff21e09ce3f9982e343ffe7896c672d241b741836b4a35cb7608aba0b3a2525",
+                                   "grounding.md":  "eef887cbc93b08ba92633e1f0718ae7405513a636912991be949ec51da255755",
+                                   "verify-report.md":  "cd686f182527606fbfe53c4e699d8b9c0acb04ca1a4c6f2efa4b1b00e8bfc10e"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "a334d11fef97d51076c752a9bb2bc3e1b8ef6bfc",
+                                      "count":  32,
+                                      "digest":  "adc99df9e79d53dd69203daeb8d748705946dcba1d0fdcdb91cc3fbf2690ab58",
+                                      "files":  {
+                                                    "progress/phases/W100.1/gates/plan/20261227T214620Z-p-3f0f-44c7.json":  "baad22586812b4c30a66f9aa8ee6f3be21912a36",
+                                                    "progress/phases/W100.1/artifacts/changes-keel.patch":  "17c3643550d053bcffbbc19811d7714e02743e3c",
+                                                    ".gitattributes":  "fe744a0fa163956b895be81c2b46f3d8ff836fec",
+                                                    "progress/phases/W100.1/artifacts/grounding.md":  "b5aa0f1485f3d72f49cecd45ee6cc7c010b000d0",
+                                                    "progress/phases/W100.1/questions/20261227T213316Z-p-3f0f-3f00.json":  "1a1e2ac7e5e39efc84601d3127aad753348cdc5a",
+                                                    "progress/phases/W100.1/gates/verify/20261227T222315Z-p-3f0f-3e90.json":  "c1956f421a45997679c8d5f801246ff6c5c3fd61",
+                                                    "scripts/keel-session-measure-fixture/session/subagents/agent-a1.jsonl":  "e22d9fa54609dbcd3636a0b0492900a3ae7249d7",
+                                                    "progress/phases/W100.1/friction/20261227T222323Z-p-3f0f-7a9d.json":  "450eff7e341da2f7703a259bfe7b78d0311bfcd6",
+                                                    "progress/phases/W100.1/gates/investigate/20261227T213339Z-p-3f0f-4784.json":  "79983d48bbb01f9d9938ad6a24acb085409e250c",
+                                                    "plan/workstreams/W100_what-every-session-carries-cut-down.md":  "cdddb78e2dd687bcecd36e16c200129eb9fba076",
+                                                    "scripts/keel-session-measure-fixture/session/subagents/agent-a1.meta.json":  "faf8b6d00f90d96327eb42311e65a425982992a0",
+                                                    "progress/phases/W100.1/friction/20261227T214327Z-p-3f0f-4f66.json":  "7db77c61acfa9a98afb388928b73889fc61ae63c",
+                                                    "progress/phases/W100.1/gates/verify/20261227T220554Z-p-3f0f-2932.json":  "095074aed11411abbae1c3aa52bc6f7b21b34c60",
+                                                    "reference/INDEX.md":  "ffd0a07b471e99037d2f238606c13b5425692ba3",
+                                                    "progress/phases/W100.1/questions/20261227T213324Z-p-3f0f-28bd.json":  "8496bb0958247638d02d83177f73cbacd8152a9a",
+                                                    "scripts/keel-session-measure-fixture/session.jsonl":  "86df24f32ffe2e388d4fc7cdf65177dae15dcfcc",
+                                                    "progress/phases/W100.1/gates/ground/20261227T212638Z-p-3f0f-36d9.json":  "fbfac95c1e1f1f33d179a5f160f0e182a934c8db",
+                                                    "progress/phases/W100.1/artifacts/verify-report.md":  "70e37e5e30bd3f6c660bb89f1fe6050fc0be8299",
+                                                    "progress/phases/W100.1/run.json":  "c609abc87e764fd301cf9bb03d87395f57ae4331",
+                                                    "progress/phases/W100.1/friction/20261227T214612Z-p-3f0f-7c8f.json":  "4192eeda9f64fdbbf26ac77a87f8b57fb2ac8e83",
+                                                    "progress/phases/W100.1/artifacts/investigation.md":  "5c41ee0836e36979d7717d1961689db03be60713",
+                                                    "progress/phases/W100.1/friction/20261227T224447Z-p-3f0f-2e2b.json":  "daa9a29872bc803944160612503df046b56eef3b",
+                                                    "progress/phases/W100.1/questions/20261227T213331Z-p-3f0f-6954.json":  "776764675e5f1c961642468952d069919f45ea6c",
+                                                    "progress/phases/W100.1/friction/20261227T220755Z-p-3f0f-6381.json":  "90116b6d0faac49f3ba088e278daa3cb28ade6b2",
+                                                    "progress/phases/W100.1/questions/20261227T213308Z-p-3f0f-4b81.json":  "9f0a3a7c1c5ef9e4a02bae2368536c04c5ee44be",
+                                                    "progress/phases/W100.1/artifacts/plan.md":  "426009c5665ca7240bdd856867ccee570d1b4754",
+                                                    "progress/phases/W100.1/friction/20261227T220602Z-p-3f0f-235a.json":  "d82b6df63448c60e6964180c20789803fb995848",
+                                                    "scripts/keel-session-measure-fixture/sizes.txt":  "46c98cf5aadc84a46f2d50941a3ddbe0bc141629",
+                                                    "progress/phases/W100.1/questions/20261227T213300Z-p-3f0f-79bd.json":  "845fbeb5f26cfa8af79bdce19a30cc2813fdc46d",
+                                                    "progress/phases/W100.1/gates/implement/20261227T215601Z-p-3f0f-4149.json":  "bcd08e28cd66fcbcb7bbf148a3edf78fd5e6039e",
+                                                    "record/W100/W100.1-before.md":  "8d91b6aa6968c28174ad5b2f28b074a205582ddd",
+                                                    "scripts/keel-session-measure.py":  "6e5f7f11f69084b001b0899e3d2302449afbcdcf"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T22:44:54Z"
+}

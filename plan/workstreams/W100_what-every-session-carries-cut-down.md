@@ -199,6 +199,11 @@ re-enters after a compaction; (4) what a helper is started with.
   fourth summed and the ledger total as the first three summed; the fifth is in neither. A script that counted
   every read would print the skill text larger by the fifth size, and one that counted none would print it
   smaller by the fourth.
+  - SUPERSEDED in part, 2026-12-27, at W100.1's plan gate (measured; no decision behind it): "one state tool
+    output". A fixture that runs a phase whole holds a verdict call for each gate, and each is a state tool
+    call, so the fixture holds twelve results of commands naming the state tool: one status result of 160
+    bytes, ten verdict results of 11 and one of 30 from a command that only searches the tool's file, 300 in
+    all, which `sizes.txt` gives as the third part. The sums the check asks for are unchanged.
 - **W100.1-C3** - For each of the six baseline sessions the script prints the skill bodies loaded, the skill
   bodies carried, the state tool output and the compactions that section 1 of this spec gives, each within 1%
   (the compactions exactly), and for W104.5 it prints 61 main responses, 109 responses in all and a peak context
@@ -227,6 +232,14 @@ re-enters after a compaction; (4) what a helper is started with.
 - **W100.1-C8** - Bounds the phase: nothing under `plugins/` changes. `git diff --name-only <base commit> HEAD --
   plugins` prints nothing. Positive control: the same command over `scripts record` lists the script, its fixture
   and the record.
+  - SUPERSEDED in part, 2026-12-27, at W100.1's plan gate (measured; no decision behind it): the phase's
+    commit is made at its enact step, after verify, so at verify `git diff --name-only <base commit> HEAD`
+    compares a commit with itself and prints nothing for any path; run that day with nothing changed, it
+    printed nothing for `plugins` and for `scripts record` alike. That form is `post-enact` and is answered in
+    the delivery record. Its working replacement at verify, after `git add -N` of the new files:
+    `git status --short -- plugins` prints nothing and `git diff --name-only a334d11 -- plugins` prints nothing
+    (the first sees an untracked file, which the second does not), and the second command over
+    `scripts record .gitattributes` lists the script, the four fixture files, the record and `.gitattributes`.
 - **W100.1-C9** - Bounds the phase: `scripts/check-suite-docs.ps1` exits 0 on the tree to be committed. Broken, it
   exits non-zero and names the section that refused.
 

@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: e05ddff549df6679
+Inputs hash: 183e3a4a40797718
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687 
 ## spec
 
 ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
-W100 - What every session carries, cut down  (62743 bytes, modified 2026-12-27, sha 42a847498937)
+W100 - What every session carries, cut down  (64113 bytes, modified 2026-12-27, sha 8ee9d0c7106b)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -721,6 +721,14 @@ Handoff - run-w99-0-plan-w99-the-state-tool-its-hooks-and  (1199 bytes, modified
 - Why this is next
 
 ## record
+
+### `record/W100/W100.1-before.md`
+W100.1 - the figures before  (23071 bytes, modified 2026-12-27, sha 10d6896a9af8)
+- 1. What each session carried
+- 2. Cost per gate
+- 3. What comes back after a compaction
+- 4. What a helper is started with
+- How to take these figures again
 
 ### `record/W101/W101.1-triage.md`
 W101.1 - the open signals triaged again  (40170 bytes, modified 2026-12-08, sha da55f694d35e)

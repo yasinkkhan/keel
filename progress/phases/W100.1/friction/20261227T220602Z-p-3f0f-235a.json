@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: 6 findings, 1 in a measured fact: all nine check rows pass, but the script prints a compaction\u0027s token fields as found, so a transcript holding text there would have it printed (shown on a made-up transcript; the six baseline sessions hold numbers). Five lesser: a traceback on two malformed inputs, and four wordings in the record.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T22:06:02Z"
+}

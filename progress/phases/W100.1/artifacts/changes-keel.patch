@@ -1,0 +1,1372 @@
+diff --git a/.gitattributes b/.gitattributes
+index fec7a77..fe744a0 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -22,6 +22,11 @@
+ # formats, so a checkout on any machine holds the bytes GitHub parses.
+ *.yml  text eol=lf
+ 
++# A Python script and a line-per-record JSON file are read byte for byte by the tools that
++# count them, and a fixture's sizes are stated in bytes. Keep both LF on every machine.
++*.py    text eol=lf
++*.jsonl text eol=lf
++
+ # A patch is a byte record of a diff and must keep its bytes. Under text=auto git strips
+ # the carriage returns from a patch's blob, so a committed patch of a CRLF file no longer
+ # matches the change it records. -text stores it exactly as written.
+diff --git a/plan/workstreams/W100_what-every-session-carries-cut-down.md b/plan/workstreams/W100_what-every-session-carries-cut-down.md
+index 72dff4e..cdddb78 100644
+--- a/plan/workstreams/W100_what-every-session-carries-cut-down.md
++++ b/plan/workstreams/W100_what-every-session-carries-cut-down.md
+@@ -199,6 +199,11 @@ re-enters after a compaction; (4) what a helper is started with.
+   fourth summed and the ledger total as the first three summed; the fifth is in neither. A script that counted
+   every read would print the skill text larger by the fifth size, and one that counted none would print it
+   smaller by the fourth.
++  - SUPERSEDED in part, 2026-12-27, at W100.1's plan gate (measured; no decision behind it): "one state tool
++    output". A fixture that runs a phase whole holds a verdict call for each gate, and each is a state tool
++    call, so the fixture holds twelve results of commands naming the state tool: one status result of 160
++    bytes, ten verdict results of 11 and one of 30 from a command that only searches the tool's file, 300 in
++    all, which `sizes.txt` gives as the third part. The sums the check asks for are unchanged.
+ - **W100.1-C3** - For each of the six baseline sessions the script prints the skill bodies loaded, the skill
+   bodies carried, the state tool output and the compactions that section 1 of this spec gives, each within 1%
+   (the compactions exactly), and for W104.5 it prints 61 main responses, 109 responses in all and a peak context
+@@ -227,6 +232,14 @@ re-enters after a compaction; (4) what a helper is started with.
+ - **W100.1-C8** - Bounds the phase: nothing under `plugins/` changes. `git diff --name-only <base commit> HEAD --
+   plugins` prints nothing. Positive control: the same command over `scripts record` lists the script, its fixture
+   and the record.
++  - SUPERSEDED in part, 2026-12-27, at W100.1's plan gate (measured; no decision behind it): the phase's
++    commit is made at its enact step, after verify, so at verify `git diff --name-only <base commit> HEAD`
++    compares a commit with itself and prints nothing for any path; run that day with nothing changed, it
++    printed nothing for `plugins` and for `scripts record` alike. That form is `post-enact` and is answered in
++    the delivery record. Its working replacement at verify, after `git add -N` of the new files:
++    `git status --short -- plugins` prints nothing and `git diff --name-only a334d11 -- plugins` prints nothing
++    (the first sees an untracked file, which the second does not), and the second command over
++    `scripts record .gitattributes` lists the script, the four fixture files, the record and `.gitattributes`.
+ - **W100.1-C9** - Bounds the phase: `scripts/check-suite-docs.ps1` exits 0 on the tree to be committed. Broken, it
+   exits non-zero and names the section that refused.
+ 
+diff --git a/record/W100/W100.1-before.md b/record/W100/W100.1-before.md
+new file mode 100644
+index 0000000..8d91b6a
+--- /dev/null
++++ b/record/W100/W100.1-before.md
+@@ -0,0 +1,357 @@
++# W100.1 - the figures before
++
++What a keel session carried and cost before W100 changes anything, taken on 2026-12-27 with
++`scripts/keel-session-measure.py` as it stands in the commit that adds this record. The script reads
++Claude Code session transcripts and prints numbers, phase ids and fixed labels only.
++
++The six sessions are the ones section 1 of the spec names, each a session that ran one phase whole:
++W96.0, W98.1, W104.3, W108.1, W104.5 and W105.1. The command, run from the project folder:
++
++```
++python scripts/keel-session-measure.py --phase W96.0 --phase W98.1 --phase W104.3 --phase W108.1 --phase W104.5 --phase W105.1
++```
++
++It exited 0 and printed nothing on its error stream. Every figure in sections 1 to 3 is a cell of that
++one run's output, copied into this file by a script and not typed. The transcripts are under
++`%USERPROFILE%\.claude\projects\<the project's transcripts folder>\`, the folder Claude Code names after
++the project folder's path; the script finds it from the working directory. Claude Code deletes a
++transcript after 90 days on this machine (`cleanupPeriodDays`), so the oldest of the six can be
++re-measured until early March 2027.
++
++| Phase | Session | Started | Transcript rows | Unparsed rows |
++|---|---|---|---|---|
++| W96.0 | `6cca67a5-2512-401c-a4b8-d8969b183489` | 2026-12-02T01:51:11.741Z | 1,306 | 0 |
++| W98.1 | `ff199ec8-4247-4eca-9d6b-b636a73c9093` | 2026-12-03T19:32:57.672Z | 2,195 | 0 |
++| W104.3 | `6d5df141-649e-4116-bd26-bd387d8e88cf` | 2026-12-13T11:18:22.870Z | 3,021 | 0 |
++| W108.1 | `5d0361ca-fa73-411b-a225-009933ac08fd` | 2026-12-22T16:00:16.488Z | 841 | 0 |
++| W104.5 | `00b82fb2-7824-4a47-8997-387defcddd87` | 2026-12-24T01:39:35.563Z | 1,386 | 0 |
++| W105.1 | `067f2aba-6b56-44ab-892e-932b244a509c` | 2026-12-24T16:25:28.465Z | 1,054 | 0 |
++
++## 1. What each session carried
++
++Sizes are bytes of UTF-8 text. "Skill bodies loaded" is the text of each skill as it was loaded;
++"carried" is the skill text attached again after each compaction; "skill file reads" is the text of
++Markdown files under a skill folder that the session read with the Read tool; "state tool output" is the
++result text of every command naming the state tool. Skill text = loaded + carried + skill file reads.
++Ledger total = loaded + carried + state tool output, the definition the epic used, kept so that the two
++stay comparable.
++
++| Phase | Skill bodies loaded | Skill loads | Carried after compaction | Carries | Compactions | Skill file reads | Reads | State tool output | Calls | Skill text | Ledger total |
++|---|---|---|---|---|---|---|---|---|---|---|---|
++| W96.0 | 141,517 | 3 | 0 | 0 | 0 | 86,723 | 6 | 33,947 | 22 | 228,240 | 175,464 |
++| W98.1 | 141,427 | 3 | 0 | 0 | 0 | 0 | 0 | 43,215 | 35 | 141,427 | 184,642 |
++| W104.3 | 240,102 | 4 | 211,230 | 6 | 2 | 11,101 | 1 | 82,979 | 47 | 462,433 | 534,311 |
++| W108.1 | 179,947 | 5 | 0 | 0 | 0 | 0 | 0 | 132,186 | 21 | 179,947 | 312,133 |
++| W104.5 | 353,798 | 6 | 243,584 | 8 | 2 | 0 | 0 | 105,006 | 19 | 597,382 | 702,388 |
++| W105.1 | 256,249 | 5 | 121,785 | 4 | 1 | 0 | 0 | 125,451 | 19 | 378,034 | 503,485 |
++
++The averages, as the script prints them (rounded half up):
++
++| Sessions | n | Skill bodies (loaded + carried) | Skill text | State tool output | Ledger total |
++|---|---|---|---|---|---|
++| sessions with no compaction | 3 | 154,297 | 183,205 | 69,783 | 224,080 |
++| sessions that compacted | 3 | 475,583 | 479,283 | 104,479 | 580,061 |
++| all sessions | 6 | 314,940 | 331,244 | 87,131 | 402,071 |
++
++**The two averages decision D1 judges against** are the skill text of the sessions with no compaction,
++**183,205 bytes**, and of the sessions that compacted, **479,283 bytes**.
++
++Notes on this section:
++
++- The all-sessions ledger average prints as 402,071. The epic and the spec give 402,070: the exact mean ends
++  in .5, which they cut off and the script rounds up. The six ledger totals are the same.
++- The loaded, carried, state tool and compaction figures of all six sessions equal section 1 of the spec,
++  cell for cell (24 cells).
++- Part of the state tool output is the result of commands that name the tool without running it, such as
++  a search of its file. The part whose result holds a line the tool itself prints, and the text the
++  session's helpers took in, which no figure above counts:
++
++| Phase | State tool output with the tool's own lines | Calls | In helpers: state tool output | In helpers: skill file reads |
++|---|---|---|---|---|
++| W96.0 | 28,268 | 17 | 60,526 | 10,452 |
++| W98.1 | 37,761 | 25 | 0 | 0 |
++| W104.3 | 15,395 | 18 | 51,795 | 0 |
++| W108.1 | 73,191 | 15 | 225,832 | 0 |
++| W104.5 | 60,399 | 14 | 99,869 | 0 |
++| W105.1 | 67,859 | 13 | 39,580 | 0 |
++
++- Not counted anywhere above: the text Claude Code holds to restore a skill when it is reloaded after a
++  compaction. It is in the transcript but is not sent to the model until a reload. By session: W96.0 0, W98.1 0, W104.3 194,446, W108.1 0, W104.5 194,474, W105.1 97,223.
++
++| Phase | Responses, main | Responses, helpers | Responses, all | Peak context, tokens | Unpriced responses |
++|---|---|---|---|---|---|
++| W96.0 | 107 | 143 | 250 | 351,526 | 0 |
++| W98.1 | 164 | 309 | 473 | 452,137 | 0 |
++| W104.3 | 254 | 147 | 401 | 366,961 | 0 |
++| W108.1 | 45 | 24 | 69 | 358,179 | 0 |
++| W104.5 | 61 | 48 | 109 | 363,680 | 0 |
++| W105.1 | 49 | 38 | 87 | 357,743 | 0 |
++
++## 2. Cost per gate
++
++US dollars at list prices, from the rate table the dashboard uses
++(`plugins/keel-surfaces/skills/keel-dashboard/prices.json`). A response belongs to the gate whose verdict
++call is the next one at or after it; a helper's whole cost goes to the gate of the response that started
++it. Each row is rounded to four places and the total is the sum of the printed rows.
++
++**W96.0**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 42 | 3.0783 | 0 | 0 | 0.0000 | 3.0783 |
++| investigate | 3 | 0.2196 | 0 | 0 | 0.0000 | 0.2196 |
++| plan | 18 | 2.1172 | 1 | 35 | 2.2064 | 4.3236 |
++| implement | 8 | 0.8868 | 0 | 0 | 0.0000 | 0.8868 |
++| verify | 14 | 1.4027 | 2 | 108 | 4.8543 | 6.2570 |
++| human | 3 | 0.2977 | 0 | 0 | 0.0000 | 0.2977 |
++| enact | 14 | 1.2915 | 0 | 0 | 0.0000 | 1.2915 |
++| record | 2 | 0.2197 | 0 | 0 | 0.0000 | 0.2197 |
++| after record | 3 | 0.3014 | 0 | 0 | 0.0000 | 0.3014 |
++| total | 107 | 9.8149 | 3 | 143 | 7.0607 | 16.8756 |
++
++**W98.1**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 21 | 2.2862 | 0 | 0 | 0.0000 | 2.2862 |
++| investigate | 5 | 0.4215 | 0 | 0 | 0.0000 | 0.4215 |
++| plan | 14 | 1.3373 | 1 | 27 | 2.3097 | 3.6470 |
++| implement | 41 | 3.1002 | 0 | 0 | 0.0000 | 3.1002 |
++| verify | 56 | 6.4396 | 5 | 282 | 16.2989 | 22.7385 |
++| human | 3 | 0.3589 | 0 | 0 | 0.0000 | 0.3589 |
++| enact | 9 | 0.9500 | 0 | 0 | 0.0000 | 0.9500 |
++| record | 10 | 1.2055 | 0 | 0 | 0.0000 | 1.2055 |
++| after record | 5 | 0.5849 | 0 | 0 | 0.0000 | 0.5849 |
++| total | 164 | 16.6841 | 6 | 309 | 18.6086 | 35.2927 |
++
++**W104.3**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 24 | 3.0699 | 0 | 0 | 0.0000 | 3.0699 |
++| investigate | 9 | 1.1648 | 0 | 0 | 0.0000 | 1.1648 |
++| plan | 18 | 2.1907 | 1 | 48 | 3.1033 | 5.2940 |
++| implement | 129 | 13.5388 | 0 | 0 | 0.0000 | 13.5388 |
++| verify | 31 | 2.1606 | 2 | 99 | 8.0080 | 10.1686 |
++| human | 6 | 2.2092 | 0 | 0 | 0.0000 | 2.2092 |
++| enact | 1 | 0.0780 | 0 | 0 | 0.0000 | 0.0780 |
++| record | 28 | 2.1246 | 0 | 0 | 0.0000 | 2.1246 |
++| after record | 8 | 0.6698 | 0 | 0 | 0.0000 | 0.6698 |
++| total | 254 | 27.2064 | 3 | 147 | 11.1113 | 38.3177 |
++
++**W108.1**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 22 | 4.2011 | 0 | 0 | 0.0000 | 4.2011 |
++| investigate | 0 | 0.0000 | 0 | 0 | 0.0000 | 0.0000 |
++| plan | 3 | 0.4150 | 1 | 9 | 1.6731 | 2.0881 |
++| implement | 0 | 0.0000 | 0 | 0 | 0.0000 | 0.0000 |
++| verify | 6 | 0.6278 | 2 | 15 | 2.4137 | 3.0415 |
++| human | 2 | 0.1951 | 0 | 0 | 0.0000 | 0.1951 |
++| enact | 0 | 0.0000 | 0 | 0 | 0.0000 | 0.0000 |
++| record | 1 | 0.1665 | 0 | 0 | 0.0000 | 0.1665 |
++| after record | 11 | 1.1880 | 0 | 0 | 0.0000 | 1.1880 |
++| total | 45 | 6.7935 | 3 | 24 | 4.0868 | 10.8803 |
++
++**W104.5**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 11 | 3.3855 | 0 | 0 | 0.0000 | 3.3855 |
++| investigate | 1 | 0.1732 | 0 | 0 | 0.0000 | 0.1732 |
++| plan | 3 | 0.4356 | 1 | 7 | 1.6954 | 2.1310 |
++| implement | 32 | 6.7768 | 1 | 22 | 2.2213 | 8.9981 |
++| verify | 3 | 0.2043 | 1 | 19 | 2.0834 | 2.2877 |
++| human | 2 | 0.2544 | 0 | 0 | 0.0000 | 0.2544 |
++| enact | 7 | 2.1600 | 0 | 0 | 0.0000 | 2.1600 |
++| record | 0 | 0.0000 | 0 | 0 | 0.0000 | 0.0000 |
++| after record | 2 | 0.2343 | 0 | 0 | 0.0000 | 0.2343 |
++| total | 61 | 13.6241 | 3 | 48 | 6.0001 | 19.6242 |
++
++**W105.1**
++
++| Gate | Main responses | Main dollars | Helpers started | Helper responses | Helper dollars | Row dollars |
++|---|---|---|---|---|---|---|
++| ground | 11 | 2.9398 | 2 | 6 | 0.0141 | 2.9539 |
++| investigate | 0 | 0.0000 | 0 | 0 | 0.0000 | 0.0000 |
++| plan | 3 | 0.4442 | 1 | 8 | 1.4360 | 1.8802 |
++| implement | 21 | 5.7866 | 2 | 24 | 4.0445 | 9.8311 |
++| verify | 2 | 0.1693 | 0 | 0 | 0.0000 | 0.1693 |
++| human | 3 | 0.3538 | 0 | 0 | 0.0000 | 0.3538 |
++| enact | 4 | 0.5380 | 0 | 0 | 0.0000 | 0.5380 |
++| record | 4 | 2.8004 | 0 | 0 | 0.0000 | 2.8004 |
++| after record | 1 | 0.1769 | 0 | 0 | 0.0000 | 0.1769 |
++| total | 49 | 13.2090 | 5 | 38 | 5.4946 | 18.7036 |
++
++Totals beside the dashboard's own record of each session (`total.cost` in
++`%USERPROFILE%\.keel\dashboard\sessions\keel\<session>.json`, read when this file was built):
++
++| Phase | Script total | Dashboard total | Difference |
++|---|---|---|---|
++| W96.0 | 16.8756 | 16.8756912 | 0.0001 |
++| W98.1 | 35.2927 | 35.2927196 | 0.0000 |
++| W104.3 | 38.3177 | 38.3176554 | 0.0000 |
++| W108.1 | 10.8803 | 10.8802884 | 0.0000 |
++| W104.5 | 19.6242 | 19.6242056 | 0.0000 |
++| W105.1 | 18.7036 | 18.7036067 | 0.0000 |
++
++Notes on this section:
++
++- Where a session recorded several verdicts one after another, the gates between them have no response
++  of their own and print 0: W108.1 for investigate, implement and enact, W104.5 for record, W105.1 for
++  investigate. Their work is in the row of the gate before them.
++- A repair made after a failed verify round, and the round that follows it, count in verify, because the
++  next verdict call after them is a verify verdict.
++- "After record" is what the session did after its last verdict: the handoff, the commit and the report.
++- Helpers are 29% to 53% of a session's total, and the ground gate alone, which holds the session's
++  start and its skill loads, is 2.2862 to 4.2011 dollars.
++
++## 3. What comes back after a compaction
++
++Five compactions, in three of the six sessions. For each: the context size Claude Code recorded before
++and after, the size the next response reported, the skill bodies attached again, how many bytes of them
++were found in the next request, the text held for a reload, the file references attached, and how many
++of the file-read results of 400 characters or more before the compaction had their text in the next
++request.
++
++| Phase | Compaction | Tokens before | Tokens after | Next response, context tokens | Skill bodies attached again | Bodies | Body sizes | Bodies whole in next request | Body bytes found in next request | Held for reload | File references | Path bytes | Content bytes | Earlier file reads back | Summary bytes | Next request bytes |
++|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
++| W104.3 | 1 | 388,924 | 57,277 | 124,552 | 105,615 | 3 | 39093+60114+6221 | 3 | 105,428 | 97,154 | 5 | 429 | 0 | 0 of 10 | 19,841 | 359,079 |
++| W104.3 | 2 | 367,573 | 50,035 | 112,423 | 105,615 | 3 | 39093+60114+6221 | 3 | 105,428 | 97,154 | 5 | 341 | 0 | 0 of 19 | 18,206 | 324,201 |
++| W104.5 | 1 | 371,144 | 55,634 | 120,294 | 121,792 | 4 | 16090+39093+60114+6235 | 3 | 121,477 | 97,168 | 5 | 306 | 0 | 0 of 7 | 15,004 | 347,171 |
++| W104.5 | 2 | 366,633 | 56,364 | 121,792 | 121,792 | 4 | 60114+16090+39093+6235 | 3 | 121,477 | 97,168 | 5 | 330 | 0 | 0 of 11 | 11,814 | 343,488 |
++| W105.1 | 1 | 393,283 | 64,591 | 140,024 | 121,785 | 4 | 16097+39093+60114+6221 | 3 | 121,470 | 97,154 | 5 | 381 | 0 | 0 of 5 | 16,893 | 382,890 |
++
++The skill bodies attached again, summed over each session's compactions: W104.3 211,230, W104.5 243,584, W105.1 121,785, the carried figures of section 1.
++
++What this means for the layout W100.2 designs:
++
++- **One skill body comes back cut.** In every one of the five compactions one body returns at 60,114
++  bytes while the text held for its reload is 97,154 or 97,168 bytes: the orchestrator skill, the longest
++  in the suite, comes back about 37,000 bytes short, ending in a note that it was cut for the compaction
++  and that the full text can be had by reading the skill's file (by yes or no tests on its last 260
++  characters, the note holds "Read" and "path" and does not hold "reload"). Whatever sits past the cut is
++  not in front of the model after a compaction unless the session then reads that file or loads the skill
++  again. The other bodies come back whole.
++- **The bodies attached are what the next request holds.** The body sizes sum to 105,428, 105,428, 121,532, 121,532, 121,525 bytes in the five compactions,
++  and the bytes of them found in the next request fall short of that by 0, 0, 55, 55, 55: where a session carried four
++  bodies, one is found less its final 55 bytes, and which one was not looked into. The "attached again"
++  figure is larger than the body sizes by 187, 187, 260, 260, 260 bytes, the text the attachment adds around them.
++- **No file read comes back.** Of the file-read results of 400 characters or more before each compaction
++  (5 to 19 of them; a file read twice counts twice), none had its
++  text in the next request. Five file references are attached, as paths only, 306 to 429 bytes in all, with
++  no content. A rule a session met only by reading a file is gone after a compaction; text moved out of a
++  skill body into a file read on demand does not return by itself.
++- **The next request after a compaction is 324,201 to 382,890 bytes**, and the next response reports
++  112,423 to 140,024 tokens of context, about twice the "tokens after" Claude Code records; why the two
++  differ was not measured. The script prints the size of each kind of attachment that follows a
++  compaction; the largest kind on that line, which leaves the skill bodies out, is the list of available
++  skills, about 65,000 bytes.
++
++## 4. What a helper is started with
++
++A helper is a subagent a session starts. "First request" is the first request sent for it: the system
++text, the tool definitions and the messages, in bytes of JSON, and the context the first response
++reported, in tokens. For comparison, the main session's own first request:
++
++| Phase | Request bytes | System bytes | Tools | Tools bytes | Messages bytes | First response, context tokens |
++|---|---|---|---|---|---|---|
++| W96.0 | 176,317 | 12,335 | 24 | 71,667 | 92,315 | 63,556 |
++| W98.1 | 183,412 | 12,335 | 24 | 72,123 | 98,954 | 66,475 |
++| W104.3 | 186,972 | 12,518 | 24 | 68,129 | 106,325 | 67,437 |
++| W108.1 | 197,111 | 12,634 | 26 | 71,251 | 113,226 | 70,950 |
++| W104.5 | 191,387 | 13,300 | 25 | 69,315 | 108,772 | 69,077 |
++| W105.1 | 193,010 | 13,300 | 25 | 69,315 | 110,395 | 69,676 |
++
++**The helpers of the six sessions.** Every one was placed by the call that started it
++(`placed_with_no_starting_call=0` in all six).
++
++| Phase | Helper | Responses | Request bytes | System bytes | Tools | Tools bytes | Messages bytes | First response, context tokens |
++|---|---|---|---|---|---|---|---|---|
++| W96.0 | 1 | 50 | 132,201 | 3,212 | 20 | 52,511 | 76,478 | 49,047 |
++| W96.0 | 2 | 35 | 128,367 | 3,212 | 20 | 52,511 | 72,644 | 47,559 |
++| W96.0 | 3 | 58 | 132,451 | 3,212 | 20 | 52,511 | 76,728 | 48,997 |
++| W98.1 | 1 | 61 | 141,307 | 3,212 | 20 | 52,967 | 85,128 | 52,802 |
++| W98.1 | 2 | 27 | 129,940 | 3,212 | 20 | 52,967 | 73,761 | 47,962 |
++| W98.1 | 3 | 48 | 140,817 | 3,212 | 20 | 52,967 | 84,638 | 52,580 |
++| W98.1 | 4 | 60 | 142,593 | 3,212 | 20 | 52,967 | 86,414 | 53,245 |
++| W98.1 | 5 | 54 | 142,109 | 3,212 | 20 | 52,967 | 85,930 | 53,170 |
++| W98.1 | 6 | 59 | 140,562 | 3,212 | 20 | 52,967 | 84,383 | 52,567 |
++| W104.3 | 1 | 46 | 128,686 | 3,212 | 20 | 49,013 | 76,461 | 47,787 |
++| W104.3 | 2 | 53 | 142,611 | 3,212 | 20 | 49,013 | 90,386 | 53,196 |
++| W104.3 | 3 | 48 | 134,664 | 3,212 | 20 | 49,013 | 82,439 | 49,924 |
++| W108.1 | 1 | 9 | 137,505 | 3,212 | 20 | 49,286 | 85,007 | 50,819 |
++| W108.1 | 2 | 7 | 138,199 | 3,212 | 20 | 49,286 | 85,701 | 51,163 |
++| W108.1 | 3 | 8 | 138,415 | 3,212 | 20 | 49,286 | 85,917 | 51,181 |
++| W104.5 | 1 | 22 | 129,570 | 3,212 | 20 | 49,286 | 77,072 | 48,113 |
++| W104.5 | 2 | 7 | 133,240 | 3,212 | 20 | 49,286 | 80,742 | 49,402 |
++| W104.5 | 3 | 19 | 129,763 | 3,212 | 20 | 49,286 | 77,265 | 48,167 |
++| W105.1 | 1 | 11 | 130,340 | 3,212 | 20 | 49,286 | 77,842 | 48,346 |
++| W105.1 | 2 | 2 | 13,471 | 6,137 | 3 | 2,094 | 5,240 | 4,684 |
++| W105.1 | 3 | 4 | 13,181 | 6,137 | 3 | 2,094 | 4,950 | 4,671 |
++| W105.1 | 4 | 8 | 133,442 | 3,212 | 20 | 49,286 | 80,944 | 49,428 |
++| W105.1 | 5 | 13 | 130,233 | 3,212 | 20 | 49,286 | 77,735 | 48,312 |
++
++23 helpers in all. 21 have 20 tools and a system text of 3,212 bytes: these are the `general-purpose`
++type, the Agent tool's default, which a plan reviewer, an advisor and a verifier get because the skills
++name no type (the type is in the `agent-<id>.meta.json` beside each helper transcript). Their first request is 128,367 to 142,611 bytes, of which
++the tools are 49,013 to 52,967 and the messages 72,644 to 90,386, and their first response reports 47,559 to 53,245
++tokens. The other 2, both in W105.1 with 3 tools, are the `web-fetch` type: 13,181 to 13,471 bytes and
++4,671 to 4,684 tokens.
++
++**The probes.** Each was given the one-line brief "Reply with the word done." and nothing else, on
++2026-12-27, from the session that ran this phase (`047b37b2-befb-43e2-a52d-e961c894f2c6`). An Agent tool
++probe's transcript is
++`%USERPROFILE%\.claude\projects\<the project's transcripts folder>\<that session>\subagents\agent-<id>.jsonl`;
++a `claude -p` probe ran in an empty folder under this phase's scratch folder, and its transcript is
++`%USERPROFILE%\.claude\projects\<that folder's transcripts folder>\<session>.jsonl`. "Small model" is
++the model the Agent tool calls `haiku`.
++
++| Probe | Way | Model | Transcript | Request bytes | System bytes | Tools | Tools bytes | Messages bytes | First response, context tokens | Dollars |
++|---|---|---|---|---|---|---|---|---|---|---|
++| 1 | Agent tool, type `general-purpose`, no model named: what a helper the skills start gets today | the session's | `agent-ae0bae2a576cbd9c6.jsonl` | 130,372 | 3,212 | 20 | 49,614 | 77,546 | 48,340 | 0.4854 |
++| 2 | Agent tool, type `general-purpose` | small | `agent-a7affd838a8757054.jsonl` | 130,932 | 3,263 | 20 | 49,613 | 78,056 | 48,530 | 0.0061 |
++| 3 | Agent tool, type `Explore` | small | `agent-a43ba51e36a4f92ee.jsonl` | 79,914 | 3,772 | 10 | 24,520 | 51,622 | 30,876 | 0.0039 |
++| 4 | Agent tool, type `Plan` | small | `agent-ac1785bc4ac89c81d.jsonl` | 80,239 | 4,097 | 10 | 24,520 | 51,622 | 31,009 | 0.0040 |
++| 5 | Agent tool, type `claude` | small | `agent-acee3a73b81c95642.jsonl` | 131,337 | 3,668 | 20 | 49,613 | 78,056 | 48,661 | 0.0062 |
++| 6 | Agent tool, type `plugin-dev:plugin-validator` | small | `agent-a29a297de93f76084.jsonl` | 48,802 | 7,260 | 6 | 11,728 | 29,814 | 17,859 | 0.0023 |
++| 7 | Agent tool, type `plugin-dev:skill-reviewer` | small | `agent-a502d1bc8ecdb7c34.jsonl` | 42,588 | 6,640 | 5 | 7,231 | 28,717 | 15,536 | 0.0020 |
++| 8 | `claude -p`, as it comes | small | `51b5fd4b-740d-48db-839a-aa748cd557a8.jsonl` | 154,243 | 11,320 | 23 | 64,747 | 78,176 | 55,573 | 0.0111 |
++| 9 | `claude -p` with `--tools Read Grep Glob --strict-mcp-config` | small | `eab944d0-3c2d-4abc-adfb-9bd5c9792a96.jsonl` | 21,357 | 10,757 | 5 | 6,543 | 4,057 | 7,494 | 0.0009 |
++| 10 | `claude -p --bare` | small | `84b39d2b-fdda-4b76-addc-f26ffcb515f0.jsonl` | 4,299 | 153 | 4 | 4,134 | 12 | no response | none |
++| extra | The plan reviewer this phase started: Agent tool, type `general-purpose`, no model named, with its real brief | the session's | `agent-a94dec64c7c215222.jsonl` | 142,121 | 3,212 | 20 | 49,614 | 89,295 | 52,395 | 3.5693 |
++
++The ten probes cost **0.5219 US dollars** together, under the 1 dollar the spec allows (the extra row is
++the plan review, which the phase needed anyway, and is not a probe; its dollars are its whole run, not
++its start).
++
++What the probes show:
++
++- **A helper's start is set by its type, not by its brief.** Probes 1, 2 and 5 sent a one-line brief and
++  still sent about 130,000 bytes and took about 48,000 tokens, the same as the helpers of the six
++  sessions: 20 tool definitions of about 49,600 bytes and about 78,000 bytes of messages that the brief
++  is not part of. Nothing keel writes in a brief changes that.
++- **A type with fewer tools starts smaller.** `Explore` and `Plan` have 10 tools and start at about
++  80,000 bytes and 31,000 tokens; the two plugin types, which declare their tools, start at 42,588 and
++  48,802 bytes, 15,536 and 17,859 tokens, a third of the general type.
++- **The model sets the price of the same start.** Probe 1 and probe 2 are the same request to within
++  600 bytes; on the session's model it cost 0.4854 dollars and on the small model 0.0061.
++- **`claude -p` as it comes is no smaller** than the Agent tool's general type (154,243 bytes, 55,573
++  tokens). With three tools named and no MCP servers it starts at 21,357 bytes and 7,494 tokens, with
++  5 tool definitions, the smallest start measured that answered.
++- **`claude -p --bare` could not start**: its result reports an error at a cost of 0 and its transcript
++  holds no model response, so it has no token
++  or dollar figure. The request it built is in its transcript, 4,299 bytes, and is given above for what
++  it is worth, though the script reports one message of it missing from the transcript
++  (`messages_missing=1`), so that figure is short; the cause was not looked into, and a missing credential under `--bare` is the likely one,
++  unmeasured.
++- **Not tried:** a fork, which carries the whole conversation into the helper; and an agent definition
++  passed with `--agents`.
++
++## How to take these figures again
++
++- One session: `python scripts/keel-session-measure.py --phase <phase id>`, from the project folder.
++- The sessions since a time: `python scripts/keel-session-measure.py --after <time, ISO 8601 with Z>`.
++- The script's own check: `python scripts/keel-session-measure.py scripts/keel-session-measure-fixture/session.jsonl`,
++  whose output `scripts/keel-session-measure-fixture/sizes.txt` states line by line.
+diff --git a/reference/INDEX.md b/reference/INDEX.md
+index 26673ec..ffd0a07 100644
+--- a/reference/INDEX.md
++++ b/reference/INDEX.md
+@@ -4,7 +4,7 @@
+ command under "Rebuilding the index" in the keel-project-context skill, which gives the path
+ to keel-index.ps1 for the copy of keel installed on this machine.
+ 
+-Inputs hash: e05ddff549df6679
++Inputs hash: 183e3a4a40797718
+ 
+ Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
+ This index says what EXISTS and where. It never says what is currently TRUE - for that,
+@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687
+ ## spec
+ 
+ ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
+-W100 - What every session carries, cut down  (62743 bytes, modified 2026-12-27, sha 42a847498937)
++W100 - What every session carries, cut down  (64113 bytes, modified 2026-12-27, sha 8ee9d0c7106b)
+ - 1. The finding
+ - 2. Scope decision - what this workstream does not repair
+ - 3. Decisions
+@@ -722,6 +722,14 @@ Handoff - run-w99-0-plan-w99-the-state-tool-its-hooks-and  (1199 bytes, modified
+ 
+ ## record
+ 
++### `record/W100/W100.1-before.md`
++W100.1 - the figures before  (23071 bytes, modified 2026-12-27, sha 10d6896a9af8)
++- 1. What each session carried
++- 2. Cost per gate
++- 3. What comes back after a compaction
++- 4. What a helper is started with
++- How to take these figures again
++
+ ### `record/W101/W101.1-triage.md`
+ W101.1 - the open signals triaged again  (40170 bytes, modified 2026-12-08, sha da55f694d35e)
+ - How the measurements were taken
+diff --git a/scripts/keel-session-measure-fixture/session.jsonl b/scripts/keel-session-measure-fixture/session.jsonl
+new file mode 100644
+index 0000000..86df24f
+--- /dev/null
++++ b/scripts/keel-session-measure-fixture/session.jsonl
+@@ -0,0 +1,48 @@
++{"type":"user","origin":{"kind":"human"},"message":{"role":"user","content":"Run the next phase. KEEL-MARKER-7Q xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"uuid":"u-0001","timestamp":"2026-01-05T10:00:01.000Z","isSidechain":false}
++{"type":"api-request-shape","shapeHash":"shape-1","shape":{"system":[{"type":"text","text":"system yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"}],"tools":[{"name":"Read","description":"reads xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx","input_schema":{"type":"object"}}]},"uuid":"u-0002","timestamp":"2026-01-05T10:00:02.000Z","isSidechain":false}
++{"type":"api-request-blob","hash":"blob-1","message":{"role":"user","content":[{"type":"text","text":"first ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"}]},"uuid":"u-0003","timestamp":"2026-01-05T10:00:03.000Z","isSidechain":false}
++{"type":"api-request","shapeHash":"shape-1","keep":0,"tail":["blob-1"],"uuid":"u-0004","timestamp":"2026-01-05T10:00:04.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-001","message":{"id":"msg-001","role":"assistant","model":"claude-fable-5-2","content":[{"type":"text","text":"Loading."}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0005","timestamp":"2026-01-05T10:00:05.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-001","message":{"id":"msg-001","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-skill","name":"Skill","input":{"skill":"keel-workflow:keel-run-phase"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0006","timestamp":"2026-01-05T10:00:06.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-skill","content":[{"type":"text","text":"Launching skill xxxxxxxxxxxxxxxxxxxxxxxx"}]}]},"uuid":"u-0007","timestamp":"2026-01-05T10:00:07.000Z","isSidechain":false}
++{"type":"user","isMeta":true,"sourceToolUseID":"tu-skill","message":{"role":"user","content":[{"type":"text","text":"# Run one phase pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"}]},"uuid":"u-0008","timestamp":"2026-01-05T10:00:08.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-002","message":{"id":"msg-002","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-read-in","name":"Read","input":{"file_path":"C:\\work\\keel\\plugins\\keel-workflow\\skills\\keel-run-phase\\templates\\VERIFIER_BRIEF.md"}},{"type":"tool_use","id":"tu-read-out","name":"Read","input":{"file_path":"C:\\work\\keel\\plan\\notes.md"}},{"type":"tool_use","id":"tu-status","name":"Bash","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 status"}},{"type":"tool_use","id":"tu-echo","name":"Bash","input":{"command":"echo KEEL-MARKER-7Q"}},{"type":"tool_use","id":"tu-grep","name":"Bash","input":{"command":"grep -c function keel-state.ps1"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0009","timestamp":"2026-01-05T10:00:09.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-read-in","content":[{"type":"text","text":"brief bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]}]},"uuid":"u-0010","timestamp":"2026-01-05T10:00:10.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-read-out","content":[{"type":"text","text":"notes nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"}]}]},"uuid":"u-0011","timestamp":"2026-01-05T10:00:11.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-status","content":[{"type":"text","text":"KEEL: status KEEL-MARKER-7Q kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"}]}]},"uuid":"u-0012","timestamp":"2026-01-05T10:00:12.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-echo","content":[{"type":"text","text":"ok"}]}]},"uuid":"u-0013","timestamp":"2026-01-05T10:00:13.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-grep","content":[{"type":"text","text":"found gggggggggggggggggggggggg"}]}]},"uuid":"u-0014","timestamp":"2026-01-05T10:00:14.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-003","message":{"id":"msg-003","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-1","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate ground -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0015","timestamp":"2026-01-05T10:00:15.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-1","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0016","timestamp":"2026-01-05T10:00:16.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-004","message":{"id":"msg-004","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-2","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate investigate -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0017","timestamp":"2026-01-05T10:00:17.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-2","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0018","timestamp":"2026-01-05T10:00:18.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-005","message":{"id":"msg-005","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-agent","name":"Agent","input":{"description":"review","prompt":"Read the plan.","subagent_type":"general-purpose"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0019","timestamp":"2026-01-05T10:00:19.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-agent","content":[{"type":"text","text":"reviewed"}]}]},"uuid":"u-0020","timestamp":"2026-01-05T10:00:20.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-006","message":{"id":"msg-006","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-3","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate plan -Verdict APPROVED"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0021","timestamp":"2026-01-05T10:00:21.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-3","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0022","timestamp":"2026-01-05T10:00:22.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-007","message":{"id":"msg-007","role":"assistant","model":"claude-fable-5-2","content":[{"type":"text","text":"Working."}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0023","timestamp":"2026-01-05T10:00:23.000Z","isSidechain":false}
++{"type":"system","subtype":"compact_boundary","compactMetadata":{"trigger":"auto","preTokens":9000,"postTokens":3000},"uuid":"u-0024","timestamp":"2026-01-05T10:00:24.000Z","isSidechain":false}
++{"type":"attachment","attachment":{"type":"compact_file_reference","filename":"C:\\work\\keel\\plan\\notes.md","displayPath":"plan/notes.md","pathOnly":true},"uuid":"u-0025","timestamp":"2026-01-05T10:00:25.000Z","isSidechain":false}
++{"type":"attachment","attachment":{"type":"date","date":"2026-01-05"},"uuid":"u-0026","timestamp":"2026-01-05T10:00:26.000Z","isSidechain":false}
++{"type":"attachment","attachment":{"type":"made_up_type","text":"unlisted uuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu"},"uuid":"u-0027","timestamp":"2026-01-05T10:00:27.000Z","isSidechain":false}
++{"type":"user","isCompactSummary":true,"message":{"role":"user","content":"Summary of the session so far. sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"},"uuid":"u-0028","timestamp":"2026-01-05T10:00:28.000Z","isSidechain":false}
++{"type":"attachment","attachment":{"type":"invoked_skills","skills":[{"name":"keel-workflow:keel-run-phase","path":"C:\\work\\keel\\plugins\\keel-workflow\\skills\\keel-run-phase","content":"# Run one phase cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"}]},"uuid":"u-0029","timestamp":"2026-01-05T10:00:29.000Z","isSidechain":false}
++{"type":"attachment","attachment":{"type":"invoked_skills","skills":[],"skillsToReload":["keel-workflow:keel-run-phase"],"reloadTexts":[{"name":"","path":"","content":"# Run one phase, whole wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww"}]},"uuid":"u-0030","timestamp":"2026-01-05T10:00:30.000Z","isSidechain":false}
++{"type":"api-request-blob","hash":"blob-2","message":{"role":"user","content":[{"type":"text","text":"Summary of the session so far. sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"},{"type":"text","text":"# Run one phase cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"},{"type":"text","text":"brief bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"}]},"uuid":"u-0031","timestamp":"2026-01-05T10:00:31.000Z","isSidechain":false}
++{"type":"api-request","shapeHash":"shape-1","keep":0,"tail":["blob-2"],"uuid":"u-0032","timestamp":"2026-01-05T10:00:32.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-008","message":{"id":"msg-008","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-4","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate implement -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0033","timestamp":"2026-01-05T10:00:33.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-4","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0034","timestamp":"2026-01-05T10:00:34.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-009","message":{"id":"msg-009","role":"assistant","model":"claude-fable-5-2","content":[{"type":"text","text":"Checking."}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0035","timestamp":"2026-01-05T10:00:35.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-010","message":{"id":"msg-010","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-5","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate verify -Verdict FAIL"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0036","timestamp":"2026-01-05T10:00:36.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-5","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0037","timestamp":"2026-01-05T10:00:37.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-011","message":{"id":"msg-011","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-6","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate verify -Verdict PASS"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0038","timestamp":"2026-01-05T10:00:38.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-6","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0039","timestamp":"2026-01-05T10:00:39.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-012","message":{"id":"msg-012","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-7","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate human -Verdict APPROVED"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0040","timestamp":"2026-01-05T10:00:40.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-7","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0041","timestamp":"2026-01-05T10:00:41.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-013","message":{"id":"msg-013","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-8","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate enact -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0042","timestamp":"2026-01-05T10:00:42.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-8","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0043","timestamp":"2026-01-05T10:00:43.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-014","message":{"id":"msg-014","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-9","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.2 -Gate record -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0044","timestamp":"2026-01-05T10:00:44.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-9","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0045","timestamp":"2026-01-05T10:00:45.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-015","message":{"id":"msg-015","role":"assistant","model":"claude-fable-5-2","content":[{"type":"tool_use","id":"tu-verdict-10","name":"PowerShell","input":{"command":"powershell.exe -NoProfile -File keel-state.ps1 record-verdict -Phase W4.9 -Gate ground -Verdict DONE"}}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0046","timestamp":"2026-01-05T10:00:46.000Z","isSidechain":false}
++{"type":"user","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"tu-verdict-10","content":[{"type":"text","text":"KEEL: saved"}]}]},"uuid":"u-0047","timestamp":"2026-01-05T10:00:47.000Z","isSidechain":false}
++{"type":"assistant","requestId":"req-016","message":{"id":"msg-016","role":"assistant","model":"claude-fable-5-2","content":[{"type":"text","text":"Done."}],"usage":{"input_tokens":0,"cache_read_input_tokens":5000,"cache_creation_input_tokens":0,"output_tokens":100,"cache_creation":{"ephemeral_5m_input_tokens":0,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0048","timestamp":"2026-01-05T10:00:48.000Z","isSidechain":false}
+diff --git a/scripts/keel-session-measure-fixture/session/subagents/agent-a1.jsonl b/scripts/keel-session-measure-fixture/session/subagents/agent-a1.jsonl
+new file mode 100644
+index 0000000..e22d9fa
+--- /dev/null
++++ b/scripts/keel-session-measure-fixture/session/subagents/agent-a1.jsonl
+@@ -0,0 +1,6 @@
++{"type":"user","message":{"role":"user","content":"Read the plan. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"},"uuid":"u-0049","timestamp":"2026-01-05T10:00:49.000Z","isSidechain":true}
++{"type":"api-request-shape","shapeHash":"shape-h","shape":{"system":[{"type":"text","text":"helper xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}],"tools":[]},"uuid":"u-0050","timestamp":"2026-01-05T10:00:50.000Z","isSidechain":true}
++{"type":"api-request-blob","hash":"blob-h","message":{"role":"user","content":[{"type":"text","text":"Read the plan. xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}]},"uuid":"u-0051","timestamp":"2026-01-05T10:00:51.000Z","isSidechain":true}
++{"type":"api-request","shapeHash":"shape-h","keep":0,"tail":["blob-h"],"uuid":"u-0052","timestamp":"2026-01-05T10:00:52.000Z","isSidechain":true}
++{"type":"assistant","requestId":"req-h1","message":{"id":"msg-h1","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":8000,"output_tokens":2000,"cache_creation":{"ephemeral_5m_input_tokens":8000,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0053","timestamp":"2026-01-05T10:00:53.000Z","isSidechain":true}
++{"type":"assistant","requestId":"req-h2","message":{"id":"msg-h2","role":"assistant","model":"claude-haiku-5-5","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":8000,"output_tokens":2000,"cache_creation":{"ephemeral_5m_input_tokens":8000,"ephemeral_1h_input_tokens":0},"service_tier":"standard"}},"uuid":"u-0054","timestamp":"2026-01-05T10:00:54.000Z","isSidechain":true}
+diff --git a/scripts/keel-session-measure-fixture/session/subagents/agent-a1.meta.json b/scripts/keel-session-measure-fixture/session/subagents/agent-a1.meta.json
+new file mode 100644
+index 0000000..faf8b6d
+--- /dev/null
++++ b/scripts/keel-session-measure-fixture/session/subagents/agent-a1.meta.json
+@@ -0,0 +1,4 @@
++{
++  "agentType": "general-purpose",
++  "toolUseId": "tu-agent"
++}
+diff --git a/scripts/keel-session-measure-fixture/sizes.txt b/scripts/keel-session-measure-fixture/sizes.txt
+new file mode 100644
+index 0000000..46c98cf
+--- /dev/null
++++ b/scripts/keel-session-measure-fixture/sizes.txt
+@@ -0,0 +1,82 @@
++The sizes session.jsonl was built to
++====================================
++
++session.jsonl is a made-up session transcript for scripts/keel-session-measure.py, with one helper
++transcript under session/subagents/. It ran the placeholder phase W4.2 whole. Every size below
++is in bytes and is what the file was built to hold; none was read back from the script.
++
++Run:  python scripts/keel-session-measure.py scripts/keel-session-measure-fixture/session.jsonl
++
++The marker
++----------
++The string KEEL-MARKER-7Q stands in session.jsonl three times: in the operator's message, in the
++input of one tool call (a shell command) and in one tool result (the state tool's). It must not
++appear in the script's output.
++
++The five parts
++--------------
++1. one skill load ............................. 1000   (the tool result 40, the skill body 960)
++2. one skill body carried across a compaction ..  700   (its name and path included)
++3. state tool output ..........................  300   (one status result of 160, ten verdict results of 11,
++                                                       and 30 from a command that only searches the tool's file)
++4. one read of an .md file in a skill's folder .  400
++5. one read of an .md file elsewhere ...........  900
++
++skill_bodies_loaded=1000 skill_loads=1
++skill_bodies_carried=700 carries=1 compactions=1
++skill_file_reads=400 reads=1
++state_tool_output=300 calls=12 of_which_with_the_tool_s_own_lines=270 calls=11
++skill_text=2100     (parts 1, 2 and 4; a script that counted every read prints 3000, one that counted none 1700)
++ledger_total=2000   (parts 1, 2 and 3)
++held_for_reload_not_counted=120
++in_helpers_not_counted: skill_bodies_loaded=0 skill_bodies_carried=0 skill_file_reads=0 state_tool_output=0
++
++The responses
++-------------
++The first response is written as two rows with one id, as Claude Code writes a response that
++holds two blocks, so the file holds 17 response rows for 16 main responses. The helper gave 2.
++
++main_responses=16 helper_responses=2 responses=18 peak_context_tokens=5000 unpriced_responses=0
++
++Each main response is 5000 tokens read from the cache and 100 written out, on claude-fable-5-2:
++0.0050 US dollars at the rate file's prices of 0.20 and 40 a million. Each helper response is 8000
++tokens written to the five-minute cache and 2000 written out, on claude-haiku-5-5 under 100000
++tokens of prompt: 0.0020 at 0.125 and 0.50 a million. If the rate file's prices for those two
++models change, the dollars below change with them and the response counts do not.
++
++gate           main responses   main dollars   helpers started   helper responses   helper dollars   row dollars
++ground                3            0.0150             0                  0             0.0000          0.0150
++investigate           1            0.0050             0                  0             0.0000          0.0050
++plan                  2            0.0100             1                  2             0.0040          0.0140
++implement             2            0.0100             0                  0             0.0000          0.0100
++verify                3            0.0150             0                  0             0.0000          0.0150
++human                 1            0.0050             0                  0             0.0000          0.0050
++enact                 1            0.0050             0                  0             0.0000          0.0050
++record                1            0.0050             0                  0             0.0000          0.0050
++after record          2            0.0100             0                  0             0.0000          0.0100
++total                16            0.0800             1                  2             0.0040          0.0840
++
++The verify gate holds two verdict calls, the first a fail. The compaction falls inside implement.
++The first response after the record gate holds a verdict call for the ground gate of another
++phase, W4.9, which the session did not run whole: it must not move that response to the ground
++row (a table split at every verdict call prints ground 4 and after record 1), and the script
++prints whole_phases=W4.2 other_phases=W4.9.
++
++The compaction
++--------------
++tokens_before=9000 tokens_after=3000 next_response_context_tokens=5000
++skill_bodies_reentered=700 bodies=1 body_bytes=616 whole_in_next_request=1 body_bytes_found_in_next_request=616
++held_for_reload=120
++file_references=1 path_bytes=26 content_bytes=0
++earlier_file_reads_reentered=1 of 2 bytes=400   (the read of part 4 is in the next request, the read of part 5 is not)
++summary_bytes=250
++other_attachments: date=10 other=50   (the second is a type the script holds no name for)
++next request: request_bytes=1611 system_bytes=204 tools=1 tools_bytes=125 messages_bytes=1282 messages_missing=0 messages_kept_from_before=0
++
++The starts
++----------
++first request: request_bytes=637 system_bytes=204 tools=1 tools_bytes=125 messages_bytes=308 messages_missing=0 messages_kept_from_before=0 first_response_context_tokens=5000
++helper 1 (responses=2): request_bytes=192 system_bytes=104 tools=0 tools_bytes=0 messages_bytes=88 messages_missing=0 messages_kept_from_before=0 first_response_context_tokens=8000
++
++A size of strings counts the bytes of every string in the record and no key: the system text of
++200 bytes is counted with its type word "text" (4), a message of 300 with "user" and "text" (8).
+diff --git a/scripts/keel-session-measure.py b/scripts/keel-session-measure.py
+new file mode 100644
+index 0000000..6e5f7f1
+--- /dev/null
++++ b/scripts/keel-session-measure.py
+@@ -0,0 +1,755 @@
++#!/usr/bin/env python3
++"""Measure what one Claude Code session took in of keel's own text, and what each gate cost.
++
++Reads a session transcript (a .jsonl file under the user's .claude/projects folder) and, where
++they exist, the transcripts of the helpers it started (the .jsonl files under the folder named
++like the transcript, in its subagents folder).
++
++It prints numbers, times, phase ids, the name of the file it was given, and words held in this
++source: the gate names and a fixed list of record type names. It never prints a line, a message,
++a command, a result or any other string of a transcript.
++
++Usage:
++  keel-session-measure.py <transcript.jsonl> [<transcript.jsonl> ...]
++  keel-session-measure.py --phase <phase id> [--phase <phase id> ...] [--dir <transcripts folder>]
++  keel-session-measure.py --after <time, as 2026-01-31T00:00:00Z> [--dir <transcripts folder>]
++
++  --dir         the folder holding the project's transcripts. Default: the one Claude Code keeps
++                for the current folder.
++  --phase       measure the session, or sessions, that ran this phase whole.
++  --after       list the whole-phase sessions that started after this time, oldest first, and
++                measure nothing.
++  --prices      the rate file. Default: the dashboard's prices.json in this repository.
++  --state-tool  a regular expression naming the state tool in a shell command.
++
++What the figures are:
++  skill bodies loaded    bytes of every result of the Skill tool and of the skill body the
++                         harness adds after it.
++  skill bodies carried   bytes of the skill bodies the harness attaches again after a compaction
++                         (names and paths included), as the transcript records them.
++  skill file reads       bytes of every result of the Read tool on an .md file inside a keel
++                         skill's folder (a folder named using-keel or keel-<name> under skills).
++  state tool output      bytes of every result of a shell command that names the state tool. A
++                         command that only reads or searches the tool's file is counted too, so
++                         the figure is a ceiling; beside it stands the part whose result holds a
++                         line the tool itself prints (one starting KEEL:).
++  skill text             the first three summed.
++  ledger total           the first, the second and the fourth summed.
++
++  All six are of the main transcript: what the session itself took in. What its helpers took
++  in is printed on a line of its own and is in none of the sums.
++
++  A whole-phase session is one whose transcript holds a record-verdict call for each of the
++  eight gates of one phase.
++
++  Cost per gate: a response belongs to the gate named by the next record-verdict call at or after
++  it; a response after the record gate's last verdict call belongs to the row "after record"; a
++  response before a verdict call of another gate than the eight is counted with the next of the
++  eight. Where the session ran a phase whole, only the verdict calls of such phases, and those
++  naming no phase, split the table. A verdict call is a shell command holding record-verdict
++  with -Gate and, for the whole-phase test, -Phase: if the state tool comes to spell these
++  differently, the three patterns at the top of this file change with it, and --after says how
++  many transcripts held any verdict call, so that none found is not read as none run. A request's
++  sizes are of the messages that request lists; they are the whole request only where
++  messages_kept_from_before is 0, as it is for a first request and the first after a compaction.
++  A helper's whole cost goes to the gate that owns the response that started it. Dollars
++  are each response's tokens at the rate file's list prices; a response the rate file has no row
++  for is counted as unpriced and adds nothing. Each row's dollars are rounded to four places and
++  the total is the sum of the rows as printed.
++
++What it does not see: text a shell command printed from a skill's file (cat, grep); a skill
++loaded by a typed command with no Skill tool call; requests Claude Code paid for that no
++transcript records a response for.
++"""
++import argparse
++import glob
++import json
++import os
++import re
++import sys
++from decimal import Decimal, ROUND_HALF_UP
++
++GATES = ['ground', 'investigate', 'plan', 'implement', 'verify', 'human', 'enact', 'record']
++AFTER = 'after record'
++
++RE_VERDICT = re.compile(r'record-verdict\b([^\n;&|]*)', re.I)
++RE_GATE = re.compile(r'-Gate\s+[\'"]?([A-Za-z]+)', re.I)
++RE_PHASE = re.compile(r'-Phase\s+[\'"]?(W[0-9]{1,4}\.[0-9]{1,3}[a-z]?)(?![A-Za-z0-9])', re.I)
++RE_SKILL_MD = re.compile(r'/skills/(?:using-keel|keel-[a-z0-9-]+)/(?:.+/)?[^/]+\.md$')
++RE_TOOL_LINE = re.compile(r'^KEEL:', re.M)
++# The attachment types this script prints by name. A type not listed here is summed under 'other',
++# so no string of a transcript reaches the output.
++KNOWN_TYPES = frozenset((
++    'agent_listing_delta', 'auto_mode', 'auto_mode_rules', 'compact_file_reference', 'credential_org',
++    'critical_system_reminder', 'date', 'deferred_tools_delta', 'deferred_tools_record', 'edited_text_file',
++    'environment', 'hook_additional_context', 'hook_success', 'instructions', 'invoked_skills',
++    'mcp_instructions_delta', 'model', 'nested_memory', 'prompt_snapshot', 'queued_command',
++    'remote_session_change', 'session_context', 'skill_listing', 'task_status', 'thinking_drop'))
++RE_TIME = re.compile(r'^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,15}Z\Z')
++
++
++def nbytes(text):
++    return len(text.encode('utf-8')) if isinstance(text, str) else 0
++
++
++def sbytes(value):
++    """Bytes of every string inside a value; keys are not counted."""
++    if isinstance(value, str):
++        return nbytes(value)
++    if isinstance(value, list):
++        return sum(sbytes(x) for x in value)
++    if isinstance(value, dict):
++        return sum(sbytes(x) for x in value.values())
++    return 0
++
++
++def strings(value, out):
++    if isinstance(value, str):
++        out.append(value)
++    elif isinstance(value, list):
++        for x in value:
++            strings(x, out)
++    elif isinstance(value, dict):
++        for x in value.values():
++            strings(x, out)
++
++
++def result_text(block):
++    """The text parts of one tool result, and their bytes."""
++    content = block.get('content')
++    parts = []
++    if isinstance(content, str):
++        parts.append(content)
++    elif isinstance(content, list):
++        for item in content:
++            if isinstance(item, dict):
++                if item.get('type') == 'text':
++                    if isinstance(item.get('text'), str):
++                        parts.append(item['text'])
++                elif item.get('type') != 'image':
++                    strings(item, parts)
++    return parts, sum(nbytes(p) for p in parts)
++
++
++def type_name(value):
++    return value if isinstance(value, str) and value in KNOWN_TYPES else 'other'
++
++
++def count_or_label(value):
++    """A count as the transcript gives it, or a fixed label: a field that holds anything else is never printed."""
++    if isinstance(value, int) and not isinstance(value, bool):
++        return value
++    return 'not recorded'
++
++
++def read_rows(path):
++    rows = []
++    bad = 0
++    with open(path, encoding='utf-8') as handle:
++        for line in handle:
++            if not line.strip():
++                continue
++            try:
++                row = json.loads(line)
++            except ValueError:
++                bad += 1
++                continue
++            if isinstance(row, dict):
++                rows.append(row)
++            else:
++                bad += 1
++    return rows, bad
++
++
++# --------------------------------------------------------------------------------------------
++# Rates
++# --------------------------------------------------------------------------------------------
++def load_rates(path):
++    with open(path, encoding='utf-8-sig') as handle:
++        doc = json.load(handle, parse_float=Decimal)
++    rates = {}
++    million = Decimal(1000000)
++    for row in doc['rates']:
++        rate = {'speed': str(row.get('speed', '')), 'over': int(row.get('promptOver', 0)),
++                'upto': int(row['promptUpTo']) if 'promptUpTo' in row else None}
++        for kind in ('input', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead', 'output'):
++            rate[kind] = Decimal(str(row[kind])) / million
++        rates.setdefault(str(row['model']), []).append(rate)
++    search = Decimal(str(doc.get('webSearchPerThousand', 0))) / Decimal(1000)
++    return rates, search
++
++
++def tokens_of(usage):
++    use = usage if isinstance(usage, dict) else {}
++    def num(key, src=use):
++        value = src.get(key)
++        return int(value) if isinstance(value, (int, float)) else 0
++    split = use.get('cache_creation') if isinstance(use.get('cache_creation'), dict) else {}
++    tool = use.get('server_tool_use') if isinstance(use.get('server_tool_use'), dict) else {}
++    return {'in': num('input_tokens'), 'read': num('cache_read_input_tokens'),
++            'write': num('cache_creation_input_tokens'), 'out': num('output_tokens'),
++            'five': num('ephemeral_5m_input_tokens', split), 'hour': num('ephemeral_1h_input_tokens', split),
++            'search': num('web_search_requests', tool),
++            'geo': str(use.get('inference_geo') or ''), 'tier': str(use.get('service_tier') or ''),
++            'speed': str(use.get('speed') or '')}
++
++
++def cost_of(model, usage, rates, search):
++    """Dollars of one response, or None when the rate file has no row for it."""
++    tok = tokens_of(usage)
++    rows = rates.get(re.sub(r'-[0-9]{8}$', '', model or ''))
++    if rows is None:
++        return None
++    if tok['five'] + tok['hour'] != tok['write']:
++        return None
++    if tok['geo'] not in ('', 'global', 'not_available'):
++        return None
++    if tok['tier'] not in ('', 'standard'):
++        return None
++    speed = tok['speed'] or 'standard'
++    prompt = tok['in'] + tok['read'] + tok['write']
++    for row in rows:
++        if row['speed'] != speed:
++            continue
++        inside = prompt > row['over'] and (row['upto'] is None or prompt <= row['upto'])
++        if inside or (prompt == 0 and row['over'] == 0):
++            return (tok['in'] * row['input'] + tok['read'] * row['cacheRead'] + tok['five'] * row['cacheWrite5m']
++                    + tok['hour'] * row['cacheWrite1h'] + tok['out'] * row['output'] + tok['search'] * search)
++    return None
++
++
++# --------------------------------------------------------------------------------------------
++# One transcript file
++# --------------------------------------------------------------------------------------------
++def is_note(model, usage):
++    if model != '<synthetic>':
++        return False
++    tok = tokens_of(usage)
++    return tok['in'] + tok['read'] + tok['write'] + tok['out'] == 0
++
++
++def first_request(rows):
++    """Sizes of the first model request a transcript records, or None."""
++    shapes = {}
++    blobs = {}
++    for row in rows:
++        kind = row.get('type')
++        if kind == 'api-request-shape':
++            shapes[row.get('shapeHash')] = row.get('shape') or {}
++        elif kind == 'api-request-blob':
++            blobs[row.get('hash')] = row.get('message')
++        elif kind == 'api-request':
++            return request_sizes(row, shapes, blobs)
++    return None
++
++
++def request_sizes(request, shapes, blobs):
++    shape = shapes.get(request.get('shapeHash')) or {}
++    tools = shape.get('tools') if isinstance(shape.get('tools'), list) else []
++    held = [blobs.get(h) for h in request.get('tail') or []]
++    return {'system': sbytes(shape.get('system')),
++            'tools': sum(nbytes(json.dumps(t, ensure_ascii=False, separators=(',', ':'))) for t in tools),
++            'tools_n': len(tools),
++            'messages': sum(sbytes(m) for m in held if m is not None),
++            'missing': sum(1 for m in held if m is None),
++            'kept': request.get('keep') if isinstance(request.get('keep'), int) else 0,
++            'texts': held}
++
++
++def measure(path, state_re):
++    rows, bad = read_rows(path)
++    out = {'rows': len(rows), 'bad': bad, 'loaded': 0, 'loads': 0, 'carried': 0, 'carries': 0,
++           'reload': 0, 'md': 0, 'md_n': 0, 'state': 0, 'state_n': 0, 'state_own': 0, 'state_own_n': 0, 'compactions': [],
++           'responses': [], 'verdicts': [], 'phases': {}, 'starts': {}, 'start': '', 'unmatched': 0}
++    uses = {}
++    index = {}
++    shapes = {}
++    blobs = {}
++    reads = []
++    open_compaction = None
++    for row in rows:
++        kind = row.get('type')
++        stamp = row.get('timestamp')
++        if kind in ('user', 'assistant') and isinstance(stamp, str) and RE_TIME.match(stamp):
++            if out['start'] == '' or stamp < out['start']:
++                out['start'] = stamp
++
++        if kind == 'api-request-shape':
++            shapes[row.get('shapeHash')] = row.get('shape') or {}
++            continue
++        if kind == 'api-request-blob':
++            blobs[row.get('hash')] = row.get('message')
++            continue
++        if kind == 'api-request':
++            if open_compaction is not None and open_compaction['request'] is None:
++                open_compaction['request'] = request_sizes(row, shapes, blobs)
++            continue
++
++        if kind == 'system':
++            if row.get('subtype') == 'compact_boundary' and row.get('isSidechain') is not True:
++                meta = row.get('compactMetadata') if isinstance(row.get('compactMetadata'), dict) else {}
++                open_compaction = {'before': count_or_label(meta.get('preTokens')), 'after': count_or_label(meta.get('postTokens')),
++                                   'bodies': [], 'carried': 0, 'reload': [], 'refs': 0, 'ref_paths': 0,
++                                   'ref_content': 0, 'summary': 0, 'types': {}, 'request': None,
++                                   'next_context': None, 'reads_before': list(reads), 'closed': False}
++                out['compactions'].append(open_compaction)
++            continue
++
++        if kind == 'attachment':
++            att = row.get('attachment') if isinstance(row.get('attachment'), dict) else {}
++            name = type_name(att.get('type'))
++            if name == 'invoked_skills':
++                skills = att.get('skills') if isinstance(att.get('skills'), list) else []
++                texts = att.get('reloadTexts') if isinstance(att.get('reloadTexts'), list) else []
++                out['carried'] += sbytes(skills)
++                out['carries'] += len(skills)
++                out['reload'] += sbytes(texts)
++                if open_compaction is not None and not open_compaction['closed']:
++                    open_compaction['carried'] += sbytes(skills)
++                    open_compaction['bodies'] += [s.get('content') for s in skills if isinstance(s, dict)]
++                    open_compaction['reload'] += [nbytes(s.get('content')) for s in texts if isinstance(s, dict)]
++            elif open_compaction is not None and not open_compaction['closed']:
++                if name == 'compact_file_reference':
++                    open_compaction['refs'] += 1
++                    open_compaction['ref_paths'] += nbytes(att.get('filename'))
++                    open_compaction['ref_content'] += sum(sbytes(v) for k, v in att.items()
++                                                          if k not in ('type', 'filename', 'displayPath'))
++                else:
++                    held = open_compaction['types']
++                    held[name] = held.get(name, 0) + sbytes(att) - nbytes(att.get('type'))
++            continue
++
++        message = row.get('message') if isinstance(row.get('message'), dict) else None
++        if message is None:
++            continue
++
++        if kind == 'assistant':
++            key = '%s|%s' % (message.get('id') or '', row.get('requestId') or '')
++            if key == '|':
++                key = str(row.get('uuid'))
++            if key not in index:
++                usage = message.get('usage')
++                model = message.get('model') if isinstance(message.get('model'), str) else ''
++                tok = tokens_of(usage)
++                index[key] = len(out['responses'])
++                out['responses'].append({'model': model, 'usage': usage, 'note': is_note(model, usage),
++                                         'main': row.get('isSidechain') is not True,
++                                         'context': tok['in'] + tok['read'] + tok['write']})
++                if open_compaction is not None and not open_compaction['closed'] and row.get('isSidechain') is not True:
++                    open_compaction['next_context'] = tok['in'] + tok['read'] + tok['write']
++                    open_compaction['closed'] = True
++            at = index[key]
++            content = message.get('content') if isinstance(message.get('content'), list) else []
++            for block in content:
++                if not isinstance(block, dict) or block.get('type') != 'tool_use':
++                    continue
++                name = block.get('name')
++                given = block.get('input') if isinstance(block.get('input'), dict) else {}
++                uses[block.get('id')] = (name, given)
++                if name in ('Agent', 'Task'):
++                    out['starts'][block.get('id')] = at
++                if name in ('Bash', 'PowerShell') and isinstance(given.get('command'), str):
++                    for call in RE_VERDICT.finditer(given['command']):
++                        gate = RE_GATE.search(call.group(1))
++                        phase = RE_PHASE.search(call.group(1))
++                        if gate is None:
++                            continue
++                        gate_name = gate.group(1).lower()
++                        out['verdicts'].append((at, gate_name, phase.group(1).upper() if phase is not None else None))
++                        if phase is not None and gate_name in GATES:
++                            out['phases'].setdefault(phase.group(1).upper(), set()).add(gate_name)
++            continue
++
++        if kind == 'user':
++            content = message.get('content')
++            blocks = [{'type': 'text', 'text': content}] if isinstance(content, str) else content
++            if not isinstance(blocks, list):
++                continue
++            source = row.get('sourceToolUseID')
++            for block in blocks:
++                if not isinstance(block, dict):
++                    continue
++                if block.get('type') == 'tool_result':
++                    parts, size = result_text(block)
++                    use = uses.get(block.get('tool_use_id'))
++                    if use is None:
++                        out['unmatched'] += 1
++                        continue
++                    name, given = use
++                    if name == 'Skill':
++                        out['loaded'] += size
++                        out['loads'] += 1
++                    elif name == 'Read':
++                        where = str(given.get('file_path') or '').replace('\\', '/').lower()
++                        if RE_SKILL_MD.search(where):
++                            out['md'] += size
++                            out['md_n'] += 1
++                        reads.append(max(parts, key=len) if parts else '')
++                    elif name in ('Bash', 'PowerShell'):
++                        if state_re.search(str(given.get('command') or '')):
++                            out['state'] += size
++                            out['state_n'] += 1
++                            if any(RE_TOOL_LINE.search(p) for p in parts):
++                                out['state_own'] += size
++                                out['state_own_n'] += 1
++                elif block.get('type') == 'text':
++                    if source and uses.get(source, ('', None))[0] == 'Skill':
++                        out['loaded'] += nbytes(block.get('text'))
++                    elif row.get('isCompactSummary') and open_compaction is not None and not open_compaction['closed']:
++                        open_compaction['summary'] += nbytes(block.get('text'))
++    out['first'] = first_request(rows)
++    for comp in out['compactions']:
++        finish_compaction(comp)
++    return out
++
++
++def found_bytes(body, texts):
++    """Bytes of the longest start of a body that stands inside one of the texts."""
++    if any(body in t for t in texts):
++        return nbytes(body)
++    low, high = 0, len(body)
++    while low < high:
++        mid = (low + high + 1) // 2
++        if any(body[:mid] in t for t in texts):
++            low = mid
++        else:
++            high = mid - 1
++    return nbytes(body[:low])
++
++
++def finish_compaction(comp):
++    """Which carried bodies and which earlier file reads are inside the first request after it."""
++    request = comp['request']
++    comp['bodies_n'] = len(comp['bodies'])
++    comp['body_sizes'] = [nbytes(b) for b in comp['bodies']]
++    comp['bodies_whole'] = None
++    comp['bodies_found'] = None
++    comp['reads_n'] = None
++    comp['reads_in'] = None
++    comp['reads_bytes'] = None
++    if request is not None and request['missing'] == 0:
++        texts = []
++        strings(request['texts'], texts)
++        comp['bodies_whole'] = sum(1 for b in comp['bodies'] if isinstance(b, str) and any(b in t for t in texts))
++        comp['bodies_found'] = sum(found_bytes(b, texts) for b in comp['bodies'] if isinstance(b, str))
++        long_reads = [r for r in comp['reads_before'] if len(r) >= 400]
++        found = [r for r in long_reads if any(r[len(r) // 2: len(r) // 2 + 300] in t for t in texts)]
++        comp['reads_n'] = len(long_reads)
++        comp['reads_in'] = len(found)
++        comp['reads_bytes'] = sum(nbytes(r) for r in found)
++    del comp['bodies'], comp['reads_before']
++    if request is not None:
++        del request['texts']
++
++
++# --------------------------------------------------------------------------------------------
++# One session: the main transcript and its helpers
++# --------------------------------------------------------------------------------------------
++def helper_files(path):
++    folder = os.path.join(path[:-len('.jsonl')], 'subagents')
++    return sorted(glob.glob(os.path.join(glob.escape(folder), '**', '*.jsonl'), recursive=True))
++
++
++def gate_of(position, verdicts):
++    """The row a response at this position belongs to."""
++    last_record = max([at for at, gate, _ in verdicts if gate == 'record'], default=None)
++    for at, gate, _ in verdicts:
++        if at >= position and gate in GATES:
++            return gate
++    if last_record is not None and position > last_record:
++        return AFTER
++    return 'no verdict'
++
++
++def money(value):
++    return value.quantize(Decimal('0.0001'), rounding=ROUND_HALF_UP)
++
++
++def session(path, rates, search, state_re):
++    main = measure(path, state_re)
++    whole = sorted(p for p, gates in main['phases'].items() if len(gates) == len(GATES))
++    if whole:
++        # The table is split at the verdict calls of the phases run whole, and at those naming no phase.
++        main['verdicts'] = [v for v in main['verdicts'] if v[2] is None or v[2] in whole]
++    names = GATES + [AFTER, 'no verdict']
++    table = {n: {'main': 0, 'main_cost': Decimal(0), 'helpers': 0, 'helper': 0, 'helper_cost': Decimal(0)} for n in names}
++    unpriced = 0
++    peak = 0
++    main_n = 0
++    for at, resp in enumerate(main['responses']):
++        if resp['note']:
++            continue
++        cost = cost_of(resp['model'], resp['usage'], rates, search)
++        if cost is None:
++            unpriced += 1
++            cost = Decimal(0)
++        row = table[gate_of(at, main['verdicts'])]
++        if resp['main']:
++            main_n += 1
++            row['main'] += 1
++            row['main_cost'] += cost
++            peak = max(peak, resp['context'])
++        else:
++            row['helper'] += 1
++            row['helper_cost'] += cost
++    helpers = []
++    by_time = 0
++    inside = {'loaded': 0, 'carried': 0, 'md': 0, 'state': 0}
++    for helper_path in helper_files(path):
++        helper = measure(helper_path, state_re)
++        for part in inside:
++            inside[part] += helper[part]
++        started_by = None
++        meta_path = helper_path[:-len('.jsonl')] + '.meta.json'
++        if os.path.exists(meta_path):
++            try:
++                with open(meta_path, encoding='utf-8-sig') as handle:
++                    started_by = (json.load(handle) or {}).get('toolUseId')
++            except (ValueError, OSError):
++                started_by = None
++        position = main['starts'].get(started_by)
++        if position is None:
++            by_time += 1
++            position = len(main['responses'])
++        row = table[gate_of(position, main['verdicts'])]
++        row['helpers'] += 1
++        count = 0
++        for resp in helper['responses']:
++            if resp['note']:
++                continue
++            cost = cost_of(resp['model'], resp['usage'], rates, search)
++            if cost is None:
++                unpriced += 1
++                cost = Decimal(0)
++            count += 1
++            row['helper'] += 1
++            row['helper_cost'] += cost
++        helpers.append({'responses': count, 'first': helper['first'],
++                        'context': next((r['context'] for r in helper['responses'] if not r['note']), None)})
++    return {'main': main, 'table': table, 'names': names, 'unpriced': unpriced, 'peak': peak,
++            'main_n': main_n, 'helpers': helpers, 'placed_last': by_time, 'inside': inside, 'whole': whole,
++            'first_context': next((r['context'] for r in main['responses'] if not r['note']), None)}
++
++
++def show_request(label, first, context):
++    if first is None:
++        print('  %s: request_bytes=not recorded first_response_context_tokens=%s' % (label, count_or_label(context)))
++        return
++    print('  %s: request_bytes=%d system_bytes=%d tools=%d tools_bytes=%d messages_bytes=%d messages_missing=%d messages_kept_from_before=%d first_response_context_tokens=%s'
++          % (label, first['system'] + first['tools'] + first['messages'], first['system'], first['tools_n'],
++             first['tools'], first['messages'], first['missing'], first['kept'], count_or_label(context)))
++
++
++def show(path, got):
++    main = got['main']
++    skill_text = main['loaded'] + main['carried'] + main['md']
++    ledger = main['loaded'] + main['carried'] + main['state']
++    print('=' * 96)
++    print('file=%s' % os.path.basename(path))
++    print('whole_phases=%s other_phases=%s start=%s' % (
++        ','.join(got['whole']) or 'none',
++        ','.join(sorted(p for p in main['phases'] if p not in got['whole'])) or 'none', main['start'] or 'unknown'))
++    print('rows=%d unparsed=%d results_with_no_call=%d' % (main['rows'], main['bad'], main['unmatched']))
++    print('skill_bodies_loaded=%d skill_loads=%d' % (main['loaded'], main['loads']))
++    print('skill_bodies_carried=%d carries=%d compactions=%d' % (main['carried'], main['carries'], len(main['compactions'])))
++    print('skill_file_reads=%d reads=%d' % (main['md'], main['md_n']))
++    print('state_tool_output=%d calls=%d of_which_with_the_tool_s_own_lines=%d calls=%d' % (
++        main['state'], main['state_n'], main['state_own'], main['state_own_n']))
++    print('skill_text=%d' % skill_text)
++    print('ledger_total=%d' % ledger)
++    print('held_for_reload_not_counted=%d' % main['reload'])
++    print('in_helpers_not_counted: skill_bodies_loaded=%d skill_bodies_carried=%d skill_file_reads=%d state_tool_output=%d' % (
++        got['inside']['loaded'], got['inside']['carried'], got['inside']['md'], got['inside']['state']))
++    helper_n = sum(got['table'][n]['helper'] for n in got['names'])
++    print('main_responses=%d helper_responses=%d responses=%d peak_context_tokens=%d unpriced_responses=%d'
++          % (got['main_n'], helper_n, got['main_n'] + helper_n, got['peak'], got['unpriced']))
++    print('start')
++    show_request('first request', main['first'], got['first_context'])
++    print('compactions')
++    if not main['compactions']:
++        print('  none')
++    for number, comp in enumerate(main['compactions'], 1):
++        print('  compaction %d: tokens_before=%s tokens_after=%s next_response_context_tokens=%s' % (
++            number, comp['before'], comp['after'], count_or_label(comp['next_context'])))
++        print('    skill_bodies_reentered=%d bodies=%d body_bytes=%s whole_in_next_request=%s body_bytes_found_in_next_request=%s' % (
++            comp['carried'], comp['bodies_n'], '+'.join(str(s) for s in comp['body_sizes']) or '0',
++            'not recorded' if comp['bodies_whole'] is None else comp['bodies_whole'],
++            'not recorded' if comp['bodies_found'] is None else comp['bodies_found']))
++        print('    held_for_reload=%s' % ('+'.join(str(s) for s in comp['reload']) or '0'))
++        print('    file_references=%d path_bytes=%d content_bytes=%d' % (comp['refs'], comp['ref_paths'], comp['ref_content']))
++        if comp['reads_n'] is None:
++            print('    earlier_file_reads_reentered=not recorded')
++        else:
++            print('    earlier_file_reads_reentered=%d of %d bytes=%d' % (comp['reads_in'], comp['reads_n'], comp['reads_bytes']))
++        print('    summary_bytes=%d' % comp['summary'])
++        print('    other_attachments: %s' % (' '.join('%s=%d' % kv for kv in sorted(comp['types'].items())) or 'none'))
++        request = comp['request']
++        if request is None:
++            print('    next request: not recorded')
++        else:
++            print('    next request: request_bytes=%d system_bytes=%d tools=%d tools_bytes=%d messages_bytes=%d messages_missing=%d messages_kept_from_before=%d' % (
++                request['system'] + request['tools'] + request['messages'], request['system'], request['tools_n'],
++                request['tools'], request['messages'], request['missing'], request['kept']))
++    print('helpers=%d placed_with_no_starting_call=%d' % (len(got['helpers']), got['placed_last']))
++    for number, helper in enumerate(got['helpers'], 1):
++        show_request('helper %d (responses=%d)' % (number, helper['responses']), helper['first'], helper['context'])
++    print('cost per gate (US dollars at list prices)')
++    print('  %-13s %9s %10s %8s %9s %10s %10s' % ('gate', 'responses', 'dollars', 'helpers', 'responses', 'dollars', 'dollars'))
++    print('  %-13s %9s %10s %8s %9s %10s %10s' % ('', 'main', 'main', 'started', 'helper', 'helper', 'row'))
++    sums = [0, Decimal(0), 0, 0, Decimal(0), Decimal(0)]
++    for name in got['names']:
++        row = got['table'][name]
++        if name == 'no verdict' and row['main'] == 0 and row['helper'] == 0 and row['helpers'] == 0:
++            continue
++        a = money(row['main_cost'])
++        b = money(row['helper_cost'])
++        print('  %-13s %9d %10s %8d %9d %10s %10s' % (name, row['main'], a, row['helpers'], row['helper'], b, a + b))
++        sums = [sums[0] + row['main'], sums[1] + a, sums[2] + row['helpers'], sums[3] + row['helper'], sums[4] + b, sums[5] + a + b]
++    print('  %-13s %9d %10s %8d %9d %10s %10s' % ('total', sums[0], sums[1], sums[2], sums[3], sums[4], sums[5]))
++    return {'compacted': len(main['compactions']) > 0, 'bodies': main['loaded'] + main['carried'],
++            'skill_text': skill_text, 'ledger': ledger, 'state': main['state']}
++
++
++def mean(values):
++    return int((Decimal(sum(values)) / Decimal(len(values))).quantize(Decimal(1), rounding=ROUND_HALF_UP))
++
++
++def show_averages(figures):
++    print('=' * 96)
++    print('averages')
++    for label, group in (('sessions with no compaction', [f for f in figures if not f['compacted']]),
++                         ('sessions that compacted', [f for f in figures if f['compacted']]),
++                         ('all sessions', figures)):
++        if not group:
++            print('  %s: n=0' % label)
++            continue
++        print('  %s: n=%d skill_bodies=%d skill_text=%d state_tool_output=%d ledger_total=%d' % (
++            label, len(group), mean([f['bodies'] for f in group]), mean([f['skill_text'] for f in group]),
++            mean([f['state'] for f in group]), mean([f['ledger'] for f in group])))
++
++
++# --------------------------------------------------------------------------------------------
++# Finding sessions
++# --------------------------------------------------------------------------------------------
++def default_dir():
++    home = os.environ.get('USERPROFILE') or os.path.expanduser('~')
++    return os.path.join(home, '.claude', 'projects', re.sub(r'[^A-Za-z0-9]', '-', os.getcwd()))
++
++
++def scan(folder):
++    """Every transcript in a folder: its start and the phases it ran whole."""
++    found = []
++    for path in sorted(glob.glob(os.path.join(glob.escape(folder), '*.jsonl'))):
++        phases = {}
++        start = ''
++        calls = 0
++        try:
++            handle = open(path, encoding='utf-8', errors='replace')
++        except OSError:
++            continue
++        with handle:
++            for line in handle:
++                if start == '' and ('"user"' in line or '"assistant"' in line):
++                    try:
++                        row = json.loads(line)
++                    except ValueError:
++                        row = {}
++                    row = row if isinstance(row, dict) else {}
++                    stamp = row.get('timestamp')
++                    if row.get('type') in ('user', 'assistant') and isinstance(stamp, str) and RE_TIME.match(stamp):
++                        start = stamp
++                if 'record-verdict' not in line or '"assistant"' not in line:
++                    continue
++                try:
++                    row = json.loads(line)
++                except ValueError:
++                    continue
++                message = row.get('message') if isinstance(row, dict) and isinstance(row.get('message'), dict) else {}
++                for block in message.get('content') if isinstance(message.get('content'), list) else []:
++                    given = block.get('input') if isinstance(block, dict) and isinstance(block.get('input'), dict) else {}
++                    if not isinstance(block, dict) or block.get('type') != 'tool_use' or not isinstance(given.get('command'), str):
++                        continue
++                    for call in RE_VERDICT.finditer(given['command']):
++                        calls += 1
++                        gate = RE_GATE.search(call.group(1))
++                        phase = RE_PHASE.search(call.group(1))
++                        if gate is not None and phase is not None and gate.group(1).lower() in GATES:
++                            phases.setdefault(phase.group(1).upper(), set()).add(gate.group(1).lower())
++        whole = sorted(p for p, gates in phases.items() if len(gates) == len(GATES))
++        found.append({'path': path, 'start': start, 'whole': whole, 'calls': calls})
++    return found
++
++
++def main():
++    here = os.path.dirname(os.path.abspath(__file__))
++    parser = argparse.ArgumentParser(description='Measure what a session took in of keel\'s own text, and what each gate cost. Prints numbers only.')
++    parser.add_argument('transcripts', nargs='*')
++    parser.add_argument('--dir', default=None)
++    parser.add_argument('--phase', action='append', default=[])
++    parser.add_argument('--after', default=None)
++    parser.add_argument('--prices', default=os.path.join(here, '..', 'plugins', 'keel-surfaces', 'skills', 'keel-dashboard', 'prices.json'))
++    parser.add_argument('--state-tool', default=r'keel-state\.(?:ps1|py)')
++    args = parser.parse_args()
++
++    try:
++        state_re = re.compile(args.state_tool, re.I)
++    except re.error:
++        sys.stderr.write('--state-tool is not a regular expression.\n')
++        return 2
++    try:
++        rates, search = load_rates(args.prices)
++    except (OSError, ValueError, KeyError):
++        sys.stderr.write('The rate file could not be read: give it with --prices.\n')
++        return 2
++
++    folder = args.dir or default_dir()
++    paths = list(args.transcripts)
++    if args.after is not None or args.phase:
++        if not os.path.isdir(folder):
++            sys.stderr.write('The transcripts folder does not exist: give it with --dir.\n')
++            return 2
++        found = scan(folder)
++        if args.after is not None:
++            if not RE_TIME.match(args.after):
++                sys.stderr.write('--after takes a time such as 2026-01-31T00:00:00Z.\n')
++                return 2
++            later = sorted((f for f in found if f['whole'] and f['start'] > args.after), key=lambda f: f['start'])
++            print('whole-phase sessions started after %s: %d of %d transcripts, of which %d hold a verdict call and %d ran a phase whole'
++                  % (args.after, len(later), len(found), sum(1 for f in found if f['calls']), sum(1 for f in found if f['whole'])))
++            for f in later:
++                print('  start=%s phases=%s file=%s' % (f['start'], ','.join(f['whole']), os.path.basename(f['path'])))
++            return 0
++        for wanted in args.phase:
++            hits = [f['path'] for f in found if wanted.upper() in f['whole']]
++            if not hits:
++                sys.stderr.write('No transcript in the folder ran that phase whole: %d read.\n' % len(found))
++                return 3
++            paths += hits
++
++    if not paths:
++        parser.print_usage(sys.stderr)
++        return 2
++    figures = []
++    for path in paths:
++        if not os.path.isfile(path):
++            sys.stderr.write('A transcript given does not exist.\n')
++            return 2
++        try:
++            figures.append(show(path, session(path, rates, search, state_re)))
++        except Exception:
++            # No traceback: one can carry a value from the transcript.
++            sys.stderr.write('A transcript given could not be read as a session transcript.\n')
++            return 4
++    if len(figures) > 1:
++        show_averages(figures)
++    return 0
++
++
++if __name__ == '__main__':
++    try:
++        code = main()
++    except Exception:
++        # No traceback: one can carry a value from a transcript.
++        sys.stderr.write('The transcripts could not be read.\n')
++        code = 4
++    sys.exit(code)

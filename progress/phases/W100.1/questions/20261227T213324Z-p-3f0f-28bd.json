@@ -1,0 +1,8 @@
+{
+    "question":  "What line endings do the new .py and .jsonl files get?",
+    "answer":  "LF, pinned in .gitattributes beside the other data formats, since autocrlf is on here and both types are unpinned today. Evidence: git check-attr eol printed unspecified for both.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:33:24Z"
+}

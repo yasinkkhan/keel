@@ -1,0 +1,8 @@
+{
+    "question":  "Which key identifies one model response, and which responses are left out?",
+    "answer":  "The dashboard reader\u0027s: message id and request id together, with Claude Code\u0027s own zero-token notes left out. Evidence: with it the prototype prints the dashboard\u0027s dollar total for all six baseline sessions to within a hundredth of a cent, and 61 and 109 responses for the session the spec names.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:33:08Z"
+}

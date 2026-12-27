@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The plan\u0027s cost estimate for the dearest helper probe (0.30 US dollars) was taken from one helper\u0027s first response, which had read part of its start from a cache an earlier helper filled; the plan reviewer found a cold start costs 0.48 to 0.53. Corrected in plan revision 2.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:46:12Z"
+}

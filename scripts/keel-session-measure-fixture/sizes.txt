@@ -1,0 +1,82 @@
+The sizes session.jsonl was built to
+====================================
+
+session.jsonl is a made-up session transcript for scripts/keel-session-measure.py, with one helper
+transcript under session/subagents/. It ran the placeholder phase W4.2 whole. Every size below
+is in bytes and is what the file was built to hold; none was read back from the script.
+
+Run:  python scripts/keel-session-measure.py scripts/keel-session-measure-fixture/session.jsonl
+
+The marker
+----------
+The string KEEL-MARKER-7Q stands in session.jsonl three times: in the operator's message, in the
+input of one tool call (a shell command) and in one tool result (the state tool's). It must not
+appear in the script's output.
+
+The five parts
+--------------
+1. one skill load ............................. 1000   (the tool result 40, the skill body 960)
+2. one skill body carried across a compaction ..  700   (its name and path included)
+3. state tool output ..........................  300   (one status result of 160, ten verdict results of 11,
+                                                       and 30 from a command that only searches the tool's file)
+4. one read of an .md file in a skill's folder .  400
+5. one read of an .md file elsewhere ...........  900
+
+skill_bodies_loaded=1000 skill_loads=1
+skill_bodies_carried=700 carries=1 compactions=1
+skill_file_reads=400 reads=1
+state_tool_output=300 calls=12 of_which_with_the_tool_s_own_lines=270 calls=11
+skill_text=2100     (parts 1, 2 and 4; a script that counted every read prints 3000, one that counted none 1700)
+ledger_total=2000   (parts 1, 2 and 3)
+held_for_reload_not_counted=120
+in_helpers_not_counted: skill_bodies_loaded=0 skill_bodies_carried=0 skill_file_reads=0 state_tool_output=0
+
+The responses
+-------------
+The first response is written as two rows with one id, as Claude Code writes a response that
+holds two blocks, so the file holds 17 response rows for 16 main responses. The helper gave 2.
+
+main_responses=16 helper_responses=2 responses=18 peak_context_tokens=5000 unpriced_responses=0
+
+Each main response is 5000 tokens read from the cache and 100 written out, on claude-fable-5-2:
+0.0050 US dollars at the rate file's prices of 0.20 and 40 a million. Each helper response is 8000
+tokens written to the five-minute cache and 2000 written out, on claude-haiku-5-5 under 100000
+tokens of prompt: 0.0020 at 0.125 and 0.50 a million. If the rate file's prices for those two
+models change, the dollars below change with them and the response counts do not.
+
+gate           main responses   main dollars   helpers started   helper responses   helper dollars   row dollars
+ground                3            0.0150             0                  0             0.0000          0.0150
+investigate           1            0.0050             0                  0             0.0000          0.0050
+plan                  2            0.0100             1                  2             0.0040          0.0140
+implement             2            0.0100             0                  0             0.0000          0.0100
+verify                3            0.0150             0                  0             0.0000          0.0150
+human                 1            0.0050             0                  0             0.0000          0.0050
+enact                 1            0.0050             0                  0             0.0000          0.0050
+record                1            0.0050             0                  0             0.0000          0.0050
+after record          2            0.0100             0                  0             0.0000          0.0100
+total                16            0.0800             1                  2             0.0040          0.0840
+
+The verify gate holds two verdict calls, the first a fail. The compaction falls inside implement.
+The first response after the record gate holds a verdict call for the ground gate of another
+phase, W4.9, which the session did not run whole: it must not move that response to the ground
+row (a table split at every verdict call prints ground 4 and after record 1), and the script
+prints whole_phases=W4.2 other_phases=W4.9.
+
+The compaction
+--------------
+tokens_before=9000 tokens_after=3000 next_response_context_tokens=5000
+skill_bodies_reentered=700 bodies=1 body_bytes=616 whole_in_next_request=1 body_bytes_found_in_next_request=616
+held_for_reload=120
+file_references=1 path_bytes=26 content_bytes=0
+earlier_file_reads_reentered=1 of 2 bytes=400   (the read of part 4 is in the next request, the read of part 5 is not)
+summary_bytes=250
+other_attachments: date=10 other=50   (the second is a type the script holds no name for)
+next request: request_bytes=1611 system_bytes=204 tools=1 tools_bytes=125 messages_bytes=1282 messages_missing=0 messages_kept_from_before=0
+
+The starts
+----------
+first request: request_bytes=637 system_bytes=204 tools=1 tools_bytes=125 messages_bytes=308 messages_missing=0 messages_kept_from_before=0 first_response_context_tokens=5000
+helper 1 (responses=2): request_bytes=192 system_bytes=104 tools=0 tools_bytes=0 messages_bytes=88 messages_missing=0 messages_kept_from_before=0 first_response_context_tokens=8000
+
+A size of strings counts the bytes of every string in the record and no key: the system text of
+200 bytes is counted with its type word "text" (4), a message of 300 with "user" and "text" (8).

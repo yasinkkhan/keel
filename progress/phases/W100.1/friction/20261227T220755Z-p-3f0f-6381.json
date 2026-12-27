@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Verify round 1 failed on a defect outside the check rows: the script printed a compaction\u0027s two token fields as the transcript gave them, so text placed there would be printed. The fixture\u0027s fields are numbers, so the marker check could not see it. Repaired by printing a count or a fixed label, and by ending on a fixed message instead of a traceback.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T22:07:55Z"
+}

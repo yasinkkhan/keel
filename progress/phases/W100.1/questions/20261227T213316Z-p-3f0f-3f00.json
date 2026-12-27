@@ -1,0 +1,8 @@
+{
+    "question":  "How is a response placed at a gate when a gate has several verdict calls, or two verdicts are recorded together?",
+    "answer":  "By the next record-verdict call at or after it, as the spec\u0027s sentence reads. A repair after a failed verify is counted in verify, and a gate whose verdict follows another\u0027s at once owns no response. Both are reported in the record and not corrected. Evidence: the nine rows sum to the main responses in all six sessions.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:33:16Z"
+}
