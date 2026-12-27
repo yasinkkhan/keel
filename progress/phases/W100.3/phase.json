@@ -1,0 +1,22 @@
+{
+    "id":  "W100.3",
+    "ws":  "W100",
+    "scope":  "The files a phase session reads, rebuilt to the layout in a worktree and released: using-keel, keel-orchestrator and keel-run-phase with their five templates and one reference file, no rule lost; every pointer to a moved section still followed; the delivery record no longer copied into the spec; helpers started as the layout says; and the six reports that land in these files answered",
+    "actor":  "agent",
+    "runOrder":  3,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T21:04:41Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:04:41Z"
+}

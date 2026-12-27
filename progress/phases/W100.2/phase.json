@@ -1,0 +1,22 @@
+{
+    "id":  "W100.2",
+    "ws":  "W100",
+    "scope":  "The map and the layout: every section of the skills and templates mapped to the sessions and gates that need it, with what each shortened section loses; a question list with answers for each of the 24 files; the layout of the split, with a byte budget for each file and each kind of session; and the place and drafted text of each of the eleven reports",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T21:04:33Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:04:33Z"
+}

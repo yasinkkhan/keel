@@ -1,0 +1,22 @@
+{
+    "id":  "W100.1",
+    "ws":  "W100",
+    "scope":  "The instrument and the figures before: a measuring script that prints, in numbers only, the skill text and the ledger total a session took in and the cost of each gate; those figures for the six baseline sessions; what re-enters a session after a compaction, read from the three baseline sessions that compacted; and what a helper is started with, measured",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W100.1-prompt.md",
+    "created":  "2026-12-27T21:04:26Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:07:17Z"
+}

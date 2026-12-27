@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 6cdda8c0af539c25
+Inputs hash: e05ddff549df6679
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -53,7 +53,7 @@ E4 - keel has a local web dashboard  (31309 bytes, modified 2026-12-26, sha a43e
 - What the copy learned
 
 ### `plan/epics/E5_design-reassessed-other-models-voice.md`
-E5 - keel's design reassessed, then run on other AI models and by voice  (17960 bytes, modified 2026-12-27, sha cc7e756cb716)
+E5 - keel's design reassessed, then run on other AI models and by voice  (19687 bytes, modified 2026-12-27, sha df45b277ae29)
 - 1. What "done" means for this epic
 - 2. Scope boundary
 - 3. Inventory - what exists that this must account for
@@ -64,6 +64,24 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (17960 
 - 8. Session log
 
 ## spec
+
+### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
+W100 - What every session carries, cut down  (62743 bytes, modified 2026-12-27, sha 42a847498937)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W100.1 - the instrument and the figures before
+- Phase W100.2 - the map and the layout
+- Phase W100.3 - the phase session's files, rebuilt and released
+- Phase W100.4 - the planning and closing files, the templates, the descriptions, released
+- Phase W100.5 - the figures after
+- Delivery record - W100.0 (appended 2026-12-27, from `progress/phases/W100.0/artifacts/delivery-record.md`)
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
 
 ### `plan/workstreams/W101_open-signals-triaged-again.md`
 W101 - The open signals triaged again: each judged against keel 0.99.0, the dashboard request weighed first  (34257 bytes, modified 2026-12-08, sha 1dd1e4e75126)
@@ -256,6 +274,17 @@ W99 - The state tool, its hooks and its hand-offs fixed  (69558 bytes, modified 
 - 9. Was it worth it
 
 ## prompt
+
+### `plan/prompts/W100.1-prompt.md`
+W100.1 - the instrument and the figures before  (11270 bytes, modified 2026-12-27, sha a3f338ffa72d)
+- Start here
+- What this phase changes
+- Checks this phase must pass
+- What is already true
+- Out of scope for this phase
+- The enact step
+- The delivery record
+- Do not
 
 ### `plan/prompts/W101.1-prompt.md`
 W101.1 - The open signals triaged again  (20203 bytes, modified 2026-12-08, sha 071c3d0378eb)

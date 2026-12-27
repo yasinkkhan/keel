@@ -1,0 +1,53 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-27T21:02:27Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "act-log.md":  "fd71bf09a3eb3b480a26c19de5c2bbda1ec0ae2cba7a5ef46769c25e3cf27a95",
+                                   "plan.md":  "f727713d2f7f285e5c6d6c9bc494cb3da8866f3c20a81620761ec9886f4b79c6",
+                                   "verify-report.md":  "031af303563222cef144d773d943e0dd3274f7b7c2a9b81ec3f5cfa8ef4214e8",
+                                   "investigation.md":  "e0ad35e1f89ba5ed7c40d5529a744f8237e8b6c3c31941213857202afb62a094",
+                                   "grounding.md":  "8b6e66e3a39edce554b6f065b1e2abd9dbf249f2ae798b3fb6a37fb78909836e"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "acea80390cc1b363886ac58d5b0d3460205712a4",
+                                      "count":  19,
+                                      "digest":  "136a98dd0023dd5b7ca7034038843b822bf4a180dfafde5936bc58becadc57c5",
+                                      "files":  {
+                                                    "progress/phases/W100.0/gates/investigate/20261227T201857Z-p-3f0f-5882.json":  "a5d1a5bd6a2e7889732c119962bc76ff3e17b9cd",
+                                                    "progress/phases/W100.0/artifacts/plan.md":  "4968ca2f19e4ccd3ccc7b8e8434fb5cf6f442ab5",
+                                                    "progress/phases/W100.0/questions/20261227T201833Z-p-3f0f-3bf4.json":  "13144943413eb22a19211b949d901002fa76ae6a",
+                                                    "progress/phases/W100.0/artifacts/verify-report.md":  "3f1e7466fb46bc033cfb5e0ac965022c32b736fb",
+                                                    "progress/phases/W100.0/questions/20261227T201841Z-p-3f0f-3738.json":  "fb0ac9fb35e18a1b6704b0dc884b7bd4eaa5a7ef",
+                                                    "progress/phases/W100.0/artifacts/act-log.md":  "4c30cf4bd57e780737fcc9b83b7575596a09e33f",
+                                                    "progress/phases/W100.0/questions/20261227T201849Z-p-3f0f-1c99.json":  "512c041e3050821bec5a671915ed12bf75f0717c",
+                                                    "progress/phases/W100.0/artifacts/grounding.md":  "2e0eeb610367d5e44b606f3d968bd0de02ac4942",
+                                                    "progress/phases/W100.0/friction/20261227T203648Z-p-3f0f-4cfd.json":  "9eecb7e6709b59c22cdb732626187a27e8f8ae97",
+                                                    "progress/phases/W100.0/gates/ground/20261227T201721Z-p-3f0f-79e7.json":  "afe7d98f7e539a9ac5043047b35b310bd4c443db",
+                                                    "progress/phases/W100.0/run.json":  "f69fe741b3c3d21d1039e5d727c23b123ab34e78",
+                                                    "progress/phases/W100.0/friction/20261227T203704Z-p-3f0f-1b02.json":  "2a00aa64ce9ca0db62183ed559aa542f96505495",
+                                                    "plan/epics/E5_design-reassessed-other-models-voice.md":  "925d9f99b05affbfe3f4b5f0bd2a05348691144b",
+                                                    "plan/workstreams/W100_what-every-session-carries-cut-down.md":  "cedbf2f336bb999f75a2626dc6d12cca750cce07",
+                                                    "progress/phases/W100.0/gates/plan/20261227T205403Z-p-3f0f-3426.json":  "e0f8e7262ed5ac50dab3fa3e2ad860dbf1820e59",
+                                                    "progress/phases/W100.0/friction/20261227T203656Z-p-3f0f-1d98.json":  "c79b020566c67bb74323a0d70df10295aa6346eb",
+                                                    "progress/phases/W100.0/gates/implement/20261227T205432Z-p-3f0f-5014.json":  "a380015fd9dc03dcdb559ca130e19748b4bdeba4",
+                                                    "progress/phases/W100.0/questions/20261227T201825Z-p-3f0f-7958.json":  "8e183e15bd322d833ce3f93553cdbe243659614b",
+                                                    "progress/phases/W100.0/artifacts/investigation.md":  "1d3ab08b77e3510401a6738722d5d474696f8079"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:02:27Z"
+}

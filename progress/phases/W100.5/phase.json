@@ -1,0 +1,25 @@
+{
+    "id":  "W100.5",
+    "ws":  "W100",
+    "scope":  "The figures after: the skill text, the ledger total and the cost of each gate for the first three whole-phase sessions started after the second release, set beside the figures before; the size of what those three phases wrote; the verdict on the pass mark; and the table of cost per gate handed to epic E5",
+    "actor":  "agent",
+    "runOrder":  5,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T21:04:58Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+                  {
+                      "id":  "W110",
+                      "at":  "2026-12-27T21:04:58Z"
+                  }
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:04:58Z"
+}

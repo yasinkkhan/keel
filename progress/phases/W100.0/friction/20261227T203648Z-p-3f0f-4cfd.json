@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 16 findings, 3 in a measured fact (the state tool output a session carries is 120,881 bytes in the three recent sessions and not the 87,131 mean, so the cut needed is about 53 percent and not 43; measure A swings from 175,464 to 702,388 by whether a session compacted; report S0209 is not marked open by the listing, which marks it as filed elsewhere). 8 are gaps or defects for the implementer, 5 go to the operator: the last phase needing W110 against epic decision D10, whether a declined report counts as resolved, reading the frozen records against charter decision C1, the skills being live from the working tree during a build, and the size of the first phase.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:36:48Z"
+}

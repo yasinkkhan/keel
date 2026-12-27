@@ -1,0 +1,22 @@
+{
+    "id":  "W100.4",
+    "ws":  "W100",
+    "scope":  "The files a planning or closing session reads, rebuilt to the layout in a worktree and released: the eight other skills and their seven templates, no rule lost; shorter spec and prompt templates; all eleven skill descriptions shortened, with a routing probe; and the five remaining reports answered",
+    "actor":  "agent",
+    "runOrder":  4,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T21:04:49Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T21:04:49Z"
+}

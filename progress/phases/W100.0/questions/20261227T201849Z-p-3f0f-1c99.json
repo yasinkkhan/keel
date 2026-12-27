@@ -1,0 +1,8 @@
+{
+    "question":  "Does the ledger measure still mean something once a skill is split into files?",
+    "answer":  "Not alone: reads of a split skill\u0027s files are not counted by it. The spec adds a second measure that counts them, a tightening the ledger allows this planning.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:18:49Z"
+}

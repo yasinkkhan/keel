@@ -1,0 +1,8 @@
+{
+    "question":  "Can a session transcript be split at the gates, for a table of cost per gate?",
+    "answer":  "Yes. A probe over the six baseline transcripts found a record-verdict call for each of the eight gates in every one, and a usage record on every model response.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:18:41Z"
+}

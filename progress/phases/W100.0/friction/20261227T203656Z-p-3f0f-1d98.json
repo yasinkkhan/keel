@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The spec draft stated that the signals listing marks all eleven reports open; it marks ten with the open mark and S0209 with the filed-elsewhere mark, which does not change on resolution. Found by the plan reviewer, not by this session, which had read the mark on the line and not what it meant.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:36:56Z"
+}

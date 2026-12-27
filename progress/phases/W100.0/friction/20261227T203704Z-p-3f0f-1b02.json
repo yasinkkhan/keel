@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The spec draft argued its byte ceilings from the six-session mean of state tool output (87,131) without reading the per-session figures, which show the three recent sessions at 120,881; the ceilings as drafted could all be met and the ledger threshold still missed. Found by the plan reviewer from the advisor\u0027s own output file.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:37:04Z"
+}

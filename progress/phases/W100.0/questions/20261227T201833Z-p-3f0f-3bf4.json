@@ -1,0 +1,8 @@
+{
+    "question":  "Does W100 change the state tool to shorten its output?",
+    "answer":  "No. The E5 ledger gives short output to W110, which rewrites the tool; W100 leaves it alone and reaches the threshold from skill text.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T20:18:33Z"
+}
