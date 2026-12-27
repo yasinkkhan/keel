@@ -1,0 +1,8 @@
+{
+    "question":  "Is keel\u0027s own skill text a material share of a session\u0027s context, or is the context mostly working output?",
+    "answer":  "Material: 15.9 percent of bytes entering the main conversation are skill bodies, up to 22.9 percent with bodies carried across compaction, measured by advisor 1 over six whole-phase transcripts whose parser agreed exactly with keel\u0027s session summaries.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T17:35:58Z"
+}

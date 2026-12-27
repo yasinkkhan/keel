@@ -1,0 +1,23 @@
+{
+    "id":  "W109.1",
+    "ws":  "W109",
+    "scope":  "Assess keel\u0027s design against today\u0027s tools: measure what the gates, skills, hooks, records and hand-offs cost in tokens and what each buys, and mark each part keep, adapt or drop with a reason; investigate what running on other AI models (Grok, Gemini, ChatGPT, open-source models; Claude the default) and use by voice from a phone (speech in, keel running elsewhere on the subscription account, spoken notices sent back) each need; weigh in the planned W100 (skills sized to their readers); put the open questions to the operator; then decompose epic E5 into its workstreams, debt removal ahead of the new features",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T17:24:25Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T17:24:25Z"
+}

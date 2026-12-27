@@ -1,0 +1,20 @@
+{
+    "id":  "E5",
+    "role":  "epic",
+    "title":  "keel\u0027s design reassessed, then run on other AI models and by voice",
+    "parent":  "",
+    "goals":  [
+                  "G1",
+                  "G2",
+                  "G5"
+              ],
+    "groups":  "an assessment of keel\u0027s design (the gates, what context is kept and passed between sessions, what it costs in tokens) with the redesign and debt removal it decides; support for AI models other than Claude; and use by voice from a phone, with spoken notices sent back",
+    "created":  "2026-12-27T17:24:10Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T17:24:10Z"
+}

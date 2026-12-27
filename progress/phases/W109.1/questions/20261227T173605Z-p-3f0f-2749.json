@@ -1,0 +1,8 @@
+{
+    "question":  "Can Claude Code itself be the route to Grok, Gemini, ChatGPT or open-source models?",
+    "answer":  "No: Anthropic\u0027s gateway page, read by advisor 2 on 2026-12-27, says it does not support routing Claude Code to non-Claude models, and a gateway credential stops the subscription being used. Other models mean other harnesses, five of which read the same skill format.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T17:36:05Z"
+}
