@@ -27,6 +27,12 @@ over the session, 8,264,918 in all. Byte shares, not token shares.
 | Messages from the operator and from helpers | 2.3% |
 | Helper reports returned to the main session (23) | 0.3% |
 
+In bytes, the rows keel's own text makes up: skill bodies loaded 1,313,040; skill bodies carried
+across a compaction 576,599; state tool output 522,784, which is 473,994 from commands that ran the
+state tool alone and 48,790 from commands that ran it together with a suite; suites and the commit
+check alone 440,073. (Added after verify round 1, from the advisor's `out.txt`, so that a figure
+the plan cites is in a committed file.)
+
 Other findings from the same run:
 
 - Every session starts at 64 to 71 thousand tokens of context before any work.
@@ -118,7 +124,31 @@ state tool, a headless mode a server can drive, and installation from a git repo
 - The skills name subagents 29 times and Claude-only tool names 5 times across all skill and
   template files (`grep -o -iE`, case folded; a count of occurrences, not lines).
 
-## 6. Questions resolved without asking, and what is left for the operator
+## 6. Each part of the design: keep, adapt or drop
+
+Added 2026-12-27 after the plan review found the marks missing. The figures are the ones in
+sections 1, 2 and 5 and in `grounding.md`; where a part has no figure of its own, the row says so.
+
+| Part | Mark | What it costs, as measured | Reason |
+|---|---|---|---|
+| One writer of state that refuses by exit code | keep the design, adapt the program | 6.3% of main-conversation bytes; about 0.68 s for its simplest call and about 10.8 s for `status` on this machine | The rule that the file outranks the conversation is what lets a fresh session resume. The program is one 10,824-line file bound to Windows; the operator chose a rewrite (plan, D2) |
+| The eight gates, the same for every phase | keep, and measure | Not measured per gate | Nothing measured says which gate pays least. The operator chose to measure first (plan, D1) |
+| One fresh session per phase | keep, decide with the gates | Median 262 responses, median peak 364 thousand tokens, 16 of 48 sessions compacted | The cost follows context size times responses, and both come from running eight gates in one session; that is the same decision as the gates |
+| Fresh helpers: plan reviewer, verifier, advisors | keep, adapt how they start | 36% of list-price cost; 30.6% of what enters a helper is injected listings and instructions; each returns about 1 KB | The independent read is the design's main check and its reports are already small. What a helper is started with is the reducible part |
+| Skills | adapt | 15.9% of main bytes, up to 22.9% with bodies carried across a compaction; the dispatcher's 97 KB body is the largest item in every session and was loaded three times in one | The largest single reducible item. A session needs the part for its own stage, not the whole |
+| Specs, phase prompts and gate records | adapt | Specs average 51 KB (12 specs, 614,530 bytes) and grow as delivery records are appended; prompts average 13.7 KB (31, 424,578 bytes); a phase writes a median 47 KB of artifacts; reads under `plan/` are 3.7% of main bytes and 3.8% of helper bytes | Each is read whole by the main session and again by each helper. The appended delivery records are the clearest candidate to become a pointer |
+| Instruction files loaded in every session | adapt | 2.9% of main bytes and 5.7% of helper bytes; 30,163 bytes on disk | About a third is rules against Windows PowerShell and Git Bash hazards, which the rewrite may retire; which ones is not measured |
+| Repo hooks: rule hints, plugins gate, session start | keep | Rule hints 1.4% of main bytes, session-start output 0.5%; the gate prints only when it refuses | Small, and each answers a failure on record. The hints' share may fall with the rewrite; not measured |
+| Hand-offs | keep | 16 files, 21,811 bytes in all | Negligible cost, and they carry the one boundary the state cannot |
+| Just-in-time phase prompts | keep | Counted under specs and prompts above | Written by the session that saw the previous phase deliver, which is why they are accurate |
+| The dashboard and its runner | keep | Not part of a session's context | The runner is what a voice bridge would call |
+| Signals and their triage | keep | Not measured in this phase | Outside the ask; nothing found against it |
+
+Nothing is marked drop. No part was measured as paying nothing, and the two outright removals the
+figures point at (a skill body loaded a second and third time, delivery records copied into specs)
+are inside parts marked adapt.
+
+## 7. Questions resolved without asking, and what is left for the operator
 
 Resolved from evidence, logged with `open-question`: that skill text is a large share of context
 (advisor 1); that Claude Code cannot be the route to other models (advisor 2, Anthropic's page);

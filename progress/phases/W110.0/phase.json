@@ -1,0 +1,23 @@
+{
+    "id":  "W110.0",
+    "ws":  "W110",
+    "scope":  "Plan W110 - The state tool rewritten: cross-platform, in modules, short output, a structured interface assessed first",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T19:50:29Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:50:29Z"
+}

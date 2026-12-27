@@ -1,0 +1,30 @@
+{
+    "id":  "W109.2",
+    "ws":  "W109",
+    "scope":  "Decide the three areas of epic E5 that waited for a result: the gates and session shape, from W100\u0027s cost per gate; more AI tools and deeper support, from W111\u0027s verified run; and the rest of keel\u0027s PowerShell, from W110\u0027s rewrite",
+    "actor":  "agent",
+    "runOrder":  2,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T19:50:51Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+                  {
+                      "id":  "W100",
+                      "at":  "2026-12-27T19:50:51Z"
+                  },
+                  {
+                      "id":  "W111",
+                      "at":  "2026-12-27T19:50:51Z"
+                  }
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:50:51Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The first run of six approved registration commands failed and wrote nothing: a PowerShell helper function in the session splatted its arguments, which split each comma-separated list (goals, needs, order) into separate arguments. Re-run with each list quoted as one string.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:52:12Z"
+}

@@ -21,7 +21,8 @@ controls weighed in") is planned, unstarted, and holds eleven confirmed reports 
 `record/W101/W101.1-triage.md` (S0174, S0176, S0177, S0179, S0180, S0181, S0182, S0190, S0202, S0207,
 S0209). Sizes by `wc -c`: the eleven `SKILL.md` files total 295,445 bytes, of which
 `keel-orchestrator/SKILL.md` is 97,944, `keel-plan-workstream` 43,405, `keel-run-phase` 40,064 and
-`keel-close-workstream` 26,872; the thirteen templates and one reference file total 84,282;
+`keel-close-workstream` 26,872; the twelve templates and one reference file total 84,283
+(corrected after verify round 1; first written as thirteen and 84,282);
 `DESIGN-CHARTER.md` is 46,947, `CONTRIBUTING.md` 17,785, `CLAUDE.md` with the two rule files 30,163.
 `keel-state.ps1` is 644,749 bytes and 10,824 lines, one file; the sixteen `scripts/test-*.ps1`
 suites total about 1.85 MB. Per-phase artifacts under `progress/phases/*/artifacts`: 46 phases,

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 11 findings, 1 in a measured fact (the needs: 129 mentions of the state tool across the skills were not weighed when W110 was given no need). 4 defects in how checks C1, C2 and C4 and the index rebuild were written, 4 gaps (the keep, adapt or drop marks, the open-workstreams question, the unstated decisions, W100.0\u0027s scope), 2 for the operator: the staged features against the fuller-builds decision of 2026-12-26, and voice sending project content off the machine.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T18:47:47Z"
+}

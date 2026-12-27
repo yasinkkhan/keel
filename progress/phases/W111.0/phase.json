@@ -1,0 +1,23 @@
+{
+    "id":  "W111.0",
+    "ws":  "W111",
+    "scope":  "Plan W111 - Keel\u0027s skills made tool-neutral, and OpenAI\u0027s Codex CLI supported by hand",
+    "actor":  "agent",
+    "runOrder":  0,
+    "repos":  [
+
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-27T19:50:36Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "kind":  "plan",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:50:36Z"
+}

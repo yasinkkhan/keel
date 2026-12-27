@@ -1,7 +1,7 @@
 {
     "id":  "W100",
     "role":  "workstream",
-    "title":  "The skills sized to their readers, with the rules for checks and controls weighed in",
+    "title":  "What every session carries, cut down: the skills sized to their readers with the rules for checks and controls weighed in, lighter records, lean helpers, and each gate\u0027s cost measured",
     "parent":  "",
     "goals":  [
                   "G2",
@@ -9,12 +9,12 @@
               ],
     "status":  "PLANNED",
     "created":  "2026-12-03T13:11:30-05:00",
-    "revisedAt":  null,
+    "revisedAt":  "2026-12-27T19:49:43Z",
     "closedAt":  null,
     "abandonedReason":  null,
     "abandonedAt":  null,
-    "order":  5,
+    "order":  2,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-03T13:11:41-05:00"
+    "at":  "2026-12-27T19:51:05Z"
 }

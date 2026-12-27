@@ -1,0 +1,20 @@
+{
+    "id":  "W110",
+    "role":  "workstream",
+    "title":  "The state tool rewritten: cross-platform, in modules, short output, a structured interface assessed first",
+    "parent":  "E5",
+    "goals":  [
+                  "G1",
+                  "G5"
+              ],
+    "status":  "PLANNED",
+    "created":  "2026-12-27T19:50:29Z",
+    "revisedAt":  null,
+    "closedAt":  null,
+    "abandonedReason":  null,
+    "abandonedAt":  null,
+    "order":  3,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:51:05Z"
+}

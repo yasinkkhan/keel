@@ -10,13 +10,16 @@
     "due":  null,
     "promptPath":  "plan/prompts/W107.2-prompt.md",
     "created":  "2026-12-26T17:00:06Z",
-    "revisedAt":  null,
+    "revisedAt":  "2026-12-27T19:50:58Z",
     "owner":  "p-3f0f",
     "needs":  [
-
+                  {
+                      "id":  "W112",
+                      "at":  "2026-12-27T19:50:58Z"
+                  }
               ],
     "continues":  null,
     "by":  "p-3f0f",
     "machine":  "m-a1dfa0e0",
-    "at":  "2026-12-27T07:04:06Z"
+    "at":  "2026-12-27T19:50:58Z"
 }

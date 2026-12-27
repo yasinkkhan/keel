@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: 6 findings, 3 in a measured fact: the trimming baseline left out 48,790 bytes of state tool output that its stated source counts (402 KB, not 394), and its byte figures were in no committed file; the templates are twelve, not thirteen, at 84,283 bytes; the 364-thousand median peak is over all 48 sessions, not whole-phase ones. 3 in prose: the manifest names differ from the titles to be registered, W110\u0027s title states an interface that is only to be assessed, and the operator\u0027s second answer was quoted without its first clause.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T19:32:05Z"
+}

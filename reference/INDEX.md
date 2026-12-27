@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 5fb35a2bdb7bc3b2
+Inputs hash: 6cdda8c0af539c25
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -51,6 +51,17 @@ E4 - keel has a local web dashboard  (31309 bytes, modified 2026-12-26, sha a43e
 - What the copy gained
 - What the first report listed as not built
 - What the copy learned
+
+### `plan/epics/E5_design-reassessed-other-models-voice.md`
+E5 - keel's design reassessed, then run on other AI models and by voice  (17960 bytes, modified 2026-12-27, sha cc7e756cb716)
+- 1. What "done" means for this epic
+- 2. Scope boundary
+- 3. Inventory - what exists that this must account for
+- 4. Decomposition ledger
+- 5. Workstream manifest
+- 6. Decisions
+- 7. Open questions
+- 8. Session log
 
 ## spec
 
@@ -607,6 +618,11 @@ Handoff - close-w92-unowned-in-status-reads-the-frozen-fri  (1357 bytes, modifie
 
 ### `plan/handoffs/p-3f0f-close-w99-keel-close-workstream.md`
 Handoff - close-w99-keel-close-workstream  (1232 bytes, modified 2026-12-06, sha c5a90169a559)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w100-0-the-planning-phase-of-w100-what-every.md`
+Handoff - run-w100-0-the-planning-phase-of-w100-what-every  (1314 bytes, modified 2026-12-27, sha 4c88348b3b61)
 - Next
 - Why this is next
 
