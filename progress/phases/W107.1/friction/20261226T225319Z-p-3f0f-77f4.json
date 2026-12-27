@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 4 triggered by verify: 2 findings, 1 deciding: SKILL.md (C10) says twice that every request without the key is refused, where the page\u0027s own four static files are served without it; older than this phase. The other: the box for a session with no phase is also absent where a project\u0027s state could not be read. None in a measured count; rounds 1 and 2\u0027s repairs held.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T22:53:19Z"
+}

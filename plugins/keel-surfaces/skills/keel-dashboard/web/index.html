@@ -12,13 +12,15 @@
   <button id="menu-toggle" type="button" aria-controls="menu" aria-expanded="true">Hide projects</button>
   <button id="refresh" type="button" title="Read each project's git remote now, instead of at the next minute">Read remotes now</button>
   <span id="status" role="status">starting</span>
+  <label id="scheme-choice">Colours <select id="scheme" autocomplete="off"></select></label>
 </header>
 <div id="layout">
   <nav id="menu" aria-label="Projects"></nav>
   <main id="main">
     <section id="choices" aria-label="What a session started here runs with"></section>
     <section id="home">
-      <h2>Needs you</h2>
+      <div id="new-project"></div>
+      <h2 id="needs-head">Needs you</h2>
     </section>
     <section id="project" hidden></section>
   </main>

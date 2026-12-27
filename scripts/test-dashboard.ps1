@@ -4,7 +4,7 @@
 
     WHY THIS EXISTS. The dashboard is a local web server that reads every project through the state
     tool and shows, in a browser, the projects and one list of what needs the operator. It must
-    listen on the loopback address only, refuse any request without its per-start key, show exactly
+    listen on the loopback address only, refuse any request for data without its per-start key, show exactly
     what the state tool reports, follow a change within seconds, take the remote reading once a
     minute and on its button, show every text as text, keep no copy of project data in the
     browser's cache, and write nothing of its own while it is only read. Its page starts Claude Code
@@ -62,7 +62,9 @@
            among them / a delivered need leaves the reasons
       C6   phases another person owns say so, a machine registered as no one is told, and every
            control that names starting stands in an item's box, where the server's answer is that it
-           can start / the own name carries "(you)", and a planted Start with a click listener is found
+           can start, or in a box for the operator's own text, one for a new project and one on the page of
+           a project where the server would start such a session / the own name carries "(you)", and a
+           planted Start with a click listener is found
       C9   this person's next and the other person's are marked as the report names them / the mark
            moves when the next phase is delivered
       C10  the marker as text in a tree line, a lane block and the panel / an element the page
@@ -119,7 +121,7 @@
            session of two workstreams is in both and its cost split
       S6   a phase's cost is the sum of its shares; phases and the project's own share add to all
            records; list price, the rates' source and date said / a cost partly unpriced says so
-      S7   while the reader takes 20 s the overview answers within 2 s and both state-tool reads run;
+      S7   while the reader takes 40 s the overview answers within 2 s and both state-tool reads run;
            the reader is not run again while no transcript moves / one moved line runs it once, and no
            sooner than a minute after the last
       S8   a finished phase with no session here stands on the day of its last verdict and says so, an
@@ -171,6 +173,23 @@
            and in order; an image alone; a real paste; each limit refused and said; kept when sending
            fails; none with Proceed or with an answer; none in a file of the browser / at each limit
            they are taken, a message without one holds none, a text beside an image is the paste
+    THE HOME PAGE AND THE SCHEMES, a seventh server session (-Only home) over four projects of its own, and
+    one server more with no project at all:
+      C1   a project is moved by its grip, over a redraw meanwhile, and by the arrow keys, the focus staying
+           on it; Escape leaves it; the order outlives a restart, a new project first / with none saved the
+           state tool's
+      C2   an archived project stands in a folded part, its entries on the home list under a label, over a
+           reload; Restore puts it back, and nothing in it changed / the others have no label
+      C3   the box on a project's page keeps text, caret and focus over a redraw, sends the text and the
+           image as given, lists the session, and warns of an open one / Leave it starts none
+      C4   a text that is an item's message is refused there with where to press, and stays in the box
+      C5   after a restart the sessions under both boxes say what they were doing, reopen in their own
+           folder, or say why not / none under another project's
+      C7   the New project button opens its box; each start has an empty folder of its own; one that waits
+           is on the home list / with projects the home list stands as before, with none only the box shows
+      C8   in each scheme every text on ten views is 4.5 to 1 on its ground and every mark that says something
+           3 to 1; the choice outlives a reload and a restart; as this computer follows the browser; no
+           colour is written outside the schemes / a text in its ground's colour, a planted colour
     Rows named HARNESS- check the fixtures and the instruments and pass whatever server runs; a row
     named <check>-case- needs the dashboard to pass; a <check>-control- row may pass without it.
 
@@ -178,7 +197,7 @@
     which transcripts the server opens (scripts/test-dashboard-runner.ps1 holds that); the reader
     stopped after 600 s;
     a linked worktree's transcripts; that a redraw keeps the list's place and open details;
-    browsers other than Edge; how the page looks beyond the rows L6, L7 and L8, the
+    browsers other than Edge; how the page looks beyond the rows L6, L7, L8 and C8, the
     lanes' arrows among it (their count and ends are read, their drawing is not); the server's own search for
     keel-state.ps1 when -StateTool is not given; opening a browser without -NoBrowser; HEAD
     requests; what a real project shows, which is read in real use, not here; the installed Claude
@@ -203,13 +222,13 @@
     where a row needs it, and otherwise runs the reader beside the server under test. A third, given as
     -Claude to every server that takes it, stands for claude.exe: the C# program in the source of
     scripts/test-dashboard-runner.ps1, read out of that file and compiled here. A DECLARED coupling: a
-    value or word renamed there stops the fifth and the sixth session.
+    value or word renamed there stops the fifth, the sixth and the seventh session.
 
     Run it:
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard.ps1
       ... -List                    every row, passing rows included
-      ... -Only pages|list|talk|stop   the first three sessions, the fourth, the fifth or the sixth, so
-                                   that the four can run at once
+      ... -Only pages|list|talk|stop|home   the first three sessions, the fourth, the fifth, the sixth
+                                   or the seventh, so that the five can run at once
       ... -AgainstServer <path>    run against another keel-dashboard.ps1 laid out as the skill is
                                    (its web folder beside its wrappers folder); for a mutation pass.
                                    Human-invoked, not on the push path.
@@ -223,7 +242,7 @@
 param(
     [switch]$List,
     [string]$AgainstServer = '',
-    [ValidateSet('', 'pages', 'list', 'talk', 'stop')][string]$Only = ''
+    [ValidateSet('', 'pages', 'list', 'talk', 'stop', 'home')][string]$Only = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -984,9 +1003,10 @@ JSON.stringify((function () {
 # listener of its own, or one carrying an action attribute, whose own text names starting; the text of a
 # live element inside another is the inner one's. The page's own start controls stand in 'offers', by
 # the place and the item of their box; 'boxes' is every such box, with the reasons it and its line give.
+# Those of the boxes for the operator's own text stand in 'starters', by kind and project.
 $DhStartExpr = @'
 JSON.stringify((function () {
-  var hits = []; var offers = []; var els = document.querySelectorAll('*'); var kinds = ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown'];
+  var hits = []; var offers = []; var starters = []; var els = document.querySelectorAll('*'); var kinds = ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown'];
   var live = new Set();
   function attr(e, a) { return e.getAttribute(a) || ''; }
   for (var i = 0; i < els.length; i++) {
@@ -1005,7 +1025,10 @@ JSON.stringify((function () {
       var t = own(e) + ' ' + (e.value || '') + ' ' + attr(e, 'title') + ' ' + attr(e, 'aria-label');
       if (/\bstart\b/i.test(t) || e.matches('.act-start')) {
         var box = e.matches('button.act-start') && e.closest('.act[data-can="1"]');
+        var own2 = e.matches('button.starter-go') && e.closest('.starter');
         if (box) { offers.push(attr(box, 'data-place') + '|' + attr(box, 'data-item')); }
+        else if (own2 && attr(own2, 'data-can') === '1') { starters.push(attr(own2, 'data-kind') + '|' + attr(own2, 'data-ref')); }
+        else if (own2 && !e.getClientRects().length) { continue; }
         else { hits.push(e.tagName + (e.id ? '#' + e.id : '') + ': ' + t.replace(/\s+/g, ' ').substring(0, 60)); }
       }
     }
@@ -1020,7 +1043,7 @@ JSON.stringify((function () {
     }
     return { place: attr(b, 'data-place'), project: attr(b, 'data-ref'), item: attr(b, 'data-item'), can: attr(b, 'data-can'), how: attr(b.querySelector('.act-start') || b, 'data-how'), word: (b.querySelector('.act-start') || { textContent: '' }).textContent, why: why.sort().join(' ') };
   });
-  return { hits: hits, offers: offers, boxes: boxes, scanned: els.length };
+  return { hits: hits, offers: offers, starters: starters, boxes: boxes, scanned: els.length };
 })())
 '@
 
@@ -1028,18 +1051,22 @@ JSON.stringify((function () {
 # one line per fault. A project's view must hold a box for each unfinished phase in the list, the tree
 # and the lanes, one for each item named next, and one in the tree for each workstream to close or
 # plan; the home view one per phase at the human gate. A control stands exactly where the server would
-# start the item, and what is in the way, as the server says it, on the box or its line.
+# start the item, and what is in the way, as the server says it, on the box or its line. A start of the
+# operator's own text stands in the home page's box, and in that of the project shown where the server
+# would make one.
 function Get-DhStartFaults {
     param($DhSrv, $DhShown, [string]$DhName = '')
     $dhHead = @{ 'X-Keel-Key' = $DhSrv.Key }
     $dhBad = @(@($DhShown.hits) | Where-Object { $_ } | ForEach-Object { "names starting: $_" })
     $dhWant = @{}
+    $dhFree = @('new|')
     if ($DhName -eq '') {
         $dhDoc = (Invoke-DhHttp 'GET' ($DhSrv.Base + '/api/overview') $dhHead).Body | ConvertFrom-Json
         foreach ($dhP in @($dhDoc.projects)) { foreach ($dhH in @(Get-DhProp $dhP 'human' @())) { $dhWant["home|$($dhP.ref)|$($dhH.id)"] = Get-DhProp $dhH 'start' $null } }
     }
     else {
         $dhDoc = (Invoke-DhHttp 'GET' ($DhSrv.Base + '/api/project?name=' + $DhName) $dhHead).Body | ConvertFrom-Json
+        if ([bool](Get-DhProp (Get-DhProp $dhDoc 'box' $null) 'can' $false)) { $dhFree += "plain|$($dhDoc.ref)" }
         $dhM = $dhDoc.model
         $dhAll = @{}
         foreach ($dhU in @($dhM.unfinished)) {
@@ -1053,6 +1080,8 @@ function Get-DhStartFaults {
         foreach ($dhO in @(Get-DhProp $dhM 'unowned' @())) { $dhNx += "$($dhO.kind) $($dhO.id)" }
         foreach ($dhI in $dhNx) { $dhWant["next|$($dhDoc.ref)|$dhI"] = $(if ($dhAll.ContainsKey($dhI)) { $dhAll[$dhI] } else { $null }) }
     }
+    $dhHasFree = @(Get-DhProp $DhShown 'starters' @())
+    if ((@($dhHasFree | Sort-Object) -join ' ') -cne (@($dhFree | Sort-Object) -join ' ')) { $dhBad += "boxes for a text of one's own: [$($dhHasFree -join ' ')], wanted [$($dhFree -join ' ')]" }
     foreach ($dhKey in @($dhWant.Keys | Sort-Object)) {
         $dhAt = $dhKey -split '\|', 3
         $dhBox = @(@($DhShown.boxes) | Where-Object { $_.place -ceq $dhAt[0] -and $_.project -ceq $dhAt[1] -and $_.item -ceq $dhAt[2] })
@@ -1579,7 +1608,7 @@ function Invoke-DhClick {
 
 function Send-DhKey {
     param($DhEdge, [string]$DhKey)
-    $dhKeys = @{ Enter = @('Enter', 13, "`r"); Space = @(' ', 32, ' '); Escape = @('Escape', 27, '') }
+    $dhKeys = @{ Enter = @('Enter', 13, "`r"); Space = @(' ', 32, ' '); Escape = @('Escape', 27, ''); ArrowUp = @('ArrowUp', 38, ''); ArrowDown = @('ArrowDown', 40, '') }
     $dhD = $dhKeys[$DhKey]
     $dhP = @{ type = $(if ($dhD[2]) { 'keyDown' } else { 'rawKeyDown' }); key = $dhD[0]; code = $DhKey; windowsVirtualKeyCode = $dhD[1] }
     if ($dhD[2]) { $dhP.text = $dhD[2] }
@@ -2641,6 +2670,14 @@ JSON.stringify((function () {
 '@
 function Get-DhTalk { param($DhEdge) return (Invoke-DhJs $DhEdge $DhTalkExpr) }
 
+# The settings file as it stands. A read that meets the server's own write is made again.
+function Read-DhSettings {
+    param([string]$DhPath)
+    foreach ($dhI in 1..20) {
+        try { return ([System.IO.File]::ReadAllText($DhPath) | ConvertFrom-Json) } catch { if ($dhI -eq 20) { throw }; Start-Sleep -Milliseconds 50 }
+    }
+}
+
 # One step of the session: the rows it owes, then what makes them. A step that cannot be taken, as on a
 # server without these routes, fails every row it had not reached, and the next step goes on.
 function Invoke-DhStep {
@@ -3420,14 +3457,14 @@ function New-DhPicture {
     $dhG.Dispose(); $dhB.Dispose()
     return [Convert]::ToBase64String([byte[]]($dhM.ToArray() + [System.Text.Encoding]::ASCII.GetBytes($DhAfter)))
 }
-# Gives the reply box a paste of files, each '<type>|<base64>|<size to fill up to>', and of a text. The event
+# Gives a box, the reply's where none is named, a paste of files, each '<type>|<base64>|<size to fill up to>', and of a text. The event
 # is the suite's own, so that the bytes are known; one row makes a real paste.
 function Send-DhPasteFiles {
-    param($DhEdge, [string[]]$DhFiles, [string]$DhText = '')
+    param($DhEdge, [string[]]$DhFiles, [string]$DhText = '', [string]$DhSelector = '.talk-box')
     $dhLit = ConvertTo-Json -InputObject @($DhFiles) -Compress
     $dhT = ConvertTo-Json -InputObject $DhText
     return (Invoke-DhJs $DhEdge ("(function(){ var d = new DataTransfer(); $dhLit.forEach(function (s, n) { var p = s.split('|'); var b = Uint8Array.from(atob(p[1]), function (c) { return c.charCodeAt(0); }); var parts = [b]; if (Number(p[2]) > b.length) { parts.push(new Uint8Array(Number(p[2]) - b.length)); } d.items.add(new File(parts, 'image' + n, { type: p[0] })); });" +
-        " if ($dhT) { d.setData('text/plain', $dhT); } var e = new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }); var box = document.querySelector('.talk-box'); box.focus(); box.dispatchEvent(e); return JSON.stringify(e.defaultPrevented); })()"))
+        " if ($dhT) { d.setData('text/plain', $dhT); } var e = new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }); var box = document.querySelector('$DhSelector'); box.focus(); box.dispatchEvent(e); return JSON.stringify(e.defaultPrevented); })()"))
 }
 function Wait-DhImages { param($DhEdge, [int]$DhCount) return (Wait-DhUntil { $dhI = @((Get-DhStop $DhEdge).images); ($dhI.Count -eq $DhCount) -and (@($dhI | Where-Object { $_.drawn -cne '1' }).Count -eq 0) } 10 150) }
 function Clear-DhImages { param($DhEdge) for ($dhI = 0; $dhI -lt 25 -and @((Get-DhStop $DhEdge).images).Count -gt 0; $dhI++) { [void](Invoke-DhClick $DhEdge '.image-remove') } }
@@ -3709,6 +3746,533 @@ function Invoke-DhStopCases {
     }
 }
 
+# ---------------------------------------------------------------------------
+# The seventh server session: the order and the archive, sessions with no phase, a new project, the schemes
+# ---------------------------------------------------------------------------
+
+# What this session adds to the page: the menu's order and its archived part, the home page's parts, the two
+# boxes a session is started from, and the sessions under each.
+$DhHomeExpr = @'
+JSON.stringify((function () {
+  function txt(e) { return e ? e.textContent : ''; }
+  function attr(e, a) { return e ? (e.getAttribute(a) || '') : ''; }
+  function all(from, sel, f) { return from ? Array.prototype.map.call(from.querySelectorAll(sel), f) : []; }
+  function seen(e) { return !!e && e.getClientRects().length > 0; }
+  function name(li) { return attr(li, 'data-project'); }
+  var part = document.getElementById('archived'); var note = document.querySelector('.menu-note');
+  function box(root) {
+    var s = root ? root.querySelector('.starter') : null; var b = root ? root.querySelector('.starter-box') : null; var go = root ? root.querySelector('.starter-go') : null;
+    return { there: !!s, shown: seen(b), can: attr(s, 'data-can'), text: b ? b.value : '', go: seen(go) && !go.disabled, why: txt(s && s.querySelector('.starter-why')), error: txt(s && s.querySelector('.starter-error')),
+      warned: all(s, '.act-open li', function (l) { return attr(l, 'data-session') + '@' + attr(l, 'data-where'); }).join(' '), warnText: txt(s && s.querySelector('.act-open')), anyway: txt(s && s.querySelector('.act-anyway')), images: all(s, '.talk-image[data-drawn]', function () { return 1; }).length,
+      focus: !!b && document.activeElement === b, caret: b && document.activeElement === b && getSelection().anchorNode ? getSelection().anchorOffset : -1,
+      list: all(root, '.free-sessions > li', function (l) { return { id: attr(l, 'data-session'), said: txt(l.querySelector('.act-stopped')), status: attr(l.querySelector('.act-status'), 'data-status'), reopen: seen(l.querySelector('.act-reopen')), not: txt(l.querySelector('.act-not')), link: attr(l.querySelector('.session-link'), 'href') }; }) };
+  }
+  return {
+    url: window.location.hash, title: txt(document.querySelector('#session-body .talk h2')), where: txt(document.querySelector('.talk-where')),
+    order: all(document, '#menu > .projects > li.project', name).join(' '), archived: all(part, 'li.project', name).join(' '), partShown: seen(part), partOpen: !!part && part.open, partText: txt(part && part.querySelector('summary')),
+    note: txt(note), noteBad: !!note && note.classList.contains('bad'), focus: attr(document.activeElement, 'data-keep') || (document.activeElement ? document.activeElement.tagName : ''),
+    dragged: name(document.querySelector('.project[data-dragged]')), land: all(document, '.project[data-land]', function (l) { return attr(l, 'data-land') + ' ' + name(l); }).join(' '),
+    counts: all(document, '#menu li.project', function (l) { return name(l) + '=' + attr(l, 'data-count'); }).join(' '),
+    home: { button: txt(document.querySelector('#new-project > button')), open: attr(document.querySelector('#new-project > button'), 'aria-expanded'), about: seen(document.querySelector('.starter-about')) ? txt(document.querySelector('.starter-about')) : '',
+      needs: seen(document.getElementById('needs-head')), list: seen(document.getElementById('home-list')), text: seen(document.getElementById('home')) ? document.getElementById('home').innerText : '' },
+    groups: all(document, '#home-list > li.group', function (g) { var h = g.querySelector('.group-name'); return { name: txt(h && h.firstChild), label: txt(g.querySelector('.mark-archived')), lines: all(g, 'li.entry .lines', txt).join(' | '), links: all(g, 'a.session-link', function (a) { return attr(a, 'href'); }).join(' ') }; }),
+    fresh: box(document.querySelector('#new-project')), plain: box(document.querySelector('#project')),
+    scheme: attr(document.documentElement, 'data-scheme'), chosen: (document.getElementById('scheme') || { value: 'none' }).value, back: getComputedStyle(document.body).backgroundColor,
+    schemes: all(document.getElementById('scheme'), 'option', function (o) { return o.value; }).join(' ')
+  };
+})())
+'@
+function Get-DhHome { param($DhEdge) return (Invoke-DhJs $DhEdge $DhHomeExpr) }
+function Get-DhGroup {
+    param($DhShown, [string]$DhName)
+    $dhG = Get-DhOne $DhShown.groups 'name' $DhName
+    if ($null -eq $dhG) { return [pscustomobject]@{ name = ''; label = ''; lines = ''; links = '' } }
+    return $dhG
+}
+function Show-DhHome {
+    param($DhEdge)
+    Set-DhRoute $DhEdge '#'
+    if (-not (Wait-DhUntil { (Get-DhHome $DhEdge).fresh.there -and ((Get-DhTalk $DhEdge).session -ceq '') -and ((Get-DhTalk $DhEdge).name -ceq '') } 15 150)) { throw 'the page did not show the home page' }
+}
+# Presses the start button of a box once its text is in it; the id of the session whose panel then opens.
+function Start-DhFree {
+    param($DhEdge, [string]$DhPart, [string]$DhText, [string]$DhButton = '.starter-go')
+    if ($DhText -ne '') { Send-DhText $DhEdge "$DhPart .starter-box" $DhText }
+    if (-not (Invoke-DhClick $DhEdge "$DhPart $DhButton")) { throw "no $DhButton in $DhPart" }
+    if (-not (Wait-DhUntil { $dhT = Get-DhTalk $DhEdge; ($dhT.session -cne '') -and ($dhT.status -cne '') } 30 200)) { $dhH = Get-DhHome $DhEdge; throw "pressing $DhButton in $DhPart opened no panel: [$($dhH.fresh.error)] [$($dhH.plain.error)] [$($dhH.plain.warnText)]" }
+    $dhId = [string](Get-DhTalk $DhEdge).session
+    if (-not (Wait-DhUntil { @('reply', 'permission', 'question') -ccontains (Read-DhSaid $script:DhTalkSrv $dhId).Doc.status } 20 200)) { throw "session $dhId never waited" }
+    [void](Wait-DhFresh $DhEdge $dhId)
+    return $dhId
+}
+# The first message a session was given: its text, and how many images were beside it.
+function Get-DhFirstOf {
+    param([string]$DhId)
+    $dhC = (@((Get-DhRunOf $DhId).In.Trim() -split "`n")[0] | ConvertFrom-Json).message.content
+    if ($dhC -is [string]) { return "$dhC +0" }
+    return "$(@($dhC | Where-Object { $_.type -ceq 'text' } | ForEach-Object { $_.text }) -join '') +$(@($dhC | Where-Object { $_.type -ceq 'image' }).Count)"
+}
+# Opens a page of a server anew and waits until its menu holds the projects, each read.
+function Open-DhHomePage {
+    param($DhEdge, $DhSrv, [int]$DhCount)
+    [void](Invoke-DhCdp $DhEdge 'Page.navigate' @{ url = 'about:blank' })
+    [void](Invoke-DhCdp $DhEdge 'Page.navigate' @{ url = $DhSrv.Url })
+    return (Wait-DhUntil { $dhPg = Get-DhPage $DhEdge; (@($dhPg.menu).Count -eq $DhCount) -and (@(@($dhPg.menu) | Where-Object { [string]::IsNullOrEmpty($_.local) }).Count -eq 0) -and ((Get-DhTalk $DhEdge).bar.state -ceq 'read') } 90 400)
+}
+
+# The contrast of what is on the page, by the styles the browser worked out: every text that shows against the
+# ground it stands on, and the marks that say something. 'shown' is how many elements each named state has.
+$DhContrastExpr = @'
+JSON.stringify((function (states) {
+  function parts(c) { var m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(c); return m ? [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])] : null; }
+  function over(a, b) { return [0, 1, 2].map(function (i) { return a[i] * a[3] + b[i] * (1 - a[3]); }).concat([1]); }
+  function lum(c) { var v = [0, 1, 2].map(function (i) { var x = c[i] / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; }
+  function ratio(a, b) { var x = lum(a); var y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  function ground(e) {
+    var layers = [];
+    for (; e; e = e.parentElement) { var c = parts(getComputedStyle(e).backgroundColor); if (c && c[3] > 0) { layers.push(c); if (c[3] === 1) { break; } } }
+    var base = [255, 255, 255, 1];
+    while (layers.length) { base = over(layers.pop(), base); }
+    return base;
+  }
+  function faded(e) { for (; e; e = e.parentElement) { if (Number(getComputedStyle(e).opacity) < 1) { return true; } } return false; }
+  function where(e) { return e.tagName + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.split(' ').join('.') : ''); }
+  var bad = {}; var texts = 0; var marks = 0; var least = 99; var leastMark = 99;
+  function judge(e, colour, back, wanted, what) {
+    var c = parts(colour); var r = c ? ratio(over(c, back), back) : 0;
+    if (faded(e)) { r = 0; }
+    if (wanted === 3) { marks++; leastMark = Math.min(leastMark, r); } else { texts++; least = Math.min(least, r); }
+    if (r < wanted) { bad[where(e) + ' ' + what] = r.toFixed(2); }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('body *'), function (e) {
+    if (!e.getClientRects().length || e.matches('option, canvas, script')) { return; }
+    var s = getComputedStyle(e);
+    var own = e.tagName === 'SELECT' || Array.prototype.some.call(e.childNodes, function (n) { return n.nodeType === 3 && n.data.trim(); });
+    if (own) { judge(e, s.color, ground(e), e.matches('.gate, .dot, .grip') ? 3 : 4.5, 'text'); }
+    ['::before', '::after'].forEach(function (p) {
+      var b = getComputedStyle(e, p);
+      if (/^".+"$/.test(b.content)) { judge(e, b.color, ground(e), 4.5, p); }
+    });
+  });
+  [['.words:not([aria-disabled="true"])', 'borderTopColor'], ['select:not(:disabled)', 'borderTopColor'], ['.entry', 'borderLeftColor'], ['.card', 'borderLeftColor'], ['.block', 'borderTopColor'], ['.arrow', 'stroke'],
+   ['.msg[data-waits]', 'borderLeftColor'], ['#marker', 'borderTopColor'], ['.act-open', 'borderTopColor']].forEach(function (m) {
+    Array.prototype.forEach.call(document.querySelectorAll(m[0]), function (e) {
+      if (!e.getClientRects().length) { return; }
+      var c = getComputedStyle(e)[m[1]];
+      judge(e, c, ground(e), 3, m[1]);
+      judge(e, c, ground(e.parentElement), 3, m[1] + ' beside it');
+    });
+  });
+  var shown = {};
+  states.forEach(function (q) { shown[q] = Array.prototype.filter.call(document.querySelectorAll(q), function (e) { return e.getClientRects().length && (e.textContent || e.tagName === 'CANVAS' || e.querySelector('canvas') || e.matches('.words, .arrow')); }).length; });
+  return { bad: Object.keys(bad).map(function (k) { return k + ' ' + bad[k]; }), texts: texts, marks: marks, least: least, leastMark: leastMark, scheme: document.documentElement.getAttribute('data-scheme'), lacking: states.filter(function (q) { return !shown[q]; }) };
+})(DHSTATES))
+'@
+$DhSchemeNames = @('light', 'paper', 'dark', 'midnight', 'forest')
+$script:DhContrast = @{ Bad = @(); Lacking = @(); Views = @(); Least = 99.0; LeastMark = 99.0 }
+# One view under every scheme, with the states it is to hold.
+function Measure-DhView {
+    param($DhEdge, [string]$DhView, [string[]]$DhStates)
+    $dhExpr = $DhContrastExpr.Replace('DHSTATES', (ConvertTo-Json -InputObject @($DhStates) -Compress))
+    $dhTexts = 0
+    foreach ($dhN in $DhSchemeNames) {
+        Set-DhSelect $DhEdge '#scheme' $dhN
+        $dhM = Invoke-DhJs $DhEdge $dhExpr
+        if ($dhM.scheme -cne $dhN) { $script:DhContrast.Bad += "$DhView $($dhN): the page shows $($dhM.scheme)" }
+        $script:DhContrast.Bad += @($dhM.bad | ForEach-Object { "$DhView $($dhN): $_" })
+        if ($dhN -ceq 'light') { $script:DhContrast.Lacking += @($dhM.lacking | ForEach-Object { "$($DhView): $_" }) }
+        $script:DhContrast.Least = [Math]::Min($script:DhContrast.Least, [double]$dhM.least)
+        $script:DhContrast.LeastMark = [Math]::Min($script:DhContrast.LeastMark, [double]$dhM.leastMark)
+        $dhTexts = $dhM.texts
+    }
+    $script:DhContrast.Views += "$DhView ($dhTexts texts)"
+}
+# The colours written in a text of the page outside its schemes, each as written.
+function Get-DhLooseColours {
+    param([string]$DhText)
+    $dhLeft = [regex]::Replace($DhText, ':root\[data-scheme="[a-z]+"\] \{[^}]*\}', '')
+    $dhOut = @([regex]::Matches($dhLeft, '(?i)#([0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(') | ForEach-Object { $_.Value })
+    $dhOut += @([regex]::Matches($dhLeft, '(?i)\b(color|background|background-color|border[a-z-]*|outline|fill|stroke|box-shadow)\s*:[^;{}]*\b(white|black|red|green|blue|gr[ae]y|silver|yellow|orange|purple|brown|pink|navy|teal|maroon|olive|lime|aqua|cyan|magenta|gold|beige|ivory|linen|tan)\b') | ForEach-Object { $_.Value })
+    return $dhOut
+}
+
+function Invoke-DhHomeCases {
+    param([string]$DhEdgeExe)
+    $script:DhHome = Join-Path $script:DhRoot 'home-home'
+    New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
+    $script:DhLastSnap = $null
+    Set-DhFile $script:DhReaderModes ''
+    $dhFlag = Join-Path $script:DhClaudeDir 'transcripts'
+    Set-DhFile $dhFlag 'yes'
+
+    # halpha: a delivered phase, one at the human gate, one that needs it, and a past session on two of them.
+    # hbeta and hgamma: one phase each. hnew comes later.
+    $dhAlpha = New-DhTalkProject 'halpha'
+    Add-DhTalkPhase $dhAlpha 'W1.1' '1'
+    Complete-DhPhase $dhAlpha 'W1.1'
+    Add-DhTalkPhase $dhAlpha 'W1.2' '2'
+    Add-DhTalkPhase $dhAlpha 'W1.3' '3' @('-Needs', 'W1.2')
+    [void](Assert-DhK @('set-stage', '-Path', $dhAlpha, '-Phase', 'W1.2', '-Stage', 'awaiting-human'))
+    $dhBeta = New-DhTalkProject 'hbeta'
+    Add-DhTalkPhase $dhBeta 'W1.1' '1'
+    $dhGamma = New-DhTalkProject 'hgamma'
+    Add-DhTalkPhase $dhGamma 'W1.1' '1'
+    $dhD = [DateTime]::new(2026, 3, 10, 9, 0, 0, [DateTimeKind]::Local)
+    Add-DhTranscript $dhAlpha (Get-DhSessionId 90) @(
+        (New-DhTurn $dhD $dhAlpha 'default'),
+        (New-DhReply $dhD.AddMinutes(1) $dhAlpha @(1000, 0, 0, 0, 1000)),
+        (New-DhVerdictCommand $dhD.AddMinutes(2) $dhAlpha 'W1.1' 'ground' 'DONE'),
+        (New-DhCommand $dhD.AddMinutes(3) $dhAlpha 'set-stage -Phase W1.2 -Stage grounding' 'W1.2 -> grounding'),
+        (New-DhReply $dhD.AddMinutes(4) $dhAlpha @(100, 0, 0, 0, 100)) | ForEach-Object { $_ })
+
+    $dhSettings = Join-Path $script:DhHome '.keel\dashboard\settings.json'
+    $dhFolders = Join-Path $script:DhHome '.keel\dashboard\new-project'
+    $dhImage = New-DhPicture 'Teal' 'kdhome'
+    # What a step hands to the next: a step runs in a scope of its own.
+    $dhS = @{ Order = ''; Plain = ''; Perm = ''; Ask = ''; NewA = ''; NewB = '' }
+    $dhSrv = Start-DhServer (Get-DhFreePort 47500 47549)
+    $script:DhTalkSrv = $dhSrv
+    $dhEdge = $null
+    $dhBare = $null
+    try {
+        if ($dhSrv.Key -eq '') { throw "the seventh server printed no address with a key: $(Get-DhServerErr $dhSrv)" }
+        $dhEdge = Start-DhEdge $DhEdgeExe 'edge-profile-7' 47550 47599
+        Set-DhWindow $dhEdge 1500 900
+        $dhRead = Open-DhHomePage $dhEdge $dhSrv 3
+        Add-DhRow 'HARNESS-seventh-page-shows-every-fixture' $dhRead "menu rows $(@((Get-DhPage $dhEdge).menu).Count) (wanted 3, each read)"
+        if (-not $dhRead) { throw "the seventh page did not show every fixture: $(Get-DhServerErr $dhSrv)" }
+
+        # --- C1: the order.
+        Invoke-DhStep @('C1-control-no-order-is-the-tools-own', 'C1-case-keys-move-one-place', 'C1-case-focus-stays-on-the-moved-grip') {
+            $dhList = @((Invoke-DhK @('list', '-Json')).Text | ConvertFrom-Json | ForEach-Object { $_.projects } | ForEach-Object { $_.name }) -join ' '
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C1-control-no-order-is-the-tools-own' (($dhH.order -ceq $dhList) -and ($dhList -ceq 'halpha hbeta hgamma')) "the menu [$($dhH.order)], the state tool's list [$dhList]"
+            [void](Invoke-DhKeyOn $dhEdge '[data-keep="grip:hgamma"]' 'ArrowUp')
+            $dhA = Get-DhHome $dhEdge
+            Send-DhKey $dhEdge 'ArrowUp'
+            Send-DhKey $dhEdge 'ArrowUp'
+            $dhB = Get-DhHome $dhEdge
+            Send-DhKey $dhEdge 'ArrowDown'
+            Start-Sleep -Seconds 5
+            $dhC = Get-DhHome $dhEdge
+            $dhSaved = @((Read-DhSettings $dhSettings).order) -join ' '
+            Add-DhRow 'C1-case-keys-move-one-place' (($dhA.order -ceq 'halpha hgamma hbeta') -and ($dhB.order -ceq 'hgamma halpha hbeta') -and ($dhC.order -ceq 'halpha hgamma hbeta') -and ($dhSaved -ceq $dhC.order) -and $dhB.note.Contains('1 of 3')) "Up [$($dhA.order)], Up at the top too [$($dhB.order)], Down [$($dhC.order)] after two readings; saved [$dhSaved]; said [$($dhB.note)]"
+            Add-DhRow 'C1-case-focus-stays-on-the-moved-grip' ((@($dhA.focus, $dhB.focus, $dhC.focus) -join ' ') -ceq 'grip:hgamma grip:hgamma grip:hgamma') "the focus after each: [$($dhA.focus)], [$($dhB.focus)], [$($dhC.focus)]"
+        }
+        Invoke-DhStep @('C1-case-dragged-over-a-redraw', 'C1-case-escape-leaves-it') {
+            $dhFrom = Get-DhSpot $dhEdge '[data-keep="grip:halpha"]'
+            if ($null -eq $dhFrom) { throw 'there is no grip' }
+            $dhTo = Invoke-DhJs $dhEdge "(function(){ var r = document.querySelector('#menu li.project[data-project=hbeta]').getBoundingClientRect(); return JSON.stringify(r.bottom - 4); })()"
+            Send-DhMouse $dhEdge 'mousePressed' $dhFrom.x $dhFrom.y 1
+            Send-DhMouse $dhEdge 'mouseMoved' $dhFrom.x (($dhFrom.y + $dhTo) / 2) 1
+            Send-DhMouse $dhEdge 'mouseMoved' $dhFrom.x $dhTo 1
+            $dhA = Get-DhHome $dhEdge
+            # A change the menu shows, read by the page while the button is down.
+            [void](Assert-DhK @('set-waiting', '-Path', $dhGamma, '-Phase', 'W1.1', '-WaitingOn', 'someone', '-ReviewOn', '2020-01-02'))
+            $dhTold = Wait-DhUntil { (Get-DhGroup (Get-DhHome $dhEdge) 'hgamma').lines -cne '' } 20 300
+            $dhB = Get-DhHome $dhEdge
+            Send-DhMouse $dhEdge 'mouseMoved' $dhFrom.x ($dhTo - 1) 1
+            Send-DhMouse $dhEdge 'mouseReleased' $dhFrom.x ($dhTo - 1) 0
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).order -ceq 'hgamma hbeta halpha' } 5 100)
+            $dhC = Get-DhHome $dhEdge
+            Start-Sleep -Seconds 4
+            $dhE = Get-DhHome $dhEdge
+            Add-DhRow 'C1-case-dragged-over-a-redraw' (($dhA.dragged -ceq 'halpha') -and ($dhA.land -ceq 'after hbeta') -and ($dhA.order -ceq 'halpha hgamma hbeta') -and $dhTold -and ($dhB.dragged -ceq 'halpha') -and ($dhB.land -ceq 'after hbeta') -and $dhB.counts.Contains('hgamma=0') -and ($dhC.order -ceq 'hgamma hbeta halpha') -and ($dhE.order -ceq $dhC.order) -and $dhE.counts.Contains('hgamma=1') -and ($dhE.dragged + $dhE.land -ceq '')) "held: [$($dhA.dragged)] lands [$($dhA.land)], order [$($dhA.order)]; after a change was read: [$($dhB.dragged)] lands [$($dhB.land)], counts [$($dhB.counts)]; let go [$($dhC.order)]; two readings later [$($dhE.order)], counts [$($dhE.counts)]"
+            $dhFrom = Get-DhSpot $dhEdge '[data-keep="grip:halpha"]'
+            Send-DhMouse $dhEdge 'mousePressed' $dhFrom.x $dhFrom.y 1
+            $dhTo = Invoke-DhJs $dhEdge "(function(){ var r = document.querySelector('#menu li.project[data-project=hgamma]').getBoundingClientRect(); return JSON.stringify(r.top + 4); })()"
+            Send-DhMouse $dhEdge 'mouseMoved' $dhFrom.x $dhTo 1
+            $dhA = Get-DhHome $dhEdge
+            Send-DhKey $dhEdge 'Escape'
+            Send-DhMouse $dhEdge 'mouseReleased' $dhFrom.x $dhTo 0
+            Start-Sleep -Seconds 3
+            $dhB = Get-DhHome $dhEdge
+            Add-DhRow 'C1-case-escape-leaves-it' (($dhA.land -ceq 'before hgamma') -and ($dhB.order -ceq 'hgamma hbeta halpha') -and ($dhB.land -ceq '')) "before Escape it lands [$($dhA.land)]; after it the order is [$($dhB.order)]"
+            $dhS.Order = $dhB.order
+        }
+
+        # --- C2: the archive.
+        Invoke-DhStep @('C2-case-archived-stands-apart', 'C2-case-its-entries-stay-under-a-label', 'C2-control-no-label-on-the-others', 'C2-case-restored') {
+            $dhWas = @{}
+            foreach ($dhF in @(Get-ChildItem -LiteralPath $dhAlpha, (Join-Path $script:DhHome '.keel\projects\halpha') -Recurse -File -Force)) { $dhWas[$dhF.FullName] = Get-DhSha ([System.IO.File]::ReadAllBytes($dhF.FullName)) }
+            [void](Invoke-DhClick $dhEdge '[data-keep="archive:halpha"]')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).archived -ceq 'halpha' } 5 100)
+            [void](Invoke-DhCdp $dhEdge 'Page.reload')
+            [void](Wait-DhUntil { ((Get-DhHome $dhEdge).archived -ceq 'halpha') -and ((Get-DhGroup (Get-DhHome $dhEdge) 'halpha').lines -cne '') } 20 200)
+            $dhA = Get-DhHome $dhEdge
+            [void](Invoke-DhClick $dhEdge '#archived > summary')
+            $dhB = Get-DhHome $dhEdge
+            Add-DhRow 'C2-case-archived-stands-apart' (($dhA.order -ceq 'hgamma hbeta') -and $dhA.partShown -and -not $dhA.partOpen -and ($dhA.partText -ceq 'Archived (1)') -and $dhB.partOpen) "after a reload the menu is [$($dhA.order)], then [$($dhA.partText)] holding [$($dhA.archived)], open $($dhA.partOpen); a press opens it: $($dhB.partOpen)"
+            $dhG = Get-DhGroup $dhA 'halpha'
+            Add-DhRow 'C2-case-its-entries-stay-under-a-label' (($dhG.label -ceq 'archived') -and $dhG.lines.Contains('W1.2 is at the human gate')) "halpha on the home list: label [$($dhG.label)], [$($dhG.lines)]"
+            $dhO = Get-DhGroup $dhA 'hgamma'
+            Add-DhRow 'C2-control-no-label-on-the-others' (($dhO.lines -cne '') -and ($dhO.label -ceq '')) "hgamma on the home list: label [$($dhO.label)], [$($dhO.lines)]"
+            [void](Invoke-DhClick $dhEdge '#archived [data-keep="archive:halpha"]')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).archived -ceq '' } 5 100)
+            Start-Sleep -Seconds 3
+            $dhB = Get-DhHome $dhEdge
+            $dhMoved = @($dhWas.Keys | Where-Object { -not [System.IO.File]::Exists($_) -or (Get-DhSha ([System.IO.File]::ReadAllBytes($_))) -cne $dhWas[$_] })
+            Add-DhRow 'C2-case-restored' (($dhB.order -ceq $dhS.Order) -and -not $dhB.partShown -and ((Get-DhGroup $dhB 'halpha').label -ceq '') -and ($dhB.focus -ceq 'archive:halpha') -and ($dhMoved.Count -eq 0) -and ($dhWas.Count -gt 5)) "the menu is [$($dhB.order)] again, the part shown $($dhB.partShown), the focus on [$($dhB.focus)]; of halpha's $($dhWas.Count) files changed: $($dhMoved.Count)"
+        }
+
+        # --- C3 and C4: a session with no phase, from the project's page.
+        Invoke-DhStep @('C3-case-text-outlives-a-redraw', 'C4-case-item-words-are-refused-in-the-box', 'C3-case-box-sends-it-as-typed', 'C3-case-listed-with-its-link') {
+            Show-DhProject $dhEdge 'hbeta'
+            Send-DhText $dhEdge '#project .starter-box' 'start  Phase w1.1'
+            [void](Invoke-DhJs $dhEdge "(function(){ getSelection().collapse(getSelection().anchorNode, 5); window.kdBox = document.querySelector('#project .starter-box'); return JSON.stringify('ok'); })()")
+            [void](Assert-DhK @('set-waiting', '-Path', $dhBeta, '-Phase', 'W1.1', '-WaitingOn', 'someone', '-ReviewOn', '2020-01-02'))
+            $dhTold = Wait-DhUntil { (Invoke-DhJs $dhEdge "JSON.stringify(document.querySelectorAll('#project-attention li.entry').length)") -gt 0 } 20 300
+            $dhH = Get-DhHome $dhEdge
+            $dhSame = Invoke-DhJs $dhEdge "JSON.stringify(window.kdBox === document.querySelector('#project .starter-box'))"
+            Add-DhRow 'C3-case-text-outlives-a-redraw' ($dhTold -and $dhSame -and ($dhH.plain.text -ceq 'start  Phase w1.1') -and $dhH.plain.focus -and ($dhH.plain.caret -eq 5)) "the page was drawn again: $dhTold; the box holds [$($dhH.plain.text)], has the focus $($dhH.plain.focus), the caret at $($dhH.plain.caret) (wanted 5)"
+            $dhN = @(Get-DhRuns).Count
+            Send-DhKey $dhEdge 'Enter'
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).plain.error -cne '' } 10 150)
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C4-case-item-words-are-refused-in-the-box' ($dhH.plain.error.Contains('press Start or Continue beside the item') -and ($dhH.plain.text -ceq 'start  Phase w1.1') -and (@(Get-DhRuns).Count -eq $dhN)) "it says [$($dhH.plain.error)]; the box still holds [$($dhH.plain.text)]; started $(@(Get-DhRuns).Count - $dhN)"
+            [void](Invoke-DhJs $dhEdge "(function(){ document.querySelector('#project .starter-box').value = ''; return JSON.stringify('ok'); })()")
+            Send-DhText $dhEdge '#project .starter-box' 'look at <b>this</b>'
+            Send-DhShiftEnter $dhEdge
+            Send-DhText $dhEdge '#project .starter-box' 'and that'
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhImage|0") '' '#project .starter-box')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).plain.images -eq 1 } 10 150)
+            $dhS.Plain = Start-DhFree $dhEdge '#project' ''
+            $dhRun = Get-DhRunOf $dhS.Plain
+            $dhFirst = Get-DhFirstOf $dhS.Plain
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C3-case-box-sends-it-as-typed' (($dhFirst -ceq "look at <b>this</b>`nand that +1") -and ($dhRun.Cwd -ieq $dhBeta) -and ($dhH.title -ceq 'Session with no phase') -and ($dhH.plain.text -ceq '') -and ($dhH.plain.images -eq 0) -and $dhH.url.Contains("p=hbeta&s=$($dhS.Plain)")) "it was sent [$dhFirst] in hbeta's folder $($dhRun.Cwd -ieq $dhBeta); the panel's title [$($dhH.title)], the address [$($dhH.url)]; left in the box [$($dhH.plain.text)], images $($dhH.plain.images)"
+            Show-DhProject $dhEdge 'hbeta'
+            [void](Wait-DhUntil { @((Get-DhHome $dhEdge).plain.list).Count -eq 1 } 10 200)
+            $dhL = @((Get-DhHome $dhEdge).plain.list)
+            Add-DhRow 'C3-case-listed-with-its-link' (($dhL.Count -eq 1) -and ($dhL[0].id -ceq $dhS.Plain) -and ($dhL[0].status -ceq 'reply') -and ($dhL[0].link -ceq "#p=hbeta&s=$($dhS.Plain)")) "under the box: [$(@($dhL | ForEach-Object { "$($_.id) $($_.status) $($_.link)" }) -join '; ')]"
+        }
+        Invoke-DhStep @('C3-case-warned-of-the-open-one', 'C3-control-leave-it-starts-none', 'C3-case-start-anyway-starts-one') {
+            $dhN = @(Get-DhRuns).Count
+            Send-DhText $dhEdge '#project .starter-box' 'perm'
+            [void](Invoke-DhClick $dhEdge '#project .starter-go')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).plain.warned -cne '' } 10 150)
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C3-case-warned-of-the-open-one' (($dhH.plain.warned -ceq "$($dhS.Plain)@page") -and $dhH.plain.warnText.Contains('with no phase') -and ($dhH.plain.anyway -ceq 'Start anyway')) "it names [$($dhH.plain.warned)]: [$($dhH.plain.warnText)]"
+            [void](Invoke-DhClick $dhEdge '#project .starter .act-leave')
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C3-control-leave-it-starts-none' (($dhH.plain.warned -ceq '') -and ($dhH.plain.text -ceq 'perm') -and $dhH.plain.focus -and (@(Get-DhRuns).Count -eq $dhN)) "after Leave it the box holds [$($dhH.plain.text)] and has the focus $($dhH.plain.focus); started $(@(Get-DhRuns).Count - $dhN)"
+            [void](Invoke-DhClick $dhEdge '#project .starter-go')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).plain.warned -cne '' } 10 150)
+            $dhS.Perm = Start-DhFree $dhEdge '#project' '' '.starter .act-anyway'
+            Show-DhHome $dhEdge
+            [void](Wait-DhUntil { (Get-DhGroup (Get-DhHome $dhEdge) 'hbeta').lines.Contains('permission') } 10 200)
+            $dhG = Get-DhGroup (Get-DhHome $dhEdge) 'hbeta'
+            Add-DhRow 'C3-case-start-anyway-starts-one' (((Get-DhFirstOf $dhS.Perm) -ceq 'perm +0') -and (@(Get-DhRuns).Count -eq $dhN + 1) -and $dhG.lines.Contains('the session with no phase waits for your permission')) "started $(@(Get-DhRuns).Count - $dhN); on the home list [$($dhG.lines)]"
+        }
+
+        # --- C7: a new project.
+        Invoke-DhStep @('C7-case-button-opens-the-box', 'C7-control-the-home-list-as-before', 'C7-case-new-project-in-its-own-folder', 'C7-case-waiting-one-on-the-home-list', 'C7-case-second-has-another-folder') {
+            Show-DhHome $dhEdge
+            $dhA = Get-DhHome $dhEdge
+            [void](Invoke-DhClick $dhEdge '#new-project > button')
+            $dhB = Get-DhHome $dhEdge
+            Add-DhRow 'C7-case-button-opens-the-box' (($dhA.home.button -ceq 'New project') -and ($dhA.home.open -ceq 'false') -and -not $dhA.fresh.shown -and ($dhB.home.open -ceq 'true') -and $dhB.fresh.shown -and $dhB.fresh.focus -and $dhB.home.about.StartsWith('Keel plans a piece of work with you')) "before the press the box shows $($dhA.fresh.shown), after it $($dhB.fresh.shown), with the focus $($dhB.fresh.focus) and [$($dhB.home.about)]"
+            Add-DhRow 'C7-control-the-home-list-as-before' ($dhA.home.needs -and $dhA.home.list -and ((@($dhA.groups | ForEach-Object { $_.name }) -join ' ') -ceq 'hgamma hbeta halpha')) "with projects the list shows $($dhA.home.list) under its heading $($dhA.home.needs), in the menu's order: [$(@($dhA.groups | ForEach-Object { $_.name }) -join ' ')]"
+            $dhN = @(Get-DhRuns).Count
+            Send-DhKey $dhEdge 'Enter'
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).fresh.error -cne '' } 5 100)
+            $dhEmpty = (Get-DhHome $dhEdge).fresh.error
+            $dhS.NewA = Start-DhFree $dhEdge '#new-project' 'sort the shed'
+            $dhH = Get-DhHome $dhEdge
+            $dhRun = Get-DhRunOf $dhS.NewA
+            $dhDir = Join-Path $dhFolders $dhS.NewA
+            $dhFirst = Get-DhFirstOf $dhS.NewA
+            Add-DhRow 'C7-case-new-project-in-its-own-folder' (($dhEmpty -cne '') -and (@(Get-DhRuns).Count -eq $dhN + 1) -and ($dhRun.Cwd -ieq $dhDir) -and ($dhFirst -ceq 'Start a new keel project. What I want to get done: sort the shed +0') -and ($dhH.url -ceq "#s=$($dhS.NewA)") -and ($dhH.title -ceq 'New project')) "an empty box says [$dhEmpty]; sent [$dhFirst] in a folder of its own $($dhRun.Cwd -ieq $dhDir); the address [$($dhH.url)], the title [$($dhH.title)]"
+            Set-DhFile (Join-Path $dhDir 'left-behind.txt') 'planted'
+            Send-DhKey $dhEdge 'Escape'
+            [void](Wait-DhUntil { ((Get-DhTalk $dhEdge).session -ceq '') -and ((Get-DhGroup (Get-DhHome $dhEdge) 'New project').links -cne '') } 10 200)
+            $dhG = Get-DhGroup (Get-DhHome $dhEdge) 'New project'
+            [void](Invoke-DhClick $dhEdge '#waiting-new a.session-link')
+            $dhOpened = Wait-DhUntil { (Get-DhTalk $dhEdge).talk -ceq $dhS.NewA } 10 150
+            Add-DhRow 'C7-case-waiting-one-on-the-home-list' (($dhG.lines -ceq 'the session for a new project waits for your reply') -and ($dhG.links -ceq "#s=$($dhS.NewA)") -and $dhOpened) "on the home list [$($dhG.lines)], its link [$($dhG.links)] opens it: $dhOpened"
+            Show-DhHome $dhEdge
+            $dhS.NewB = Start-DhFree $dhEdge '#new-project' 'ask nothing'
+            $dhDirB = Join-Path $dhFolders $dhS.NewB
+            $dhIn = @(Get-ChildItem -LiteralPath $dhDirB -Force | ForEach-Object { $_.Name })
+            Add-DhRow 'C7-case-second-has-another-folder' (((Get-DhRunOf $dhS.NewB).Cwd -ieq $dhDirB) -and ($dhS.NewB -cne $dhS.NewA) -and ($dhIn.Count -eq 0) -and [System.IO.File]::Exists((Join-Path $dhDir 'left-behind.txt'))) "the second runs in a folder of its own $((Get-DhRunOf $dhS.NewB).Cwd -ieq $dhDirB), holding [$($dhIn -join ' ')], while the first holds the file left in it: $([System.IO.File]::Exists((Join-Path $dhDir 'left-behind.txt')))"
+        }
+
+        # --- a restart, with a project more and a scheme chosen: C1, C5 and C8.
+        # A page that offers no scheme fails the row below, and the rows after it still run.
+        $dhForest = ''
+        try { Set-DhSelect $dhEdge '#scheme' 'forest'; $dhForest = (Get-DhHome $dhEdge).back } catch { }
+        [void](New-DhTalkProject 'hnew')
+        Stop-DhServer $dhSrv
+        $dhGone = Join-Path $dhFolders "$($dhS.NewB)"
+        # A session ends with its server, a moment after it.
+        if ("$($dhS.NewB)" -cne '' -and -not (Wait-DhUntil { try { [System.IO.Directory]::Delete($dhGone) } catch { }; -not [System.IO.Directory]::Exists($dhGone) } 15 300)) { throw 'the folder of a stopped session could not be deleted' }
+        $dhSrv = Start-DhServer $dhSrv.Port
+        $script:DhTalkSrv = $dhSrv
+        if ($dhSrv.Key -eq '') { throw "the server did not start again: $(Get-DhServerErr $dhSrv)" }
+        [void](Open-DhHomePage $dhEdge $dhSrv 4)
+        Invoke-DhStep @('C1-case-order-over-a-restart-new-first', 'C8-case-choice-over-reload-and-restart') {
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C1-case-order-over-a-restart-new-first' ($dhH.order -ceq "hnew $($dhS.Order)") "after a restart, with hnew made meanwhile, the menu is [$($dhH.order)]"
+            [void](Invoke-DhCdp $dhEdge 'Page.reload')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).order -cne '' } 15 200)
+            $dhI = Get-DhHome $dhEdge
+            Add-DhRow 'C8-case-choice-over-reload-and-restart' ((@($dhH.scheme, $dhH.chosen, $dhI.scheme, $dhI.chosen) -join ' ') -ceq 'forest forest forest forest' -and ($dhI.back -ceq $dhForest)) "after the restart [$($dhH.scheme)], shown as chosen [$($dhH.chosen)]; after a reload [$($dhI.scheme)] [$($dhI.chosen)], its ground [$($dhI.back)], before [$dhForest]"
+        }
+        Invoke-DhStep @('C5-case-stopped-ones-say-what-they-did', 'C5-case-folder-gone-says-why', 'C5-case-reopened-from-the-list', 'C5-control-none-in-another-project') {
+            [void](Wait-DhUntil { $dhL = @((Get-DhHome $dhEdge).fresh.list); ($dhL.Count -eq 2) -and (@($dhL | Where-Object { $_.reopen -or $_.not -cne '' }).Count -eq 2) } 20 300)
+            $dhF = @((Get-DhHome $dhEdge).fresh.list)
+            Show-DhProject $dhEdge 'hbeta'
+            [void](Wait-DhUntil { @(@((Get-DhHome $dhEdge).plain.list) | Where-Object { $_.reopen }).Count -eq 2 } 20 300)
+            $dhP = @((Get-DhHome $dhEdge).plain.list)
+            $dhA = Get-DhOne $dhF 'id' $dhS.NewA; $dhB = Get-DhOne $dhF 'id' $dhS.NewB; $dhC = Get-DhOne $dhP 'id' $dhS.Perm; $dhD = Get-DhOne $dhP 'id' $dhS.Plain
+            Add-DhRow 'C5-case-stopped-ones-say-what-they-did' (($dhA.said -ceq 'stopped while waiting on you: "echo Start a new keel project. What I want to get done: sort the shed"') -and $dhA.reopen -and ($dhC.said -ceq 'stopped while waiting on you: it asked to use Bash') -and $dhC.reopen -and $dhD.reopen) "the new project's [$($dhA.said)], Reopen $($dhA.reopen); hbeta's [$($dhC.said)] $($dhC.reopen) and [$($dhD.said)] $($dhD.reopen)"
+            Add-DhRow 'C5-case-folder-gone-says-why' (-not $dhB.reopen -and $dhB.not.Contains('the folder it ran in is missing')) "the one whose folder was deleted: [$($dhB.not)], Reopen $($dhB.reopen)"
+            Show-DhProject $dhEdge 'hgamma'
+            $dhG = Get-DhHome $dhEdge
+            Add-DhRow 'C5-control-none-in-another-project' ($dhG.plain.there -and (@($dhG.plain.list).Count -eq 0)) "under hgamma's box: $(@($dhG.plain.list).Count)"
+            Show-DhHome $dhEdge
+            $dhN = @(Get-DhRuns).Count
+            [void](Invoke-DhClick $dhEdge "#new-project li[data-session=`"$($dhS.NewA)`"] .act-reopen")
+            $dhOn = Wait-DhUntil { $dhT = Get-DhTalk $dhEdge; ($dhT.talk -ceq $dhS.NewA) -and ($dhT.status -ceq 'reply') } 20 200
+            Send-DhSay $dhEdge $dhS.NewA 'and the roof'
+            $dhRun = Get-DhRunOf $dhS.NewA
+            Add-DhRow 'C5-case-reopened-from-the-list' ($dhOn -and ((Get-DhArgOf $dhRun '--resume') -ceq $dhS.NewA) -and ($dhRun.Cwd -ieq (Join-Path $dhFolders $dhS.NewA)) -and (@(Get-DhRuns).Count -eq $dhN + 1) -and (Get-DhSaidList $dhEdge).Contains('sort the shed') -and (Get-DhSaidList $dhEdge).EndsWith('echo and the roof')) "the panel shows it at a reply $dhOn, resumed in its own folder $($dhRun.Cwd -ieq (Join-Path $dhFolders $dhS.NewA)), its conversation going on: $((Get-DhSaidList $dhEdge).EndsWith('echo and the roof'))"
+        }
+
+        # --- C8: the schemes.
+        Invoke-DhStep @('C8-case-as-this-computer', 'C8-case-no-colour-outside-the-schemes', 'C8-control-a-planted-colour-is-found') {
+            Show-DhHome $dhEdge
+            $dhSeen = @()
+            Set-DhSelect $dhEdge '#scheme' ''
+            foreach ($dhWant in @('light', 'dark', 'light')) {
+                [void](Invoke-DhCdp $dhEdge 'Emulation.setEmulatedMedia' @{ features = @(@{ name = 'prefers-color-scheme'; value = $dhWant }) })
+                [void](Wait-DhUntil { (Get-DhHome $dhEdge).scheme -ceq $dhWant } 3 100)
+                $dhSeen += (Get-DhHome $dhEdge).scheme
+            }
+            Set-DhSelect $dhEdge '#scheme' 'midnight'
+            [void](Invoke-DhCdp $dhEdge 'Emulation.setEmulatedMedia' @{ features = @(@{ name = 'prefers-color-scheme'; value = 'light' }) })
+            Start-Sleep -Milliseconds 300
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C8-case-as-this-computer' ((($dhSeen -join ' ') -ceq 'light dark light') -and ($dhH.scheme -ceq 'midnight') -and ($dhH.schemes -ceq " $($DhSchemeNames -join ' ')")) "with the browser set light, dark and light: [$($dhSeen -join ' ')]; one that was chosen stays: [$($dhH.scheme)]; offered [$($dhH.schemes)]"
+            $dhWeb = Join-Path (Split-Path -Parent (Split-Path -Parent $script:DhServer)) 'web'
+            $dhLoose = @(); $dhCss = [System.IO.File]::ReadAllText((Join-Path $dhWeb 'app.css'))
+            foreach ($dhF in @('index.html', 'app.css', 'app.js')) { $dhLoose += @(Get-DhLooseColours ([System.IO.File]::ReadAllText((Join-Path $dhWeb $dhF))) | ForEach-Object { "$($dhF): $_" }) }
+            # Every name a rule takes is set by every scheme.
+            $dhUsed = @([regex]::Matches($dhCss, 'var\((--[a-z-]+)\)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique | Where-Object { $_ -cne '--top' })
+            $dhSets = @([regex]::Matches($dhCss, ':root\[data-scheme="([a-z]+)"\] \{([^}]*)\}'))
+            $dhUnset = @(foreach ($dhB in $dhSets) { foreach ($dhU in $dhUsed) { if (-not $dhB.Groups[2].Value.Contains("$($dhU):")) { "$($dhB.Groups[1].Value) lacks $dhU" } } })
+            Add-DhRow 'C8-case-no-colour-outside-the-schemes' (($dhLoose.Count -eq 0) -and ($dhSets.Count -eq 5) -and ($dhUsed.Count -gt 10) -and ($dhUnset.Count -eq 0)) "colours outside the $($dhSets.Count) schemes: [$($dhLoose -join '; ')]; of the $($dhUsed.Count) names used, not set: [$($dhUnset -join '; ')]"
+            $dhPlanted = @(Get-DhLooseColours ($dhCss + "`n.x { color: #1a2b3c; }")) + @(Get-DhLooseColours ($dhCss + "`n.x { border: 1px solid red; }")) + @(Get-DhLooseColours ($dhCss + "`n.x { background: rgba(0, 0, 0, 0.2); }"))
+            Add-DhRow 'C8-control-a-planted-colour-is-found' ($dhPlanted.Count -eq 3 + 3 * @(Get-DhLooseColours $dhCss).Count) "planted three ways: [$($dhPlanted -join '; ')]"
+        }
+        Invoke-DhStep @('C8-case-contrast-in-every-scheme', 'C8-case-every-state-was-on-the-page', 'C8-control-text-as-its-ground-fails') {
+            # The project page: a block chosen and its card lit, then the card chosen and its blocks lit; a stopped
+            # session's text, a button that is off, an image under the box, and the warning of an open project.
+            Show-DhProject $dhEdge 'hbeta'
+            [void](Wait-DhUntil { @(@((Get-DhHome $dhEdge).plain.list) | Where-Object { $_.reopen }).Count -eq 2 } 20 300)
+            $dhS.Ask = Start-DhFree $dhEdge '#project' 'ask'
+            [void](Invoke-DhClick $dhEdge '#session-body .question input')
+            Measure-DhView $dhEdge 'a question' @('.msg.ask[data-waits]', '.question legend', '.own-words', '.msg.sent', '.talk-cache', '.talk-status[data-status="question"]', '#project-attention .entry')
+            Show-DhProject $dhEdge 'hbeta'
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhImage|0") '' '#project .starter-box')
+            [void](Assert-DhK @('clear-waiting', '-Path', $dhBeta, '-Phase', 'W1.1'))
+            [void](Wait-DhUntil { Invoke-DhJs $dhEdge "JSON.stringify(!!document.querySelector('#project .act[data-place=`"next`"] .act-start'))" } 20 300)
+            Send-DhText $dhEdge '#project .starter-box' 'once more'
+            [void](Invoke-DhClick $dhEdge '#project .starter-go')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).plain.warned -cne '' } 10 150)
+            [void](Invoke-DhClick $dhEdge '#project .act[data-place="next"] .act-start')
+            [void](Wait-DhUntil { @((Get-DhTalk $dhEdge).warned).Count -ge 2 } 10 150)
+            [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('refresh').disabled = true; return JSON.stringify('off'); })()")
+            Measure-DhView $dhEdge 'a project with a warning' @('.starter .act-open', '.act .act-open', '.starter .talk-image canvas', '.act-stopped', '#refresh:disabled', '.starter-keys')
+            [void](Invoke-DhClick $dhEdge "#project li[data-session=`"$($dhS.Perm)`"] .act-reopen")
+            [void](Wait-DhUntil { $dhT = Get-DhTalk $dhEdge; @($dhT.warned).Count -ge 3 } 10 150)
+            [void](Invoke-DhClick $dhEdge "#project li[data-session=`"$($dhS.Perm)`"] .act-anyway")
+            [void](Wait-DhUntil { $dhT = Get-DhTalk $dhEdge; ($dhT.talk -ceq $dhS.Perm) -and ($dhT.status -ceq 'reply') } 20 200)
+            Send-DhSay $dhEdge $dhS.Perm 'tool'
+            Send-DhSay $dhEdge $dhS.Perm 'perm' 'permission'
+            [void](Send-DhPasteFiles $dhEdge @("image/png|$dhImage|0"))
+            Measure-DhView $dhEdge 'a permission' @('.msg.ask[data-waits]', '.ask-allow', '.ask-words', '.ask-note', '.msg.tool', '.talk-foot .talk-image canvas', '.talk-status[data-status="permission"]')
+            [void](Invoke-DhClick $dhEdge '.talk-end')
+            [void](Wait-DhStatus $dhS.Perm 'ended')
+            [void](Wait-DhUntil { (Get-DhStop $dhEdge).again.reopen } 15 200)
+            Measure-DhView $dhEdge 'an ended session' @('.talk-box[aria-disabled="true"]', '.talk-send:disabled', '.talk-reopen')
+
+            Show-DhProject $dhEdge 'halpha'
+            [void](Wait-DhUntil { (Invoke-DhJs $dhEdge "JSON.stringify(document.querySelectorAll('#list li.card').length)") -gt 0 } 90 500)
+            Open-DhTree $dhEdge
+            [void](Invoke-DhClick $dhEdge '#lanes .block[data-phase="W1.1"] button.choose')
+            Measure-DhView $dhEdge 'a chosen block' @('.block[data-chosen]', '.card[data-lit]', '.block[data-finished="1"]', '.dot', '.gate[data-verdict=""]', '.gate[data-verdict="DONE"]', '.arrow', '.phase[data-progress="done"]', '.phase[data-progress="under-way"]', '.mark-next', '.reason')
+            [void](Invoke-DhClick $dhEdge '#list li.card button.choose')
+            Measure-DhView $dhEdge 'a chosen card' @('.card[data-chosen]', '.block[data-lit]', '.block[data-lit][data-finished="1"]')
+            Set-DhRoute $dhEdge '#p=halpha&ph=W1.1'
+            [void](Wait-DhUntil { (Get-DhProj $dhEdge).panel.phase -ceq 'W1.1' } 20 200)
+            [void](Wait-DhUntil { Invoke-DhJs $dhEdge "JSON.stringify(!!document.querySelector('#panel-plan[data-exists] , #panel-plan .none') && !!document.querySelector('#panel-plan').textContent)" } 20 200)
+            Measure-DhView $dhEdge 'a phase in the panel' @('#panel-prompt[data-exists="0"]', '#panel-plan[data-exists="1"]', '#panel-link')
+
+            # The settings file broken: the bar says so, and a move, a start of an item and one of a new project are refused.
+            Show-DhHome $dhEdge
+            [void](Invoke-DhClick $dhEdge '[data-keep="archive:hgamma"]')
+            [void](Wait-DhUntil { (Read-DhSettings $dhSettings).archived -ccontains 'hgamma' } 5 100)
+            if (-not (Get-DhHome $dhEdge).partOpen) { [void](Invoke-DhClick $dhEdge '#archived > summary') }
+            Set-DhFile $dhSettings '{ "order": 7 }'
+            [void](Invoke-DhKeyOn $dhEdge '[data-keep="grip:halpha"]' 'ArrowUp')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).noteBad } 10 100)
+            $dhRefused = (Get-DhHome $dhEdge).note
+            if (-not (Get-DhHome $dhEdge).fresh.shown) { [void](Invoke-DhClick $dhEdge '#new-project > button') }
+            Send-DhText $dhEdge '#new-project .starter-box' 'paint the fence'
+            Set-DhSelect $dhEdge '#choices select[data-choice="mode"]' 'plan'
+            # Its choice is refused too, and what the bar then says moves what is below it.
+            [void](Wait-DhUntil { Invoke-DhJs $dhEdge "JSON.stringify(!!document.querySelector('.choices-note.bad'))" } 10 150)
+            [void](Invoke-DhClick $dhEdge '#new-project .starter-go')
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).fresh.error -cne '' } 10 150)
+            Measure-DhView $dhEdge 'the home page refusing' @('.menu-note.bad', '.starter-error', '.choices-note.bad', '.starter-about', '#home .act-start', '.mark-archived', '.entry.human', '.grip', '.menu-act', '#waiting-new .entry')
+            # Archived is a choice in the file that cannot be read, so its part is measured with a file that can.
+            Set-DhFile $dhSettings '{ "archived": ["halpha"], "order": [] }'
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).archived -ceq 'halpha' } 10 200)
+            if (-not (Get-DhHome $dhEdge).partOpen) { [void](Invoke-DhClick $dhEdge '#archived > summary') }
+            Measure-DhView $dhEdge 'the archived part' @('#archived > summary', '#archived .menu-act', '#archived .name', '#home .mark-archived')
+            $script:DhContrast.Lacking = @($script:DhContrast.Lacking | Where-Object { $_ -cne 'the home page refusing: .mark-archived' })
+            Set-DhFile $dhSettings '{ "order": 7 }'
+            [void](Wait-DhUntil { (Get-DhHome $dhEdge).archived -ceq '' } 10 200)
+            [void](Invoke-DhClick $dhEdge '#home .act-start')
+            [void](Wait-DhUntil { @((Get-DhTalk $dhEdge).refused).Count -gt 0 } 10 150)
+            Measure-DhView $dhEdge 'a refused start' @('.act .act-error')
+            Add-DhRow 'C8-case-contrast-in-every-scheme' (($script:DhContrast.Bad.Count -eq 0) -and ($script:DhContrast.Views.Count -eq 10)) "$($script:DhContrast.Views -join ', '); the least text $($script:DhContrast.Least.ToString('0.00')) to 1 (4.5 wanted), the least mark $($script:DhContrast.LeastMark.ToString('0.00')) (3 wanted); under it: [$(@($script:DhContrast.Bad | Select-Object -First 12) -join '; ')] $($script:DhContrast.Bad.Count)"
+            Add-DhRow 'C8-case-every-state-was-on-the-page' (($script:DhContrast.Lacking.Count -eq 0) -and $dhRefused.StartsWith('It was not changed: ')) "not on the page when measured: [$($script:DhContrast.Lacking -join '; ')]; the refused move says [$dhRefused]"
+            $dhExpr = $DhContrastExpr.Replace('DHSTATES', '[]')
+            [void](Invoke-DhJs $dhEdge "(function(){ var n = document.createElement('p'); n.id = 'kdplant'; n.textContent = 'planted'; n.style.color = getComputedStyle(document.body).backgroundColor; document.getElementById('home').appendChild(n); return JSON.stringify('ok'); })()")
+            $dhBadOnes = @((Invoke-DhJs $dhEdge $dhExpr).bad)
+            [void](Invoke-DhJs $dhEdge "(function(){ document.getElementById('kdplant').remove(); return JSON.stringify('ok'); })()")
+            Add-DhRow 'C8-control-text-as-its-ground-fails' (($dhBadOnes.Count -eq 1) -and $dhBadOnes[0].StartsWith('P#kdplant text 1.00')) "with a text in the colour of its ground: [$($dhBadOnes -join '; ')]"
+        }
+        Stop-DhServer $script:DhTalkSrv
+
+        # --- C7: with no project.
+        Invoke-DhStep @('C7-case-with-no-project-only-the-box', 'C7-case-first-project-from-there') {
+            $script:DhHome = Join-Path $script:DhRoot 'home-none'
+            New-Item -ItemType Directory -Path $script:DhHome -Force | Out-Null
+            $dhBare = Start-DhServer (Get-DhFreePort 47500 47549)
+            $script:DhTalkSrv = $dhBare
+            [void](Invoke-DhCdp $dhEdge 'Page.navigate' @{ url = $dhBare.Url })
+            [void](Wait-DhUntil { $dhH = Get-DhHome $dhEdge; $dhH.fresh.shown -and -not $dhH.home.needs -and ((Get-DhTalk $dhEdge).bar.state -ceq 'read') } 60 300)
+            $dhH = Get-DhHome $dhEdge
+            $dhText = @($dhH.home.text -split "\r?\n" | Where-Object { $_.Trim() -ne '' })
+            Add-DhRow 'C7-case-with-no-project-only-the-box' ($dhH.fresh.shown -and -not $dhH.home.needs -and -not $dhH.home.list -and ($dhH.order -ceq '') -and ($dhText.Count -eq 4) -and ($dhText[0] -ceq 'New project') -and $dhText[1].StartsWith('Keel plans a piece of work with you') -and $dhText[2].StartsWith('Start')) "the home page holds [$($dhText -join ' | ')]; its list shows $($dhH.home.list)"
+            $dhId = Start-DhFree $dhEdge '#new-project' 'the first one'
+            $dhIn = Join-Path $script:DhHome ".keel\dashboard\new-project\$dhId"
+            Show-DhHome $dhEdge
+            [void](Wait-DhUntil { (Get-DhGroup (Get-DhHome $dhEdge) 'New project').links -cne '' } 10 200)
+            $dhH = Get-DhHome $dhEdge
+            Add-DhRow 'C7-case-first-project-from-there' (((Get-DhRunOf $dhId).Cwd -ieq $dhIn) -and $dhH.home.list -and ((Get-DhGroup $dhH 'New project').links -ceq "#s=$dhId")) "it runs in a folder of its own $((Get-DhRunOf $dhId).Cwd -ieq $dhIn), and the home list, shown $($dhH.home.list), links to it"
+        }
+    }
+    finally {
+        Stop-DhServer $script:DhTalkSrv
+        Stop-DhEdge $dhEdge
+        Remove-Item -LiteralPath $dhFlag -Force -ErrorAction SilentlyContinue
+    }
+}
+
 function Invoke-DhCases {
     $dhHome = $script:DhHome
 
@@ -3728,6 +4292,7 @@ function Invoke-DhCases {
 
     if ($Only -eq 'talk') { Invoke-DhTalkCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
     if ($Only -eq 'stop') { Invoke-DhStopCases -DhMarker '<b id="dashprobe">x</b>' -DhEdgeExe $dhEdgeExe; return }
+    if ($Only -eq 'home') { Invoke-DhHomeCases -DhEdgeExe $dhEdgeExe; return }
 
     # --- the markers. Built at run time so no history or private-names pattern sees a fixture term.
     $dhMarker = '<b id="dashprobe">x</b>'
@@ -4178,6 +4743,9 @@ function Invoke-DhCases {
 
     # The sixth session: images in a reply, and sessions after their server stopped.
     if ($Only -eq '') { Invoke-DhStopCases -DhMarker $dhMarker -DhEdgeExe $dhEdgeExe }
+
+    # The seventh session: the order, the archive, sessions with no phase, a new project and the schemes.
+    if ($Only -eq '') { Invoke-DhHomeCases -DhEdgeExe $dhEdgeExe }
 
     # C12 over the first four sessions: every window from the first fixtures to the end.
     Add-DhRow 'C12-case-server-writes-nothing' (($script:DhWindowCount -ge 20) -and (@($script:DhWindowFaults).Count -eq 0)) "$($script:DhWindowCount) windows checked; changes made in them: [$(@($script:DhWindowFaults) -join ' || ')]"

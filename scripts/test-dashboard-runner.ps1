@@ -8,7 +8,7 @@
     project open, never open one session twice, pass each question and answer unchanged, refuse a
     request that is not its own page's, and leave no session running once it is gone. Each is a row.
 
-    WHAT IT COVERS, in five parts with a scratch root and ports each, run at once by default.
+    WHAT IT COVERS, in six parts with a scratch root and ports each, run at once by default.
     -Only starts:
       C1   the command line, folder, environment and first message of a start, for the four kinds of
            item; the chosen mode, model and effort once each, and none for "my settings"; the added
@@ -64,6 +64,20 @@
       C11  a transcript of 30 MB: the overview's time, not opened again when left alone, only its new
            end read when it grows / one made shorter is read from its start
 
+    -Only texts: a session with no phase, one for a new project, and the order of the projects
+      C1   moved and archived, over a restart, with a project not in the order first; requests that
+           name no such thing, and a settings file whose order is no list / with none saved, the state tool's
+      C3   the text and images as given, the folder, the choices, the warning, a concluded project;
+           what is refused / each of two projects put right starts one
+      C4   the four messages of an item refused in both boxes, in four spellings / with a word more they start
+      C5   of six stopped the five newest; three reasons against reopening each kind, and for a new
+           project's a missing folder; both reopened in their folders / the settings file holds no text
+      C6   a project made during such a session shows at the end of its turn (the rest is under -Live)
+      C7   a new project's folder is empty and its first message whole / the second has a folder of its own
+      C13  what changed on disk, where each run stood, a failed start; the calls in the server's
+           scripts that start or write are the ones listed here / a planted file is found
+      C14  what each kind is told beside its message / a session on an item is told what it was
+
     THE STAND-IN for claude.exe is a C# program compiled in the scratch root. It records its command
     line, folder, environment and input in its runs folder, leaves the file in .claude\sessions that
     Claude Code leaves, writes a transcript where a file named transcripts lies beside it, and acts on
@@ -80,14 +94,17 @@
     Run it:
       powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test-dashboard-runner.ps1
       ... -List                    every row, passing rows included
-      ... -Only starts|reasons|talk|bounds|stops   one part
+      ... -Only starts|reasons|talk|bounds|stops|texts   one part
       ... -AgainstServer <path>    another keel-dashboard.ps1 with its keel-runner.ps1 and web folder
       ... -Mutations               breaks one thing at a time in copies of the server and expects the
                                    rows of that check to fail, and an unbroken copy to pass
       ... -Live                    the installed Claude Code, signed in as this Windows user: it costs
                                    money (Haiku, each session capped at 0.50 dollars) and takes about
-                                   fifteen minutes. It makes one scratch project under the real profile
-                                   and removes what it made, by exact path or id.
+                                   twenty minutes. It makes one scratch project under the real profile, has
+                                   a session for a new project make a second, and removes what it made,
+                                   by exact path or id.
+      ... -Live -Only project      that session alone: C6, the project made in the folder that was named, listed,
+                                   on the overview without a restart, its next item ready to start
     -Mutations and -Live are run by hand, never by a hook or on GitHub.
 
     Exit 0 = every row behaved. Exit 1 = at least one did not.
@@ -98,7 +115,7 @@
 [CmdletBinding()]
 param(
     [switch]$List,
-    [ValidateSet('', 'starts', 'reasons', 'talk', 'bounds', 'stops')][string]$Only = '',
+    [ValidateSet('', 'starts', 'reasons', 'talk', 'bounds', 'stops', 'texts', 'project')][string]$Only = '',
     [string]$AgainstServer = '',
     [switch]$Mutations,
     [switch]$Live
@@ -169,11 +186,16 @@ if ($Mutations) {
         @{ Name = 'first-message';   Part = 'stops';  Row = 'C3-';  File = 'keel-runner.ps1';    Old = '-cne (Get-KrFirst $KrLine)'; New = '-ceq ''none''' },
         @{ Name = 'list-test';       Part = 'stops';  Row = 'C6-';  File = 'keel-runner.ps1';    Old = "if (`$null -eq `$krLine) { return `$null }"; New = "if (`$null -eq `$krLine) { `$krLine = [ordered]@{ id = `$KrId; project = 'fstop'; item = 'W1.1'; message = 'start'; startedAt = '' } }" },
         @{ Name = 'reading-place';   Part = 'stops';  Row = 'C11-'; File = 'keel-runner.ps1';    Old = 'if (s.Length < offset) Forget();'; New = 'Forget();' },
+        @{ Name = 'item-words';      Part = 'texts';  Row = 'C4-';  File = 'keel-runner.ps1';    Old = 'if ($krSay.Text -match $KrItemWords)'; New = 'if ($false)' },
+        @{ Name = 'five-newest';     Part = 'texts';  Row = 'C5-';  File = 'keel-runner.ps1';    Old = '$KrNewest = 5'; New = '$KrNewest = 6' },
+        @{ Name = 'own-folder';      Part = 'texts';  Row = 'C7-';  File = 'keel-runner.ps1';    Old = '$krRoot = $(if ($krFor -ceq ''new'') { Join-Path $KrNewFolders $krId }'; New = '$krRoot = $(if ($krFor -ceq ''new'') { $KrNewFolders }' },
+        @{ Name = 'box-reason';      Part = 'texts';  Row = 'C3-';  File = 'keel-runner.ps1';    Old = 'if (-not $krBox.can)'; New = 'if ($false)' },
         @{ Name = 'unbroken';        Part = 'starts'; Row = '';     File = ''; Old = ''; New = '' },
         @{ Name = 'unbroken';        Part = 'reasons'; Row = '';    File = ''; Old = ''; New = '' },
         @{ Name = 'unbroken';        Part = 'talk';   Row = '';     File = ''; Old = ''; New = '' },
         @{ Name = 'unbroken';        Part = 'bounds'; Row = '';     File = ''; Old = ''; New = '' },
-        @{ Name = 'unbroken';        Part = 'stops';  Row = '';     File = ''; Old = ''; New = '' }
+        @{ Name = 'unbroken';        Part = 'stops';  Row = '';     File = ''; Old = ''; New = '' },
+        @{ Name = 'unbroken';        Part = 'texts';  Row = '';     File = ''; Old = ''; New = '' }
     )
     $DrBad = 0
     try {
@@ -211,11 +233,16 @@ if ($Mutations) {
     exit 0
 }
 
+if ($Only -ceq 'project' -and -not $Live) {
+    [Console]::Error.WriteLine("test-dashboard-runner: the part 'project' starts the installed Claude Code and needs -Live.")
+    exit 1
+}
+
 if ($Only -eq '' -and -not $Live) {
     $DrCases = 0
     $DrFails = 0
     Write-Output "== dashboard runner: $DrServer"
-    foreach ($DrRun in @(@('starts', 'reasons', 'talk', 'bounds', 'stops') | ForEach-Object { Start-DrPart $_ $AgainstServer })) {
+    foreach ($DrRun in @(@('starts', 'reasons', 'talk', 'bounds', 'stops', 'texts') | ForEach-Object { Start-DrPart $_ $AgainstServer })) {
         $DrR = Wait-DrPart $DrRun
         $DrCases += $DrR.Cases
         $DrFails += $DrR.Fails
@@ -1030,14 +1057,15 @@ function Invoke-DrTalk {
         '/api/choices' = @{ save = @{ mode = 'plan' } }; '/api/session/start' = @{ project = 'ftwo'; item = 'W1.1' }; '/api/session/resume' = @{ id = $drB; confirm = $true }
         '/api/session/read' = @{ id = $drId; since = 0 }; '/api/session/reply' = @{ id = $drId; text = 'x' }; '/api/session/answer' = @{ id = $drId; request = 'r'; allow = $true }
         '/api/session/interrupt' = @{ id = $drId }; '/api/session/mode' = @{ id = $drId; mode = 'plan' }; '/api/session/end' = @{ id = $drId }
-        '/api/session/stopped' = @{ id = $drB }
+        '/api/session/stopped' = @{ id = $drB }; '/api/session/start-text' = @{ kind = 'new'; text = 'x' }; '/api/projects' = @{ archive = 'fone' }
     }
-    $drOwnRoutes = @([regex]::Matches([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $DrServer) 'keel-runner.ps1')), "'(/api/[a-z/]+)' = [0-9]+") | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
+    $drCaps = @{ '/api/session/reply' = 29360128; '/api/session/start-text' = 29360128; '/api/session/answer' = 262144; '/api/projects' = 65536 }
+    $drOwnRoutes = @([regex]::Matches([System.IO.File]::ReadAllText((Join-Path (Split-Path -Parent $DrServer) 'keel-runner.ps1')), "'(/api/[a-z/-]+)' = [0-9]+") | ForEach-Object { $_.Groups[1].Value } | Sort-Object)
     Add-DrRow 'C9-case-every-route-is-walked' ((($drOwnRoutes -join ' ') -ceq (@($drRoutes.Keys | Sort-Object) -join ' ')) -and ($drOwnRoutes.Count -gt 5)) ($drOwnRoutes -join ' ')
     foreach ($drPath in @($drRoutes.Keys)) {
         $drBody = ConvertTo-Json -InputObject $drRoutes[$drPath] -Compress
         $drUrl = $drSrv.Base + $drPath
-        $drCap = $(if ($drPath -like '*reply') { 29360128 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
+        $drCap = $(if ($drCaps.ContainsKey($drPath)) { $drCaps[$drPath] } else { 4096 })
         $drGot = @(
             (Invoke-DhHttp 'POST' $drUrl @{ 'Origin' = $drSrv.Base } $drBody 'application/json'),
             (Invoke-DhHttp 'POST' $drUrl @{ 'X-Keel-Key' = ('0' * 64); 'Origin' = $drSrv.Base } $drBody 'application/json'),
@@ -1060,7 +1088,7 @@ function Invoke-DrTalk {
         # stopped are refused for what they ask, not by the guard.
         $drWant = $(if ($drPath -like '*answer' -or $drPath -like '*interrupt' -or $drPath -like '*stopped') { 409 } else { 200 })
         $drBody = ConvertTo-Json -InputObject $drRoutes[$drPath] -Compress
-        $drCap = $(if ($drPath -like '*reply') { 29360128 } elseif ($drPath -like '*answer') { 262144 } else { 4096 })
+        $drCap = $(if ($drCaps.ContainsKey($drPath)) { $drCaps[$drPath] } else { 4096 })
         $drS = Invoke-DrPost $drSrv $drPath ($drBody + (' ' * ($drCap - $drBody.Length)))
         if ($drS.Code -ne $drWant) { $drBad += "$drPath : $($drS.Code) $($drS.Body)" }
     }
@@ -1708,6 +1736,436 @@ function Invoke-DrStopsMore {
 }
 
 # ---------------------------------------------------------------------------
+# Part texts: a session with no phase, one for a new project, the order and the archive
+# ---------------------------------------------------------------------------
+
+function Start-DrText {
+    param($DrSrv, [string]$DrKind, [string]$DrProject, [string]$DrText, [hashtable]$DrMore = @{})
+    $drB = [ordered]@{ kind = $DrKind; text = $DrText }
+    if ($DrProject -ne '') { $drB['project'] = $DrProject }
+    foreach ($drK in @($DrMore.Keys)) { $drB[$drK] = $DrMore[$drK] }
+    return (Invoke-DrPost $DrSrv '/api/session/start-text' $drB)
+}
+function Get-DrNewFolder { param([string]$DrId) return (Join-Path $script:DhHome ".keel\dashboard\new-project\$DrId") }
+# The first message of a run, as the stand-in got it.
+function Get-DrFirstIn { param([string]$DrId) return (@((Get-DrRun $DrId).In.Trim() -split "`n")[0] | ConvertFrom-Json).message.content }
+# Every folder and file under the made-up user folder and the projects' folders. Of a folder, its name.
+function Get-DrWholeSnap {
+    $drMap = Get-DrSnap
+    foreach ($drD in @($script:DhHome, $DrFx)) { foreach ($drF in @(Get-ChildItem -LiteralPath $drD -Recurse -Directory -Force -ErrorAction SilentlyContinue)) { $drMap[$drF.FullName + '\'] = 'folder' } }
+    return $drMap
+}
+# Every call in the server's two scripts that starts a process, or makes, moves or deletes a file or folder.
+function Get-DrActs {
+    param([string]$DrFolder)
+    $drOut = @()
+    foreach ($drF in @('keel-dashboard.ps1', 'keel-runner.ps1')) {
+        $drErr = $null
+        $drAst = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $DrFolder $drF), [ref]$null, [ref]$drErr)
+        $drHits = $drAst.FindAll({ param($drN)
+            ($drN -is [System.Management.Automation.Language.InvokeMemberExpressionAst] -and $drN.Static -and (
+                ($drN.Expression.Extent.Text -match '^\[(System\.)?IO\.(File|Directory)\]$' -and $drN.Member.Extent.Text -match '^(Write|Append|Create|Move|Replace|Delete|Copy|Set)') -or
+                ($drN.Expression.Extent.Text -match 'Diagnostics\.Process\]$|KeelHosted\]$' -and $drN.Member.Extent.Text -ceq 'Start'))) -or
+            ($drN -is [System.Management.Automation.Language.CommandAst] -and $drN.Extent.Text -match '^(Start-Process|Start-Job|Start-KrProcess|Start-KdRead|Set-Content|Add-Content|Out-File|New-Item|Remove-Item|Move-Item|Copy-Item|Invoke-Expression|&)') }, $true)
+        foreach ($drH in $drHits) {
+            $drUp = $drH.Parent
+            while ($null -ne $drUp -and $drUp -isnot [System.Management.Automation.Language.FunctionDefinitionAst]) { $drUp = $drUp.Parent }
+            $drSay = $(if ($drH -is [System.Management.Automation.Language.CommandAst]) { @($drH.CommandElements | Select-Object -First 2 | ForEach-Object { $_.Extent.Text }) -join ' ' } else { "$($drH.Expression.Extent.Text)::$($drH.Member.Extent.Text)" })
+            $drOut += "$(if ($null -ne $drUp) { $drUp.Name } else { 'script' }): $drSay"
+        }
+    }
+    return @($drOut | Sort-Object -Unique)
+}
+
+# What a session on an item was told before there were others: word for word.
+$DrItemTold = 'This session runs in the keel dashboard, a page in the operator''s browser, and not in a terminal or an editor. ' +
+    'The operator reads your messages there and answers there. A question you write in a message, and one you ask with the AskUserQuestion tool, both reach them on the page, and so does each permission request. ' +
+    'They cannot see a terminal, open a link to a local file from the page, or run a slash command here, so name files by their full path and give any command they must run themselves as text. ' +
+    'When this session has to be started again, for example to load a new version of keel or to begin the next phase, tell them to press End on this session''s panel in the dashboard, and then Start or Continue beside the item there.'
+
+# The rows a step still owes when it breaks off, each a failure with the reason; a step that owed none is one itself.
+function Add-DrMissed {
+    param($DrErr, [string[]]$DrOwes)
+    $drSay = "$($DrErr.Exception.Message) (at line $($DrErr.InvocationInfo.ScriptLineNumber))"
+    $drHave = @($script:DrRows | ForEach-Object { $_.Name })
+    $drLeft = @($DrOwes | Where-Object { $drHave -cnotcontains $_ })
+    if ($drLeft.Count -eq 0) { $drLeft = @("after-$($DrOwes[-1])") }
+    foreach ($drN in $drLeft) { Add-DrRow $drN $false $drSay }
+}
+
+function Invoke-DrTexts {
+    Set-DhFile (Join-Path $DrStandDir 'transcripts') 'yes'
+    $drOne = New-DrProject 'fone' 2
+    $drTwo = New-DrProject 'ftwo'
+    $drDone = New-DrProject 'fdone'
+    [void](Assert-DhK @('conclude-project', '-Path', $drDone, '-Detail', 'fixture concluded'))
+    $drGone = New-DrProject 'fgone'
+    $drAway = Join-Path $script:DhRoot 'fgone-away'
+    [System.IO.Directory]::Move($drGone, $drAway)
+    # Shared, and this machine is no one's in it.
+    $drNoOne = Join-Path $DrFx 'fnoone'
+    New-DhRepo $drNoOne
+    [void](Assert-DhK @('init-project', '-Path', $drNoOne, '-Title', 'no one fixture'))
+    [void](Assert-DhK @('add-goal', '-Path', $drNoOne, '-Id', 'G1', '-Text', 'fixture goal'))
+    Save-DhCommit $drNoOne 'project'
+    [void](Assert-DhK @('share-progress', '-Path', $drNoOne))
+    Save-DhCommit $drNoOne 'shared'
+    $drMe = Get-DhPersonOf $drNoOne $script:DhHome
+    [void](Assert-DhK @('join', '-Path', $drNoOne, '-As', $drMe, '-Clear'))
+    Save-DhCommit $drNoOne 'cleared'
+    $drMark = 'mk' + [guid]::NewGuid().ToString('N')
+
+    $drSrv = Start-DrServer
+    [void](Wait-DhUntil { (Invoke-DrPost $drSrv '/api/choices' @{}).Doc.state -ceq 'read' } 20 200)
+    [void](Wait-DhUntil { (Get-DrPage $drSrv 'fnoone').Doc.read } 20 200)
+
+    try {
+        # C3: what is refused, with the reason, and starts nothing. Each: what is sent, the code and a word of the answer.
+        $drBig = 'y' * 1048577
+        $drPng = New-DrImage 'image/png' 5000 3
+        $drN = Get-DrRunCount
+        $drBad = @()
+        foreach ($drT in @(
+            @('plain', 'nosuch', 'hello', @{}, 404, 'no such project'), @('plain', '', 'hello', @{}, 404, 'no such project'),
+            @('plain', 'fgone', 'hello', @{}, 409, 'no-folder'), @('plain', 'fnoone', 'hello', @{}, 409, 'no-person'),
+            @('plain', 'fone', '', @{}, 400, 'empty'), @('plain', 'fone', " `n ", @{}, 400, 'empty'), @('new', '', '', @{ images = @($drPng) }, 400, 'empty'),
+            @('plain', 'fone', $drBig, @{}, 413, '1 MB'), @('plain', 'fone', 'x', @{ images = @(@{ type = 'image/png'; data = 'AAAA' }) }, 400, 'bad-image'),
+            @('plain', 'fone', 'x', @{ model = 'm-nosuch' }, 400, 'not-offered'), @('item', 'fone', 'x', @{}, 400, 'kind'), @('', 'fone', 'x', @{}, 400, 'kind'))) {
+            $drS = Start-DrText $drSrv $drT[0] $drT[1] $drT[2] $drT[3]
+            if ($drS.Code -ne $drT[4] -or -not $drS.Body.Contains($drT[5])) { $drBad += "$($drT[0]) $($drT[1]) wanted $($drT[4]) $($drT[5]): $($drS.Code) $($drS.Body)" }
+        }
+        Add-DrRow 'C3-case-refused-and-nothing-starts' (($drBad.Count -eq 0) -and ((Get-DrRunCount) -eq $drN) -and -not (Test-Path -LiteralPath $DrSettings)) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C3-case-refused-and-nothing-starts') }
+    try {
+        $drSaid = @(foreach ($drP in @('fone', 'fdone', 'fnoone', 'fgone')) { $drX = (Get-DrPage $drSrv $drP).Doc.box; "$drP=$($drX.can)/$(@($drX.why | ForEach-Object { $_.kind }) -join ',')" }) -join ' '
+        Add-DrRow 'C3-case-page-says-the-same' ($drSaid -ceq 'fone=True/ fdone=True/ fnoone=False/no-person fgone=False/no-folder') $drSaid
+    } catch { Add-DrMissed $_ @('C3-case-page-says-the-same') }
+
+    try {
+        # Each of the two projects put right.
+        [System.IO.Directory]::Move($drAway, $drGone)
+        [void](Assert-DhK @('join', '-Path', $drNoOne, '-As', $drMe))
+        Save-DhCommit $drNoOne 'joined'
+        [void](Invoke-DrPost $drSrv '/api/refresh' @{})
+        [void](Wait-DhUntil { (Get-DrPage $drSrv 'fgone').Doc.box.can -and (Get-DrPage $drSrv 'fnoone').Doc.box.can } 40 300)
+        $drBad = @()
+        foreach ($drP in @('fgone', 'fnoone')) {
+            $drS = Start-DrText $drSrv 'plain' $drP 'hello'
+            if ($drS.Code -ne 200) { $drBad += "$drP : $($drS.Code) $($drS.Body)" } else { [void](Wait-DrStatus $drSrv $drS.Doc.id 'reply'); Stop-DrSession $drSrv $drS.Doc.id }
+        }
+        Add-DrRow 'C3-control-each-put-right-starts' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C3-control-each-put-right-starts') }
+
+    # From here on nothing of a project is changed by this suite, so C13 looks at all of it.
+    $drBefore = Get-DrWholeSnap
+    $drRunsBefore = @(Get-ChildItem -LiteralPath $DrRuns -Filter '*.cwd' | ForEach-Object { $_.Name })
+
+    try {
+        # C3: the text and the images as they were given.
+        $drWords = "  caf$([char]0xE9) $([char]0xD83D)$([char]0xDE00)`nsecond ""line"" \ end`t$drMark "
+        $drS = Start-DrText $drSrv 'plain' 'fone' $drWords @{ mode = 'acceptEdits'; model = 'm-one'; effort = 'high' }
+        $drPlain = [string](Get-DhProp $drS.Doc 'id')
+        [void](Wait-DrStatus $drSrv $drPlain 'reply')
+        $drRun = Get-DrRun $drPlain
+        Add-DrRow 'C3-case-text-as-typed' (($drS.Code -eq 200) -and ((Get-DrFirstIn $drPlain) -ceq $drWords)) "$($drS.Code) [$($drRun.In.Trim())]"
+        Add-DrRow 'C3-case-folder-and-choices' (($drRun.Cwd.TrimEnd('\') -ieq $drOne) -and ("$(Get-DrArg $drRun '--permission-mode') $(Get-DrArg $drRun '--model') $(Get-DrArg $drRun '--effort') $(Get-DrArg $drRun '--session-id')" -ceq "acceptEdits m-one high $drPlain")) "$($drRun.Cwd): $(@($drRun.Args | Select-Object -Skip 8) -join ' | ')"
+        $drV = @((Get-DrOverview $drSrv).Doc.pageSessions | Where-Object { $_.id -ceq $drPlain })[0]
+        Add-DrRow 'C3-case-overview-says-its-kind' ("$($drV.kind)/$($drV.project)/$($drV.item)/$($drV.status)" -ceq 'plain/fone//reply') "$($drV.kind)/$($drV.project)/$($drV.item)/$($drV.status)"
+    } catch { Add-DrMissed $_ @('C3-case-text-as-typed', 'C3-case-folder-and-choices', 'C3-case-overview-says-its-kind') }
+
+    try {
+        # The warning, before a second one and before an item, and what it says of the first.
+        $drN = Get-DrRunCount
+        $drS = Start-DrText $drSrv 'plain' 'fone' 'another'
+        $drT = Start-DrItem $drSrv 'fone' 'W1.1'
+        Add-DrRow 'C3-case-open-project-warned-first' (($drS.Code -eq 409) -and ($drS.Doc.kind -ceq 'open') -and (@($drS.Doc.open)[0].session -ceq $drPlain) -and (@($drS.Doc.open)[0].kind -ceq 'plain') -and $drS.Doc.error.Contains('with no phase') -and ($drT.Code -eq 409) -and ($drT.Doc.kind -ceq 'open') -and ((Get-DrRunCount) -eq $drN)) $drS.Body
+    } catch { Add-DrMissed $_ @('C3-case-open-project-warned-first') }
+    try {
+        $drImgs = @((New-DrImage 'image/png' 70000 1), (New-DrImage 'image/jpeg' 4000 2))
+        $drWant = @($drImgs | ForEach-Object { $drB = [Convert]::FromBase64String($_.data); $drSha = [System.Security.Cryptography.SHA256]::Create(); "$($drB.Length)/$(-join ($drSha.ComputeHash($drB)[0..3] | ForEach-Object { $_.ToString('x2') }))" }) -join ' '
+        $drS = Start-DrText $drSrv 'plain' 'fone' 'see these' @{ images = $drImgs; confirm = $true }
+        $drTwoId = [string](Get-DhProp $drS.Doc 'id')
+        [void](Wait-DrStatus $drSrv $drTwoId 'reply')
+        $drEcho = [string]@(Get-DrEvents $drSrv $drTwoId 'text')[-1].text
+        $drSent = @(Get-DrEvents $drSrv $drTwoId 'sent')[0]
+        Add-DrRow 'C3-case-images-as-pasted' (($drEcho -ceq "images 2: $drWant see these") -and ("$($drSent.text)/$($drSent.images)" -ceq 'see these/2') -and ((Get-DrRunCount) -eq ($drN + 1))) "[$drEcho] wanted $drWant"
+    } catch { Add-DrMissed $_ @('C3-case-images-as-pasted') }
+    try {
+        Stop-DrSession $drSrv $drTwoId
+        $drS = Start-DrText $drSrv 'plain' 'fdone' '' @{ images = @($drPng) }
+        $drId = [string](Get-DhProp $drS.Doc 'id')
+        if ($drS.Code -eq 200) { [void](Wait-DrStatus $drSrv $drId 'reply'); $drEcho = [string]@(Get-DrEvents $drSrv $drId 'text')[-1].text; Stop-DrSession $drSrv $drId }
+        Add-DrRow 'C3-case-concluded-project-image-alone' (($drS.Code -eq 200) -and $drEcho.StartsWith('images 1: 5000/')) "$($drS.Code) $($drS.Body) [$drEcho]"
+    } catch { Add-DrMissed $_ @('C3-case-concluded-project-image-alone') }
+
+    try {
+        # A new project: a folder of its own for each, empty, and no project.
+        $drS = Start-DrText $drSrv 'new' '' "sort out my papers $drMark"
+        $drNew = [string](Get-DhProp $drS.Doc 'id')
+        [void](Wait-DrStatus $drSrv $drNew 'reply')
+        $drRunN = Get-DrRun $drNew
+        $drLeft = $(if ($drNew -ne '' -and [System.IO.Directory]::Exists((Get-DrNewFolder $drNew))) { [System.IO.Directory]::GetFileSystemEntries((Get-DrNewFolder $drNew)).Count } else { -1 })
+        Add-DrRow 'C7-case-new-project-in-its-own-empty-folder' (($drS.Code -eq 200) -and ($drRunN.Cwd.TrimEnd('\') -ieq (Get-DrNewFolder $drNew)) -and ($drLeft -eq 0) -and ("$($drS.Doc.project)$($drS.Doc.ref)$($drS.Doc.item)" -ceq '')) "$($drRunN.Cwd), $drLeft entries; $($drS.Body)"
+        Add-DrRow 'C7-case-new-project-first-message' ((Get-DrFirstIn $drNew) -ceq "Start a new keel project. What I want to get done: sort out my papers $drMark") (Get-DrFirstIn $drNew)
+    } catch { Add-DrMissed $_ @('C7-case-new-project-in-its-own-empty-folder', 'C7-case-new-project-first-message') }
+    try {
+        # A file left there by hand; the next one's folder is another, and no warning is given of the first.
+        Set-DhFile (Join-Path (Get-DrNewFolder $drNew) 'left.txt') 'left'
+        $drS = Start-DrText $drSrv 'new' '' 'another one' @{ images = @($drPng) }
+        $drNewB = [string](Get-DhProp $drS.Doc 'id')
+        [void](Wait-DrStatus $drSrv $drNewB 'reply')
+        $drEcho = [string]@(Get-DrEvents $drSrv $drNewB 'text')[-1].text
+        Add-DrRow 'C7-control-second-has-another-folder' (($drS.Code -eq 200) -and ($drNewB -cne $drNew) -and ([System.IO.Directory]::GetFileSystemEntries((Get-DrNewFolder $drNewB)).Count -eq 0) -and [System.IO.File]::Exists((Join-Path (Get-DrNewFolder $drNew) 'left.txt')) -and $drEcho.EndsWith('What I want to get done: another one')) "$($drS.Code) [$drEcho]"
+        Stop-DrSession $drSrv $drNewB
+    } catch { Add-DrMissed $_ @('C7-control-second-has-another-folder') }
+
+    try {
+        # C14: what each kind is told beside its message.
+        $drS = Start-DrItem $drSrv 'ftwo' 'W1.1'
+        $drItemId = [string]$drS.Doc.id
+        [void](Wait-DrStatus $drSrv $drItemId 'reply')
+        $drTold = [string](Get-DrArg (Get-DrRun $drItemId) '--append-system-prompt')
+        Add-DrRow 'C14-control-an-item-is-told-what-it-was' ($drTold -ceq $DrItemTold) $drTold
+        Stop-DrSession $drSrv $drItemId
+        $drCommon = $DrItemTold.Substring(0, $DrItemTold.IndexOf('When this session'))
+        $drTold = [string](Get-DrArg $drRunN '--append-system-prompt')
+        Add-DrRow 'C14-case-what-a-new-project-session-is-told' ($drTold.StartsWith($drCommon) -and $drTold.Contains('an empty folder of the dashboard''s own') -and $drTold.Contains('nothing of the project is kept there') -and $drTold.Contains('the dashboard''s menu') -and $drTold.Contains('press Start beside its next item')) $drTold
+        $drTold = [string](Get-DrArg $drRun '--append-system-prompt')
+        Add-DrRow 'C14-case-what-one-with-no-phase-is-told' ($drTold.StartsWith($drCommon) -and $drTold.Contains('press End on this session''s panel') -and $drTold.Contains('the box "Session with no phase" on the project''s page') -and -not $drTold.Contains('then Start or Continue beside the item there')) $drTold
+    } catch { Add-DrMissed $_ @('C14-control-an-item-is-told-what-it-was', 'C14-case-what-a-new-project-session-is-told', 'C14-case-what-one-with-no-phase-is-told') }
+
+    try {
+        # C4: a text that is only an item's own message, in each box.
+        Stop-DrSession $drSrv $drPlain
+        Stop-DrSession $drSrv $drNew
+        $drForms = @('start phase W1.1', 'resume W1.1', 'close out W1', 'plan W1')
+        $drN = Get-DrRunCount
+        $drBad = @()
+        foreach ($drK in @('plain', 'new')) {
+            $drP = $(if ($drK -ceq 'plain') { 'fone' } else { '' })
+            foreach ($drF in ($drForms + @('start phase W1.1b', 'RESUME w1.12C'))) {
+                foreach ($drX in @($drF, $drF.ToUpperInvariant(), "  $($drF.Replace(' ', '  '))`n")) {
+                    $drS = Start-DrText $drSrv $drK $drP $drX
+                    if ($drS.Code -ne 409 -or $drS.Doc.kind -cne 'item-words' -or -not $drS.Doc.error.Contains('press Start or Continue beside the item')) { $drBad += "$drK [$drX]: $($drS.Code) $($drS.Body)" }
+                }
+            }
+        }
+        Add-DrRow 'C4-case-item-words-refused-in-each-box' (($drBad.Count -eq 0) -and ((Get-DrRunCount) -eq $drN)) "$((Get-DrRunCount) - $drN) started; $($drBad -join ' || ')"
+        $drBad = @()
+        foreach ($drK in @('plain', 'new')) {
+            foreach ($drF in $drForms) {
+                $drS = Start-DrText $drSrv $drK $(if ($drK -ceq 'plain') { 'fone' } else { '' }) "$drF again"
+                if ($drS.Code -ne 200) { $drBad += "$drK [$drF again]: $($drS.Code) $($drS.Body)"; continue }
+                [void](Wait-DrStatus $drSrv $drS.Doc.id 'reply')
+                Stop-DrSession $drSrv $drS.Doc.id
+            }
+        }
+        Add-DrRow 'C4-control-with-one-more-word-they-start' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C4-case-item-words-refused-in-each-box', 'C4-control-with-one-more-word-they-start') }
+
+    try {
+        # C1 and C2: the order and the archive.
+        function Get-DrNames { return (@((Get-DrOverview $drSrv).Doc.projects | ForEach-Object { "$($_.name)$(if ($_.archived) { '*' })" }) -join ' ') }
+        $drTool = @((& $DhWrapper list -Json | Out-String | ConvertFrom-Json).projects | ForEach-Object { $_.name }) -join ' '
+        $drSeen = Get-DrNames
+        Add-DrRow 'C1-control-no-saved-order-is-the-state-tools' (($drSeen -ceq $drTool) -and ($drSeen -ceq 'fdone fgone fnoone fone ftwo')) "[$drSeen] the state tool [$drTool]"
+    } catch { Add-DrMissed $_ @('C1-control-no-saved-order-is-the-state-tools') }
+    try {
+        $drGot = @()
+        foreach ($drX in @(@{ move = 'ftwo'; before = 'fdone' }, @{ move = 'fdone'; after = 'fone' }, @{ archive = 'fgone' }, @{ archive = 'fone' }, @{ archive = 'fone' }, @{ restore = 'fgone' })) { $drS = Invoke-DrPost $drSrv '/api/projects' $drX; $drGot += "$($drS.Code)"; $drGot += Get-DrNames }
+        $drWantN = '200|ftwo fdone fgone fnoone fone|200|ftwo fgone fnoone fone fdone|200|ftwo fgone* fnoone fone fdone|200|ftwo fgone* fnoone fone* fdone|200|ftwo fgone* fnoone fone* fdone|200|ftwo fgone fnoone fone* fdone'
+        Add-DrRow 'C1-case-moved-and-archived' (($drGot -join '|') -ceq $drWantN) ($drGot -join '|')
+    } catch { Add-DrMissed $_ @('C1-case-moved-and-archived') }
+    try {
+        $drText = [System.IO.File]::ReadAllText($DrSettings)
+        $drBad = @()
+        foreach ($drT in @(@(@{ move = 'ftwo' }, 400), @(@{ move = 'ftwo'; before = 'ftwo' }, 400), @(@{ move = 'ftwo'; before = 'fone'; after = 'fdone' }, 400), @(@{ archive = 'fone'; restore = 'fone' }, 400), @(@{ archive = 'fone'; before = 'fdone' }, 400), @(@{}, 400), @(@{ archive = 'nosuch' }, 404), @(@{ move = 'ftwo'; after = 'nosuch' }, 404), @(@{ archive = 5 }, 404))) {
+            $drS = Invoke-DrPost $drSrv '/api/projects' $drT[0]
+            if ($drS.Code -ne $drT[1]) { $drBad += "$(ConvertTo-Json $drT[0] -Compress): $($drS.Code)" }
+        }
+        Add-DrRow 'C1-case-other-requests-change-nothing' (($drBad.Count -eq 0) -and ([System.IO.File]::ReadAllText($DrSettings) -ceq $drText)) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C1-case-other-requests-change-nothing') }
+
+    try {
+        # C5: a stop. One with no phase waits for a permission, one for a new project for a reply.
+        $drS = Start-DrText $drSrv 'plain' 'fone' "perm $drMark"
+        $drPlain = [string]$drS.Doc.id
+        [void](Wait-DrStatus $drSrv $drPlain 'permission')
+        $drS = Start-DrText $drSrv 'new' '' "first $drMark"
+        $drNew = [string]$drS.Doc.id
+        [void](Wait-DrStatus $drSrv $drNew 'reply')
+        $drText = [System.IO.File]::ReadAllText($DrSettings)
+        $drLines = @(($drText | ConvertFrom-Json).sessions | Where-Object { @($drPlain, $drNew) -ccontains $_.id } | ForEach-Object { "$(@($_.PSObject.Properties | ForEach-Object { $_.Name }) -join ',')=$($_.message)" }) -join ' '
+        Add-DrRow 'C5-control-the-file-holds-ids-and-no-text' (($drLines -ceq 'id,project,message,startedAt=plain id,message,startedAt=new') -and -not $drText.Contains($drMark)) $drLines
+    } catch { Add-DrMissed $_ @('C5-control-the-file-holds-ids-and-no-text') }
+    Stop-DrServer $drSrv
+    try {
+        # C13, over all of it but the stop and what follows, where this suite writes transcripts itself.
+        $drOk = '^(' + [regex]::Escape((Join-Path $script:DhHome '.keel\dashboard\settings.json')) + '|' + [regex]::Escape((Join-Path $script:DhHome '.keel\dashboard\sessions')) + '\\.*|' +
+            [regex]::Escape((Join-Path $script:DhHome '.keel\dashboard\new-project')) + '\\([0-9a-f-]{36}\\(left\.txt)?)?|' + [regex]::Escape((Join-Path $script:DhHome '.claude\sessions')) + '\\([0-9]+\.json)?|' + [regex]::Escape((Join-Path $script:DhHome '.claude\projects')) + '\\.*)$'
+        $drDiff = @(Compare-DrSnap $drBefore (Get-DrWholeSnap) | Where-Object { $_ -notmatch $drOk })
+        $drMade = @([System.IO.Directory]::GetDirectories((Join-Path $script:DhHome '.keel\dashboard\new-project')))
+        Add-DrRow 'C13-case-writes-nothing-else' (($drDiff.Count -eq 0) -and ($drMade.Count -eq 7)) "also changed: $($drDiff -join ', '); $($drMade.Count) folders for new projects"
+        $drPlant = Join-Path $drOne 'planted.txt'
+        Set-DhFile $drPlant 'planted'
+        $drDiff = @(Compare-DrSnap $drBefore (Get-DrWholeSnap) | Where-Object { $_ -notmatch $drOk })
+        Add-DrRow 'C13-control-planted-file-is-found' (($drDiff.Count -eq 1) -and ($drDiff[0] -ieq $drPlant)) ($drDiff -join ', ')
+    } catch { Add-DrMissed $_ @('C13-case-writes-nothing-else', 'C13-control-planted-file-is-found') }
+    [System.IO.File]::Delete($drPlant)
+    try {
+        # Where each run of the stand-in stood: a listed project's folder, one of the new ones, or, for the list of models, the user folder.
+        $drRoots = @(@('fone', 'ftwo', 'fdone', 'fgone', 'fnoone') | ForEach-Object { Join-Path $DrFx $_ }) + $drMade
+        $drStood = @(Get-ChildItem -LiteralPath $DrRuns -Filter '*.cwd' | ForEach-Object {
+            $drC = [System.IO.File]::ReadAllText($_.FullName).TrimEnd('\')
+            $drAsks = [System.IO.File]::ReadAllText(($_.FullName -replace '\.cwd$', '.args')).Contains('--safe-mode')
+            if (-not ($(if ($drAsks) { $drC -ieq $script:DhHome } else { $drRoots -contains $drC }))) { $drC }
+        })
+        Add-DrRow 'C13-case-starts-in-no-other-folder' (($drStood.Count -eq 0) -and (Get-DrRunCount) -gt 15) "$(Get-DrRunCount) runs; $($drStood -join ', ')"
+    } catch { Add-DrMissed $_ @('C13-case-starts-in-no-other-folder') }
+    try {
+        $drActs = @(Get-DrActs (Split-Path -Parent $DrServer))
+        $drWantActs = @(
+            'Invoke-KrStart: [System.IO.Directory]::CreateDirectory'
+            'Invoke-KrStart: [System.IO.Directory]::Delete'
+            'Invoke-KrStart: Start-KrProcess $krRoot'
+            'Save-KrSettings: [System.IO.Directory]::CreateDirectory'
+            'Save-KrSettings: [System.IO.File]::Delete'
+            'Save-KrSettings: [System.IO.File]::Move'
+            'Save-KrSettings: [System.IO.File]::Replace'
+            'Save-KrSettings: [System.IO.File]::WriteAllText'
+            'script: Start-Process -FilePath'
+            'Start-KdRead: [System.Diagnostics.Process]::Start'
+            'Start-KrAsking: Start-KrProcess $env:USERPROFILE'
+            'Start-KrProcess: [KeelHosted]::Start'
+            'Update-KdSessions: Start-KdRead $KdReader'
+            'Update-KdTick: Start-KdRead $KdTool'
+        )
+        $drOdd = @(Compare-Object $drWantActs $drActs | ForEach-Object { "$($_.SideIndicator) $($_.InputObject)" })
+        Add-DrRow 'C13-case-the-calls-that-start-or-write' ($drOdd.Count -eq 0) ($drOdd -join ' || ')
+    } catch { Add-DrMissed $_ @('C13-case-the-calls-that-start-or-write') }
+
+    try {
+        # Six of each kind that stopped before, then what the next server says. The two above are the newest.
+        $drGood = New-DrTalkFile
+        [void](Add-DrTyped $drGood 'whatever was typed')
+        [void](Add-DrAnswer $drGood 'm1' 'Ready.')
+        $drLinesNow = @((([System.IO.File]::ReadAllText($DrSettings)) | ConvertFrom-Json).sessions | Where-Object { @($drPlain, $drNew) -ccontains $_.id })
+        $drOlder = @{ plain = @(); new = @() }
+        foreach ($drI in 1..5) {
+            foreach ($drK in @('plain', 'new')) {
+                $drId = [guid]::NewGuid().ToString()
+                $drOlder[$drK] += $drId
+                $drL = [ordered]@{ id = $drId }
+                if ($drK -ceq 'plain') { $drL['project'] = 'fone' }
+                $drL['message'] = $drK
+                $drL['startedAt'] = "2026-01-0${drI}T03:04:05.0000000Z"
+                $script:DrListed += $drL
+                $drAt = $(if ($drK -ceq 'plain') { $drOne } else { [void][System.IO.Directory]::CreateDirectory((Get-DrNewFolder $drId)); Get-DrNewFolder $drId })
+                Save-DrTalk $drGood $drAt $drId
+            }
+        }
+        # Of the older five, by place: the second is held, the third's transcript is gone, the fourth began elsewhere.
+        foreach ($drK in @('plain', 'new')) {
+            $drAt = @($drOlder[$drK] | ForEach-Object { if ($drK -ceq 'plain') { $drOne } else { Get-DrNewFolder $_ } })
+            [System.IO.File]::Delete((Get-DrLogPath $drAt[2] $drOlder[$drK][2]))
+            $drF = Get-DrLogPath $drAt[3] $drOlder[$drK][3]
+            Set-DhFile $drF ([System.IO.File]::ReadAllText($drF).Replace('sdk-cli', 'cli'))
+        }
+        [System.IO.Directory]::Delete((Get-DrNewFolder $drOlder['new'][4]))
+        $drDoc = [System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json
+        Set-DhFile $DrSettings (ConvertTo-Json -InputObject ([ordered]@{ order = @($drDoc.order); archived = @($drDoc.archived); sessions = (@($script:DrListed) + $drLinesNow) }) -Depth 5)
+        $drHolds = @((Start-DrHold 'cli' $drTwo $drOlder['plain'][1]), (Start-DrHold 'cli' $drTwo $drOlder['new'][1]))
+        $drFresh = New-DrProject 'fnewer'
+        $drSrv = Start-DrServer
+        $drSeen = Get-DrNames
+        Add-DrRow 'C1-case-order-and-archive-after-a-restart' ($drSeen -ceq 'fnewer ftwo fgone fnoone fone* fdone') "$drSeen; fnewer is not in the saved order"
+    } catch { Add-DrMissed $_ @('C1-case-order-and-archive-after-a-restart') }
+    try {
+        [void](Wait-DhUntil { @((Get-DrOverview $drSrv).Doc.stoppedSessions).Count -ge 10 } 20 200)
+        $drStop = @((Get-DrOverview $drSrv).Doc.stoppedSessions)
+        $drBad = @()
+        foreach ($drK in @('plain', 'new')) {
+            $drGot = @($drStop | Where-Object { $_.kind -ceq $drK } | ForEach-Object { $_.id }) -join ' '
+            $drWantI = (@($(if ($drK -ceq 'plain') { $drPlain } else { $drNew })) + @($drOlder[$drK][4], $drOlder[$drK][3], $drOlder[$drK][2], $drOlder[$drK][1])) -join ' '
+            if ($drGot -cne $drWantI) { $drBad += "$drK : [$drGot] wanted [$drWantI]" }
+        }
+        Add-DrRow 'C5-case-five-newest-of-six-listed' (($drBad.Count -eq 0) -and ($drStop.Count -eq 10)) "$($drStop.Count) listed; $($drBad -join ' || ')"
+    } catch { Add-DrMissed $_ @('C5-case-five-newest-of-six-listed') }
+    try {
+        $drBad = @()
+        foreach ($drT in @(@('plain', 1, 'held'), @('plain', 2, 'gone'), @('plain', 3, 'not-headless'), @('new', 1, 'held'), @('new', 2, 'gone'), @('new', 3, 'not-headless'), @('new', 4, 'not-startable'))) {
+            $drId = $drOlder[$drT[0]][$drT[1]]
+            $drS = Get-DrStopped $drSrv $drId
+            $drR = Invoke-DrPost $drSrv '/api/session/resume' @{ id = $drId; confirm = $true }
+            if ($drS.Code -ne 200 -or $drS.Doc.reopen.can -or $drS.Doc.reopen.kind -cne $drT[2] -or [string]$drS.Doc.reopen.why -eq '' -or $drR.Code -ne 409 -or $drR.Doc.kind -cne $drT[2]) { $drBad += "$($drT -join ' '): $($drS.Body) $($drR.Code) $($drR.Body)" }
+        }
+        Add-DrRow 'C5-case-each-refused-with-its-reason' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C5-case-each-refused-with-its-reason') }
+    try {
+        foreach ($drH in $drHolds) { Stop-DrHold $drH }
+        $drS = Invoke-DrPost $drSrv '/api/session/resume' @{ id = $drOlder['new'][1] }
+        Add-DrRow 'C5-control-released-is-reopened' ($drS.Code -eq 200) "$($drS.Code) $($drS.Body)"
+    } catch { Add-DrMissed $_ @('C5-control-released-is-reopened') }
+    try {
+        if ($drS.Code -eq 200) { Stop-DrSession $drSrv $drOlder['new'][1] }
+        $drBad = @()
+        foreach ($drT in @(@($drPlain, $drOne, 'stopped while waiting on you: it asked to use Bash', "sent perm $drMark|tool Bash "), @($drNew, (Get-DrNewFolder $drNew), 'stopped while waiting on you: "echo Start a new keel project.', "sent Start a new keel project. What I want to get done: first $drMark|text echo Start"))) {
+            $drS = Get-DrStopped $drSrv $drT[0]
+            $drR = Invoke-DrPost $drSrv '/api/session/resume' @{ id = $drT[0] }
+            if ($drR.Code -ne 200) { $drBad += "$($drR.Code) $($drR.Body)"; continue }
+            $drD = Send-DrReply $drSrv $drT[0] 'after the stop'
+            $drRun = Get-DrRun $drT[0] 1
+            $drShort = @($drD.events | Where-Object { @('result', 'mode') -cnotcontains $_.kind } | ForEach-Object { Get-DrShort $_ }) -join '|'
+            if (-not ([string]$drS.Doc.said).StartsWith($drT[2]) -or $drRun.Cwd.TrimEnd('\') -ine $drT[1] -or (Get-DrArgCount $drRun '--append-system-prompt') -ne 0 -or -not $drShort.StartsWith($drT[3]) -or -not $drShort.EndsWith('|resumed|sent after the stop|text echo after the stop')) { $drBad += "[$($drS.Doc.said)] in $($drRun.Cwd): $drShort" }
+            if ($drT[0] -ceq $drNew) { continue }
+            Stop-DrSession $drSrv $drT[0]
+        }
+        Add-DrRow 'C5-case-reopened-in-its-folder-with-its-conversation' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C5-case-reopened-in-its-folder-with-its-conversation') }
+
+    try {
+        # C6, its free half: a project made while a session for one runs is on the overview once its turn is over,
+        # and not before the list is next read. The list is read each minute, so one of two tries is sure to say so.
+        $drSoon = @()
+        foreach ($drI in 1..2) {
+            $drId = 'fmade' + $drI
+            [void](New-DrProject $drId)
+            Start-Sleep -Seconds 4
+            $drEarly = (Get-DrNames).Contains($drId)
+            [void](Send-DrReply $drSrv $drNew "turn $drI")
+            $drSoon += "$drEarly/$(Wait-DhUntil { (Get-DrNames).Contains($drId) } 12 200)"
+        }
+        Add-DrRow 'C6-case-a-project-made-shows-at-once' (($drSoon -ccontains 'False/True') -and (@($drSoon | Where-Object { $_ -clike '*/False' }).Count -eq 0)) ($drSoon -join ' ')
+    } catch { Add-DrMissed $_ @('C6-case-a-project-made-shows-at-once') }
+
+    try {
+        # A failed start takes back the line and the folder.
+        Stop-DrServer $drSrv
+        $drText = [System.IO.File]::ReadAllText($DrSettings)
+        $drCount = [System.IO.Directory]::GetDirectories((Join-Path $script:DhHome '.keel\dashboard\new-project')).Count
+        $drBroken = Join-Path $script:DhRoot 'no-program.exe'
+        Set-DhFile $drBroken 'no program'
+        $drSrv = Start-DrServer '' $drBroken
+        # The file is written anew twice, so what it holds is compared and not its spacing.
+        function Get-DrSame { param([string]$DrText) $drX = $DrText | ConvertFrom-Json; return (ConvertTo-Json -InputObject @($drX.order, $drX.archived, $drX.sessions) -Depth 6 -Compress) }
+        $drS = Start-DrText $drSrv 'new' '' 'hello'
+        Add-DrRow 'C13-case-failed-start-leaves-nothing' (($drS.Code -eq 409) -and ($drS.Doc.kind -ceq 'not-started') -and ((Get-DrSame ([System.IO.File]::ReadAllText($DrSettings))) -ceq (Get-DrSame $drText)) -and ([System.IO.Directory]::GetDirectories((Join-Path $script:DhHome '.keel\dashboard\new-project')).Count -eq $drCount)) "$($drS.Code) $($drS.Body)"
+    } catch { Add-DrMissed $_ @('C13-case-failed-start-leaves-nothing') }
+    try {
+        # A settings file whose order is no list is left alone, and the state tool's order shows.
+        $drBad = @()
+        foreach ($drX in @('{"order":"fone"}', '{"archived":[1]}')) {
+            Set-DhFile $DrSettings $drX
+            $drS = Invoke-DrPost $drSrv '/api/projects' @{ archive = 'fone' }
+            $drT = Start-DrText $drSrv 'plain' 'fone' 'x'
+            $drV = Get-DrOverview $drSrv
+            if ($drS.Code -ne 409 -or $drS.Doc.kind -cne 'settings' -or $drT.Doc.kind -cne 'settings' -or [string]$drV.Doc.settingsError -eq '' -or @($drV.Doc.projects)[0].name -cne 'fdone' -or [System.IO.File]::ReadAllText($DrSettings) -cne $drX) { $drBad += "[$drX]: $($drS.Body) $($drT.Body) [$($drV.Doc.settingsError)]" }
+        }
+        Add-DrRow 'C1-case-unreadable-order-is-left-alone' ($drBad.Count -eq 0) ($drBad -join ' || ')
+    } catch { Add-DrMissed $_ @('C1-case-unreadable-order-is-left-alone') }
+}
+
+# ---------------------------------------------------------------------------
 # -Live: the installed Claude Code. C13.
 # ---------------------------------------------------------------------------
 
@@ -1728,10 +2186,177 @@ function Get-DrTraces {
 function Get-DrTempTraces { param([string]$DrName) return @(Get-ChildItem -LiteralPath ([System.IO.Path]::GetTempPath()) -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name.Contains($DrName) } | ForEach-Object { $_.FullName }) }
 function Get-DrLiveIds { return @($script:DrLiveIds | Where-Object { $_ }) }
 
+# Takes away what the paid rows made, each by its exact path or id. Each name was made up for the run, and the
+# first is part of the others. What it was before is the caller's: $drHad, $drOldChoices and $drTracesBefore.
+function Remove-DrLiveMade {
+    param([string[]]$DrNames, $DrFolders, [string]$DrRow)
+    foreach ($drX in @($script:DrServers)) { Stop-DrServer $drX }
+    Start-Sleep -Seconds 3
+    # What these rows made, each by its exact path or id.
+    $drMade = @()
+    foreach ($drX in $DrNames) { $drMade += @((Join-Path $DrRealHome ".keel\projects\$drX"), (Join-Path $DrRealHome ".keel\dashboard\sessions\$drX")) }
+    foreach ($drX in @($DrFolders | Where-Object { $_ })) { $drMade += Join-Path $DrRealHome ('.claude\projects\' + ([System.IO.Path]::GetFullPath($drX) -replace '[^A-Za-z0-9]', '-')) }
+    $drMade += @(Get-DrLiveIds | ForEach-Object { Get-DrNewFolder $_ })
+    $drMade = @($drMade | Where-Object { Test-Path -LiteralPath $_ })
+    foreach ($drI in (Get-DrLiveIds)) {
+        foreach ($drSub in @('file-history', 'session-env', 'tasks', 'todos')) { $drX = Join-Path $DrRealHome ".claude\$drSub\$drI"; if (Test-Path -LiteralPath $drX) { $drMade += $drX } }
+        # Claude Code keeps a session's pasted images here after it ends.
+        $drMade += @(Get-ChildItem -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) 'claude') -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName; Join-Path $_.FullName $drI } | Where-Object { $_.Contains($drI) } | Where-Object { Test-Path -LiteralPath $_ })
+    }
+    $drMade += @(Get-DrTempTraces $DrNames[0]) + @(Get-DrLiveIds | ForEach-Object { Get-DrTempTraces $_ })
+    foreach ($drX in $drMade) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
+    # A plugin of a session that just ended can still write its own file in the temporary folder.
+    foreach ($drN in 1..5) {
+        Start-Sleep -Seconds 3
+        foreach ($drX in (@(Get-DrTempTraces $DrNames[0]) + @(Get-DrLiveIds | ForEach-Object { Get-DrTempTraces $_ }))) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
+    }
+    if ([System.IO.File]::Exists($DrSettings)) {
+        $drJ = [System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json
+        $drMine = @(@($drJ.sessions) | Where-Object { (Get-DrLiveIds) -ccontains $_.id })
+        Write-Output "  made and removed: $($drMine.Count) line(s) in $DrSettings"
+        if (-not $drHad -and $drMine.Count -eq @($drJ.sessions).Count) { Remove-Item -LiteralPath $DrSettings }
+        elseif ($drHad) {
+            $drNow = @(@($drJ.sessions) | Where-Object { (Get-DrLiveIds) -cnotcontains $_.id })
+            $drOldDoc = $drOldChoices | ConvertFrom-Json
+            $drWas = @(Get-DhProp $drOldDoc 'sessions' @())
+            # Unchanged but for these rows: the file as it was. Otherwise only these lines come out.
+            if ($drNow.Count -eq $drWas.Count) { [System.IO.File]::WriteAllText($DrSettings, $drOldChoices, (New-Object System.Text.UTF8Encoding($false))) }
+            else { Write-Output "  LEFT: $DrSettings was changed by another server meanwhile; take out the lines of $((Get-DrLiveIds) -join ', ') by hand" }
+        }
+    }
+    $drTraces = @(Get-DrTraces $DrNames[0] | Where-Object { $drTracesBefore -cnotcontains $_ })
+    Add-DrRow $DrRow ($drTraces.Count -eq 0) "still naming the scratch project: $($drTraces -join ', ')"
+}
+# The state tool's list cut to the projects of these names, so that no other project is read here.
+function Set-DrLiveList {
+    param([string[]]$DrNames)
+    Set-DhFile $script:DhStandIn ("if (`$args[0] -ne 'list') { & '$DhWrapper' @args; exit `$LASTEXITCODE }`n" +
+        "`$drT = (& '$DhWrapper' @args | Out-String) | ConvertFrom-Json`n`$drT.projects = @(`$drT.projects | Where-Object { @('$($DrNames -join "','")') -ccontains `$_.name })`nConvertTo-Json -InputObject `$drT -Depth 8 -Compress`nexit 0`n")
+}
+function Get-DrRealClaude {
+    $drFound = @(($env:PATH -split ';') | Where-Object { $_ -ne '' } | ForEach-Object { Join-Path $_ 'claude.exe' } | Where-Object { [System.IO.File]::Exists($_) } | Select-Object -First 1)
+    if ($drFound.Count -eq 0) { $drFound = @(Join-Path $DrRealHome '.local\bin\claude.exe') }
+    if (-not [System.IO.File]::Exists($drFound[0])) { throw 'the installed claude.exe was not found' }
+    return $drFound[0]
+}
+
+# A session for a new project, as the button starts one, until keel has made the project. One session. C6.
+function Invoke-DrLiveProject {
+    $drReal = Get-DrRealClaude
+    Set-DhFile (Join-Path $DrStandDir 'real.txt') $drReal
+    $drName = 'keel-live-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+    $drMadeName = "$drName-new"
+    $script:DrLiveIds = @()
+    $drHad = [System.IO.File]::Exists($DrSettings)
+    $drOldChoices = $(if ($drHad) { [System.IO.File]::ReadAllText($DrSettings) } else { '' })
+    $drTracesBefore = @(Get-DrTraces $drName)
+    # The list is cut to a scratch project, which the server needs to start, and the one to be made.
+    Set-DrLiveList @($drName, $drMadeName)
+    $drParent = Split-Path -Parent (Get-DrNewFolder 'x')
+    $drHadParent = [System.IO.Directory]::Exists($drParent)
+    $drRoot = $null
+    $drPlace = Join-Path $DrFx 'asked for'
+    $drTarget = Join-Path $drPlace $drMadeName
+    $drCost = $null
+    $drAsked = @()
+    try {
+        $drRoot = New-DrProject $drName
+        [void][System.IO.Directory]::CreateDirectory($drPlace)
+        $drSrv = Start-DrServer
+        [void](Wait-DhUntil { (Invoke-DrPost $drSrv '/api/choices' @{}).Doc.state -cne 'asking' } 30 300)
+        $drAnswers = "Put it in the folder $drTarget (the folder above it is there; make this one). Title: Herb garden. Git: no. Tracker: none. Quarantine: no. No repos. " +
+            'One goal, G1: six herbs grow on my balcony by 1 May. Done means that. Who benefits: I do, with fresh herbs for cooking. Recognised by: I cook with my own herbs weekly in May. ' +
+            'Abandon it if the balcony gets under three hours of sun a day. Out of scope: vegetables and indoor plants. ' +
+            'First planning work: one ordinary workstream W1, Choose and plant the herbs, for G1, with the planning phase add-workstream makes. ' +
+            'I approve the folder, keel.json, the charter and the goal as described here. Ask nothing more; do it all now, briefly, and stop when W1 is registered.'
+        # Allowed is what stays in the scratch root or is keel's own; anything else is refused, and said.
+        function Test-DrMay {
+            param($DrEvent)
+            $drIn = (ConvertTo-Json -InputObject $DrEvent.input -Depth 6 -Compress).Replace('\\', '/').ToLowerInvariant()
+            $drHere = $script:DhRoot.Replace('\', '/').ToLowerInvariant()
+            if (@('Read', 'Skill', 'Glob', 'Grep', 'ToolSearch') -ccontains $DrEvent.name) { return $true }
+            if (@('Write', 'Edit') -ccontains $DrEvent.name) { return ([string]$DrEvent.input.file_path).Replace('\', '/').ToLowerInvariant().StartsWith("$drHere/") }
+            if (@('Bash', 'PowerShell') -cnotcontains $DrEvent.name) { return $false }
+            foreach ($drX in @('signals-', 'push', 'remove-item', 'rm -', 'rmdir', 'del ', 'share-progress', 'send ')) { if ($drIn.Contains($drX)) { return $false } }
+            return ($drIn.Contains('keel-state.ps1') -or $drIn.Contains('keel-index.ps1') -or $drIn.Contains($drHere))
+        }
+        function Test-DrMade {
+            if (-not ([System.IO.File]::Exists((Join-Path $drTarget 'keel.json')) -and [System.IO.File]::Exists((Join-Path $drTarget 'CHARTER.md')))) { return $false }
+            $drF = Join-Path $DrRealHome ".keel\projects\$drMadeName\state.json"
+            return ([System.IO.File]::Exists($drF) -and @((Read-DrShared $drF | ConvertFrom-Json).phases).Count -gt 0)
+        }
+        $drS = Start-DrText $drSrv 'new' '' 'plan and plant a small herb garden on my balcony by spring.' @{ mode = 'manual'; model = 'haiku' }
+        if ($drS.Code -ne 200) { throw "the session was not started: $($drS.Body)" }
+        $drId = $drS.Doc.id
+        $script:DrLiveIds += $drId
+        $drIn = Get-DrNewFolder $drId
+        # Before the answers: no such folder. Then each question, asked in a message or with its tool, gets the
+        # same answers, and each request one answer, until keel has made the project and its turn is over.
+        $drBefore = [System.IO.Directory]::Exists($drTarget)
+        $drTold = 0; $drRefused = @(); $drNamesAt = ''
+        $drEnd = [DateTime]::UtcNow.AddSeconds(600)
+        while ($true) {
+            if ([DateTime]::UtcNow -gt $drEnd) { throw 'the project was not made within ten minutes' }
+            Start-Sleep -Milliseconds 400
+            $drD = (Read-DrSession $drSrv $drId).Doc
+            if ($drD.status -ceq 'ended') { break }
+            if (@($drD.waiting).Count -gt 0) {
+                $drRq = @($drD.waiting)[0]
+                $drE = @($drD.events | Where-Object { @('question', 'permission') -ccontains $_.kind -and $_.request -ceq $drRq })[-1]
+                if ($drE.kind -ceq 'question') {
+                    if ($drTold -eq 0) { $drBefore = [System.IO.Directory]::Exists($drTarget) }
+                    $drTold++
+                    $drAll = @{}
+                    foreach ($drQ in @($drE.input.questions)) { $drAll[[string]$drQ.question] = $drAnswers }
+                    [void](Invoke-DrPost $drSrv '/api/session/answer' @{ id = $drId; request = $drRq; allow = $true; answers = $drAll })
+                    continue
+                }
+                $drGo = Test-DrMay $drE
+                $drText = (ConvertTo-Json -InputObject $drE.input -Depth 6 -Compress).Replace('\u0027', '"')
+                # Keel's own files: those of its plugins, by their names.
+                $drOwn = @([regex]::Matches($drText, '(?i)(?:keel-[a-z-]+|using-keel)(?:[\\/]+[A-Za-z0-9_.*-]+)*[\\/]+([A-Za-z0-9_.*-]+)') | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique) -join ' '
+                $drAsked += "$($drE.name)$(if ($drOwn) { " [$drOwn]" })"
+                if (-not $drGo) { $drRefused += "$($drE.name) $drText" }
+                [void](Invoke-DrPost $drSrv '/api/session/answer' $(if ($drGo) { @{ id = $drId; request = $drRq; allow = $true } } else { @{ id = $drId; request = $drRq; allow = $false; message = 'Not here. Go on without it.' } }))
+                continue
+            }
+            if ($drD.status -cne 'reply') { continue }
+            if (Test-DrMade) { break }
+            if ($drTold -eq 0) { $drBefore = [System.IO.Directory]::Exists($drTarget) }
+            if ($drTold -ge 5) { break }
+            $drTold++
+            [void](Send-DrReply $drSrv $drId $(if ($drTold -eq 1) { $drAnswers } else { 'Yes, approved. Go on and finish it as I described.' }) 'working' 20)
+        }
+        $drSaid = @($drD.events | Where-Object { $_.kind -ceq 'text' })
+        $drCost = $drD.cost
+        Add-DrRow 'C6-control-no-folder-before-the-answers' (-not $drBefore -and $drTold -gt 0) "the folder was there: $drBefore; answers given $drTold time(s)"
+        $drJ = $(if (Test-DrMade) { [System.IO.File]::ReadAllText((Join-Path $drTarget 'keel.json')) | ConvertFrom-Json } else { $null })
+        Add-DrRow 'C6-case-live-project-made-where-asked' ($null -ne $drJ) "after $drTold answer(s), the session at $($drD.status), its last words: $(if ($drSaid.Count) { ([string]$drSaid[-1].text -replace '\s+', ' ') })"
+        $drTool = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $script:DhStandIn list -Json | Out-String | ConvertFrom-Json
+        Add-DrRow 'C6-case-live-listed' (@($drTool.projects | Where-Object { $_.name -ceq $drMadeName }).Count -eq 1) "the state tool's list names: $(@($drTool.projects | ForEach-Object { $_.name }) -join ' ')"
+        # The same server, not started again.
+        $drShown = Wait-DhUntil { @((Get-DrOverview $drSrv).Doc.projects | Where-Object { $_.name -ceq $drMadeName -and $null -ne $_.localReadAt }).Count -eq 1 } 90 500
+        Add-DrRow 'C6-case-live-on-the-overview-without-a-restart' $drShown "the overview names: $(@((Get-DrOverview $drSrv).Doc.projects | ForEach-Object { $_.name }) -join ' ')"
+        $drNext = @()
+        if ($drShown) { $drNext = @((Get-DrPage $drSrv $drMadeName).Doc.model.unfinished | Where-Object { $_.next } | ForEach-Object { "$($_.id) $($_.start.can) $($_.start.how)" }) }
+        Add-DrRow 'C6-case-live-next-item-can-be-started' (($drNext.Count -eq 1) -and $drNext[0].Contains(' True ')) "next: $($drNext -join '; ')"
+        # Another plugin of the operator's may keep a folder of its own wherever a session runs.
+        $drLeft = @(Get-ChildItem -LiteralPath $drIn -Force | ForEach-Object { $_.Name })
+        Add-DrRow 'C6-case-live-nothing-in-the-sessions-folder' (([System.IO.Directory]::Exists($drIn)) -and (@($drLeft | Where-Object { $_ -cne '.remember' }).Count -eq 0)) "its folder holds: $($drLeft -join ' ')"
+        # What a model asks for differs by run. One this suite would not allow is refused and named, and fails nothing.
+        Add-DrRow 'C6-case-live-what-was-asked' ($drAsked.Count -gt 0) "$($drAsked.Count) permission(s): $($drAsked -join '; '); refused here: $($drRefused -join ' || ')"
+        if ($drD.status -cne 'ended') { Stop-DrSession $drSrv $drId 30 }
+        Stop-DrServer $drSrv
+    }
+    finally {
+        Remove-DrLiveMade @($drName, $drMadeName) @($drRoot, $drTarget, $(if (@(Get-DrLiveIds).Count) { Get-DrNewFolder $script:DrLiveIds[0] })) 'C6-case-live-nothing-left-behind'
+        if (-not $drHadParent -and [System.IO.Directory]::Exists($drParent) -and [System.IO.Directory]::GetFileSystemEntries($drParent).Count -eq 0) { [System.IO.Directory]::Delete($drParent) }
+        Write-Output "  cost of the session for a new project: $drCost dollars"
+    }
+}
+
 function Invoke-DrLive {
-    $drReal = @(($env:PATH -split ';') | Where-Object { $_ -ne '' } | ForEach-Object { Join-Path $_ 'claude.exe' } | Where-Object { [System.IO.File]::Exists($_) } | Select-Object -First 1)
-    if ($drReal.Count -eq 0) { $drReal = @(Join-Path $DrRealHome '.local\bin\claude.exe') }
-    if (-not [System.IO.File]::Exists($drReal[0])) { throw 'the installed claude.exe was not found' }
+    $drReal = @(Get-DrRealClaude)
     Set-DhFile (Join-Path $DrStandDir 'real.txt') $drReal[0]
     $drName = 'keel-live-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     $script:DrLiveIds = @()
@@ -1739,11 +2364,8 @@ function Invoke-DrLive {
     $drHad = [System.IO.File]::Exists($DrSettings)
     $drOldChoices = $(if ($drHad) { [System.IO.File]::ReadAllText($DrSettings) } else { '' })
     $drTracesBefore = @(Get-DrTraces $drName)
-    # The list is cut to the scratch project, so that no other project is read here.
-    Set-DhFile $script:DhStandIn ("if (`$args[0] -ne 'list') { & '$DhWrapper' @args; exit `$LASTEXITCODE }`n" +
-        "`$drT = (& '$DhWrapper' @args | Out-String) | ConvertFrom-Json`n`$drT.projects = @(`$drT.projects | Where-Object { `$_.name -ceq '$drName' })`nConvertTo-Json -InputObject `$drT -Depth 8 -Compress`nexit 0`n")
+    Set-DrLiveList @($drName)
     $drRoot = $null
-    $drProjDirs = Join-Path $DrRealHome '.claude\projects'
     $drErr0 = $ErrorActionPreference
     try {
         $drRoot = New-DrProject $drName
@@ -1948,45 +2570,7 @@ function Invoke-DrLive {
     }
     finally {
         $ErrorActionPreference = $drErr0
-        foreach ($drX in @($script:DrServers)) { Stop-DrServer $drX }
-        Start-Sleep -Seconds 3
-        # What these rows made, each by its exact path or id.
-        $drMade = @()
-        $drState = Join-Path $DrRealHome ".keel\projects\$drName"
-        $drRec = Join-Path $DrRealHome ".keel\dashboard\sessions\$drName"
-        foreach ($drX in @($drState, $drRec)) { if (Test-Path -LiteralPath $drX) { $drMade += $drX } }
-        if ($null -ne $drRoot) {
-            $drT = Join-Path $drProjDirs ([System.IO.Path]::GetFullPath($drRoot) -replace '[^A-Za-z0-9]', '-')
-            if (Test-Path -LiteralPath $drT) { $drMade += $drT }
-        }
-        foreach ($drI in (Get-DrLiveIds)) {
-            foreach ($drSub in @('file-history', 'session-env', 'tasks', 'todos')) { $drX = Join-Path $DrRealHome ".claude\$drSub\$drI"; if (Test-Path -LiteralPath $drX) { $drMade += $drX } }
-            # Claude Code keeps a session's pasted images here after it ends.
-            $drMade += @(Get-ChildItem -LiteralPath (Join-Path ([System.IO.Path]::GetTempPath()) 'claude') -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object { Join-Path $_.FullName $drI } | Where-Object { Test-Path -LiteralPath $_ })
-        }
-        $drMade += @(Get-DrTempTraces $drName)
-        foreach ($drX in $drMade) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
-        # A plugin of a session that just ended can still write its own file in the temporary folder.
-        foreach ($drN in 1..5) {
-            Start-Sleep -Seconds 3
-            foreach ($drX in @(Get-DrTempTraces $drName)) { Write-Output "  made and removed: $drX"; Remove-Item -LiteralPath $drX -Recurse -Force -ErrorAction SilentlyContinue }
-        }
-        if ([System.IO.File]::Exists($DrSettings)) {
-            $drJ = [System.IO.File]::ReadAllText($DrSettings) | ConvertFrom-Json
-            $drMine = @(@($drJ.sessions) | Where-Object { (Get-DrLiveIds) -ccontains $_.id })
-            Write-Output "  made and removed: $($drMine.Count) line(s) in $DrSettings"
-            if (-not $drHad -and $drMine.Count -eq @($drJ.sessions).Count) { Remove-Item -LiteralPath $DrSettings }
-            elseif ($drHad) {
-                $drNow = @(@($drJ.sessions) | Where-Object { (Get-DrLiveIds) -cnotcontains $_.id })
-                $drOldDoc = $drOldChoices | ConvertFrom-Json
-                $drWas = @(Get-DhProp $drOldDoc 'sessions' @())
-                # Unchanged but for these rows: the file as it was. Otherwise only these lines come out.
-                if ($drNow.Count -eq $drWas.Count) { [System.IO.File]::WriteAllText($DrSettings, $drOldChoices, (New-Object System.Text.UTF8Encoding($false))) }
-                else { Write-Output "  LEFT: $DrSettings was changed by another server meanwhile; take out the lines of $((Get-DrLiveIds) -join ', ') by hand" }
-            }
-        }
-        $drTraces = @(Get-DrTraces $drName | Where-Object { $drTracesBefore -cnotcontains $_ })
-        Add-DrRow 'C13-case-nothing-left-behind' ($drTraces.Count -eq 0) "still naming the scratch project: $($drTraces -join ', ')"
+        Remove-DrLiveMade @($drName) @($drRoot) 'C13-case-nothing-left-behind'
         $drSum = 0.0
         foreach ($drK in @($drCosts.Keys)) { Write-Output "  cost of $drK : $($drCosts[$drK]) dollars"; if ($null -ne $drCosts[$drK]) { $drSum += [double]$drCosts[$drK] } }
         Write-Output "  cost together, less the turns that were killed: $drSum dollars"
@@ -1996,7 +2580,7 @@ function Invoke-DrLive {
 # ---------------------------------------------------------------------------
 # Isolation, then the run
 # ---------------------------------------------------------------------------
-$DrPorts = $(switch ($Only) { 'starts' { @(48100, 48199) } 'reasons' { @(48500, 48599) } 'talk' { @(48200, 48299) } 'bounds' { @(48300, 48399) } 'stops' { @(47200, 47299) } default { @(48400, 48499) } })
+$DrPorts = $(switch ($Only) { 'starts' { @(48100, 48199) } 'reasons' { @(48500, 48599) } 'talk' { @(48200, 48299) } 'bounds' { @(48300, 48399) } 'stops' { @(47200, 47299) } 'texts' { @(47100, 47199) } default { @(48400, 48499) } })
 foreach ($DrVar in @(Get-ChildItem Env: | Where-Object { $_.Name -like 'GIT_*' })) { Remove-Item -LiteralPath "Env:$($DrVar.Name)" }
 if (-not $Live) {
     $env:USERPROFILE = $script:DhHome
@@ -2025,7 +2609,7 @@ $DrFailed = 0
 $DrAbort = ''
 try {
     Add-Type -TypeDefinition $DrStandInSource -ReferencedAssemblies 'System.Web.Extensions' -OutputAssembly $DrStand -OutputType ConsoleApplication
-    try { switch ($Only) { 'starts' { Invoke-DrStarts } 'reasons' { Invoke-DrReasons } 'talk' { Invoke-DrTalk } 'bounds' { Invoke-DrBounds } 'stops' { Invoke-DrStops } default { Invoke-DrLive } } }
+    try { switch ($Only) { 'starts' { Invoke-DrStarts } 'reasons' { Invoke-DrReasons } 'talk' { Invoke-DrTalk } 'bounds' { Invoke-DrBounds } 'stops' { Invoke-DrStops } 'texts' { Invoke-DrTexts } 'project' { Invoke-DrLiveProject } default { Invoke-DrLive; Invoke-DrLiveProject } } }
     catch { $DrAbort = $_.Exception.Message + ' (at line ' + $_.InvocationInfo.ScriptLineNumber + ')' }
     foreach ($DrRow in @($script:DrRows)) {
         if (-not $DrRow.Ok) { $DrFailed++ }

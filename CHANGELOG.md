@@ -4,6 +4,40 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.105.0 - 2026-12-26
+
+- **`keel-surfaces` 0.9.0: the dashboard starts new projects and sessions with no phase, and its projects can be
+  ordered, archived and shown in a chosen colour scheme.** Whoever had no project yet, or a question outside the
+  plan, still had to go to a terminal, and the menu could not be arranged.
+  - **A New project button on the home page.** What is typed in its box starts a session that runs keel's own
+    setup: it asks what it needs, among it the folder, and makes the project there. The project is in the menu
+    without a restart or a reload. With no project on the machine the button and its box are the home page.
+  - **A session with no phase**, from a box on each project's page. The text and any pasted images are sent as they
+    are, in the project's folder, a concluded project included. The warning of a project that is already open
+    comes first, as for an item.
+  - **A text that is only an item's own message** (`start phase W2.1`, `resume W2.1`, `close out W2`, `plan W2`) is
+    refused in both boxes: the item's own Start checks whether it may begin.
+  - **Both kinds are listed under their box**, the open ones and the five newest that are over, with Reopen after a
+    stop, and one for a new project that waits stands on the home list. Its address holds no project: `#s=<id>`.
+  - **Projects are ordered** by dragging a grip or with the Up and Down keys on it, and the home list follows. A
+    project not in the order yet stands first. Without an order the state tool's stands, as before.
+  - **Archive** moves a project to a folded part at the end of the menu and **Restore** puts it back. It is a choice of
+    the page: nothing in the project changes, and its entries stay on the home list, labelled "archived".
+  - **Five colour schemes**, Light, Paper, Dark, Midnight and Forest, and "as this computer", which comes first and
+    follows Windows. Every text has a contrast of at least 4.5 to 1 in each, and every mark that says something 3 to 1.
+    The choice is kept in the browser. Text that was grey, small and faint now stands out more.
+  - **What the server writes grew by two things**: `order` and `archived` in its settings file, and an empty folder
+    `%USERPROFILE%\.keel\dashboard\new-project\<session id>\` for each session that is to make a project. Such a
+    folder stays when the session is over. The settings file holds none of the text a session was started with.
+  - **Two new routes**, `POST /api/session/start-text` and `POST /api/projects`, behind the same key, Origin and JSON
+    type. `/api/overview` gives each project's `archived` and each session's `kind`, and `/api/project` a `box`.
+  - **What a session is told beside its first message** now fits its kind: one with no item is told where its own
+    control stands, and one for a new project that nothing of the project belongs in the folder it runs in.
+  - **Known limits.** A session for a new project asks before it reads some of keel's own files; no permission was
+    widened for it. That it keeps the project out of its own folder is an instruction to a model, not a lock.
+  - **The suites**: `scripts/test-dashboard-runner.ps1` has a part `texts` and, under `-Live`, a part `project` that has
+    a session make a project and takes away what it made; `scripts/test-dashboard.ps1` has a part `home`.
+
 ## marketplace 0.104.0 - 2026-12-25
 
 - **`keel-surfaces` 0.8.0: Claude Code sessions are started and answered from the dashboard.** To act on what

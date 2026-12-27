@@ -8,16 +8,21 @@
 //
 // The page starts Claude Code sessions and talks with them, through the server. Whether an item may
 // start is the server's answer (startOf), shown and never worked out here, and a start names the item:
-// the server writes the message. A session is stopped, ended or answered only by a press or a
+// the server writes the message. A session with no phase, and one for a new project, is sent what the
+// operator typed in its box. A session is stopped, ended or answered only by a press or a
 // reply in its panel; closing the panel or the page's tab ends nothing. A session that stopped with its
 // server says what it was doing, and whether it may be reopened is the server's answer too.
+//
+// The order of the projects and which are archived are kept by the server, which works both out: the page
+// asks for one project to be moved beside another, archived or restored, and shows it at once.
 //
 // An address names a project by the 'ref' the server gives it: its name, or a code where its
 // quarantine is on or could not be read, because the browser keeps every address it opens. What
 // the page itself keeps in the browser is the key (for the tab), whether the menu is shown, the
-// side panel's width, and which headings are folded in each project whose ref is its name. The
+// side panel's width, the colour scheme, and which headings are folded in each project whose ref is its name. The
 // folds of any other project are held by this page alone and go when it closes. An address names a
-// session by its id. Nothing a session said, nothing typed to one and no image pasted for one is in an
+// session by its id, and by that alone where the session is for a new project. Nothing a session said, nothing
+// typed to one or to start one and no image pasted for one is in an
 // address or kept in the browser: it goes when the page closes. What was said comes from the server
 // each time, which reads that of a stopped session from Claude Code's own transcript.
 //
@@ -35,6 +40,18 @@
   var MENU_NAME = 'keel-dashboard-menu';
   var WIDTH_NAME = 'keel-dashboard-panel-width';
   var FOLDS_NAME = 'keel-dashboard-folds:';
+  var SCHEME_NAME = 'keel-dashboard-scheme';
+
+  // ---- the colour scheme, set before anything is drawn. Each is a rule of app.css; with none chosen the
+  // page takes the light or the dark one, as the browser says this computer is set.
+  var SCHEMES = [['light', 'Light'], ['paper', 'Paper'], ['dark', 'Dark'], ['midnight', 'Midnight'], ['forest', 'Forest']];
+  var computerDark = window.matchMedia('(prefers-color-scheme: dark)');
+  var scheme = readKept(SCHEME_NAME);
+  if (!SCHEMES.some(function (s) { return s[0] === scheme; })) { scheme = ''; }
+  function showScheme() { document.documentElement.setAttribute('data-scheme', scheme || (computerDark.matches ? 'dark' : 'light')); }
+  showScheme();
+  computerDark.addEventListener('change', showScheme);
+
   var PANEL_MIN = 360;
   var PANEL_MAX_SHARE = 0.8;
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -84,7 +101,7 @@
   function fragmentOf(route) {
     var parts = [];
     if (route.p) { parts.push('p=' + encodeURIComponent(route.p)); }
-    if (route.p && route.s) { parts.push('s=' + encodeURIComponent(route.s)); }
+    if (route.s) { parts.push('s=' + encodeURIComponent(route.s)); }
     else if (route.p && route.ph) { parts.push('ph=' + encodeURIComponent(route.ph)); }
     return parts.length ? '#' + parts.join('&') : '';
   }
@@ -166,6 +183,7 @@
   var homeList = document.createElement('ul');
   homeList.id = 'home-list';
   home.appendChild(homeList);
+  var needsHead = document.getElementById('needs-head');
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -224,46 +242,190 @@
     return a;
   }
 
-  // ---- the menu and the home list
-  function renderMenu(projects) {
-    clear(menu);
-    var list = el('ul', 'projects');
-    projects.forEach(function (p) {
-      var li = el('li', 'project');
-      li.setAttribute('data-project', p.name);
-      li.setAttribute('data-open', p.concluded ? 'concluded' : 'open');
-      li.setAttribute('data-missing', p.rootExists ? '0' : '1');
-      li.setAttribute('data-quarantine', p.quarantine ? '1' : '0');
-      var needing = p.count + waitingIn(p).length;
-      li.setAttribute('data-count', String(needing));
-      li.setAttribute('data-updated', p.updated || '');
-      li.setAttribute('data-local-read', p.localReadAt || '');
-      li.setAttribute('data-remote-read', p.remoteReadAt || '');
+  // ---- the menu
+  // The line that says what became of a move, the projects, and the archived ones in a part of their own that
+  // is folded until it is opened. The three stay; their lists are drawn again when something in them changed.
+  var menuNote = el('p', 'menu-note');
+  menuNote.setAttribute('role', 'status');
+  var menuList = el('ul', 'projects');
+  var archivedPart = el('details');
+  archivedPart.id = 'archived';
+  var archivedHead = el('summary');
+  var archivedList = el('ul', 'projects');
+  archivedPart.appendChild(archivedHead);
+  archivedPart.appendChild(archivedList);
+  archivedPart.hidden = true;
+  [menuNote, menuList, archivedPart].forEach(function (n) { menu.appendChild(n); });
 
-      var head = el('a', 'name', p.name);
-      head.href = fragmentOf({ p: p.ref });
-      li.appendChild(head);
-      var count = el('span', 'count', needing);
-      count.title = 'entries that need you';
-      li.appendChild(count);
-      if (p.title) { li.appendChild(el('div', 'title', p.title)); }
-
-      var marks = el('div', 'marks');
-      marks.appendChild(el('span', p.concluded ? 'mark-concluded' : 'mark-open', p.concluded ? 'concluded' : 'open'));
-      if (!p.rootExists) { marks.appendChild(el('span', 'mark-missing', '[PATH MISSING]')); }
-      if (p.quarantine) { marks.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
-      if (p.reading) { marks.appendChild(el('span', 'mark-reading', 'reading')); }
-      li.appendChild(marks);
-
-      if (p.rootExists) {
-        li.appendChild(el('div', 'read-times', 'read ' + timeText(p.localReadAt) + ', remote ' + timeText(p.remoteReadAt)));
-      }
-      if (p.error) { li.appendChild(el('div', 'error', p.error)); }
-      list.appendChild(li);
-    });
-    menu.appendChild(list);
+  function sayMenu(text, bad) {
+    menuNote.textContent = text;
+    menuNote.classList.toggle('bad', !!bad);
   }
 
+  var menuSig = '';
+  function renderMenu(projects) {
+    // The lists stay as they are under a drag, which draws them when it ends.
+    if (moving) { return; }
+    var sig = JSON.stringify(projects.map(function (p) {
+      return [p.name, p.ref, p.archived, p.concluded, p.rootExists, p.quarantine, p.reading, p.count + waitingIn(p).length, p.title, p.updated, p.localReadAt, p.remoteReadAt, p.error];
+    }));
+    if (sig === menuSig) { return; }
+    menuSig = sig;
+    var active = document.activeElement;
+    var kept = active && menu.contains(active) ? active.getAttribute('data-keep') : '';
+    clear(menuList);
+    clear(archivedList);
+    projects.forEach(function (p) { (p.archived ? archivedList : menuList).appendChild(menuEntry(p)); });
+    archivedPart.hidden = !archivedList.firstChild;
+    archivedHead.textContent = 'Archived (' + archivedList.children.length + ')';
+    if (!kept) { return; }
+    var again = menu.querySelector('[data-keep="' + CSS.escape(kept) + '"]');
+    if (again) { again.focus({ preventScroll: true }); }
+    // One that went into the folded part cannot take the focus; the part's heading does.
+    if (again && document.activeElement !== again && !archivedPart.hidden) { archivedHead.focus({ preventScroll: true }); }
+  }
+
+  function menuEntry(p) {
+    var li = el('li', 'project');
+    li.setAttribute('data-project', p.name);
+    li.setAttribute('data-ref', p.ref);
+    li.setAttribute('data-archived', p.archived ? '1' : '0');
+    li.setAttribute('data-open', p.concluded ? 'concluded' : 'open');
+    li.setAttribute('data-missing', p.rootExists ? '0' : '1');
+    li.setAttribute('data-quarantine', p.quarantine ? '1' : '0');
+    var needing = p.count + waitingIn(p).length;
+    li.setAttribute('data-count', String(needing));
+    li.setAttribute('data-updated', p.updated || '');
+    li.setAttribute('data-local-read', p.localReadAt || '');
+    li.setAttribute('data-remote-read', p.remoteReadAt || '');
+
+    li.appendChild(gripOf(p, li));
+    var head = el('a', 'name', p.name);
+    head.href = fragmentOf({ p: p.ref });
+    head.setAttribute('data-keep', 'name:' + p.name);
+    li.appendChild(head);
+    var count = el('span', 'count', needing);
+    count.title = 'entries that need you';
+    li.appendChild(count);
+    if (p.title) { li.appendChild(el('div', 'title', p.title)); }
+
+    var marks = el('div', 'marks');
+    marks.appendChild(el('span', p.concluded ? 'mark-concluded' : 'mark-open', p.concluded ? 'concluded' : 'open'));
+    if (!p.rootExists) { marks.appendChild(el('span', 'mark-missing', '[PATH MISSING]')); }
+    if (p.quarantine) { marks.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
+    if (p.reading) { marks.appendChild(el('span', 'mark-reading', 'reading')); }
+    li.appendChild(marks);
+
+    if (p.rootExists) {
+      li.appendChild(el('div', 'read-times', 'read ' + timeText(p.localReadAt) + ', remote ' + timeText(p.remoteReadAt)));
+    }
+    if (p.error) { li.appendChild(el('div', 'error', p.error)); }
+    var put = button('menu-act', p.archived ? 'Restore' : 'Archive', function () { archiveProject(p.ref, !p.archived); });
+    put.setAttribute('aria-label', (p.archived ? 'Restore ' : 'Archive ') + p.name);
+    put.title = p.archived ? 'puts it back among the projects' : 'moves it to the end of this list, on this page alone; nothing in the project changes';
+    put.setAttribute('data-keep', 'archive:' + p.name);
+    li.appendChild(put);
+    return li;
+  }
+
+  // ---- the order of the projects, and the archive
+  // The changes sent one after another. An overview asked for before the last of them was answered shows
+  // what stood before it, and is not used: 'seq' moves when one is sent and when it is answered.
+  var changes = { seq: 0, open: 0, last: Promise.resolve() };
+
+  function sendChange(body) {
+    changes.seq++;
+    changes.open++;
+    changes.last = changes.last.then(function () { return postJson('/api/projects', body); }).then(function (a) {
+      changes.seq++;
+      changes.open--;
+      if (a.status !== 200) { sayMenu('It was not changed: ' + a.error, true); }
+      if (!changes.open) { poll(); }
+    });
+    renderMenu(overview.projects);
+    renderHome(overview.projects);
+  }
+
+  function projectAt(ref) {
+    var at = -1;
+    overview.projects.forEach(function (p, i) { if (p.ref === ref) { at = i; } });
+    return at;
+  }
+
+  // Moves a project before or after another of its own part of the menu.
+  function moveProject(ref, side, by) {
+    var moved = overview.projects.splice(projectAt(ref), 1)[0];
+    overview.projects.splice(projectAt(by) + (side === 'after' ? 1 : 0), 0, moved);
+    var part = overview.projects.filter(function (p) { return !!p.archived === !!moved.archived; });
+    sayMenu(moved.name + ' is now ' + (part.indexOf(moved) + 1) + ' of ' + part.length + '.');
+    var body = { move: ref };
+    body[side] = by;
+    sendChange(body);
+  }
+
+  function archiveProject(ref, on) {
+    var at = projectAt(ref);
+    if (at < 0) { return; }
+    overview.projects[at].archived = on;
+    sayMenu(overview.projects[at].name + (on ? ' is archived. It stays on the home list while something in it needs you.' : ' is back among the projects.'));
+    sendChange(on ? { archive: ref } : { restore: ref });
+  }
+
+  // The grip of a project: dragged, or moved one place by the Up and Down keys. While it is dragged a line shows
+  // where it would land, and nothing else moves until it is let go. 'moving' is the drag under way.
+  var moving = null;
+  function gripOf(p, li) {
+    var grip = button('grip', '\u2807\u2807', function () {});
+    grip.setAttribute('aria-label', 'Move ' + p.name + ': drag it, or press Up or Down');
+    grip.title = 'drag to move it, or press Up or Down';
+    grip.setAttribute('data-keep', 'grip:' + p.name);
+    grip.addEventListener('keydown', function (e) {
+      if ((e.key !== 'ArrowUp' && e.key !== 'ArrowDown') || moving) { return; }
+      e.preventDefault();
+      var by = e.key === 'ArrowUp' ? li.previousElementSibling : li.nextElementSibling;
+      if (by) { moveProject(p.ref, e.key === 'ArrowUp' ? 'before' : 'after', by.getAttribute('data-ref')); }
+    });
+    grip.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || moving) { return; }
+      moving = { li: li, ref: p.ref, land: null, side: '' };
+      li.setAttribute('data-dragged', '1');
+      grip.setPointerCapture(e.pointerId);
+    });
+    grip.addEventListener('pointermove', function (e) { if (moving && moving.li === li) { showLanding(e.clientY); } });
+    grip.addEventListener('pointerup', function () { endMove(true); });
+    grip.addEventListener('pointercancel', function () { endMove(false); });
+    grip.addEventListener('lostpointercapture', function () { endMove(false); });
+    return grip;
+  }
+
+  function showLanding(y) {
+    var rows = Array.prototype.slice.call(moving.li.parentNode.children);
+    var at = 0;
+    while (at < rows.length) {
+      var r = rows[at].getBoundingClientRect();
+      if (y < r.top + r.height / 2) { break; }
+      at++;
+    }
+    var own = rows.indexOf(moving.li);
+    if (moving.land) { moving.land.removeAttribute('data-land'); }
+    // Beside itself it stays where it is.
+    moving.land = at === own || at === own + 1 ? null : rows[Math.min(at, rows.length - 1)];
+    moving.side = at < rows.length ? 'before' : 'after';
+    if (moving.land) { moving.land.setAttribute('data-land', moving.side); }
+    if (y < document.getElementById('top').offsetHeight + 30) { window.scrollBy(0, -12); } else if (y > window.innerHeight - 40) { window.scrollBy(0, 12); }
+  }
+
+  function endMove(done) {
+    if (!moving) { return; }
+    var was = moving;
+    moving = null;
+    was.li.removeAttribute('data-dragged');
+    if (was.land) { was.land.removeAttribute('data-land'); }
+    if (done && was.land && projectAt(was.ref) >= 0 && projectAt(was.land.getAttribute('data-ref')) >= 0) { moveProject(was.ref, was.side, was.land.getAttribute('data-ref')); }
+    else { renderMenu(overview.projects); }
+  }
+
+  // ---- the home list
   function entryItem(projectName, e) {
     var li = el('li', 'entry');
     li.setAttribute('data-project', projectName);
@@ -279,35 +441,60 @@
     return ((overview && overview.pageSessions) || []).filter(function (s) { return s.ref === p.ref && WAITS[s.status]; });
   }
 
+  // How a line names a session: by its item, or by what it is for where it has none.
+  function sessionTitle(s) { return s.item || (s.kind === 'new' ? 'New project' : 'Session with no phase'); }
+  function sessionWords(s) { return s.item ? 'the session on ' + s.item : (s.kind === 'new' ? 'the session for a new project' : 'the session with no phase'); }
+
+  function waitingLine(projectName, s) {
+    var line = entryItem(projectName, { kind: 'page-session', lines: [sessionWords(s) + ' ' + STATUS_TEXT[s.status]], remote: false });
+    line.classList.add('human');
+    line.setAttribute('data-session', s.id);
+    line.setAttribute('data-status', s.status);
+    var open = sessionLink(s, 'Open session');
+    open.setAttribute('data-keep', 'waiting:' + s.id);
+    line.appendChild(open);
+    return line;
+  }
+
+  function homeGroup(id, name) {
+    var group = el('li', 'group');
+    group.id = id;
+    group.appendChild(el('h3', 'group-name', name));
+    return group;
+  }
+
   // Drawn again only when something in it changed, so that a warning or the focus in it stays.
   var homeSig = '';
   function renderHome(projects) {
-    var sig = JSON.stringify(projects.map(function (p) { return [p.name, p.ref, p.entries, p.human, waitingIn(p)]; }));
+    var making = ((overview && overview.pageSessions) || []).filter(function (s) { return s.kind === 'new' && WAITS[s.status]; });
+    showNewProject();
+    // With no project there is nothing here that could need anyone.
+    needsHead.hidden = homeList.hidden = noProject() && !making.length;
+    var sig = JSON.stringify([making, projects.map(function (p) { return [p.name, p.ref, p.archived, p.entries, p.human, waitingIn(p)]; })]);
     if (sig === homeSig) { return; }
     homeSig = sig;
     var active = document.activeElement;
     var kept = active && homeList.contains(active) ? active.getAttribute('data-keep') : '';
     clear(homeList);
     var shown = 0;
+    if (making.length) {
+      var made = homeGroup('waiting-new', 'New project');
+      var lines = el('ul', 'entries');
+      making.forEach(function (s) { lines.appendChild(waitingLine('', s)); shown++; });
+      made.appendChild(lines);
+      homeList.appendChild(made);
+    }
     projects.forEach(function (p) {
       var entries = p.entries || [];
       var human = p.human || [];
       var waiting = waitingIn(p);
       if (entries.length === 0 && human.length === 0 && waiting.length === 0) { return; }
-      var group = el('li', 'group');
-      group.id = 'group-' + encodeURIComponent(p.name);
+      var group = homeGroup('group-' + encodeURIComponent(p.name), p.name);
       group.setAttribute('data-project', p.name);
-      group.appendChild(el('h3', 'group-name', p.name));
+      if (p.archived) { group.firstChild.appendChild(el('span', 'mark-archived', 'archived')); }
       var items = el('ul', 'entries');
       waiting.forEach(function (s) {
-        var line = entryItem(p.name, { kind: 'page-session', lines: ['the session on ' + s.item + ' ' + STATUS_TEXT[s.status]], remote: false });
-        line.classList.add('human');
-        line.setAttribute('data-session', s.id);
-        line.setAttribute('data-status', s.status);
-        var open = sessionLink(s, 'Open session');
-        open.setAttribute('data-keep', 'waiting:' + s.id);
-        line.appendChild(open);
-        items.appendChild(line);
+        items.appendChild(waitingLine(p.name, s));
         shown++;
       });
       entries.forEach(function (e) {
@@ -1284,7 +1471,11 @@
     var pageAt = window.scrollY;
     var oldWrap = project.querySelector('.lanes-wrap');
     var lanesAt = oldWrap ? oldWrap.scrollLeft : 0;
-    clear(project);
+    // The box a session with no phase is started from stays in the page, and with it the text, the caret and
+    // the focus in it: the rest is taken out, and drawn before it and after it.
+    var free = freePart('plain', data.ref).root;
+    Array.prototype.slice.call(project.childNodes).forEach(function (n) { if (n !== free) { project.removeChild(n); } });
+    if (!free.parentNode) { project.appendChild(free); }
     var v = viewModel(data);
     v.t = sessionTables(v);
     var head = el('div', 'project-head');
@@ -1305,14 +1496,14 @@
       me.id = 'me';
       head.appendChild(me);
     }
-    project.appendChild(head);
+    project.insertBefore(head, free);
 
-    project.appendChild(el('h3', null, 'Needs you'));
+    project.insertBefore(el('h3', null, 'Needs you'), free);
     var att = el('ul', 'entries');
     att.id = 'project-attention';
     (data.entries || []).forEach(function (e) { att.appendChild(entryItem(data.name, e)); });
     if (!(data.entries || []).length) { att.appendChild(el('li', 'nothing', 'Nothing needs you here.')); }
-    project.appendChild(att);
+    project.insertBefore(att, free);
 
     project.appendChild(el('h3', null, 'Sessions by day, and what comes next'));
     project.appendChild(renderListNote(v, data));
@@ -1773,7 +1964,7 @@
   }
 
   function openLine(o) {
-    var on = o.item ? 'on ' + o.item : (o.phase ? 'last moved ' + o.phase : 'what it works on is not known');
+    var on = o.item ? 'on ' + o.item : (o.phase ? 'last moved ' + o.phase : (o.kind === 'plain' ? 'with no phase' : 'what it works on is not known'));
     var since = o.startedAt ? 'since ' + dayText(dayOf(o.startedAt), true) + ' ' + clockText(o.startedAt) : 'since when is not known';
     var li = el('li', null, 'a session ' + (WHERE_TEXT[o.where] || WHERE_TEXT.program) + ', ' + since + ', ' + on + ' ');
     li.setAttribute('data-session', o.session);
@@ -1789,13 +1980,14 @@
     var ws = box.getAttribute('data-ws');
     var item = ws ? '' : box.getAttribute('data-item');
     var start = null;
-    if (ws) {
+    var alone = box.keelSession || null;
+    if (alone) { item = ''; } else if (ws) {
       var derived = derivedOf(ref, ws);
       if (derived) { item = derived.item; start = derived.start; }
       box.setAttribute('data-item', item);
     } else { start = startOf(place, ref, item); }
-    var held = sessionFor(ref, item ? [item] : ['close ' + ws, 'plan ' + ws]);
-    var boxKey = place + ':' + ref + ':' + (item || ws);
+    var held = alone ? freeSession(alone) : sessionFor(ref, item ? [item] : ['close ' + ws, 'plan ' + ws]);
+    var boxKey = place + ':' + ref + ':' + (alone || item || ws);
     var stop = held && held.stopped ? (stops[held.session.id] || {}).doc || null : null;
     var mark = JSON.stringify([start, held && held.stopped ? held.session.id : '', stop && stop.reopen]);
     if (notices[boxKey] && notices[boxKey].mark !== mark) { delete notices[boxKey]; }
@@ -1861,6 +2053,7 @@
   }
 
   function drawControls() {
+    Object.keys(freeParts).forEach(function (k) { drawFree(freeParts[k]); });
     Array.prototype.forEach.call(document.querySelectorAll('.act'), fillAct);
   }
 
@@ -1911,6 +2104,198 @@
         if (window.location.hash === from) { window.location.hash = fragmentOf({ p: a.doc.ref || ref, s: a.doc.id }); } else { poll(); }
       });
     });
+  }
+
+  // ---- a session with no phase, and one for a new project
+  // A part of the page for each: the box it is started from, and under it those that run and the newest that are
+  // over. 'plain' has one part per project, on its page; 'new' has one, on the home page. A part is
+  // made once, and keeps the text and the images in its box while the page is open.
+  var ABOUT_KEEL = 'Keel plans a piece of work with you, splits it into steps, and keeps a record of what was done and checked, in a folder of your own.';
+  var OVER_SHOWN = 5;
+  var freeParts = Object.create(null);
+
+  function freePart(kind, ref) {
+    var name = kind + ':' + ref;
+    if (freeParts[name]) { return freeParts[name]; }
+    var t = freeParts[name] = { name: name, kind: kind, ref: ref, starter: true, images: [], sending: false, warned: null, sig: '', listSig: '' };
+    var fresh = kind === 'new';
+    t.root = el('section', 'free');
+    t.root.setAttribute('data-kind', kind);
+    if (!fresh) { t.root.appendChild(el('h3', null, 'Session with no phase')); }
+    t.starter = el('div', 'starter');
+    t.starter.setAttribute('data-kind', kind);
+    t.starter.setAttribute('data-ref', ref);
+    if (fresh) { t.starter.appendChild(el('p', 'starter-about', ABOUT_KEEL)); }
+    t.why = el('div', 'starter-why');
+    t.starter.appendChild(t.why);
+    t.error = el('div', 'starter-error');
+    t.error.setAttribute('role', 'alert');
+    t.starter.appendChild(t.error);
+    t.warning = el('div');
+    t.starter.appendChild(t.warning);
+    t.form = el('div', 'starter-form');
+    t.pictures = picturesOf('Images of your message');
+    t.form.appendChild(t.pictures);
+    t.box = textBox('starter-box', fresh ? 'What you want to get done' : 'What the session is to do');
+    t.box.placeholder = fresh ? 'What do you want to get done?' : 'What is it to do? It is sent as you write it';
+    wireBox(t, function () { startFree(t, false); });
+    t.form.appendChild(t.box);
+    var buttons = el('div', 'starter-buttons');
+    t.go = button('starter-go', 'Start', function () { startFree(t, false); });
+    buttons.appendChild(t.go);
+    buttons.appendChild(el('span', 'starter-keys', 'Enter starts it, Shift+Enter makes a new line'));
+    t.form.appendChild(buttons);
+    t.starter.appendChild(t.form);
+    t.root.appendChild(t.starter);
+    t.list = el('ul', 'free-sessions');
+    t.list.setAttribute('aria-label', fresh ? 'Sessions for a new project' : 'Sessions with no phase');
+    t.root.appendChild(t.list);
+    return t;
+  }
+
+  // Whether the server would start one here: always for a new project, else as the project's page data says.
+  function boxOf(t) {
+    if (t.kind === 'new') { return { can: true, why: [] }; }
+    return (projectData && projectData.ref === t.ref && projectData.box) || { can: false, why: [] };
+  }
+
+  function drawFree(t) {
+    if (!t.root.isConnected) { return; }
+    drawFreeList(t);
+    var may = boxOf(t);
+    var sig = JSON.stringify([may, starting, t.sending, t.warned]);
+    if (sig === t.sig) { return; }
+    t.sig = sig;
+    t.starter.setAttribute('data-can', may.can ? '1' : '0');
+    // What was typed is kept under a box that cannot be used now.
+    t.form.hidden = !may.can;
+    t.why.textContent = may.can || !may.why.length ? '' : 'No session can be started here: ' + may.why.map(reasonText).join(', ') + '.';
+    t.go.disabled = !!starting;
+    t.go.textContent = t.sending ? 'Starting' : 'Start';
+    clear(t.warning);
+    if (t.warned) {
+      t.warning.appendChild(openWarning(t.warned, 'Start', function () { startFree(t, true); }, function () { t.warned = null; drawFree(t); t.box.focus({ preventScroll: true }); }));
+    }
+    if (may.can) { fitBox(t); }
+  }
+
+  // Those of one kind, of one project where it has one: first the open ones, then the newest that are over,
+  // ended in this server or stopped with an earlier one.
+  function freeSessions(kind, ref) {
+    function mine(s) { return s.kind === kind && s.ref === ref; }
+    function newest(a, b) { return a.startedAt < b.startedAt ? 1 : -1; }
+    var here = ((overview && overview.pageSessions) || []).filter(mine);
+    var stopped = ((overview && overview.stoppedSessions) || []).filter(mine);
+    return here.filter(function (s) { return s.status !== 'ended'; }).sort(newest)
+      .concat(here.filter(function (s) { return s.status === 'ended'; }).concat(stopped).sort(newest).slice(0, OVER_SHOWN));
+  }
+
+  // One of them by its id, as a box shows it.
+  function freeSession(id) {
+    function hit(s) { return s.id === id; }
+    var here = ((overview && overview.pageSessions) || []).filter(hit)[0];
+    if (here) { return { session: here, done: false }; }
+    var stopped = ((overview && overview.stoppedSessions) || []).filter(hit)[0];
+    return stopped ? { session: stopped, done: false, stopped: true } : null;
+  }
+
+  function drawFreeList(t) {
+    var shown = freeSessions(t.kind, t.ref);
+    var sig = JSON.stringify(shown.map(function (s) { return [s.id, s.startedAt]; }));
+    if (sig === t.listSig) { return; }
+    t.listSig = sig;
+    var active = document.activeElement;
+    var kept = active && t.list.contains(active) ? active.getAttribute('data-keep') : '';
+    clear(t.list);
+    shown.forEach(function (s) {
+      var li = el('li');
+      li.setAttribute('data-session', s.id);
+      li.appendChild(el('span', 'since', 'begun ' + dayText(dayOf(s.startedAt), true) + ' ' + clockText(s.startedAt)));
+      var box = actBox('free', t.ref, '');
+      box.keelSession = s.id;
+      li.appendChild(box);
+      t.list.appendChild(li);
+      fillAct(box);
+    });
+    var again = kept && t.list.querySelector('[data-keep="' + CSS.escape(kept) + '"]');
+    if (again) { again.focus({ preventScroll: true }); }
+  }
+
+  function startFree(t, confirm) {
+    var text = t.box.value;
+    if (starting) { return; }
+    if (text.trim() === '' && (t.kind === 'new' || !t.images.length)) { sayError(t, t.kind === 'new' ? 'Write what you want to get done.' : 'Write what it is to do, or paste an image.'); return; }
+    var from = window.location.hash;
+    var images = t.images.slice();
+    starting = 'free:' + t.name;
+    t.sending = true;
+    if (!confirm) { t.warned = null; }
+    sayError(t, '');
+    showImages(t);
+    drawControls();
+    whenChosen(function () {
+      Promise.all(images.map(function (i) { return i.ready; })).then(function (readable) {
+        // One that could not be read is gone from the box and said; the rest waits for another press.
+        if (readable.indexOf(false) >= 0) { return { status: 0, doc: {}, error: '' }; }
+        var read = choices.state === 'read';
+        var body = {
+          kind: t.kind, text: text, confirm: confirm,
+          mode: read ? choices.picked.mode : '', model: read ? choices.picked.model : '', effort: read ? choices.picked.effort : ''
+        };
+        if (t.kind === 'plain') { body.project = t.ref; }
+        if (images.length) { body.images = images.map(function (i) { return { type: i.type, data: i.data }; }); }
+        return postJson('/api/session/start-text', body);
+      }).then(function (a) {
+        starting = '';
+        t.sending = false;
+        t.warned = a.doc.kind === 'open' ? a.doc.open : null;
+        if (a.status === 200) {
+          dropImages(t, images);
+          takeSent(t, text);
+        } else {
+          showImages(t);
+          if (a.error && !t.warned) { sayError(t, a.error); }
+          if (a.doc.kind === 'not-offered') { askChoices(); }
+        }
+        drawControls();
+        if (a.status !== 200) {
+          if (!document.activeElement || document.activeElement === document.body) { (t.warning.querySelector('.act-leave') || t.box).focus({ preventScroll: true }); }
+          return;
+        }
+        // Someone who went elsewhere meanwhile is left there; the list under the box opens the session.
+        if (window.location.hash === from) { window.location.hash = fragmentOf({ p: a.doc.ref, s: a.doc.id }); } else { poll(); }
+      });
+    });
+  }
+
+  // The home page's part for a new project: a button that opens the box. With no project on the list the
+  // box is open from the start, and is what the page holds.
+  var newProject = document.getElementById('new-project');
+  var newButton = button(null, 'New project', function () {
+    newOpen = !newShown();
+    showNewProject();
+    if (newOpen) { freePart('new', '').box.focus({ preventScroll: true }); }
+  });
+  newButton.setAttribute('aria-controls', 'new-project-box');
+  newButton.title = 'opens a box to say what you want to get done';
+  var newOpen = null;
+
+  function noProject() { return !!(overview && overview.listed && !overview.listError && !(overview.projects || []).length); }
+  function newShown() { return newOpen === null ? noProject() : newOpen; }
+
+  function showNewProject() {
+    var t = freePart('new', '');
+    if (!t.root.parentNode) {
+      t.starter.id = 'new-project-box';
+      newProject.appendChild(newButton);
+      newProject.appendChild(t.root);
+    }
+    newButton.setAttribute('aria-expanded', newShown() ? 'true' : 'false');
+    if (t.starter.hidden === newShown()) {
+      t.starter.hidden = !newShown();
+      fitBox(t);
+    }
+    drawFree(t);
   }
 
   // ---- a message's text as elements
@@ -2134,7 +2519,7 @@
   // server reads from the responses which of the two was asked for; until one says, the shorter is
   // taken. Source: https://code.claude.com/docs/en/prompt-caching, read 2026-12-25.
   var CACHE_SHORT = 300;
-  // What a reply's images may be: the server's limits as well ($KrImages, $KrImageBytes and $KrImagesBytes
+  // What a message's images may be: the server's limits as well ($KrImages, $KrImageBytes and $KrImagesBytes
   // in keel-runner.ps1), which decides.
   var IMAGES_MOST = 20;
   var IMAGE_BYTES = 10485760;
@@ -2230,27 +2615,10 @@
     t.reopen = el('div', 'talk-again');
     t.reopen.hidden = true;
     t.foot.appendChild(t.reopen);
-    t.pictures = el('div', 'talk-images');
-    t.pictures.setAttribute('role', 'list');
-    t.pictures.setAttribute('aria-label', 'Images of your reply');
-    t.pictures.hidden = true;
+    t.pictures = picturesOf('Images of your reply');
     t.foot.appendChild(t.pictures);
     t.box = textBox('talk-box', 'Your reply');
-    // An image goes beside the text. Where the clipboard holds a text too, as a table's cells do, the text is
-    // what is pasted.
-    t.box.addEventListener('paste', function (e) {
-      var files = Array.prototype.filter.call(e.clipboardData.files, function (f) { return f.type.indexOf('image/') === 0; });
-      if (!files.length || e.clipboardData.getData('text/plain') || t.box.disabled) { return; }
-      e.preventDefault();
-      sayError(t, '');
-      files.forEach(function (f) { addImage(t, f); });
-    });
-    t.box.addEventListener('input', function () { fitBox(t); });
-    t.box.addEventListener('keydown', function (e) {
-      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
-      e.preventDefault();
-      sendBox(t);
-    });
+    wireBox(t, function () { sendBox(t); });
     t.foot.appendChild(t.box);
     var buttons = el('div', 'talk-buttons');
     t.send = button('talk-send', 'Send', function () { sendBox(t); });
@@ -2264,8 +2632,47 @@
     return t;
   }
 
-  // As tall as its text, up to 40% of the panel.
+  function picturesOf(label) {
+    var box = el('div', 'talk-images');
+    box.setAttribute('role', 'list');
+    box.setAttribute('aria-label', label);
+    box.hidden = true;
+    return box;
+  }
+
+  // A box takes images, grows with its text, and sends on Enter.
+  function wireBox(t, send) {
+    // An image goes beside the text. Where the clipboard holds a text too, as a table's cells do, the text is
+    // what is pasted.
+    t.box.addEventListener('paste', function (e) {
+      var files = Array.prototype.filter.call(e.clipboardData.files, function (f) { return f.type.indexOf('image/') === 0; });
+      if (!files.length || e.clipboardData.getData('text/plain') || t.box.disabled) { return; }
+      e.preventDefault();
+      sayError(t, '');
+      files.forEach(function (f) { addImage(t, f); });
+    });
+    t.box.addEventListener('input', function () { fitBox(t); });
+    t.box.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
+      e.preventDefault();
+      send();
+    });
+  }
+
+  // Takes what was sent out of a box. What was typed after it stays.
+  function takeSent(t, text) {
+    t.box.value = t.box.value.indexOf(text) === 0 ? t.box.value.substring(text.length) : t.box.value;
+    fitBox(t);
+  }
+
+  // As tall as its text, up to 40% of the panel, or of the window for one on the page.
   function fitBox(t) {
+    if (t.starter) {
+      if (!t.box.offsetParent) { return; }
+      t.box.style.height = 'auto';
+      t.box.style.height = Math.min(Math.floor(window.innerHeight * 0.4), t.box.scrollHeight + 2) + 'px';
+      return;
+    }
     if (talk !== t) { return; }
     t.box.style.height = 'auto';
     var most = Math.floor(panel.clientHeight * 0.4);
@@ -2276,16 +2683,16 @@
 
   function sayError(t, text) { t.error.textContent = text || ''; }
 
-  // ---- the images of a reply
+  // ---- the images of a message
   // Kept by the page alone until they are sent: { type, size, data, ready, node }. Each is drawn small on a
   // canvas, so that the page needs no address for it.
   function addImage(t, file) {
     var no = '';
     var held = t.images.reduce(function (sum, i) { return sum + i.size; }, 0);
     if (IMAGE_TYPES.indexOf(file.type) < 0) { no = 'it is ' + file.type + ', and only png, jpeg, gif and webp are taken'; }
-    else if (t.images.length >= IMAGES_MOST) { no = 'a reply holds ' + IMAGES_MOST + ' images at most'; }
+    else if (t.images.length >= IMAGES_MOST) { no = 'a message holds ' + IMAGES_MOST + ' images at most'; }
     else if (file.size > IMAGE_BYTES) { no = 'it is larger than ' + IMAGE_BYTES / 1048576 + ' MB'; }
-    else if (held + file.size > IMAGES_BYTES) { no = 'the images of a reply hold ' + IMAGES_BYTES / 1048576 + ' MB together at most'; }
+    else if (held + file.size > IMAGES_BYTES) { no = 'the images of a message hold ' + IMAGES_BYTES / 1048576 + ' MB together at most'; }
     function refuse(why) { sayError(t, 'The image was not added: ' + why + '.'); }
     if (no) { refuse(no); return; }
     var image = { type: file.type, size: file.size, data: '' };
@@ -2361,11 +2768,7 @@
     }).then(function (a) {
       t.sending = false;
       if (a.status === 200) { dropImages(t, images); } else { showImages(t); }
-      if (a.status === 200 && fromBox) {
-        // What was typed after it was sent stays.
-        t.box.value = t.box.value.indexOf(text) === 0 ? t.box.value.substring(text.length) : t.box.value;
-        fitBox(t);
-      }
+      if (a.status === 200 && fromBox) { takeSent(t, text); }
       showControls(t);
     });
   }
@@ -2621,9 +3024,9 @@
   function showHead(t) {
     var doc = t.doc;
     var owner = ((overview && overview.projects) || []).filter(function (p) { return p.ref === doc.ref; })[0];
-    t.title.textContent = doc.item;
+    t.title.textContent = sessionTitle(doc);
     clear(t.where);
-    t.where.appendChild(el('span', 'talk-project', doc.project));
+    if (doc.project) { t.where.appendChild(el('span', 'talk-project', doc.project)); }
     if (owner && owner.quarantine) { t.where.appendChild(el('span', 'badge-quarantine', 'quarantine')); }
     t.where.appendChild(el('span', 'talk-since', 'started ' + dayText(dayOf(doc.startedAt), true) + ' ' + clockText(doc.startedAt)));
     var said = doc.ending ? 'ending' : (doc.status === 'stopped' ? doc.said : STATUS_TEXT[doc.status] || doc.status);
@@ -2850,8 +3253,8 @@
     var route = currentRoute();
     home.hidden = !!route.p;
     project.hidden = !route.p;
-    if (!route.p) { closePanel(); leaveProject(); }
-    else if (route.s) { openTalk(route.s); }
+    if (!route.p) { leaveProject(); }
+    if (route.s) { openTalk(route.s); } else if (!route.p) { closePanel(); }
   }
 
   function leaveProject() {
@@ -2918,9 +3321,11 @@
       setStatus('No key: open the address the server printed, which ends in #k=...', true);
       return;
     }
+    var before = changes.seq;
     getJson('/api/overview')
       .then(function (data) {
         var projects = data.projects || [];
+        if (changes.open || changes.seq !== before) { return pollProject(); }
         overview = data;
         forgetQuarantined(projects);
         renderMenu(projects);
@@ -2955,6 +3360,7 @@
   panelClose.addEventListener('click', leavePanel);
 
   window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && moving) { endMove(false); return; }
     if (e.key === 'Escape' && !e.isComposing && (currentRoute().ph || currentRoute().s)) { leavePanel(); }
   });
 
@@ -2996,9 +3402,24 @@
 
   // The panel and the page below the top bar take the height that is left; the bar wraps in a narrow window.
   function measureTop() { document.documentElement.style.setProperty('--top', document.getElementById('top').offsetHeight + 'px'); }
-  window.addEventListener('resize', function () { measureTop(); redrawArrows(); if (talk) { fitBox(talk); } });
+  window.addEventListener('resize', function () { measureTop(); redrawArrows(); if (talk) { fitBox(talk); } Object.keys(freeParts).forEach(function (k) { fitBox(freeParts[k]); }); });
   // The cache line goes cold by the clock, also once a session that ended is read no more.
   window.setInterval(function () { if (talk) { showCache(talk); } }, 5000);
+
+  // The schemes to choose from.
+  var schemeSelect = document.getElementById('scheme');
+  [['', 'as this computer']].concat(SCHEMES).forEach(function (s) {
+    var option = el('option', null, s[1]);
+    option.value = s[0];
+    schemeSelect.appendChild(option);
+  });
+  schemeSelect.value = scheme;
+  schemeSelect.addEventListener('change', function () {
+    scheme = schemeSelect.value;
+    keep(SCHEME_NAME, scheme);
+    showScheme();
+    measureTop();
+  });
 
   setMenu(readKept(MENU_NAME) !== 'hidden');
   var keptWidth = Number(readKept(WIDTH_NAME));

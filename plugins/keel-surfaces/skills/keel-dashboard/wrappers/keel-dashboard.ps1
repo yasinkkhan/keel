@@ -2,27 +2,30 @@
     keel-dashboard.ps1 - keel's local dashboard.
 
     Serves a page on http://127.0.0.1:<port>/ that lists every project keel knows on this machine
-    and one list of what needs the operator across them. Everything it shows comes from the state
+    and one list of what needs the operator across them. A project's entries and its plan's state come from the state
     tool: 'list -Json' for the projects, and 'status -Path <root> -Report' for each project, which
-    carries the lines 'status -Actionable' prints, each with its kind. It reads a project again only
-    when the write time of the path its report names has moved (checked every 2 s), and takes the
-    reading of the git remote ('status -Report -Remote') once a minute per project and when the page
-    asks. It writes one file, its settings, and opens the transcripts of the sessions it started and no
+    carries the lines 'status -Actionable' prints, each with its kind; its documents and its sessions
+    are told below. It reads a project again when the write time of the path its report names has moved (checked
+    every 2 s), and with its git remote ('status -Report -Remote') once a minute and when the page
+    asks. It writes one file, its settings, which hold the order and the archive the page sets too, makes
+    an empty folder for each session that is to make a new project, and opens the transcripts of the sessions it started and no
     other's (see STARTING SESSIONS and AFTER A STOP).
 
     STARTING SESSIONS. On a request that names an item, never a text, it starts a Claude Code session
-    for what the project names as next, or for a phase that may start out of order, passes what it
+    for what the project names as next, or for a phase that may start out of order; on one that carries
+    the operator's own text, a session with no phase in a project's folder, or one for a new project in
+    a folder of the dashboard's own. It starts none anywhere else. It passes what a session
     says and asks to the page, and takes replies, with images or without, answers, a stop, a change of mode and an end. It
-    refuses every other item with the reasons the state tool gave; asks for a confirm where the project
+    refuses every other item with the reasons the state tool gave, and a text that only names an item; asks for a confirm where the project
     is already open in a session, this page's or not; and never resumes a session that a running
     process holds. Its sessions end when it does, however it ends, so start it from a terminal and not
     from a Claude Code session. keel-runner.ps1 beside this script holds all of it, and its header says
     what is started, with which arguments and environment, and what %USERPROFILE%\.keel\dashboard\
     settings.json holds.
 
-    AFTER A STOP. A session this dashboard started, and that runs no more, says beside its item what it
-    was doing, shows its earlier conversation and can be reopened under its own id. Both are read from
-    the transcript Claude Code keeps of it. 'stoppedSessions' in /api/overview names such sessions and
+    AFTER A STOP. A session this dashboard started, and that runs no more, says what it was doing
+    beside its item, or under its box where it has none, shows its earlier conversation and can be
+    reopened under its own id. Both are read from the transcript Claude Code keeps of it. 'stoppedSessions' in /api/overview names such sessions and
     holds nothing they said; /api/session/stopped and /api/session/read, which take an id of the
     settings file's list, say the rest.
 
@@ -50,9 +53,9 @@
     page only in the address's fragment (#k=...), so it never travels in a request line or a log.
     Every /api/ request must carry the key in the X-Keel-Key header; a key in the query string is
     never read. A POST must also carry this server's own Origin and Content-Type application/json,
-    and a body of at most 4096 bytes, but 28 MB for a reply, whose images are in it, and 256 KB for an
-    answer (413 over it).
-    /api/refresh, /api/choices and the /api/session/ routes take a POST and nothing else; any other
+    and a body of at most 4096 bytes, but 28 MB for a reply and for /api/session/start-text, whose
+    images are in it, 256 KB for an answer and 64 KB for /api/projects (413 over it).
+    /api/refresh, /api/choices, /api/projects and the /api/session/ routes take a POST and nothing else; any other
     POST, and any method but GET, HEAD and POST, is 405. No response carries a CORS header. Every response
     but the two static files says Cache-Control: no-store; the static script and style carry no
     project data and are sent with no-cache.
@@ -61,10 +64,16 @@
     its goals, nodes and phases (each phase's recorded gate verdicts among them), the reasons each
     unfinished phase is or is not next, next, others, unowned, who this machine is and every person,
     all taken from that project's last 'status -Report'. The project's root, each phase's stored
-    promptPath and the folders the report names stay in this process; the page never sees a path.
+    promptPath and the folders the report names stay in this process: the answer has no field for them. A
+    line the state tool prints, an entry or an error among them, is sent as it is and can name a path.
     'sessions' in it holds a mark that changes with the session records, and why the last reading of
     them failed. GET /api/sessions?name=<project> sends the records themselves, as the reader printed
     them but for the transcript folder names; it is 404 until they have been read once.
+
+    THE ORDER. /api/overview sends the projects in the order the operator gave them on the page, one not
+    in it yet first, each with whether it is archived. /api/projects moves one before or after
+    another, archives one or restores one. Both are choices of the page alone: they stand in the
+    settings file, and nothing in a project or its state changes.
 
     THE NAME IN AN ADDRESS. A browser keeps the addresses it opens, so each project is sent with a
     'ref', the text the page puts in an address: the project's name, or, where 'list -Json' says its
@@ -332,6 +341,8 @@ $script:KdListRun = $null
 $script:KdListWanted = $true
 $script:KdNextList = [DateTime]::MinValue
 $script:KdListError = $null
+# The list was read at least once, so an empty one means there is no project.
+$script:KdListRead = $false
 $KdMaxRuns = 2
 # The one session reader running, and the project it reads.
 $script:KdSessRun = $null
@@ -394,6 +405,7 @@ function Use-KdList {
         if ($kdNames -notcontains $kdOld -and $null -eq $script:KdProjects[$kdOld].Run) { [void]$script:KdProjects.Remove($kdOld) }
     }
     $script:KdOrder = $kdNames
+    $script:KdListRead = $true
 }
 
 function ConvertTo-KdEntry {
@@ -661,7 +673,7 @@ function Update-KdTick {
 
     if ($null -ne $script:KdListRun) {
         $kdRes = Get-KdReadResult $script:KdListRun
-        if ($null -ne $kdRes) { $script:KdListRun = $null; Use-KdList $kdRes; $script:KdListWanted = $false }
+        if ($null -ne $kdRes) { $script:KdListRun = $null; Use-KdList $kdRes }
     }
     elseif ($script:KdListWanted -or $kdNow -ge $script:KdNextList) {
         $script:KdListWanted = $false
@@ -745,6 +757,7 @@ function Get-KdProjectJson {
         quarantine   = $KdP.Quarantine
         updated      = $KdP.Updated
         read         = ($null -ne $KdP.Model)
+        box          = (Get-KrBox $KdP)
         entries      = $kdEntries
         localReadAt  = (Get-KdIso $KdP.LocalReadAt)
         remoteReadAt = (Get-KdIso $KdP.RemoteReadAt)
@@ -796,14 +809,17 @@ function Send-KdDoc {
 
 function Get-KdOverviewJson {
     $kdItems = @()
-    foreach ($kdName in @($script:KdOrder)) {
-        if (-not $script:KdProjects.ContainsKey($kdName)) { continue }
+    $kdSet = $(if ($KrHostError -ne '') { [pscustomobject]@{ Error = $KrHostError; Doc = $null } } else { Read-KrSettings })
+    $kdArchived = @(Get-KrArchived $kdSet.Doc)
+    foreach ($kdName in @(Get-KrOrder $kdSet.Doc)) {
+        if ($script:KdOrder -cnotcontains $kdName -or -not $script:KdProjects.ContainsKey($kdName)) { continue }
         $kdP = $script:KdProjects[$kdName]
         $kdEntries = @(Get-KdEntries $kdP)
         $kdItems += [ordered]@{
             name         = $kdP.Name
             ref          = $kdP.Ref
             title        = $kdP.Title
+            archived     = ($kdArchived -ccontains $kdP.Name)
             rootExists   = $kdP.RootExists
             shared       = $kdP.Shared
             concluded    = $kdP.Concluded
@@ -821,7 +837,7 @@ function Get-KdOverviewJson {
             error        = $kdP.Error
         }
     }
-    $kdDoc = [ordered]@{ projects = $kdItems; listError = $script:KdListError; pageSessions = @(Get-KrOverview); stoppedSessions = @($script:KrStopped); settingsError = (Get-KrSettingsError); at = [DateTime]::UtcNow.ToString('o') }
+    $kdDoc = [ordered]@{ projects = $kdItems; listed = $script:KdListRead; listError = $script:KdListError; pageSessions = @(Get-KrOverview); stoppedSessions = @($script:KrStopped); settingsError = $kdSet.Error; at = [DateTime]::UtcNow.ToString('o') }
     return [string](ConvertTo-Json -InputObject $kdDoc -Depth 10 -Compress)
 }
 

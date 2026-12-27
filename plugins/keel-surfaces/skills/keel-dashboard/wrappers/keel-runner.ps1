@@ -4,25 +4,34 @@
     Functions only: keel-dashboard.ps1 loads it and calls it from its one loop. Run alone it does
     nothing. Below, "the server" is keel-dashboard.ps1.
 
-    WHAT IT STARTS. For one item of one project, in the project's root:
+    WHAT IT STARTS. For one item of one project, or with no phase but the operator's own text, in the
+    project's root; and for a new project, in a new empty folder of the dashboard's own,
+    %USERPROFILE%\.keel\dashboard\new-project\<session id>\:
       claude.exe -p --input-format stream-json --output-format stream-json --verbose
                  --permission-prompt-tool stdio
-    with --session-id <new id> and --append-system-prompt <$KrInstruction>, or --resume <id> alone,
+    with --session-id <new id> and --append-system-prompt <one of $KrInstructions>, or --resume <id> alone,
     which reopens a session of its own list that stopped, under the same id;
     --permission-mode, --model and --effort only where one was chosen; and --settings only where the
-    settings file names servers to deny. A request names an item, never a text: the first message is
-    'start phase <id>', 'resume <id>', 'close out <workstream>' or 'plan <workstream>'.
+    settings file names servers to deny. /api/session/start names an item, never a text: the first
+    message is 'start phase <id>', 'resume <id>', 'close out <workstream>' or 'plan <workstream>'.
+    /api/session/start-text carries the text, with images or without. A session with no phase is sent it
+    as it was typed, a new project's with $KrNewWords before it. A text that is only one of the four
+    messages above is refused there, since the item's own control checks what this one does not.
+    Claude Code is also started, with no session, in the user's folder, to read the models it offers.
 
     WHAT MAY START. A phase the project names as next, or whose only reason is lower-first or tie;
     and 'close W<n>' or 'plan W<n>' where the project names that as next. Everything else is refused
     with the reasons the state tool gave, and so is everything in a project that is concluded, whose
     folder is missing, that was not read yet, or that shares its progress and lists this machine as
-    no person's. A session is reopened only where it is in the settings file's list, no process holds
-    it, and its transcript is there, was begun headless and begins with the message sent for its line;
+    no person's. A session with no phase may start in every project whose folder is there, that was
+    read and that lists this machine as someone's where it shares its progress, a concluded one too
+    (Get-KrBox); one for a new project, always. A session is reopened only where it is in the settings
+    file's list, no process holds it, its folder is there, and its transcript is there and was begun
+    headless; one started for an item, only where it also begins with the message sent for its line.
     Get-KrReopen decides both what the page offers and what is refused.
 
     WHAT IT READS OF A STOPPED SESSION. The transcript Claude Code keeps, %USERPROFILE%\.claude\
-    projects\<folder of the project's root>\<id>.jsonl, of the sessions in the settings file's list
+    projects\<folder it ran in>\<id>.jsonl, of the sessions in the settings file's list
     and of no other (Get-KrTranscript makes every such path): what was said, for its panel, and from
     its end what it was doing. One thread reads them, one at a time and beside the request loop; a
     file is opened again only when its size or time moved, and read from where the last reading
@@ -37,8 +46,11 @@
     HOW IT ENDS. Each session runs in a Windows job object of its own, which Windows ends, with
     everything in it, when this process ends for any reason. No session is started without one.
 
-    WHAT IT WRITES. %USERPROFILE%\.keel\dashboard\settings.json and nothing else: the last choices,
-    one line per session started here (id, project, item, which first message, start time), and
+    WHAT IT WRITES. The empty folder of each session for a new project, in which it writes nothing, and
+    %USERPROFILE%\.keel\dashboard\settings.json: the last choices, one line per session started here
+    (id, project, item, which first message, start time; with no phase, no item and the message 'plain',
+    and for a new project no project either and the message 'new'), 'order' and 'archived', the names
+    of the projects as the operator ordered and archived them on the page, and
     'denyServers', the names of MCP servers to keep out of every session, which the operator adds by
     hand. It is written to a temporary file beside it, then replaced. It holds no text of a session. A
     file that cannot be read is reported and never written over, and starts are refused meanwhile.
@@ -592,10 +604,20 @@ $KrAskSeconds = 20
 $KrCut = 8000
 $KrSettingsFile = Join-Path $env:USERPROFILE '.keel\dashboard\settings.json'
 $KrOpenFolder = Join-Path $env:USERPROFILE '.claude\sessions'
-$KrInstruction = 'This session runs in the keel dashboard, a page in the operator''s browser, and not in a terminal or an editor. ' +
+$KrNewFolders = Join-Path $env:USERPROFILE '.keel\dashboard\new-project'
+$KrNewWords = 'Start a new keel project. What I want to get done: '
+# A text that is only one of the messages an item's own control sends.
+$KrItemWords = '^\s*(start\s+phase\s+W[0-9]+\.[0-9]+[a-z]?|resume\s+W[0-9]+\.[0-9]+[a-z]?|close\s+out\s+W[0-9]+|plan\s+W[0-9]+)\s*$'
+# What every session is told beside its first message, and what each kind is told after it.
+$KrInstructed = 'This session runs in the keel dashboard, a page in the operator''s browser, and not in a terminal or an editor. ' +
     'The operator reads your messages there and answers there. A question you write in a message, and one you ask with the AskUserQuestion tool, both reach them on the page, and so does each permission request. ' +
-    'They cannot see a terminal, open a link to a local file from the page, or run a slash command here, so name files by their full path and give any command they must run themselves as text. ' +
-    'When this session has to be started again, for example to load a new version of keel or to begin the next phase, tell them to press End on this session''s panel in the dashboard, and then Start or Continue beside the item there.'
+    'They cannot see a terminal, open a link to a local file from the page, or run a slash command here, so name files by their full path and give any command they must run themselves as text. '
+$KrInstructions = @{
+    item  = $KrInstructed + 'When this session has to be started again, for example to load a new version of keel or to begin the next phase, tell them to press End on this session''s panel in the dashboard, and then Start or Continue beside the item there.'
+    plain = $KrInstructed + 'They started it with a text of their own, for no phase of this project''s plan. When it has to be started again, for example to load a new version of keel, tell them to press End on this session''s panel in the dashboard, and then to start another in the box "Session with no phase" on the project''s page there. A phase of the plan is started with Start or Continue beside its item there.'
+    new   = $KrInstructed + 'They started it to make a new keel project. This session runs in an empty folder of the dashboard''s own, and nothing of the project is kept there: make the project in the folder they name, and ask them for it by its full path when they have not named one. ' +
+        'Once the project is made, tell them that it is in the dashboard''s menu within a minute, and to open it there and press Start beside its next item. Do not begin that work in this session.'
+}
 
 # Sessions started here since the server started, by id, in the order they started.
 $script:KrSessions = [ordered]@{}
@@ -639,14 +661,15 @@ function Read-KrSettings {
         elseif ($krRead.ContainsKey('sessions') -and $krRead['sessions'] -isnot [array]) { $krWhy = '"sessions" is not a list' }
         elseif ($krRead.ContainsKey('choices') -and $krRead['choices'] -isnot [System.Collections.IDictionary]) { $krWhy = '"choices" is not an object' }
         elseif ($krRead.ContainsKey('denyServers') -and ($krRead['denyServers'] -isnot [array] -or @($krRead['denyServers'] | Where-Object { $_ -isnot [string] -or $_ -eq '' }).Count -gt 0)) { $krWhy = '"denyServers" is not a list of names' }
-        else { $krDoc = $krRead }
+        else {
+            foreach ($krK in @('order', 'archived')) { if ($krWhy -eq '' -and $krRead.ContainsKey($krK) -and ($krRead[$krK] -isnot [array] -or @($krRead[$krK] | Where-Object { $_ -isnot [string] -or $_ -eq '' }).Count -gt 0)) { $krWhy = "`"$krK`" is not a list of names" } }
+            if ($krWhy -eq '') { $krDoc = $krRead }
+        }
     }
     catch { $krWhy = $(if ($null -ne $_.Exception.InnerException) { $_.Exception.InnerException.Message } else { $_.Exception.Message }) }
     if ($krWhy -ne '') { return [pscustomobject]@{ Error = "the dashboard's settings file, .keel\dashboard\settings.json in your user folder, cannot be read ($krWhy); mend or remove it"; Doc = $null } }
     return [pscustomobject]@{ Error = $null; Doc = $krDoc }
 }
-
-function Get-KrSettingsError { if ($KrHostError -ne '') { return $KrHostError }; return (Read-KrSettings).Error }
 
 # One key to a line, and one session to a line, so that it can be edited by hand.
 function Save-KrSettings {
@@ -671,6 +694,50 @@ function Get-KrLine {
     param($KrDoc, [string]$KrId)
     foreach ($krL in @($KrDoc['sessions'])) { if ($krL -is [System.Collections.IDictionary] -and (Get-KrText $krL 'id') -ceq $KrId) { return $krL } }
     return $null
+}
+
+# What a line was started for: 'item', 'plain' (a session with no phase) or 'new' (a new project).
+function Get-KrKind { param($KrLine) $krM = Get-KrText $KrLine 'message'; if ($krM -ceq 'plain' -or $krM -ceq 'new') { return $krM }; return 'item' }
+
+# ---------------------------------------------------------------------------
+# The order of the projects, and the archived ones
+# ---------------------------------------------------------------------------
+
+# Every name in its place, one that is on the list no more too: a project not in the saved order stands
+# first, where the state tool's list has it among such ones.
+function Get-KrOrder {
+    param($KrDoc)
+    $krSaved = @($(if ($null -ne $KrDoc) { $KrDoc['order'] }) | Where-Object { $null -ne $_ } | Select-Object -Unique)
+    return @(@($script:KdOrder | Where-Object { $krSaved -cnotcontains $_ }) + $krSaved)
+}
+function Get-KrArchived { param($KrDoc) return @($(if ($null -ne $KrDoc) { $KrDoc['archived'] }) | Where-Object { $null -ne $_ }) }
+
+# Moves one project before or after another, archives one or restores one. Only the settings file changes.
+function Invoke-KrProjects {
+    param($KrBody)
+    $krVerbs = @(@('move', 'archive', 'restore') | Where-Object { $KrBody.ContainsKey($_) })
+    $krSides = @(@('before', 'after') | Where-Object { $KrBody.ContainsKey($_) })
+    if ($krVerbs.Count -ne 1 -or $krSides.Count -ne $(if ($krVerbs[0] -ceq 'move') { 1 } else { 0 })) { return (New-KrRefusal 400 'bad-request' 'name one project to archive or restore, or one to move and one to move it before or after') }
+    $krP = Find-KdProject (Get-KrText $KrBody $krVerbs[0])
+    if ($null -eq $krP) { return (New-KrRefusal 404 'no-project' 'no such project') }
+    $krSet = Read-KrSettings
+    if ($null -ne $krSet.Error) { return (New-KrRefusal 409 'settings' $krSet.Error) }
+    if ($krVerbs[0] -ceq 'move') {
+        $krBy = Find-KdProject (Get-KrText $KrBody $krSides[0])
+        if ($null -eq $krBy) { return (New-KrRefusal 404 'no-project' 'no such project') }
+        if ($krBy.Name -ceq $krP.Name) { return (New-KrRefusal 400 'bad-request' 'a project cannot be moved beside itself') }
+        $krSet.Doc['order'] = @(foreach ($krN in @(Get-KrOrder $krSet.Doc)) {
+            if ($krN -ceq $krP.Name) { continue }
+            if ($krN -cne $krBy.Name) { $krN } elseif ($krSides[0] -ceq 'before') { $krP.Name; $krN } else { $krN; $krP.Name }
+        })
+    }
+    else {
+        $krRest = @(Get-KrArchived $krSet.Doc | Where-Object { $_ -cne $krP.Name })
+        $krSet.Doc['archived'] = @(@($krRest) + @(if ($krVerbs[0] -ceq 'archive') { $krP.Name }))
+    }
+    try { Save-KrSettings $krSet.Doc }
+    catch { return (New-KrRefusal 409 'settings' "the dashboard's settings file could not be written: $(Get-KrInner $_)") }
+    return (New-KrAnswer 200 ([ordered]@{ ok = $true }))
 }
 
 # ---------------------------------------------------------------------------
@@ -703,6 +770,18 @@ function Get-KrProjectReasons {
     if ($KrP.Concluded) { return (New-KrReason 'concluded') }
     if ($null -eq $KrP.Model) { return (New-KrReason 'not-read') }
     if ($KrP.Shared -and $null -eq $KrP.Model.me) { return (New-KrReason 'no-person') }
+}
+
+# Whether a session with no phase may start in a project: { can; why }. It starts no planned work, so
+# what holds an item does not hold it, and neither does the project being concluded.
+function Get-KrBox {
+    param($KrP)
+    $krWhy = @(
+        if (-not $KrP.RootExists) { New-KrReason 'no-folder' }
+        elseif ($null -eq $KrP.Model) { New-KrReason 'not-read' }
+        elseif ($KrP.Shared -and $null -eq $KrP.Model.me) { New-KrReason 'no-person' }
+    )
+    return [ordered]@{ can = ($krWhy.Count -eq 0); why = $krWhy }
 }
 
 # Whether an item may start: { can; how; send; why }. An item is a phase id, 'close W<n>' or 'plan
@@ -793,7 +872,7 @@ function Test-KrAlive {
     finally { $krProc.Dispose() }
 }
 
-# Every open session on this machine: { Id; Pid; Project; Where; Started; Item }.
+# Every open session on this machine: { Id; Pid; Project; Where; Started; Item; Kind }. Kind is '' for one not on this server's list.
 function Get-KrOpen {
     $krOut = @()
     $krSeen = @{}
@@ -812,17 +891,18 @@ function Get-KrOpen {
             $krEntry = Get-KrText $krD 'entrypoint'
             if ($krEntry -ceq 'cli') { $krWhere = 'terminal' } elseif ($krEntry -match 'vscode|jetbrains|ide|desktop') { $krWhere = 'editor' }
             $krItem = ''
+            $krKind = ''
             $krLine = $(if ($null -ne $krLines) { Get-KrLine $krLines $krId } else { $null })
-            if ($null -ne $krLine -and $krWhere -ceq 'program') { $krWhere = 'page'; $krItem = Get-KrText $krLine 'item' }
+            if ($null -ne $krLine -and $krWhere -ceq 'program') { $krWhere = 'page'; $krItem = Get-KrText $krLine 'item'; $krKind = Get-KrKind $krLine }
             $krMs = Get-KrNumber $krD 'startedAt'
             $krSeen[$krId] = $true
-            $krOut += [pscustomobject]@{ Id = $krId; Pid = $krPid; Project = (Get-KrProjectOf (Get-KrText $krD 'cwd')); Where = $krWhere; Item = $krItem
+            $krOut += [pscustomobject]@{ Id = $krId; Pid = $krPid; Project = (Get-KrProjectOf (Get-KrText $krD 'cwd')); Where = $krWhere; Item = $krItem; Kind = $krKind
                 Started = $(if ($krMs -gt 0) { [DateTimeOffset]::FromUnixTimeMilliseconds([long]$krMs).UtcDateTime.ToString('o') } else { $null }) }
         }
     }
     foreach ($krS in @($script:KrSessions.Values)) {
         if ($krS.Ended -or $krSeen.ContainsKey($krS.Id)) { continue }
-        $krOut += [pscustomobject]@{ Id = $krS.Id; Pid = $krS.Run.Id; Project = $krS.Project; Where = 'page'; Item = $krS.Item; Started = $krS.Started }
+        $krOut += [pscustomobject]@{ Id = $krS.Id; Pid = $krS.Run.Id; Project = $krS.Project; Where = 'page'; Item = $krS.Item; Kind = $krS.Kind; Started = $krS.Started }
     }
     return $krOut
 }
@@ -841,13 +921,16 @@ $script:KrOpenAt = [DateTime]::MinValue
 
 # The transcript of one line of the settings file, looked at now, or $null when there is none. This is
 # the only place that makes a transcript's path: an id of the server's own list, in the folder of the
-# project's root.
+# project's root, or in that of the session's own folder where it was started for a new project.
 function Get-KrTranscript {
     param($KrLine, $KrP)
     $krId = Get-KrText $KrLine 'id'
     if ($krId -cnotmatch '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$') { return $null }
+    if ((Get-KrKind $KrLine) -ceq 'new') { $krRoot = Join-Path $KrNewFolders $krId }
+    elseif ($null -eq $KrP -or [string]::IsNullOrWhiteSpace($KrP.Root)) { return $null }
+    else { $krRoot = $KrP.Root }
     $krBase = Join-Path $env:USERPROFILE '.claude\projects'
-    $krHead = Get-KdHead $KrP.Root
+    $krHead = Get-KdHead $krRoot
     $krFile = [System.IO.Path]::Combine($krBase, $krHead, "$krId.jsonl")
     # Claude Code cuts a long folder name and adds characters of its own.
     if ($krHead.Length -ge 200 -and [System.IO.Directory]::Exists($krBase)) {
@@ -862,7 +945,7 @@ function Get-KrTranscript {
     return $krT
 }
 
-# The first message the server sent a session, from its line.
+# The first message the server sent a session for an item, from its line.
 function Get-KrFirst {
     param($KrLine)
     $krItem = Get-KrText $KrLine 'item'
@@ -883,15 +966,20 @@ function Get-KrReopen {
     param($KrLine, $KrP, $KrV, $KrHeld)
     $krKind = ''
     $krWhy = ''
-    if ($null -eq $KrP -and @($script:KdOrder).Count -eq 0) { $krKind = 'reading'; $krWhy = 'the projects are still being read; try again in a moment' }
+    $krFor = Get-KrKind $KrLine
+    if ($krFor -ceq 'new') {
+        if (-not [System.IO.Directory]::Exists((Join-Path $KrNewFolders (Get-KrText $KrLine 'id')))) { $krKind = 'not-startable'; $krWhy = 'it cannot be resumed: the folder it ran in is missing' }
+    }
+    elseif ($null -eq $KrP -and @($script:KdOrder).Count -eq 0) { $krKind = 'reading'; $krWhy = 'the projects are still being read; try again in a moment' }
     elseif ($null -eq $KrP) { $krKind = 'no-project'; $krWhy = 'its project is not on this machine''s list any more' }
     elseif (-not $KrP.RootExists) { $krKind = 'not-startable'; $krWhy = "it cannot be resumed: $(Get-KrReasonText @(New-KrReason 'no-folder'))" }
+    if ($krKind -ne '') { }
     elseif ($null -ne $KrHeld) { $krKind = 'held'; $krWhy = "that session is open in process $($KrHeld.Pid); a session open twice loses messages" }
     elseif ($null -eq $KrV -or $KrV.State -ceq 'gone') { $krKind = 'gone'; $krWhy = 'its conversation is no longer on this machine' }
     elseif ($KrV.State -ceq 'failed') { $krKind = 'gone'; $krWhy = "its conversation could not be read: $($KrV.Error)" }
     elseif ($KrV.State -ceq 'reading') { $krKind = 'reading'; $krWhy = 'its conversation is still being read; try again in a moment' }
     elseif ($KrV.Entrypoint -cne 'sdk-cli') { $krKind = 'not-headless'; $krWhy = 'its conversation was not begun by this dashboard but in another program' }
-    elseif ($KrV.First -cne (Get-KrFirst $KrLine)) { $krKind = 'other-message'; $krWhy = 'its conversation does not begin with the message this dashboard sent' }
+    elseif ($krFor -ceq 'item' -and $KrV.First -cne (Get-KrFirst $KrLine)) { $krKind = 'other-message'; $krWhy = 'its conversation does not begin with the message this dashboard sent' }
     return [ordered]@{ can = ($krKind -eq ''); kind = $krKind; why = $krWhy }
 }
 
@@ -911,7 +999,7 @@ function Get-KrListed {
     $krLine = Get-KrLine $krSet.Doc $KrId
     if ($null -eq $krLine) { return $null }
     $krP = Find-KdProject (Get-KrText $krLine 'project')
-    $krT = $(if ($null -ne $krP -and -not [string]::IsNullOrWhiteSpace($krP.Root)) { Get-KrTranscript $krLine $krP } else { $null })
+    $krT = Get-KrTranscript $krLine $krP
     $krV = $(if ($null -ne $krT) { $krT.View } else { $null })
     $krHeld = Get-KrHeld $KrId
     $krSaid = 'stopped'
@@ -922,8 +1010,10 @@ function Get-KrListed {
 }
 
 # What the overview says of stopped sessions, at most every 2 s: of each unfinished item the newest
-# listed session, where that is none of this server's. The mark moves when there is something new to
-# ask for; nothing that was said is in it.
+# listed session, where that is none of this server's; and the $KrNewest newest with no phase of each
+# project, and for a new project, that are none of this server's. The mark moves when there is
+# something new to ask for; nothing that was said is in it.
+$KrNewest = 5
 function Update-KrStopped {
     $krNow = [DateTime]::UtcNow
     if (($krNow - $script:KrStoppedAt).TotalSeconds -lt 2) { return }
@@ -937,20 +1027,34 @@ function Update-KrStopped {
         $krLine = $krLines[$krI]
         $krName = Get-KrText $krLine 'project'
         $krItem = Get-KrText $krLine 'item'
-        if ($krDone.ContainsKey("$krName|$krItem")) { continue }
-        $krP = Find-KdProject $krName
-        if ($null -eq $krP -or $null -eq $krP.Model) { continue }
-        if (-not $krItems.ContainsKey($krName)) { $krItems[$krName] = @(@($krP.Model.unfinished | ForEach-Object { $_.id }) + @(Get-KrDerived $krP.Model)) }
-        if ($krItems[$krName] -cnotcontains $krItem) { continue }
-        $krDone["$krName|$krItem"] = $true
+        $krKind = Get-KrKind $krLine
+        $krP = $null
         $krId = Get-KrText $krLine 'id'
-        if ($script:KrSessions.Contains($krId)) { continue }
+        if ($krKind -ceq 'item') {
+            if ($krDone.ContainsKey("$krName|$krItem")) { continue }
+            $krP = Find-KdProject $krName
+            if ($null -eq $krP -or $null -eq $krP.Model) { continue }
+            if (-not $krItems.ContainsKey($krName)) { $krItems[$krName] = @(@($krP.Model.unfinished | ForEach-Object { $_.id }) + @(Get-KrDerived $krP.Model)) }
+            if ($krItems[$krName] -cnotcontains $krItem) { continue }
+            $krDone["$krName|$krItem"] = $true
+            if ($script:KrSessions.Contains($krId)) { continue }
+        }
+        else {
+            # Where a line for a new project names one all the same, that name is not used.
+            if ($krKind -ceq 'new') { $krName = '' } else { $krP = Find-KdProject $krName; if ($null -eq $krP) { continue } }
+            if ($script:KrSessions.Contains($krId)) { continue }
+            $krItem = ''
+            $krCount = [int]$krDone["$krKind|$krName"]
+            if ($krCount -ge $KrNewest) { continue }
+            $krDone["$krKind|$krName"] = $krCount + 1
+        }
         $krT = Get-KrTranscript $krLine $krP
         if ($null -eq $krT) { continue }
         $krHeld = Get-KrHeld $krId
         $krV = $krT.View
-        $krOut += [ordered]@{ id = $krId; project = $krP.Name; ref = $krP.Ref; item = $krItem; startedAt = (Get-KrText $krLine 'startedAt')
-            mark = "$($krV.Gen).$($krV.Version).$($krP.RootExists).$(if ($null -ne $krHeld) { $krHeld.Pid })" }
+        $krThere = $(if ($null -ne $krP) { $krP.RootExists } else { [System.IO.Directory]::Exists((Join-Path $KrNewFolders $krId)) })
+        $krOut += [ordered]@{ id = $krId; kind = $krKind; project = $krName; ref = (Get-KrRef $krName); item = $krItem; startedAt = (Get-KrText $krLine 'startedAt')
+            mark = "$($krV.Gen).$($krV.Version).$krThere.$(if ($null -ne $krHeld) { $krHeld.Pid })" }
     }
     $script:KrStopped = $krOut
     foreach ($krId in @($script:KrTranscripts.Keys)) { if (($krNow - $script:KrTranscripts[$krId].Used).TotalSeconds -gt 300) { $script:KrTranscripts.Remove($krId) } }
@@ -962,7 +1066,7 @@ function Get-KrStoppedJson {
     $krV = $KrL.V
     $krHas = ($null -ne $krV)
     $krD = [ordered]@{
-        id = (Get-KrText $KrL.Line 'id'); project = (Get-KrText $KrL.Line 'project'); ref = (Get-KrRef (Get-KrText $KrL.Line 'project')); item = (Get-KrText $KrL.Line 'item')
+        id = (Get-KrText $KrL.Line 'id'); kind = (Get-KrKind $KrL.Line); project = (Get-KrText $KrL.Line 'project'); ref = (Get-KrRef (Get-KrText $KrL.Line 'project')); item = (Get-KrText $KrL.Line 'item')
         startedAt = (Get-KrText $KrL.Line 'startedAt'); status = 'stopped'; mode = ''; model = $(if ($krHas) { $krV.Model } else { '' })
         chosen = [ordered]@{ mode = ''; model = ''; effort = '' }; servers = @(); cost = $null
         context = $(if ($krHas -and $krV.Context -gt 0) { $krV.Context } else { $null }); window = $null
@@ -976,7 +1080,7 @@ function Get-KrStoppedJson {
 }
 
 # ---------------------------------------------------------------------------
-# Images in a reply
+# Images in a message
 # ---------------------------------------------------------------------------
 
 # The page holds the same three limits, in web/app.js; this server decides.
@@ -992,7 +1096,7 @@ function Read-KrImages {
     $krList = $KrBody['images']
     if ($null -eq $krList) { return $krOut }
     if ($krList -isnot [array]) { $krOut.No = New-KrRefusal 400 'bad-request' 'images must be a list'; return $krOut }
-    if ($krList.Count -gt $KrImages) { $krOut.No = New-KrRefusal 413 'too-many-images' "a reply holds at most $KrImages images"; return $krOut }
+    if ($krList.Count -gt $KrImages) { $krOut.No = New-KrRefusal 413 'too-many-images' "a message holds at most $KrImages images"; return $krOut }
     $krSum = [long]0
     $krN = 0
     foreach ($krI in $krList) {
@@ -1175,10 +1279,28 @@ function Invoke-KrChoices {
 # Sessions: starting and resuming
 # ---------------------------------------------------------------------------
 
+# The text and the images of a message the operator wrote: { No; Text; Blocks }.
+function Read-KrMessage {
+    param($KrBody, [string]$KrWhat, [bool]$KrNeedsText)
+    $krOut = [pscustomobject]@{ No = $null; Text = (Get-KrText $KrBody 'text'); Blocks = @() }
+    $krI = Read-KrImages $KrBody
+    $krOut.No = $krI.No
+    $krOut.Blocks = $krI.Blocks
+    if ($null -ne $krOut.No) { return $krOut }
+    if ($krOut.Text.Trim() -eq '' -and ($KrNeedsText -or $krOut.Blocks.Count -eq 0)) { $krOut.No = New-KrRefusal 400 'bad-request' "$KrWhat is empty" }
+    elseif ([System.Text.Encoding]::UTF8.GetByteCount($krOut.Text) -gt $KrTextBytes) { $krOut.No = New-KrRefusal 413 'too-long' "the text of $KrWhat is over 1 MB" }
+    return $krOut
+}
+
+# The one place that starts a session. $KrWay is 'item', 'text' (with no phase, or for a new project) or
+# 'resume'. $krFor says what the session is for, as Get-KrKind does; one for a new project has no $krP.
 function Invoke-KrStart {
-    param($KrBody, [bool]$KrResume)
+    param($KrBody, [string]$KrWay)
+    $KrResume = ($KrWay -ceq 'resume')
     $krSet = Read-KrSettings
     $krId = ''
+    $krFor = 'item'
+    $krSay = $null
     if ($KrResume) {
         $krId = Get-KrText $KrBody 'id'
         if ($null -ne $krSet.Error) { return (New-KrRefusal 409 'settings' $krSet.Error) }
@@ -1186,20 +1308,37 @@ function Invoke-KrStart {
         if ($null -eq $krLine) { return (New-KrRefusal 409 'not-listed' 'that session was not started from this dashboard, so it is not resumed here') }
         $krName = Get-KrText $krLine 'project'
         $krItem = Get-KrText $krLine 'item'
+        $krFor = Get-KrKind $krLine
     }
     else {
         $krName = Get-KrText $KrBody 'project'
         $krItem = Get-KrText $KrBody 'item'
+        if ($KrWay -ceq 'text') {
+            $krFor = Get-KrText $KrBody 'kind'
+            $krItem = ''
+            if (@('plain', 'new') -cnotcontains $krFor) { return (New-KrRefusal 400 'bad-request' 'kind must be plain or new') }
+        }
     }
-    $krP = Find-KdProject $krName
-    if ($null -eq $krP) { return (New-KrRefusal 404 'no-project' 'no such project') }
+    $krP = $(if ($krFor -ceq 'new') { $null } else { Find-KdProject $krName })
+    if ($krFor -cne 'new' -and $null -eq $krP) { return (New-KrRefusal 404 'no-project' 'no such project') }
+    $krName = $(if ($null -ne $krP) { $krP.Name } else { '' })
+    if ($KrWay -ceq 'text') {
+        if ($krFor -ceq 'plain') {
+            $krBox = Get-KrBox $krP
+            if (-not $krBox.can) { return (New-KrRefusal 409 'not-startable' "no session can be started there: $(Get-KrReasonText $krBox.why)" @{ why = $krBox.why }) }
+        }
+        $krSay = Read-KrMessage $KrBody 'the message' ($krFor -ceq 'new')
+        if ($null -ne $krSay.No) { return $krSay.No }
+        if ($krSay.Text -match $KrItemWords) { return (New-KrRefusal 409 'item-words' 'that text starts an item of a project''s plan: open the project from the menu and press Start or Continue beside the item, where it is checked whether it may start') }
+        if ($krFor -ceq 'new') { $krSay.Text = $KrNewWords + $krSay.Text }
+    }
     $krChosen = Read-KrChoices $KrBody
     if ($krChosen.Error -ne '') { return (New-KrRefusal 400 'not-offered' $krChosen.Error) }
     if ($null -ne $krSet.Error) { return (New-KrRefusal 409 'settings' $krSet.Error) }
 
     $krMay = $null
     if ($KrResume) {
-        if (-not $krP.RootExists) { return (New-KrRefusal 409 'not-startable' "it cannot be resumed: $(Get-KrReasonText @(New-KrReason 'no-folder'))" @{ why = @(New-KrReason 'no-folder') }) }
+        if ($null -ne $krP -and -not $krP.RootExists) { return (New-KrRefusal 409 'not-startable' "it cannot be resumed: $(Get-KrReasonText @(New-KrReason 'no-folder'))" @{ why = @(New-KrReason 'no-folder') }) }
         # Read to its end before it goes on; the wait is short, since it holds up every other answer.
         $krT = Get-KrTranscript $krLine $krP
         $krClock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -1207,7 +1346,7 @@ function Invoke-KrStart {
         while (-not $krFresh -and $krT.View.State -cne 'failed' -and $krClock.ElapsedMilliseconds -lt 1500) { Start-Sleep -Milliseconds 15; $krFresh = $krT.Look() }
         $krV = $(if ($null -ne $krT) { $krT.View } else { $null })
     }
-    else {
+    elseif ($krFor -ceq 'item') {
         $krMay = Get-KrStart $krP $krItem
         if (-not $krMay.can) { return (New-KrRefusal 409 'not-startable' "$krItem cannot be started: $(Get-KrReasonText $krMay.why)" @{ why = $krMay.why }) }
     }
@@ -1220,15 +1359,15 @@ function Invoke-KrStart {
         if (-not $krCan.can) { return (New-KrRefusal 409 $krCan.kind $krCan.why) }
         if (-not $krFresh) { return (New-KrRefusal 409 'reading' 'its conversation is still being read; try again in a moment') }
     }
-    $krHere = @($krOpen | Where-Object { $_.Project -ceq $krP.Name })
+    $krHere = @($krOpen | Where-Object { $null -ne $krP -and $_.Project -ceq $krP.Name })
     $krGo = ($KrBody['confirm'] -is [bool] -and $KrBody['confirm'])
     if ($krHere.Count -gt 0 -and -not $krGo) {
         $krList = @($krHere | ForEach-Object {
-            [ordered]@{ session = $_.Id; pid = $_.Pid; where = $_.Where; startedAt = $_.Started; item = $_.Item
+            [ordered]@{ session = $_.Id; pid = $_.Pid; where = $_.Where; startedAt = $_.Started; item = $_.Item; kind = $_.Kind
                         phase = $(if ($krP.SessLast.ContainsKey($_.Id)) { $krP.SessLast[$_.Id] } else { '' }) }
         })
         $krSaid = @($krList | ForEach-Object {
-            $krOn = $(if ($_.item -ne '') { "on $($_.item)" } elseif ($_.phase -ne '') { "last moved $($_.phase)" } else { 'what it works on is not known' })
+            $krOn = $(if ($_.item -ne '') { "on $($_.item)" } elseif ($_.phase -ne '') { "last moved $($_.phase)" } elseif ($_.kind -ceq 'plain') { 'with no phase' } else { 'what it works on is not known' })
             "a session $(Get-KrWhere $_.where), started $($_.startedAt), $krOn"
         }) -join '; '
         return (New-KrRefusal 409 'open' "this project is already open: $krSaid. Two sessions in one folder can overwrite each other's files." @{ open = $krList })
@@ -1238,7 +1377,7 @@ function Invoke-KrStart {
     if ($KrResume) { $krArgs += @('--resume', $krId) }
     else {
         $krId = [guid]::NewGuid().ToString()
-        $krArgs += @('--session-id', $krId, '--append-system-prompt', $KrInstruction)
+        $krArgs += @('--session-id', $krId, '--append-system-prompt', $KrInstructions[$krFor])
     }
     if ($krChosen.Mode -ne '') { $krArgs += @('--permission-mode', $krChosen.Mode) }
     if ($krChosen.Model -ne '') { $krArgs += @('--model', $krChosen.Model) }
@@ -1249,17 +1388,26 @@ function Invoke-KrStart {
     $krAt = [DateTime]::UtcNow.ToString('o')
     if (-not $KrResume) {
         $krKept = @($krSet.Doc['sessions'] | Where-Object { $null -ne $_ })
-        $krSet.Doc['sessions'] = @($krKept) + @([ordered]@{ id = $krId; project = $krP.Name; item = $krItem; message = $krMay.how; startedAt = $krAt })
+        # Of a text nothing is written down, and of a session with no phase no item.
+        $krNew = [ordered]@{ id = $krId; project = $krName; item = $krItem; message = $(if ($krFor -ceq 'item') { $krMay.how } else { $krFor }); startedAt = $krAt }
+        foreach ($krK in @('project', 'item')) { if ($krNew[$krK] -eq '') { $krNew.Remove($krK) } }
+        $krSet.Doc['sessions'] = @($krKept) + @($krNew)
         $krBefore = $krSet.Doc['choices']
         # With no list read only "my settings" can be asked for, which is then no choice to remember.
         if ($script:KrOffer.State -ceq 'read') { Set-KrChoices $krSet.Doc $krChosen }
         try { Save-KrSettings $krSet.Doc }
         catch { return (New-KrRefusal 409 'settings' "the dashboard's settings file could not be written: $(Get-KrInner $_)") }
     }
-    try { $krRun = Start-KrProcess $krP.Root $krArgs }
+    $krRoot = $(if ($krFor -ceq 'new') { Join-Path $KrNewFolders $krId } else { $krP.Root })
+    try {
+        if ($krFor -ceq 'new' -and -not $KrResume) { [void][System.IO.Directory]::CreateDirectory($krRoot) }
+        $krRun = Start-KrProcess $krRoot $krArgs
+    }
     catch {
         $krWhy = Get-KrInner $_
         if (-not $KrResume) {
+            # Deletes an empty folder only.
+            if ($krFor -ceq 'new') { try { [System.IO.Directory]::Delete($krRoot) } catch { } }
             $krSet.Doc['sessions'] = @($krKept)
             if ($null -eq $krBefore) { [void]$krSet.Doc.Remove('choices') } else { $krSet.Doc['choices'] = $krBefore }
             try { Save-KrSettings $krSet.Doc } catch { [Console]::Error.WriteLine("keel-dashboard: the settings file could not be put back: $(Get-KrInner $_)") }
@@ -1271,7 +1419,7 @@ function Invoke-KrStart {
     if ($KrResume) { $krEvents = $krV.Events(0) }
     $script:KrGen++
     $krS = [pscustomobject]@{
-        Id = $krId; Project = $krP.Name; Item = $krItem; Run = $krRun; Started = $krAt; Events = $krEvents; Gen = "s$($script:KrGen)"
+        Id = $krId; Kind = $krFor; Project = $krName; Item = $krItem; Run = $krRun; Started = $krAt; Events = $krEvents; Gen = "s$($script:KrGen)"
         Turn = $false; Pending = [ordered]@{}; Mode = $krChosen.Mode; Chosen = $krChosen; Model = ''; Servers = @(); Cost = $null
         Context = $null; Window = $null; LastResponse = $null; CacheSeconds = $null; LastError = ''
         EndAsked = $null; Stopped = $false; ExitSeen = $null; Ended = $false; Code = $null; Error = $null
@@ -1287,8 +1435,9 @@ function Invoke-KrStart {
     if ($script:KrSessions.Contains($krId)) { $script:KrSessions.Remove($krId) }
     $script:KrSessions[$krId] = $krS
     if ($KrResume) { Add-KrEvent $krS 'resumed' ([ordered]@{}) }
-    else { Send-KrMessage $krS $krMay.send }
-    return (New-KrAnswer 200 ([ordered]@{ id = $krId; project = $krP.Name; ref = $krP.Ref; item = $krItem; sent = $(if ($KrResume) { '' } else { $krMay.send }) }))
+    elseif ($krFor -ceq 'item') { Send-KrMessage $krS $krMay.send }
+    else { Send-KrMessage $krS $krSay.Text $krSay.Blocks }
+    return (New-KrAnswer 200 ([ordered]@{ id = $krId; kind = $krFor; project = $krName; ref = (Get-KrRef $krName); item = $krItem; sent = $(if ($null -ne $krMay) { $krMay.send } else { '' }) }))
 }
 
 # ---------------------------------------------------------------------------
@@ -1409,6 +1558,8 @@ function Read-KrOutput {
         'user' { Read-KrBlocks $KrS $krM 'user' }
         'result' {
             $KrS.Turn = $false
+            # Such a session makes a project; the menu is to have it without waiting for the next reading.
+            if ($KrS.Kind -ceq 'new') { $script:KdListWanted = $true }
             $krBad = ($krM['is_error'] -is [bool] -and $krM['is_error'])
             $krWhy = @(@($krM['errors']) | Where-Object { $_ -is [string] }) -join '; '
             if ($krBad -and $krWhy -eq '') { $krWhy = Get-KrText $krM 'result' }
@@ -1456,6 +1607,7 @@ function Close-KrSession {
     foreach ($krId in @($KrS.Pending.Keys)) { $KrS.Pending.Remove($krId); Add-KrEvent $KrS 'withdrawn' ([ordered]@{ request = [string]$krId }) }
     $KrS.Turn = $false
     $KrS.Ended = $true
+    if ($KrS.Kind -ceq 'new') { $script:KdListWanted = $true }
     $script:KrOpenAt = [DateTime]::MinValue
     $KrS.Run.Finish()
     Add-KrEvent $KrS 'ended' ([ordered]@{ code = $KrS.Code; asked = ($null -ne $KrS.EndAsked); stopped = $KrS.Stopped; error = $KrS.Error })
@@ -1514,7 +1666,7 @@ function Get-KrRef { param([string]$KrName) $krP = Find-KdProject $KrName; if ($
 # For the overview: every session started here, and nothing any of them said.
 function Get-KrOverview {
     return @(foreach ($krS in @($script:KrSessions.Values)) {
-        [ordered]@{ id = $krS.Id; project = $krS.Project; ref = (Get-KrRef $krS.Project); item = $krS.Item; status = (Get-KrStatus $krS); startedAt = $krS.Started; code = $krS.Code }
+        [ordered]@{ id = $krS.Id; kind = $krS.Kind; project = $krS.Project; ref = (Get-KrRef $krS.Project); item = $krS.Item; status = (Get-KrStatus $krS); startedAt = $krS.Started; code = $krS.Code }
     })
 }
 
@@ -1525,7 +1677,7 @@ function Get-KrSessionJson {
     if ($KrGen -ne '' -and $KrGen -cne $KrS.Gen) { $KrSince = 0 }
     $krL = $(if ($KrS.Ended) { Get-KrListed $KrS.Id } else { $null })
     $krD = [ordered]@{
-        id = $KrS.Id; project = $KrS.Project; ref = (Get-KrRef $KrS.Project); item = $KrS.Item; startedAt = $KrS.Started; status = (Get-KrStatus $KrS)
+        id = $KrS.Id; kind = $KrS.Kind; project = $KrS.Project; ref = (Get-KrRef $KrS.Project); item = $KrS.Item; startedAt = $KrS.Started; status = (Get-KrStatus $KrS)
         mode = $KrS.Mode; model = $KrS.Model
         chosen = [ordered]@{ mode = $KrS.Chosen.Mode; model = $KrS.Chosen.Model; effort = $KrS.Chosen.Effort }
         servers = @($KrS.Servers); cost = $KrS.Cost; context = $KrS.Context; window = $KrS.Window; lastResponseAt = $KrS.LastResponse; cacheSeconds = $KrS.CacheSeconds
@@ -1583,8 +1735,10 @@ function Invoke-KrAnswer {
 # The routes, each with its body's cap in bytes.
 $KrRoutes = @{
     '/api/choices' = 4096; '/api/session/start' = 4096; '/api/session/resume' = 4096; '/api/session/read' = 4096; '/api/session/stopped' = 4096
-    # A reply's images as base64, its text, and what stands around them.
-    '/api/session/reply' = 29360128; '/api/session/answer' = 262144; '/api/session/interrupt' = 4096
+    # Names of projects, of any length a name has.
+    '/api/projects' = 65536
+    # A message's images as base64, its text, and what stands around them.
+    '/api/session/reply' = 29360128; '/api/session/start-text' = 29360128; '/api/session/answer' = 262144; '/api/session/interrupt' = 4096
     '/api/session/mode' = 4096; '/api/session/end' = 4096
 }
 
@@ -1597,8 +1751,10 @@ function Invoke-KrRoute {
     try { $krBody = [KeelJson]::Parse($KrText) } catch { $krBody = $null }
     if ($krBody -isnot [System.Collections.IDictionary]) { $krR = New-KrRefusal 400 'bad-request' 'the body must be a JSON object' }
     elseif ($KrPath -ceq '/api/choices') { $krR = Invoke-KrChoices $krBody }
-    elseif ($KrPath -ceq '/api/session/start') { $krR = Invoke-KrStart $krBody $false }
-    elseif ($KrPath -ceq '/api/session/resume') { $krR = Invoke-KrStart $krBody $true }
+    elseif ($KrPath -ceq '/api/session/start') { $krR = Invoke-KrStart $krBody 'item' }
+    elseif ($KrPath -ceq '/api/session/start-text') { $krR = Invoke-KrStart $krBody 'text' }
+    elseif ($KrPath -ceq '/api/session/resume') { $krR = Invoke-KrStart $krBody 'resume' }
+    elseif ($KrPath -ceq '/api/projects') { $krR = Invoke-KrProjects $krBody }
     else {
         $krId = Get-KrText $krBody 'id'
         $krS = $(if ($krId -ne '' -and $script:KrSessions.Contains($krId)) { $script:KrSessions[$krId] } else { $null })
@@ -1621,12 +1777,9 @@ function Invoke-KrRoute {
         elseif ($null -eq $krS) { $krR = New-KrRefusal 404 'no-session' 'this dashboard runs no such session' }
         elseif ($krS.Ended -or $null -ne $krS.EndAsked) { $krR = New-KrRefusal 409 'ended' 'that session has ended' }
         elseif ($KrPath -ceq '/api/session/reply') {
-            $krT = Get-KrText $krBody 'text'
-            $krI = Read-KrImages $krBody
-            if ($null -ne $krI.No) { $krR = $krI.No }
-            elseif ($krT.Trim() -eq '' -and $krI.Blocks.Count -eq 0) { $krR = New-KrRefusal 400 'bad-request' 'the reply is empty' }
-            elseif ([System.Text.Encoding]::UTF8.GetByteCount($krT) -gt $KrTextBytes) { $krR = New-KrRefusal 413 'too-long' 'the text of a reply is over 1 MB' }
-            else { Send-KrMessage $krS $krT $krI.Blocks; $krR = New-KrAnswer 200 ([ordered]@{ ok = $true }) }
+            $krSay = Read-KrMessage $krBody 'the reply' $false
+            if ($null -ne $krSay.No) { $krR = $krSay.No }
+            else { Send-KrMessage $krS $krSay.Text $krSay.Blocks; $krR = New-KrAnswer 200 ([ordered]@{ ok = $true }) }
         }
         elseif ($KrPath -ceq '/api/session/answer') { $krR = Invoke-KrAnswer $krS $krBody }
         elseif ($KrPath -ceq '/api/session/interrupt') {

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 7 findings, 1 in a measured fact: the plan named a list of process starts the runner suite does not hold. All accepted; plan.md, Review round 1.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-26T17:33:03Z"
+}
