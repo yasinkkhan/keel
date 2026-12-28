@@ -1,0 +1,8 @@
+{
+    "question":  "Two of the three items the first build left are in files that build created, outside the nine files check C10 bounds. Are they repaired in this phase?",
+    "answer":  "Yes, folded in and listed in the plan: nine direction phrases in the orchestrator rationale file (of 14 lines found, each read; five left because they do not point into another file) and one pointer in the shared-progress file. The rationale file goes from 25,930 to 25,926 bytes against its cap of 26,000.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:19:37Z"
+}

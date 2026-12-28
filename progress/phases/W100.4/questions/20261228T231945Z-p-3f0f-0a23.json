@@ -1,0 +1,8 @@
+{
+    "question":  "The heading The judgement amend mode exists for is not cited anywhere and its section moves. Does the body keep the heading?",
+    "answer":  "No. The map sends that row to the amend reference file under the same heading, and section 3.4 of the layout keeps a heading in the body only where it is cited. The body goes from 15 headings to 14; the heading counts 1 in the reference file.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:19:45Z"
+}

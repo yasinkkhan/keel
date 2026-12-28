@@ -1,0 +1,8 @@
+{
+    "question":  "In the spec template the Delivered heading sits inside a comment whose instruction the layout replaces with one line. Does the heading line stay?",
+    "answer":  "Yes, inside the comment, over one line naming the delivery record path, so the map row keeps its place under the same heading.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:19:53Z"
+}

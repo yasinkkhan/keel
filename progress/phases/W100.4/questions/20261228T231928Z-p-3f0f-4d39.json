@@ -1,0 +1,8 @@
+{
+    "question":  "A section the layout sends to a reference file of the dashboard skill holds a command written with the plugin-root variable, which is filled in only when a skill body is loaded. How does a session reading the reference file get the path?",
+    "answer":  "The line left under the heading in the skill body names the script path; the command in the reference file uses a placeholder, as the same block already does for the state tool. Evidence: loaded skill bodies in this session show the variable resolved; a file read with the Read tool is returned as written. Also there: the prices file is said to be beside this file, reworded to in this skill folder.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:19:28Z"
+}
