@@ -1,0 +1,69 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-28T20:24:36Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "grounding.md":  "c2a1a7aa7676a24f8c987d0d4c532f1af430b2709c31431bf982ca9932d1631d",
+                                   "changes-keel.patch":  "f78c94313d7a23fa51056ba47b7fac5a103b55ed3fe1dcfd0ab5f2e7c1d77aba",
+                                   "reader-a-answers.md":  "5e697cbecb8e66feada2f3510a3be5739d17de97eb2bd1d96eb280f8baaee1a0",
+                                   "reader-b-answers.md":  "a7b92a2147f269ff6fa6db0463f76f307e9fa5d82e9a38bd7d214a6bdaf7b78b",
+                                   "plan.md":  "40a46974cc281a2ea8b14e61f58539d0b2e3fc74d4b92c3b1d5f42d13d9d6edb",
+                                   "reader-c-answer.md":  "e71b129d9a816ac5220f060d9031d3362fd0bc2aa78e8e2e472c11726ce08814",
+                                   "investigation.md":  "982fa7690ad53a41a4aaf683c57da14f7ca044300bd67739a0abca594970464e",
+                                   "verify-report.md":  "ac5c79890788ba717955d88e73c0861f82049772653beaa421d2f956a2642bd2"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "37a03361f69cb811ae66c9083523a505f1ca8034",
+                                      "count":  32,
+                                      "digest":  "b796eebdab78d54c65f3d498166f3b2c7e3ea73edc12c493b6ad4c0d2bf09d43",
+                                      "files":  {
+                                                    "progress/phases/W100.3/gates/ground/20261228T174008Z-p-3f0f-06a4.json":  "d4097ea7fcbc205119a0c9c72d01f52db53038c4",
+                                                    "progress/phases/W100.3/friction/20261228T180729Z-p-3f0f-2cee.json":  "1bf7357d40a6ccaaa7f5821af545ff4d817a52e4",
+                                                    "progress/phases/W100.3/questions/20261228T174724Z-p-3f0f-4af5.json":  "e03c2b11f39415451f61297ac13266564a7b0e99",
+                                                    "progress/phases/W100.3/questions/20261228T174732Z-p-3f0f-6536.json":  "a3488186adc8d0a1a88ba300398ad73522b96b87",
+                                                    "progress/phases/W100.3/gates/implement/20261228T193140Z-p-3f0f-0458.json":  "591fcc9ff58bb8294806617d661afa35155671f2",
+                                                    "progress/phases/W100.3/artifacts/grounding.md":  "7db5901c1cd9bb05526b2b5f4e0c50b8d924f7e4",
+                                                    "progress/phases/W100.3/artifacts/plan.md":  "f905e1ee507449c3c8c636fde9c9bcf90253cda5",
+                                                    "progress/phases/W100.3/friction/20261228T193130Z-p-3f0f-5f8c.json":  "9aaf4424b335de5e1aea7ba8a8fb315be637a1d2",
+                                                    "plan/workstreams/W100_what-every-session-carries-cut-down.md":  "eddf3e38ff0747689b4f991ce55cb8d445d7b3dc",
+                                                    "progress/phases/W100.3/artifacts/changes-keel.patch":  "0a396790503763a0c2bc9ed111a61b4da5091388",
+                                                    "progress/phases/W100.3/questions/20261228T174716Z-p-3f0f-5e2e.json":  "91e6b951aea719be606c6c2e916d8d0d2e1de9cd",
+                                                    "progress/phases/W100.3/artifacts/reader-c-answer.md":  "c5b79dd43d6fb1706f9d74112fa9b9145186c33f",
+                                                    "progress/phases/W100.3/artifacts/reader-a-answers.md":  "70437430c88ea3850507c16576dedbd078da3c1f",
+                                                    "progress/phases/W100.3/friction/20261228T193450Z-p-3f0f-545f.json":  "745c130ed9dba5029132c2b423f0e656cd042f7a",
+                                                    "progress/phases/W100.3/questions/20261228T180720Z-p-3f0f-6100.json":  "cf5a3a4820a346241f199b9412ea4b00ceda3bfc",
+                                                    "progress/phases/W100.3/friction/20261228T180008Z-p-3f0f-1bdc.json":  "987522188e02b0da2f5b59a08e5db5ea3bd520bc",
+                                                    "progress/phases/W100.3/friction/20261228T195925Z-p-3f0f-061b.json":  "fca4d8f1ee38d81a2cdd38c5d7991194c8b2aff7",
+                                                    "progress/phases/W100.3/run.json":  "21488269dc1dd182affd1f3733c7089f6245f4cd",
+                                                    "progress/phases/W100.3/gates/verify/20261228T195916Z-p-3f0f-161b.json":  "9515231d23265a69de1b528741d07e534e9fa509",
+                                                    "progress/phases/W100.3/questions/20261228T174659Z-p-3f0f-6a4a.json":  "15a7ba9940e53642ff0e56279f21acfc693bc885",
+                                                    "progress/phases/W100.3/artifacts/reader-b-answers.md":  "3e96dbb863209351460aa0b9b5e18a78cd94d6e7",
+                                                    "progress/phases/W100.3/friction/20261228T194110Z-p-3f0f-23ca.json":  "095520f2ba3ca8d3d80c640dbda44a10068abc78",
+                                                    "progress/phases/W100.3/questions/20261228T174707Z-p-3f0f-7a2f.json":  "2fc902b43bf0962519d918279f57d19674ac0efb",
+                                                    "progress/phases/W100.3/friction/20261228T194029Z-p-3f0f-0f24.json":  "ea230eaebcfe671fac6e65b6e1e965e4142055e7",
+                                                    "progress/phases/W100.3/questions/20261228T180712Z-p-3f0f-4c32.json":  "198a69f647faf38e1ceed9920b2b4c0d1a2de05d",
+                                                    "progress/phases/W100.3/gates/investigate/20261228T174741Z-p-3f0f-2825.json":  "f0d3ff9c461db72d43f0c1d944bf3b2e3d4c47be",
+                                                    "progress/phases/W100.3/gates/plan/20261228T180738Z-p-3f0f-534b.json":  "a050420cfc8a189ee8911b4ae770aa274c113d98",
+                                                    "progress/phases/W100.3/artifacts/investigation.md":  "979928d0b3004541e4ca5b560b132208bbb82249",
+                                                    "progress/phases/W100.3/questions/20261228T174651Z-p-3f0f-6588.json":  "bd38b2d0ec84ff03c083c5757d7d804e70c42d5b",
+                                                    "progress/phases/W100.3/questions/20261228T180703Z-p-3f0f-131b.json":  "01c8ea4498c94a02acfd6b417d63ddc230700953",
+                                                    "progress/phases/W100.3/questions/20261228T180654Z-p-3f0f-12e8.json":  "53eb4723030db3f63cfae69e4134cdc576f820d9",
+                                                    "progress/phases/W100.3/artifacts/verify-report.md":  "5a20029ed79f116e19998605282a8878a22de121"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T20:24:36Z"
+}

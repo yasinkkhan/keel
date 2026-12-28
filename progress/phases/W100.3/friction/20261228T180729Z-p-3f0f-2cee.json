@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Plan review round 1 returned 13 findings; the plan was repaired in ten places, two checks gained a SUPERSEDED line in the spec, and one control was re-taken. Three were counts or controls stated without their own measurement (6 release files listed as 5; a control taken with another prompt; openers not sized).",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T18:07:29Z"
+}

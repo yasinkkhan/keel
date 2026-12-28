@@ -1,0 +1,8 @@
+{
+    "question":  "Check W100.3-C3 as the spec words it cannot be passed by a build that follows the approved layout. Which route?",
+    "answer":  "A dated SUPERSEDED line beneath the check in the spec, with an exact replacement (the heading lines of each built file equal the list plan.md gives for it). Basis: section 3.4 of the layout record keeps a cited heading in its body, a rationale entry is headed with its rule\u0027s heading, and 9 of 109 map rows name no heading; no decision stands behind the wording. This replaces the earlier note that read the clause by heading text.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T18:07:03Z"
+}

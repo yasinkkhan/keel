@@ -1,0 +1,8 @@
+{
+    "question":  "In what order do the release and the reading of GitHubs suites run happen at the enact step?",
+    "answer":  "Push to main, wait for the suites run on that commit to succeed, then cut the release. CONTRIBUTING.md says keel-release.ps1 refuses without a finished successful run. The prompt lists the two the other way round.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:47:16Z"
+}

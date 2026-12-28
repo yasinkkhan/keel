@@ -1,0 +1,8 @@
+{
+    "question":  "Does any line of the fifteen other skill and template files have to change in this build?",
+    "answer":  "No. A search for seventeen heading phrases and for actor-recipes found pointers in three of those files, each to a heading the layout keeps in keel-orchestrator/SKILL.md over a line naming the new file. Check W100.3-C5 searches again on the built tree.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:46:59Z"
+}

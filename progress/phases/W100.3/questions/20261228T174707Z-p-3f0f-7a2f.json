@@ -1,0 +1,8 @@
+{
+    "question":  "Check W100.3-C3 says every heading in the rebuilt files is some row destination or listed as new, but the layout keeps a moved section heading in the body as well as in the new file: how is the clause read?",
+    "answer":  "By heading text: a heading passes when its text is the heading of a map row of the nine files. The body keeps each moved heading over a pointer line (layout section 3.4), and a rationale entry is headed with the heading of the rule it explains. plan.md states the count for every file.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:47:07Z"
+}

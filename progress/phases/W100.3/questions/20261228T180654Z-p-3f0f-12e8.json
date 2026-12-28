@@ -1,0 +1,8 @@
+{
+    "question":  "The plan reviewer classed one finding for the operator: a helper of keel\u0027s own type is given no tool outside its five (no Agent tool, PowerShell, web fetch or search, or tool of a connected service), which is wider than what decision D16 was approved on. Ask now, or build first?",
+    "answer":  "Built as D16 says and put to the operator at the human gate with the whole list and two other options. Basis: the plan does not contradict D16, it carries it out; the definition is one line away from either other option; nothing is committed or sent before that gate; and a change there is followed by another verify round.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T18:06:54Z"
+}

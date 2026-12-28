@@ -1,0 +1,8 @@
+{
+    "question":  "The three probes of the agent definition cost money that no decision of the spec provides for: was that in scope?",
+    "answer":  "They cost 0.0344 US dollars in all on the small model. The prompt asks this phase to measure both things before the skills rely on them. Shown to the operator at the human gate.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:47:32Z"
+}

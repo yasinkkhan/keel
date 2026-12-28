@@ -1,0 +1,8 @@
+{
+    "question":  "Check W100.3-C5 speaks of nine cited headings and section 3.4 of the layout record lists ten: which is right?",
+    "answer":  "Nine is right for this phase. The tenth heading is in keel-plan-workstream/SKILL.md, which is not one of the nine files; cited.py printed in-headings=1 for all twelve phrases. No SUPERSEDED line is written.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:46:51Z"
+}

@@ -139,6 +139,7 @@ records (D6); the suites; the body of report S0209 on GitHub, read here from its
 | **D15** | 2026-12-28 | A helper reads its own brief: the dispatching session passes the brief's path and the filled slots. The phase that rebuilds the briefs checks that a helper read its brief before the skills rely on it; the fallback is today's way. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-28, at W100.2's human gate, approving the recommendation put to them on this point ("proceed with recommendation"). Shown with it: whether a helper told to read a file first does so every time is unmeasured, beyond two verifiers of W100.2 that did. |
 | **D16** | 2026-12-28 | Keel ships one agent definition, `plugins/keel-workflow/agents/keel-helper.md`, declaring the tools a helper uses; W100.3 creates it, the skills name it where they dispatch a helper, and its start is measured with the one-line probe against 60,000 bytes. The helper's model is not changed. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-28, at W100.2's human gate, approving the recommendation put to them on this point ("proceed with recommendation"). Shown with it: design charter P12 (the default answer to a new thing is no); that the file sits outside the three folders W100.3 rebuilds; and that its tool list may turn two prose rules of the briefs into things a helper cannot do, with no cited failure, which is unmeasured. |
 | **D17** | 2026-12-28 | All eleven reports are answered as drafted in section 4 of `record/W100/W100.2-layout.md`; none is declined. A build may reword a block to fit the section it joins and lists each one it rewords, with its reason, in its plan. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-28, at W100.2's human gate, approving the recommendation put to them on this point ("proceed with recommendation"), under D5. |
+| **D18** | 2026-12-28 | Amends D13, for the build of W100.3: in `keel-run-phase/SKILL.md`, sentences that give a rule's reason may leave six sections the layout marks keep (`## Gate 1 — ground`, `## Gate 2 — investigate`, `### What still reaches the operator`, `` ### Actor `agent` ``, `### Then render the whole shape`, `## Throughout — record friction as it happens`) for `keel-run-phase/references/rationale.md`, each under its section's heading; no rule leaves such a section. And the budgets of the three skill bodies a delivery phase loads become `using-keel/SKILL.md` 4,600, `keel-orchestrator/SKILL.md` 36,900 and `keel-run-phase/SKILL.md` 31,000, which sum to 72,500; the ceiling of 72,536 that D2, D12 and D14 keep is unchanged, and so is every other file's budget. Amended reading of check W100.3-C2, its clause "each is within its budget": for these three files the budget is the figure in this row. A planning phase's four bodies then sum to 94,200 by budget, as before. | **Decided by the operator**, Yasin Khan (p-3f0f), 2026-12-28, during W100.3's implement gate, approving the recommendation put to them on this point ("proceed with recommendation") when the build stopped under D14. Shown with it: after three rewording passes the three bodies stood at 4,399, 36,829 and 32,710 bytes against 4,700, 36,000 and 31,800, a sum of 73,938 against 72,536, with no single rule in the way; one kept section trialled from 1,919 to about 1,150 bytes with its instructions whole, and whether the rest was there was unmeasured; accepting the build at 51% of the original, by a re-plan, and compressing the reworded sections harder were the other options. |
 
 ## 4. Phase table
 
@@ -447,6 +448,25 @@ read from the skills at `acea803`.
   plan gate; and every heading in the rebuilt files is some row's destination or is listed by the layout as new.
   A heading that was not carried over counts 0 in its file. Unmeasured: the map does not exist until W100.2
   delivers; on 2026-12-27 the nine files held 100 headings.
+  - SUPERSEDED in part, 2026-12-28, at W100.3's plan gate (measured; no decision behind it): the clause "every
+    heading in the rebuilt files is some row's destination or is listed by the layout as new", and the reach of
+    "the heading it names". Section 3.4 of `record/W100/W100.2-layout.md` keeps a cited heading in its body over
+    one line when its section moves, and section 3.2 heads each entry of a rationale file with its rule's heading
+    and lists files as new, not headings; so a build that follows the layout holds headings that are no row's
+    destination in the file they stand in. And 9 of the 109 map rows of the nine files, the first row of each,
+    name the text before the first heading and no heading. Replacement: for each of the 100 rows that name a
+    heading, the file its "Goes to" cell names holds the heading that cell names, or the row's own where the
+    cell names none, 1 time; and the heading lines of each of the
+    18 built files, listed with `grep -E '^#{1,6} '`, are exactly the list this phase's `plan.md` gives for that
+    file under "Headings, file by file", no line more and none fewer, where a rebuilt file's list is its own
+    list at the base commit less the lines the plan names.
+  - CORRECTED 2026-12-28, after W100.3's first verify round (measured): the line above says section 3.2 of the
+    record heads each entry of a rationale file with its rule's heading. The record says nothing on how an
+    entry is headed: a search of the whole record, flattened, for `headed` and for `its rule.s heading` prints
+    nothing. Heading each entry with its rule's heading is this phase's `plan.md`, under "How text moves", and
+    for six entries of the run-phase file follows decision D18; the 17 heading lines of the two rationale files
+    are that choice, shown to the operator at the human gate. The line's other three measurements and its
+    replacement stand as written.
 - **W100.3-C4** - A fresh reader, given only the files the layout lists for a delivery phase, answers the sixteen
   questions above and the other questions W100.2's record holds for the nine files, and each answer holds every
   item written there, less the rules a map row lists as removed. A build that dropped an obligation leaves its
@@ -484,6 +504,21 @@ read from the skills at `acea803`.
 - **W100.3-C12** - Bounds the phase (from D3 and D10): `git diff --name-only <base commit> <build> -- plugins`
   lists no `.ps1` file; no `description:` line differs from the base commit; and in the fifteen other files every
   changed line names a file or heading of the layout. Positive control: the same listing names the nine files.
+  - SUPERSEDED in part, 2026-12-28, at W100.3's plan gate (measured; no decision behind it): the control "the
+    same listing names the nine files". `TRANSCRIPT_BRIEF.md` is marked keep in every one of its map rows in
+    `record/W100/W100.2-layout.md`, so the build does not change it and the listing names eight of the nine.
+    Replacement control: the listing names those eight, the nine new skill files of section 3.2 of that
+    record, `plugins/keel-workflow/agents/keel-helper.md` and `plugins/keel-workflow/.claude-plugin/plugin.json`,
+    19 paths, and no other. At verify `<build>` is the worktree's index, the build's files staged there by
+    path and not committed (`git diff --cached <base commit>`), since the build is committed at the enact step.
+  - SUPERSEDED in part, 2026-12-28, after W100.3's first verify round (measured; no decision behind it): the
+    figure "19 paths, and no other" in the line above. W100.3-C5 reads "no pointer in any of the 24 files", and
+    one of the fifteen other files, `keel-plan-workstream/templates/SPEC_TEMPLATE.md`, cited a heading of
+    `keel-orchestrator/SKILL.md` with a hyphen where the heading holds a long dash, at the base commit and in
+    the first build. The repair changes one line of that file, which names that heading, as this check's own
+    clause on the fifteen other files allows. Replacement control: the listing names those 19 paths and
+    `plugins/keel-workflow/skills/keel-plan-workstream/templates/SPEC_TEMPLATE.md`, 20 paths, and no other; and
+    the diff of that file is one line removed and one added, each naming "Step 3.5".
 - **W100.3-C13** - Bounds the phase (from D8): while the verifier runs, `git status --short -- plugins` in the
   working tree this machine loads keel from prints nothing, and the same command in the worktree, or `git diff
   --name-only` of its branch against the base commit, lists the changed files. A build made in the live tree

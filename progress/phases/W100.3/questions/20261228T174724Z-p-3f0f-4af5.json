@@ -1,0 +1,8 @@
+{
+    "question":  "Does the harness withhold a tool that keels own agent definition does not list, and does a helper read its brief first?",
+    "answer":  "Measured with a scratch copy of the definition: the helper named only Read, Grep, Glob, Bash and Write, could call neither Edit nor Skill, and read its brief first in 2 of 2 probes. Every time is not shown. Details in investigation.md section 3.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T17:47:24Z"
+}

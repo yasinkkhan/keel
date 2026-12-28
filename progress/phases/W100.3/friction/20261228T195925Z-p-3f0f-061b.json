@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: 3 findings, 2 in a measured fact: C3\u0027s SUPERSEDED line cites a statement the layout record does not make (how a rationale entry is headed); C10\u0027s changelog entry counts one removed rule where the map, the plan and the build have two. The third, C5, is one pointer in SPEC_TEMPLATE.md written with a hyphen where the heading has a long dash, broken before this build and left by it. 9 checks pass, 2 are post-enact.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T19:59:25Z"
+}

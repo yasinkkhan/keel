@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 13 findings from plan reviewer round 1 (5 defect, 4 gap, 3 unmeasured, 1 escalate); 3 in a measured fact: the release file count (6 stated, 5 listed), the C7 control figure taken with a different prompt and folder, and the items.md cap headroom of 74 bytes",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T18:00:08Z"
+}
