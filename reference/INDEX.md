@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 83fc989989813819
+Inputs hash: 0efde7dd0313c97b
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687 
 ## spec
 
 ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
-W100 - What every session carries, cut down  (70307 bytes, modified 2026-12-27, sha c7a7b8ff466d)
+W100 - What every session carries, cut down  (75749 bytes, modified 2026-12-28, sha 050968d3daa1)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -741,6 +741,96 @@ W100.1 - the figures before  (23071 bytes, modified 2026-12-27, sha 10d6896a9af8
 - 3. What comes back after a compaction
 - 4. What a helper is started with
 - How to take these figures again
+
+### `record/W100/W100.2-layout.md`
+W100.2 - the map and the layout  (236711 bytes, modified 2026-12-27, sha c3116e33c54c)
+- How to read the tables
+- 1. The section map
+- `plugins/keel-project/skills/keel-project-context/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-dashboard/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-documents/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-tracker/SKILL.md`
+- `plugins/keel-workflow/skills/keel-close-workstream/SKILL.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/SKILL.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/references/actor-recipes.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/templates/DECISION_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/templates/EPIC_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/templates/FIXED_CHECKS_PLANNING_WORKSTREAM.md`
+- `plugins/keel-workflow/skills/keel-plan-project/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-project/templates/PROJECT_CHARTER_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/FIXED_CHECKS_PLAN.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/FIXED_CHECKS_REPLAN.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/SPEC_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-run-phase/SKILL.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/ADVISOR_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/PLAN_REVIEW_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/TRANSCRIPT_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/VERIFIER_BRIEF.md`
+- `plugins/keel-workflow/skills/using-keel/SKILL.md`
+- Totals of the map
+- 2. The question lists
+- The sixteen questions of phase W100.3, re-taken
+- `plugins/keel-project/skills/keel-project-context/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-dashboard/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-documents/SKILL.md`
+- `plugins/keel-surfaces/skills/keel-tracker/SKILL.md`
+- `plugins/keel-workflow/skills/keel-close-workstream/SKILL.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/SKILL.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/references/actor-recipes.md`
+- `plugins/keel-workflow/skills/keel-orchestrator/templates/DECISION_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/templates/EPIC_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-epic/templates/FIXED_CHECKS_PLANNING_WORKSTREAM.md`
+- `plugins/keel-workflow/skills/keel-plan-project/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-project/templates/PROJECT_CHARTER_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/SKILL.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/FIXED_CHECKS_PLAN.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/FIXED_CHECKS_REPLAN.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/PHASE_PROMPT_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-plan-workstream/templates/SPEC_TEMPLATE.md`
+- `plugins/keel-workflow/skills/keel-run-phase/SKILL.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/ADVISOR_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/PLAN_REVIEW_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/TRANSCRIPT_BRIEF.md`
+- `plugins/keel-workflow/skills/keel-run-phase/templates/VERIFIER_BRIEF.md`
+- `plugins/keel-workflow/skills/using-keel/SKILL.md`
+- 3. The layout
+- 3.1 The idea
+- 3.2 Every file after the split, with its cap
+- 3.3 What each kind of session loads
+- 3.4 How a pointer written before the split is still followed
+- 3.5 What the layout does about a compaction
+- 3.6 How a helper is started
+- 3.7 The design charter's eleven questions
+- 3.8 Every script that reads a skill file
+- 3.9 What the operator is asked to decide
+- 4. The eleven reports
+- S0174 - where a control was run
+- S0176 - a check names a fixed commit
+- S0177 - a content check leaves its own document out
+- S0179 - a stated control output is re-taken
+- S0180 - a control that depends on a passing state says so
+- S0181 - the plan reviewer and the row's demands
+- S0182 - a prompt's instructions are re-taken at the ground gate
+- S0190 - the reply that approves an outward act
+- S0202 - what the clean-up removed, and the skills weighed against their readers
+- S0207 - what a committed verify report may quote
+- S0209 - unmeasured claims inside a question's options
+- 5. What a phase writes
+- The specs and the prompts
+- The gate artifacts
+- What the layout makes lighter
+- Appendix. The seven trial rewordings
+- Trial: `## Step 0 — resume or start` in `keel-orchestrator/SKILL.md`
+- Trial: `## Asking the human — the question must be answerable without keel's vocabulary` in `keel-orchestrator/SKILL.md`
+- Trial: `## Whether to ask, or to act and report — reversibility decides` in `keel-orchestrator/SKILL.md`
+- Trial: `## Ending a session — write the handoff before you hand back` in `keel-orchestrator/SKILL.md`
+- Trial: `## Gate 5 — verify` in `keel-run-phase/SKILL.md`
+- Trial: `## Gate 8 — record` in `keel-run-phase/SKILL.md`
+- Trial: `### Write the next phase's prompt — this is where later prompts come from` in `keel-run-phase/SKILL.md`
 
 ### `record/W101/W101.1-triage.md`
 W101.1 - the open signals triaged again  (40170 bytes, modified 2026-12-08, sha da55f694d35e)

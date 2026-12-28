@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 4 triggered by verify: 1 finding, 0 in a measured fact: all eight checks pass; the record\u0027s legend says seven headings stand inside a template\u0027s code block, and one of the seven (SPEC_TEMPLATE.md line 169) stands inside an HTML comment, in a file with no code fence. No row, byte or budget depends on it.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T01:40:01Z"
+}

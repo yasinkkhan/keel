@@ -1,0 +1,8 @@
+{
+    "question":  "What does \u0027the files a session loads\u0027 mean for the layout\u0027s ceilings: skill bodies only, or every file the skills tell the session to take in?",
+    "answer":  "Every file, bodies and gate reads, whichever tool takes them in. Five of the six baseline sessions took brief templates in by a shell command that the measure does not count (investigation.md section 4), so a layout budgeted on bodies alone could pass decision D1 while the context did not shrink.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T23:48:41Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Three verify rounds each passed all eight checks and failed on one false sentence outside them, a different sentence each time (a claim about the question lists, a legend clause, a heading attribution in section 2). Each repair fixed the sentence found and did not sweep the other statements of the same kind.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T01:52:02Z"
+}

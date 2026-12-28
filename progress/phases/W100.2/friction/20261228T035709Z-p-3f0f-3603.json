@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "Verify round 6 passed all eight checks and failed on three statements outside them, two written by the round 6 repair. Six rounds, findings 1, 1, 1, 1, 3, 3, none in a figure of the layout: each fresh reader of a 1,700-line record finds a different small false statement.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T03:57:09Z"
+}

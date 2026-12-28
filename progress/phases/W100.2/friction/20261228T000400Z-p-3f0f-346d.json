@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 15 findings, 6 in a measured fact: the budgets of four files cannot hold the text their own rows keep (keel-plan-workstream 16,800, keel-orchestrator 26,500, keel-run-phase 27,200, DECISION_BRIEF 3,000), two session lists leave out files their sessions read, and two figures had no source in the drafts; 1 for the operator (the agent definition against charter P12)",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T00:04:00Z"
+}

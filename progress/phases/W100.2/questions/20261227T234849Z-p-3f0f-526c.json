@@ -1,0 +1,8 @@
+{
+    "question":  "How does a question-list item name its place when the text it is read from is before a file\u0027s first heading, where no heading exists?",
+    "answer":  "By an opening string of that text (description: for a SKILL.md, the template\u0027s title line for a template), which a fixed-string search finds in the file before its first heading. The record\u0027s legend says so, and check C2 is run with that reading declared.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T23:48:49Z"
+}

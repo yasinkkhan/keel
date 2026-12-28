@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by plan: 9 findings, 2 in a measured fact: the report text added to keel-plan-workstream and the plan review brief was left out of the after-the-moves figures, and the bytes of nine table rows were typed as 2,172 where they measure 2,306. Two are for the operator: the reading of the ceiling check, and the wording on report S0202 against decision D6.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T00:36:22Z"
+}

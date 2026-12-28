@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "grounding.md stated that twelve heading lines sit inside a code block of a template before the count was taken; the count is 7 (DECISION_BRIEF.md 3, VERIFIER_BRIEF.md 3, SPEC_TEMPLATE.md 1). Corrected in grounding.md at the investigate gate.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T23:30:13Z"
+}

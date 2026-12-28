@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 5 triggered by verify: 1 finding, 0 in a measured fact: all eight checks pass; section 2 places the item of question 14 (the actor selects the evidence a check accepts, never which gates run) under a heading of keel-run-phase/SKILL.md whose section does not say it; that skill says it only in its description line, and the orchestrator\u0027s Step 2 says it. Round 2\u0027s clause was repaired and held.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T02:16:42Z"
+}

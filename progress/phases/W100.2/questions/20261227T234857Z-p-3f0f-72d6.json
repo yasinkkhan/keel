@@ -1,0 +1,8 @@
+{
+    "question":  "Do the seven heading lines inside a template\u0027s code block get map rows?",
+    "answer":  "Yes. The spec defines a heading as a line starting with one to six # and a space and its counts of 24, 18 and 15 and of 237 include them; the rows say they are lines of a form.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-27T23:48:57Z"
+}
