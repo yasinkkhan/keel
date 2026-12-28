@@ -4,6 +4,51 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.106.0 - 2026-12-28
+
+- **`keel-workflow` 0.94.0: the three skills every working session loads are half their size, and a helper reads
+  its own brief.** A session that ran one phase carried 145,072 bytes of skill text (`using-keel` 7,064,
+  `keel-orchestrator` 97,944, `keel-run-phase` 40,064), most of it written for occasions that phase never met.
+  - **The three bodies now total 72,213 bytes**: `using-keel/SKILL.md` 4,399, `keel-orchestrator/SKILL.md` 36,829
+    and `keel-run-phase/SKILL.md` 30,985. Two rules were removed, named below; every other rule is still stated,
+    in fewer words or in a file read when it is needed.
+  - **Nine new files under `references/` hold what a session needs only on an occasion**, each read when a line in
+    the body says so: `using-keel/references/no-project.md`; in `keel-orchestrator/references/`,
+    `shared-progress.md`, `signals.md`, `items.md`, `new-work.md`, `replanning.md`, `decisions.md` and
+    `rationale.md`; and `keel-run-phase/references/rationale.md`. A heading that other files cite stays in its
+    body, over a line that names the file.
+  - **The two `rationale.md` files hold why each rule stands at the rung it does**: the failure behind it and what
+    would move it up. No session reads them while a phase runs. A session that proposes to change a rule reads
+    that rule's entry first.
+  - **The gate table stands once**, under `# Run one phase` in `keel-run-phase/SKILL.md`, naming each gate's
+    artifact and verdicts; what an artifact must carry is stated at its gate. An `agent` phase reads no recipe
+    file: its recipe is at gate 4, and `actor-recipes.md` is read for a `self` or `external` phase or a named
+    surface.
+  - **A helper reads its own brief.** The session that starts an advisor, a plan reviewer or a verifier gives it
+    the brief's path and a value for each slot, and no longer takes the brief in to fill it;
+    `keel-run-phase/SKILL.md` lists each brief's slots. A new agent definition, `agents/keel-helper.md`, is the
+    type a helper is started as, with the default type where that one is not offered. It declares five tools:
+    Read, Grep, Glob, Bash and Write.
+  - **The two rules removed.** Every phase no longer reads `actor-recipes.md`: an `agent` phase whose checks name
+    no surface reads none of it. And the delivery record is no longer copied into the spec: the record gate adds
+    one line to the spec's section 5 naming the record's path.
+  - **One pointer repaired in a file not otherwise changed**: `keel-plan-workstream/templates/SPEC_TEMPLATE.md`
+    cited a heading of `keel-orchestrator/SKILL.md` with a hyphen where the heading holds a long dash.
+  - **Where a control was run is stated beside it**, at gate 2 and in a slot of each of the three briefs: the
+    folder, its commit, and whether it was a working copy or a worktree. A helper that ran a control somewhere
+    else could not tell a changed place from a broken instrument.
+  - **Gate 1 re-takes a prompt's instructions, not only its facts**: each command, path, count and check the
+    prompt gives is run or opened before it is acted on, and named under `Measured:` or `Not read:`.
+  - **The plan reviewer is asked two more questions**: whether the checks cover every demand the phase's row
+    makes, and which claims inside a question's options were not measured.
+  - **A question that holds an outward act names each act and asks for it by name**, at gate 6. A bare yes to a
+    question that listed several things has been read as less than that, and the call recording it refused.
+  - **A verifier's report in a project that shares its progress** is written with paths from `%USERPROFILE%` or
+    the project folder and names no machine, and the session reads it for those before committing it.
+  - **Known limits.** That a helper reads its brief before anything else is an instruction to a model, in the
+    agent definition, and nothing refuses a helper that does not. A helper started as `keel-helper` has those
+    five tools only. The other eight skills are not yet shortened.
+
 ## marketplace 0.105.0 - 2026-12-26
 
 - **`keel-surfaces` 0.9.0: the dashboard starts new projects and sessions with no phase, and its projects can be

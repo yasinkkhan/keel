@@ -1,20 +1,5 @@
-<!--
-PLAN REVIEW BRIEF TEMPLATE - the prompt for a FRESH subagent that reads a phase's plan before any
-work starts, and returns an ISSUES LIST.
-
-Why fresh (charter P5): the session that wrote the plan is full of the reasoning that produced it,
-including the rationalisations. A reader that inherits them inherits the blind spot. The plan is the
-one artifact in the pipeline that nothing independent reads, and this is what reads it.
-
-Why findings and NOT a verdict: this review replaced the operator's ratification of a technical
-plan. A review that returns a verdict has simply moved that ratification to a subagent, and nothing
-has changed except who signs it. The return format below has no verdict field on purpose - do not
-add one, and do not accept one back.
-
-This brief must be COMPLETE ON ITS OWN. It never says "as we discussed" and never names a skill.
-
-Fill every {{...}} and delete these comments.
--->
+<!-- PLAN REVIEW BRIEF TEMPLATE. The helper reads this file itself; its caller's message gives the value of each
+{{...}} under the label that stands before it. -->
 
 You are reviewing a plan for one phase of work, before that work starts. **You did not write this
 plan and you have no stake in it proceeding.** Your job is to find what is wrong with it, and to
@@ -39,7 +24,7 @@ which kind of finding it is when the disagreement is with a recorded decision.
 
 ## What to look for
 
-Eight questions. Answer each by looking, not by reasoning about what a plan like this usually does.
+Ten questions. Answer each by looking, not by reasoning about what a plan like this usually does.
 
 1. **Does every change the plan lists actually serve this phase's scope?** A change that serves a
    different phase, or no phase, is scope expansion and is a finding.
@@ -74,6 +59,14 @@ Eight questions. Answer each by looking, not by reasoning about what a plan like
    list** - a requirement, an acceptance criterion, a method, a date or a figure that no document,
    record or measurement supplies? Each is `defect`; quote the line. Where the phase drafts no
    such text, there is nothing to report.
+9. **Do the checks, taken together, cover every demand the phase's row makes?** Read the row's own
+   sentences and list what each demands. Then read the spec's table of demands for this phase. A demand
+   of the row that is missing from the table is `gap`, and so is a demand in the table with no check
+   beside it that is not marked uncovered.
+10. **Where the plan holds a question for the operator, or the options of one, which claims inside the
+    options were not measured?** A claim about what a mechanism does, what a setting enforces or what a
+    check would catch needs its command and output beside it, or the word `unmeasured` in the option's
+    own words. Each claim with neither is `unmeasured`; quote it.
 
 ## What is NOT yours to decide
 
@@ -140,6 +133,10 @@ or `none suggested` - or the control plus the word `UNMEASURED` if it was propos
 the thing it looks for is absent, or when the pattern is wrong - or `not established`. A control
 whose broken-case output is not stated has not been shown to discriminate; see "A control varies the
 one thing that could make the claim wrong" in `keel-orchestrator/SKILL.md`.}}
+
+**Where that control was run:** {{the folder, its commit, and working copy or worktree}}. If you run it
+somewhere else and it prints something different, say where you ran it before you call the instrument
+broken.
 
 ## Do NOT
 

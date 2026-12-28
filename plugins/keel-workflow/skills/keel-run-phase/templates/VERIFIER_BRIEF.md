@@ -1,17 +1,5 @@
-<!--
-VERIFIER BRIEF TEMPLATE - the prompt for a FRESH subagent that independently checks a phase.
-
-Why fresh (charter P5): the session that did the work is full of the reasoning that produced it,
-including the rationalisations. A verifier that inherits them inherits the blind spot.
-
-This brief must be COMPLETE ON ITS OWN. It never says "as we discussed" and never names a skill.
-
-The `## What a previous round already confirmed` slot is filled by YOU, the dispatching session,
-not by the verifier. What belongs in it, and why, is "Material keel produced is re-measured before
-you act on it" in keel-orchestrator/SKILL.md.
-
-Fill every {{...}} and delete these comments.
--->
+<!-- VERIFIER BRIEF TEMPLATE. The helper reads this file itself; its caller's message gives the value of each
+{{...}} under the label that stands before it. -->
 
 You are independently verifying one phase of work. You did not do this work and you have no stake in
 it passing. **Your job is to find out whether each check actually holds, not to confirm that it
@@ -35,23 +23,10 @@ unique string - never by line number.}}
 
 ## The checks
 
-<!--
-Quoted, not reworded - from the workstream spec's phase row where the phase has a spec, and from
-the phase's approved plan.md where it does not, which is every EXPRESS workstream by design.
-Each must be able to FAIL. If a check as written cannot fail, say so
-in your report - that is a finding about the plan, and a valuable one.
-
-Where a check has been amended - by a later dated row in the spec's Decisions, or, in an express
-workstream, by a dated note beside it in plan.md - quote the amended text and name the row or note.
-That is where an amendment the operator makes puts its checks, whether the decision it amends sits
-in the spec, the project charter or an epic, as "An earlier decision is a tradeoff to show, not a
-rule to enforce" in keel-orchestrator/SKILL.md describes.
-
-Where a check or control carries a dated SUPERSEDED line beneath its declaration, in the spec or, in
-an express workstream, in plan.md, quote the declaration, the line and the replacement, and tell the
-verifier to run the replacement and to re-take the measurement the line cites: a line whose
-measurement does not hold is a FAIL.
--->
+Each check below is quoted from the spec or the approved plan, not reworded. Each must be able to
+FAIL: if a check as written cannot fail, say so in your report. Where a check or control is given with a
+dated SUPERSEDED line and a replacement, run the replacement and re-take the measurement the line cites:
+a line whose measurement does not hold is a `FAIL`.
 
 - **W{{N}}.{{p}}-C1** — {{assertion, and the observable that decides it}}
   - Run by: {{agent / human}}
@@ -87,6 +62,10 @@ the thing it looks for is absent, or when the pattern is wrong - or `not establi
 whose broken-case output is not stated has not been shown to discriminate; see "A control varies the
 one thing that could make the claim wrong" in `keel-orchestrator/SKILL.md`.}}
 
+**Where that control was run:** {{the folder, its commit, and working copy or worktree}}. If you run it
+somewhere else and it prints something different, say where you ran it before you call the instrument
+broken.
+
 ## What a previous round already confirmed
 
 {{REQUIRED - this slot is filled on every brief. Every quantity and quotation a previous round of
@@ -111,6 +90,10 @@ not refused** — but attribute every row anyway, as the shape below does.
 **The control must be real content, and the results table below it does not count as the control.**
 A bare `Positive control:` line sitting directly above the table is refused at **exit 96** — put the
 control on the label line, as the shape below does, or in prose underneath it.
+
+**In a project that shares its progress:** This report is committed with the project and may be read by anyone the project is shared with. Write
+every path from `%USERPROFILE%` or from the project folder, never from a user folder, and name no
+machine.
 
 ```markdown
 # Verify report — W{{N}}.{{p}}

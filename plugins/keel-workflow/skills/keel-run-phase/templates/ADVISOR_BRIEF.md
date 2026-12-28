@@ -1,19 +1,5 @@
-<!--
-ADVISOR BRIEF TEMPLATE - the prompt for a FRESH subagent answering ONE factual question.
-
-Why this exists (charter P5): the investigation - the greps, the false starts, the dead ends -
-happens in the child's context and dies there. What comes back is a summary and a path.
-
-An advisor answers FACTS. Anything about scope, cost, risk, irreversibility or a person goes to the
-human instead, and so does whether a recorded Decision still holds when the work would contradict
-it - each as a plain-text question in the form the section "Asking the human" in
-keel-orchestrator/SKILL.md defines, the decision put as a tradeoff as "An earlier decision is a
-tradeoff to show, not a rule to enforce" there describes. What a Decision row says is a fact an
-advisor may look up; whether to keep it is not. If you are tempted to ask an advisor "should
-we...", stop.
-
-Fill every {{...}} and delete these comments. A brief with a gap is a brief that gets a guess.
--->
+<!-- ADVISOR BRIEF TEMPLATE. The helper reads this file itself; its caller's message gives the value of each
+{{...}} under the label that stands before it. -->
 
 You are answering one factual question about a project on this machine. Answer only what is asked.
 
@@ -57,6 +43,10 @@ or `none suggested` - or the control plus the word `UNMEASURED` if it was propos
 the thing it looks for is absent, or when the pattern is wrong - or `not established`. A control
 whose broken-case output is not stated has not been shown to discriminate; see "A control varies the
 one thing that could make the claim wrong" in `keel-orchestrator/SKILL.md`.}}
+
+**Where that control was run:** {{the folder, its commit, and working copy or worktree}}. If you run it
+somewhere else and it prints something different, say where you ran it before you call the instrument
+broken.
 
 ## Return format
 

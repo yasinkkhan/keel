@@ -211,5 +211,5 @@ two or three sentences each, dated.
      what should be dropped.
 
 No estimate, no score, no number. If the order should change, that is a re-planning event in a
-fresh session (keel-orchestrator "Step 3.5 - the plan changed"), not an edit here.
+fresh session (keel-orchestrator "Step 3.5 — the plan changed"), not an edit here.
 -->
