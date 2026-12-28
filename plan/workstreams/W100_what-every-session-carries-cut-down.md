@@ -937,6 +937,8 @@ A note that does not change their scope: D16 adds one file to W100.3's build tha
 folders its check W100.3-C2 lists, `plugins/keel-workflow/agents/keel-helper.md`; no check of that phase
 refuses it, and its prompt carries the decision.
 
+Delivery record - W100.3 (2026-12-28): `progress/phases/W100.3/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - The state tool and its output: W110 (D3, proposed by the planning session).
