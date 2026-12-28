@@ -1,0 +1,8 @@
+{
+    "from":  "0.93.0",
+    "to":  "0.94.0",
+    "detail":  "Read the changelog entry for marketplace 0.106.0 (keel-workflow 0.94.0), which this project\u0027s own phase W100.3 wrote. No script changed, so no exit code or artifact contract moved. Two rules were removed: an agent phase whose checks name no surface reads no recipe file, and a delivery record is no longer copied into the spec, where one line names its path. Specs that already hold copied records stay valid. Helpers are started as keel-workflow:keel-helper with the brief\u0027s path.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T22:33:18Z"
+}
