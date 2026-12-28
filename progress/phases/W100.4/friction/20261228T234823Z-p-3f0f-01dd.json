@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 6 findings, 1 in a measured fact: the plan said no other rule was removed, and the built close-out lines had dropped the rule that a signal left on this machine is said in the hand-back (repaired, re-measured). 3 gaps repaired in the plan: unchecked description lines and spec template statement, helpers reading their briefs, the probe cost limit. 2 escalated to the operator and open: whether ten edits to two reference files of the first build belong here, and whether an out-of-date sentence in a kept section of the close-out skill is corrected.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:48:23Z"
+}

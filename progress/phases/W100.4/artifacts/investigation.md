@@ -63,8 +63,9 @@ files:
 files over cap: 1
 ```
 
-The three files marked "description only" keep their own caps from the first build (36,000, 31,800 and
-4,700) and each got smaller. A planning phase's four bodies come to 4,071 + 36,507 + 30,609 + 21,481 =
+The three files marked "description only" keep the budgets decision D18 gave them (36,900, 31,000 and
+4,600) and each is within it. That run gave `shared-progress.md` a cap of 12,500 by this session's
+mistake; the layout's is 9,600, and the file is within that too. A planning phase's four bodies come to 4,071 + 36,507 + 30,609 + 21,481 =
 92,668 bytes against the ceiling of 94,238. `SPEC_TEMPLATE.md` is 6,498 against "smaller than 9,696"
 and `PHASE_PROMPT_TEMPLATE.md` 3,620 against "smaller than 5,523".
 
@@ -88,6 +89,12 @@ So the layout's marks and its cap disagree for this one file. Both are part of w
 approved as a whole (decision D13), and check W100.4-C1 is written from the cap, so this goes to the
 operator before the plan is written. The file is not one of the bodies either ceiling of decision D14
 is set on; a close-out loads it once per workstream.
+
+**The operator's answer, 2026-12-28.** Put to them as three options: keep the sections and set this
+file's budget where they land (recommended); move the reasons to a new rationale file; reword the kept
+sections in place. They replied "proceed with recommedation". Recorded as decision D19 of the spec,
+which carries check W100.4-C1's amended reading: this file's budget is 25,700. A re-run of the trial
+build with that budget, and with the corrected caps of the note above, prints `files over cap: 0`.
 
 ## Finding 2: a moved command would lose its path
 

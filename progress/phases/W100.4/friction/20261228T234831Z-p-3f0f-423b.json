@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The close-out skill\u0027s shortened filing section dropped a rule (say in the hand-back that the signal stays on this machine) that is in no item of the layout record, so the item-by-item self-check and the fresh readers could not catch it; a plan reviewer did, by reading the base section against the built lines. A shorten row needs a read of the old section against the new text, not only against the record\u0027s items.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:48:31Z"
+}
