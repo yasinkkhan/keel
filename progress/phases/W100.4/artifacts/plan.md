@@ -39,7 +39,7 @@ for the release), and lines are added to the spec in the project folder.
 | `keel-dashboard/SKILL.md` | 21,549 | 11,581 | 11,600 | two sections move to `references/server-sessions.md`, each heading staying over a line; new description; every other section byte for byte |
 | `keel-documents/SKILL.md` | 5,591 | 5,257 | 5,300 | new description only |
 | `keel-tracker/SKILL.md` | 6,573 | 6,271 | 6,300 | new description only |
-| `keel-close-workstream/SKILL.md` | 26,872 | 25,695 | 25,700 (decision D19) | new description; `### Filing is local; pushing is a separate, deliberate act` becomes four lines that keep the hand-back rule and name `keel-orchestrator/references/signals.md`; the other fifteen sections byte for byte |
+| `keel-close-workstream/SKILL.md` | 26,872 | 25,689 | 25,700 (decision D19) | new description; `### Filing is local; pushing is a separate, deliberate act` becomes four lines that keep the hand-back rule and name `keel-orchestrator/references/signals.md`; six words of one sentence in `## Step 9` change (decision D20); every other line byte for byte, which `diff` of the base file and the built one shows as three hunks and no more |
 | `keel-plan-epic/SKILL.md` | 11,248 | 10,397 | 10,400 | new description; `## Decomposing an area` reworded |
 | `keel-plan-project/SKILL.md` | 18,329 | 15,784 | 15,800 | new description; `## Step 3b` and `## Step 4` reworded |
 | `keel-plan-workstream/SKILL.md` | 43,405 | 21,481 | 21,700 | amend mode and the meeting section move out, fifteen cited failures go to its rationale file, nine sections reworded, three report blocks arrive; new description |
@@ -75,11 +75,9 @@ for the release), and lines are added to the spec in the project folder.
 
 These two are outside the nine files check W100.4-C10 bounds, and the spec's row for this phase names
 neither. The prompt says whether they are this phase's to change is "a question for its plan gate, to
-settle before the build". That is a question of scope, so it is the operator's, and it is put to them
-before the build is made (plan review round 1, finding 2); their answer is recorded under "Plan review,
-round 1" below and as a dated decision row in the spec. If the answer is no, the two files leave the
-build, `fixes.py` loses their ten entries, the listing under W100.4-C10 names 22 paths and its
-SUPERSEDED line is corrected by a dated line of its own.
+settle before the build". That is a question of scope, so it is the operator's, and it was put to them
+before the build (plan review round 1, finding 2). **Decided by the operator on 2026-12-28: they go in**
+(decision D20 in the spec).
 
 **Changed for the release (7 files):**
 
@@ -142,6 +140,7 @@ lines above.
 | the same | `built from 1 to 5 above.` | `built from sections 1 to 5.` | the same |
 | the same | `Fill the shape below. It is` | `Fill the shape. It is` | the same |
 | `keel-orchestrator/references/shared-progress.md` | ``it is handed over (`keel-orchestrator`, "When to hand a phase over"), never`` | `it is handed over ("When to hand a phase over" in this file), never` | the line is in this file |
+| `keel-close-workstream/SKILL.md` | `every delivery record appended to its section 5, are dated` | `every delivery record its section 5 names, are dated` | the record gate adds one line naming the record's path; a kept section, changed by decision D20 |
 | `FIXED_CHECKS_PLAN.md` | the end of check C3 | the same, then block 4 below | report S0179 |
 
 Five more lines of `keel-orchestrator/references/rationale.md` hold "above" and are left: three say "the
@@ -556,14 +555,12 @@ In this order, each asked or reported as the reversibility rule says:
 
 - Any `.ps1`, the state tool included (D3).
 - Any spec, prompt or record that already exists, beyond the lines "Changes" names.
-- The kept section `## Step 9` of `keel-close-workstream/SKILL.md` still speaks of delivery records
-  "appended to its section 5", which is true of specs written before the first build and false of every
-  spec since. The map marks the section keep (decision D13) and decision D19 keeps that file's kept
-  sections as they are, so changing the six words departs from two recorded decisions; leaving them ships
-  a sentence known to be out of date. That choice is the operator's and is put to them before the build
-  (plan review round 1, finding 3); the answer is recorded under "Plan review, round 1" below. The change,
-  if made: "every delivery record appended to its section 5" becomes "every delivery record its section 5
-  names", 6 bytes shorter, in a file with 5 to spare.
+- Every kept section of `keel-close-workstream/SKILL.md` other than the one sentence decision D20 names.
+  That sentence, in `## Step 9`, spoke of delivery records "appended to its section 5", true of specs
+  written before the first build and false of every spec since. The map marks the section keep (decision
+  D13) and decision D19 kept that file's kept sections as they were, so the choice was the operator's
+  (plan review round 1, finding 3). **Decided by the operator on 2026-12-28: the sentence is corrected**
+  (D20), and it is listed under "Every edit made to copied text".
 - Measuring what sessions carry after the release: that is phase W100.5.
 
 ## Plan review, round 1
@@ -573,13 +570,20 @@ it was out. Each finding's claim was re-taken before anything was changed.
 
 1. **Defect, repaired.** The four lines that replace the close-out's filing section dropped "say so in
    the hand-back". Re-taken: `grep -n -i -E 'complete outcome|hand-back'` printed line 196 at `e939c97`
-   and nothing on the first trial build (exit 1). The lines now keep the rule; the file is 25,695 of
+   and nothing on the first trial build (exit 1). The lines now keep the rule; the file was then 25,695 of
    25,700. `rows.py`, `pointers.py` and `quoted.py` were run again on the rebuilt trial tree: 137 of 137,
    `MISSING=0`, `GONE=0`, each exit 0.
-2. **Escalated to the operator, open.** Whether the ten edits to two reference files of the first build
-   belong in this phase. See "Changes".
-3. **Escalated to the operator, open.** Whether the out-of-date sentence in the kept section `## Step 9`
-   of the close-out skill is corrected. See "Out of scope, kept out".
+2. **Escalated to the operator, and decided: in.** Whether the ten edits to two reference files of the
+   first build belong in this phase. Decision D20, on the operator's words "proceed with recommendation"
+   to a question that recommended both repairs.
+3. **Escalated to the operator, and decided: corrected.** Whether the out-of-date sentence in the kept
+   section `## Step 9` of the close-out skill is corrected. Decision D20, the same answer. The file is
+   25,689 of 25,700 with it. **Found while applying it:** the build script applied its list of edits only
+   to files written whole or changed by an edit alone, and passed over a file assembled from its sections
+   without a word, so the new entry did nothing on the first run (the built sentence was read and was
+   unchanged). The script now applies the list to every file and stops unless every entry of the list was
+   applied; the four instruments were run again on the rebuilt trial tree, each exit 0: `rows.py` 137 of
+   137, `pointers.py` `MISSING=0` and `NOFILE=0`, `quoted.py` `GONE=0`, `blocks.py` `count=1` four times.
 4. **Gap, repaired.** Three things had no check deciding them: the spec template's statement of the
    record gate (now under W100.4-C3), and the entry-point wording and the record's items for the three
    rewritten description lines of the first build's bodies (now under W100.4-C4).

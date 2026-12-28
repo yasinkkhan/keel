@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The scratch build script applied its list of text edits to some kinds of file and passed over the others without an error, so an edit named for a passed-over file did nothing and the run still exited 0. Caught by reading the built sentence. The script now stops unless every entry was applied.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-28T23:55:32Z"
+}

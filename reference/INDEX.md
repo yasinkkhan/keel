@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 17ad72c6dc31c674
+Inputs hash: fecff0acb4bb8e05
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687 
 ## spec
 
 ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
-W100 - What every session carries, cut down  (90194 bytes, modified 2026-12-28, sha a152b9954386)
+W100 - What every session carries, cut down  (91654 bytes, modified 2026-12-28, sha e042c197ac02)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
