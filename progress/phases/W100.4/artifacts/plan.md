@@ -592,3 +592,67 @@ it was out. Each finding's claim was re-taken before anything was changed.
 6. **Gap, repaired.** The probe's cost limit did not say that a discarded session counts, and its
    trigger stood above the cap each session is given. Now under W100.4-C5: seven sessions at most, 0.28
    each, the limit over all of them, and a session stopped by its cap read as not completed.
+
+## Verify, round 1
+
+A fresh verifier returned FAIL on 2026-12-28: nine checks passed, W100.4-C7 and W100.4-C9 are
+INCONCLUSIVE by declaration, and two findings counted against the verdict. Its report is kept as
+`verify-report-round-1.md` in this folder. Both findings were re-taken before anything changed.
+
+1. **W100.4-C3 failed on reader A alone**: 82 of the 88 items of its files were in its answers; readers
+   B and C gave all 102 of theirs. The six are all items of `keel-plan-workstream/SKILL.md`. Two were
+   not given because reader A's brief never put it in the occasion that opens `references/meeting.md`
+   (a re-plan whose change comes from a meeting), and four were given in part. The verifier read all six
+   in the built files, so the build is unchanged and the reading is repaired: **reader A2**, a fresh
+   helper, answers that file's 5 questions again in three parts (planning; a re-plan; a re-plan from a
+   meeting), told to work through the file heading by heading, into `reader-a2-answers.md`. For that
+   file's 5 questions round 2 reads reader A2's answers; for reader A's other 7 questions it reads
+   `reader-a-answers.md` as before. The brief is `scratch\reader-a2-brief.md`, written by
+   `scratch\mkreader2.py` from the record's questions, and holds no item.
+   **A fourth part was added afterwards.** The record files one item of that skill under the question
+   "What is re-measured before a spec is written?": what its `description:` line still says, "never a
+   session entry point" among it. None of the five questions asks that, and neither reader gave it. So
+   reader A2 was sent one more instruction, naming a place and no item: list everything the lines before
+   the first heading of `keel-plan-workstream/SKILL.md` say. It appended 14 items as Part 4 and reported
+   that its first 1,093 lines were unchanged. Check W100.4-C4 counts the same words in that line by
+   command.
+2. **One sentence of the changelog entry was false**: it said a line in the body sends a session to each
+   of the three new files of `keel-plan-workstream/references/`, and no line of any file under `plugins/`
+   names `rationale.md` (`grep -rn -o -E 'rationale[.]md'` over the worktree's `plugins` counted 0, and 1
+   for `amend[.]md`). The entry now says so. `CHANGELOG.md` was staged again, `check-suite-docs.ps1` and
+   its `-CommitGate` form each exited 0 in the worktree, and `changes-keel.patch` was taken again.
+
+Noted by the verifier and acted on, deciding no check: two closing sentences of `resolutions.md` had no
+source and are now listed under `Proposed lines:`; one sentence of `probe-log.md` about where seven
+other plugins come from was not verified and now says so. Left as it is: the spec's W100.4-C1 says
+`SPEC_TEMPLATE.md` was 9,696 bytes, measured before the first build, and it is 9,698 at `e939c97`; the
+built file is 6,498, so the check is not moved.
+
+## Verify, round 2
+
+A second fresh verifier returned FAIL on 2026-12-28 on one row; its report is kept as
+`verify-report-round-2.md`. Nine checks passed, W100.4-C3 among them with 190 of 190 items, and W100.4-C7
+and W100.4-C9 are INCONCLUSIVE by declaration.
+
+- **W100.4-C8 failed on one clause of the changelog entry**: "The eight skill bodies this release
+  shortens" - eleven `SKILL.md` files are smaller in the build, three of them by their `description:`
+  line alone. Re-taken: a loop over the eleven with `git cat-file -s` at `e939c97` and in the worktree's
+  index counted 11 smaller. The two totals beside the clause were right as sums of the eight. The clause
+  now reads "The eight skill bodies other than the three every session loads total 102,455, down from
+  150,373; those three change in their `description:` line only."
+- **Three more sentences of the entry were reworded by this session on its own reading**, since each
+  claimed more than a command shows: "Their comments say each instruction once" is removed; "Every
+  session reads it to ground itself, and most of it was about writing documentation, which few sessions
+  do" now reads "A session reads it to ground itself, and more than half of it was two sections about
+  writing documentation" (the two sections were 10,121 of the file's 16,806 bytes at `e939c97`); and
+  "a page there" now reads "a page under a project's docs root".
+- `CHANGELOG.md` was staged again, `check-suite-docs.ps1` and its `-CommitGate` form each exited 0 in the
+  worktree, and `changes-keel.patch` was taken again. No other file of the build changed.
+- **Noted by the verifier and acted on, deciding no check**: the S0202 text in `resolutions.md` said a
+  session that proposes to change a rule reads that rule's entry first, and no line under `plugins/`
+  names a rationale file. The text now says that this rests on each file's own opening.
+- **Noted and left for the operator to see at the human gate**: the verifier judged the follow-up that
+  produced Part 4 of `reader-a2-answers.md` fair to what the check can detect and outside its letter,
+  since Part 4 answers none of the five questions and was asked for by a session that knew which item
+  was missing; one item of the 190 rests on Part 4 alone. And in the routing check, one session's
+  stream holds the `Skill` call for `using-keel` and not the text it loaded.

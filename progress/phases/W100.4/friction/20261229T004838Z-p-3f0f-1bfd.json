@@ -1,0 +1,7 @@
+{
+    "kind":  "dispatch-write",
+    "detail":  "dispatch \u0027reader A2 part 4\u0027, out from 2026-12-28T19:47:43 to 2026-12-28T19:48:38: 1 path(s) written while it was out: phase folder: reader-a2-answers.md (changed)",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T00:48:38Z"
+}

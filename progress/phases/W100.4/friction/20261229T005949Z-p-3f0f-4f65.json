@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: 1 finding, 1 in a measured fact: the changelog entry said eight skill bodies are shortened by this release, and eleven are smaller, three of them by their description line alone; the two byte totals beside it are right as sums of the eight. Every other check row passed (C3 190 of 190 items) or is post-enact. The fix is the wording of one clause.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T00:59:49Z"
+}
