@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: Plan review round 1: 11 findings, 1 in a measured fact (the limit for tree\u0027s short form was below what the described form prints); the others were checks that contradicted themselves, could not reach a violation or were missing, and the order of the release. All repaired in the spec.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:12:08Z"
+}

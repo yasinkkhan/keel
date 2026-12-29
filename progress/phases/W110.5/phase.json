@@ -1,0 +1,22 @@
+{
+    "id":  "W110.5",
+    "ws":  "W110",
+    "scope":  "Structured input and output on every verb, short output by default, every caller switched, the old program and its eight PowerShell suites removed, the documents corrected, and the release",
+    "actor":  "agent",
+    "runOrder":  5,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  null,
+    "created":  "2026-12-29T15:36:12Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:36:12Z"
+}

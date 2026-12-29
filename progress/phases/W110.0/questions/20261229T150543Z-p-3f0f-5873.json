@@ -1,0 +1,8 @@
+{
+    "question":  "Do the skills need a one-word command through the plugin\u0027s bin folder?",
+    "answer":  "No. The written-out launcher is 86,727 of 804,175 command bytes in 1,182 calls, and Claude Code\u0027s documentation says claude.ai and Cowork do not install a plugin that has a bin folder. The launcher stays beside the skill.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:05:43Z"
+}

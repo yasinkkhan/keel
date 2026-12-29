@@ -1,0 +1,22 @@
+{
+    "id":  "W110.1",
+    "ws":  "W110",
+    "scope":  "The new tool\u0027s foundation and its reading half: the Python package in modules, the launcher for Windows, Linux and macOS, the forwarding script, both state layouts read, the calls to git and gh with the outward block, every verb and form that only reads, and a script that compares old and new",
+    "actor":  "agent",
+    "runOrder":  1,
+    "repos":  [
+                  "keel"
+              ],
+    "due":  null,
+    "promptPath":  "plan/prompts/W110.1-prompt.md",
+    "created":  "2026-12-29T15:35:35Z",
+    "revisedAt":  null,
+    "owner":  "p-3f0f",
+    "needs":  [
+
+              ],
+    "continues":  null,
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:36:21Z"
+}

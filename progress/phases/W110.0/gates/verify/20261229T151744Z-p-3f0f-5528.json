@@ -1,0 +1,48 @@
+{
+    "gate":  "verify",
+    "verdict":  "PASS",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-29T15:17:44Z",
+                    "boundTo":  "PASS",
+                    "folder":  {
+                                   "act-log.md":  "55dcc30c476dd8d32c06352943a477e0f3c227ab8e2da4c91bdf88592e7b4e20",
+                                   "plan.md":  "d0a6bf1bb2d557f3ab076538a3d01b19d153397aefa6ec2fed6a9e5f40c892fc",
+                                   "verify-report.md":  "6e653b369ad8c60415030853b2cb343d6a556dd3ce18082dab1f8cc217e6461b",
+                                   "investigation.md":  "bd19ec6c5922cddfdbded999ea46eedf326a424bc2ef39515eb48ffbc2a7738f",
+                                   "grounding.md":  "dfb3e1349274045843bc775086ddf19e89530d051dda75a785c0581567d843cd"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "92228386c92182d9a2c55d46128d3f52de4ee173",
+                                      "count":  14,
+                                      "digest":  "716a47628c3d65ff5941bebb21747b1e19be566aaf419a3ee0ebb30b38551096",
+                                      "files":  {
+                                                    "progress/phases/W110.0/gates/implement/20261229T151335Z-p-3f0f-4bc7.json":  "b38dbfdd290e0938958f8e03b2ae885d21e904f9",
+                                                    "progress/phases/W110.0/questions/20261229T150535Z-p-3f0f-0b29.json":  "b22f9f943c4bdb78927e4468fbb006a9ee6fb211",
+                                                    "progress/phases/W110.0/artifacts/grounding.md":  "098418ac91cbe3818eb79dc6773915979826aaf8",
+                                                    "plan/workstreams/W110_the-state-tool-rewritten.md":  "625ea426d4e00982a6f3280539c38baf3907a5ee",
+                                                    "progress/phases/W110.0/gates/plan/20261229T151235Z-p-3f0f-5242.json":  "8ce750ac80cbf87e2c6248ce512a47537bb8638d",
+                                                    "progress/phases/W110.0/questions/20261229T150543Z-p-3f0f-5873.json":  "b0798eaf47cd329fb26b5bd28e77708a038fe430",
+                                                    "progress/phases/W110.0/artifacts/plan.md":  "a49eaf5d5097642b9ece29f15f93297a8c4ff73a",
+                                                    "progress/phases/W110.0/gates/investigate/20261229T150742Z-p-3f0f-570f.json":  "6684cab1d273b055b9f953c3e29f7140d9f649c3",
+                                                    "progress/phases/W110.0/artifacts/investigation.md":  "7f600b3e37a2b75ddf31ad49ffb9f744c45dcaa9",
+                                                    "progress/phases/W110.0/gates/ground/20261229T150026Z-p-3f0f-4903.json":  "95ba12864b21d98de42ba52e3dc09ad1796c361d",
+                                                    "progress/phases/W110.0/run.json":  "509c831807958473f87b36b3c27ffa331b14a13f",
+                                                    "progress/phases/W110.0/artifacts/verify-report.md":  "da146f62d687076d1b2654fd73d9120a72ee7f70",
+                                                    "progress/phases/W110.0/artifacts/act-log.md":  "70f878902ce28593dd2df1e81be1f635999e3a45",
+                                                    "progress/phases/W110.0/friction/20261229T151208Z-p-3f0f-561a.json":  "fbe271279713808d04587a7ccf8b800fee365e40"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:17:44Z"
+}

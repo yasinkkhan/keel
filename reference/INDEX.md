@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: ee8dea5889a11e32
+Inputs hash: 77e0cd45e78a7ae3
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -182,6 +182,23 @@ W107 - The dashboard's last items are built together, then the whole dashboard i
 - Phase W107.2 - the whole dashboard in regular use
 - Delivery record - W107.0 (appended 2026-12-26, from `progress/phases/W107.0/artifacts/delivery-record.md`)
 - Delivery record - W107.1 (appended 2026-12-27, from `progress/phases/W107.1/artifacts/delivery-record.md`)
+- 6. Out of scope
+- 7. Open questions
+- 8. Process lessons
+- 9. Was it worth it
+
+### `plan/workstreams/W110_the-state-tool-rewritten.md`
+W110 - The state tool rewritten: cross-platform, in modules, short output, a structured interface assessed first  (30082 bytes, modified 2026-12-29, sha fa36c6a11915)
+- 1. The finding
+- 2. Scope decision - what this workstream does not repair
+- 3. Decisions
+- 4. Phase table
+- 5. Phases in detail
+- Phase W110.1 - the foundation and the reading half
+- Phase W110.2 - the writing half
+- Phase W110.3 - the smaller suites, and the three systems
+- Phase W110.4 - the larger suites
+- Phase W110.5 - short output, the switch and the release
 - 6. Out of scope
 - 7. Open questions
 - 8. Process lessons
@@ -509,6 +526,17 @@ W107.2 - the whole dashboard in regular use  (7701 bytes, modified 2026-12-27, s
 - The enact step
 - The delivery record
 - If this phase waits
+- Do not
+
+### `plan/prompts/W110.1-prompt.md`
+W110.1 - the foundation and the reading half  (8069 bytes, modified 2026-12-29, sha 36130dc5cb5c)
+- Start here
+- What this phase changes
+- What is already true
+- Checks this phase must pass
+- Out of scope for this phase
+- The enact step
+- The delivery record
 - Do not
 
 ### `plan/prompts/W92.3-prompt.md`

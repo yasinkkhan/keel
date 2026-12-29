@@ -1,0 +1,8 @@
+{
+    "question":  "Would a tool server serve sessions better than a command line with structured input and output?",
+    "answer":  "Asked of the operator with the measurements, not resolved here. On 2026-12-29 they approved the recommendation: the command line with structured data, no tool server.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T15:05:35Z"
+}
