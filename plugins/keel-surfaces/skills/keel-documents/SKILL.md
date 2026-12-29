@@ -1,6 +1,6 @@
 ---
 name: keel-documents
-description: Grounds a keel project in documents that live OUTSIDE its folder - Google Drive files, exported statements, PDFs, anything the project must account for but does not own. Dispatched by keel-orchestrator or keel-plan-workstream when a premise depends on a document nobody has read. READ-ONLY: it never writes to Drive or any external store. Redacts at EXTRACTION for a project whose keel.json has quarantine on, so an unredacted fact cannot reach a downstream artifact - the raw document stays under %USERPROFILE%\.keel\quarantine and never enters the project folder or a git repo. Loads the deferred MCP tools by exact name via ToolSearch before any call, and says plainly when a connector is unavailable rather than describing what it would have found. Every extraction records what was read AND what was not, because an inventory whose gaps are unstated reads as complete.
+description: Grounds a keel project in documents that live OUTSIDE its folder - Google Drive files, exported statements, PDFs. Dispatched by keel-orchestrator or keel-plan-workstream when a premise depends on a document nobody has read. READ-ONLY: it never writes to Drive or any external store. Redacts at EXTRACTION for a project with quarantine on, so the raw document never enters the project folder or a git repo. Loads the deferred MCP tools by exact name, says plainly when a connector is unavailable, and records what was read AND what was not.
 ---
 
 # External documents

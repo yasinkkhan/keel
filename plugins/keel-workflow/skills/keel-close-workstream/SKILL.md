@@ -1,6 +1,6 @@
 ---
 name: keel-close-workstream
-description: Closes a keel workstream - routes real, citable friction from the work just done into exactly ONE home, stamps the spec, and updates the tracker projection if the project has one. Dispatched by keel-orchestrator at workstream close; never a session entry point. Reads the friction log the wrapper recorded DURING the work rather than the conversation, which has usually compacted by now. Silence is the correct output: most closes should propose nothing, and a finding with no citable moment from this workstream is dropped without mentioning it. The one route that leaves the project is a SIGNAL - a defect in keel itself, filed with project, phase and evidence, and triaged later in keel; this skill never edits plugins/** and never files a signal without a citable moment. The two outward acts - the signals push and the tracker projection - are previewed and waited on; local writes inside the project folder are made and reported.
+description: Closes a keel workstream - routes real, citable friction into exactly ONE home, stamps the spec, and updates the tracker projection if there is one. Dispatched by keel-orchestrator only, at workstream close; never a session entry point. Reads the friction log the wrapper recorded during the work, not the conversation. Silence is the correct output: a finding with no citable moment is dropped unmentioned. A defect in keel itself is filed as a SIGNAL, with phase and evidence; this skill never edits plugins/**. The two outward acts - the signals push and the tracker projection - are previewed and waited on.
 ---
 
 # Close a workstream
@@ -187,26 +187,10 @@ Check `keel.json` before you compose the evidence, not after the wrapper rejects
 
 ### Filing is local; pushing is a separate, deliberate act
 
-```
-keel-state.ps1 signals-push            # PREVIEW - prints the exact issue title and body
-keel-state.ps1 signals-push -Apply     # creates them on this machine's chosen destination
-```
-
-**With no destination chosen (`keel-state.ps1 signals-target` says none), `signals-push` refuses at
-exit 90 and the signal stays on this machine.** That is a complete outcome: say so in the hand-back,
-and do not choose a destination for the operator.
-
-**Read the preview.** It is the last point at which something that should not leave the machine can
-be stopped. Show it to the human and wait (charter P6); never run `-Apply` unprompted.
-
-**The preview lists findings, and `-Apply` refuses at exit 95 while one stands.** A finding is an
-entry of the machine's private-names list, its name or a user folder path in the text that would be
-sent, named by its place, never by its text. A `-Clearance` reason that sends a signal anyway is the
-operator's answer for that one signal, never yours; see "Signals cross machines" in
-`keel-orchestrator/SKILL.md`.
-
-**Filing a signal does not change keel and must not be described as if it did.** Say: *"filed S0007
-locally; previewed and pushed as issue #12; it will be triaged in a keel session."*
+Filing writes a signal on this machine only, where it stays with no destination chosen: say so in the
+hand-back. `keel-state.ps1 signals-push` previews the push: show the human and wait (charter P6);
+never run `-Apply` unprompted. Read `keel-orchestrator/references/signals.md` before a push. **Filing
+a signal does not change keel and must not be described as if it did.**
 
 ## Step 5 — stamp the spec
 
@@ -264,7 +248,7 @@ is asked once per workstream, here, and never per phase — a value question ask
 workstream is the ceremony charter P13 says gets routed around, and the project's `CHARTER.md`
 records that as a decision already made.
 
-**The spec's section 1, and every delivery record appended to its section 5, are dated keel-produced
+**The spec's section 1, and every delivery record its section 5 names, are dated keel-produced
 documents** — governed by **"Material keel produced is re-measured before you act on it"** in
 `keel-orchestrator/SKILL.md`. Judging worth against a figure quoted from them is judging against the
 snapshot rather than against the outcome.

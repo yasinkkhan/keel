@@ -1,6 +1,6 @@
 ---
 name: keel-plan-epic
-description: Decomposes work too large for one workstream into several - the EPIC level. Dispatched by keel-orchestrator only; never a session entry point. Use when an ask spans independently deliverable areas that could ship on different days, in a different order, each a reasonable workstream alone - "reconstruct five years of books", "ship a self-custody wallet", "migrate off X". Planning an epic SPANS SESSIONS by design - it writes plan/epics/E<n>_name.md carrying a decomposition ledger, so a later session sees which areas became workstreams and which are still NOT-DECOMPOSED and resumes there instead of starting over (in a project that has placed its workstreams, status names that session). Epics nest inside epics at any depth, and each one must state in one line what it groups. Produces the ledger, the workstream manifest and their declared order; it does NOT plan any child workstream's phases, which is keel-plan-workstream's job, and it never implements.
+description: Decomposes work too large for one workstream into several - the EPIC level. Dispatched by keel-orchestrator only; never a session entry point. Use when an ask spans independently deliverable areas, each a reasonable workstream alone - "reconstruct five years of books", "ship a self-custody wallet", "migrate off X". Planning an epic spans sessions: it writes plan/epics/E<n>_name.md with a decomposition ledger, so a later session sees which areas are still NOT-DECOMPOSED and resumes there. Each epic states in one line what it groups. It plans no workstream's phases, which is keel-plan-workstream's job, and never implements.
 ---
 
 # Plan an epic
@@ -76,13 +76,13 @@ session reads the ledger and continues from the first `NOT-DECOMPOSED` row, as b
 For each area you take on this session:
 
 1. **State what "done" means** for that area, in one or two sentences, falsifiable.
-2. **Name which goals it serves.** At least one, and be honest when it serves two — that linkage is
-   what makes coverage a query rather than a feeling (charter P22).
+2. **Name which goals it serves.** At least one, and say so when it serves two: that linkage is
+   what makes coverage a query (charter P22).
 3. **Say whether it can finish independently**, and what it is **blocked by**: an area or open
-   workstream it cannot start without. That becomes a declared need on the workstream when the area
-   is registered (`add-workstream -Needs`), or on a phase when only one of its phases needs it.
-4. **Allocate the number**: highest on disk + 1 — **measure it**. Numbers get skipped historically,
-   so "count + 1" is wrong.
+   workstream it cannot start without. That becomes a declared need on the workstream at
+   registration (`add-workstream -Needs`), or on a phase when only one of its phases needs it.
+4. **Allocate the number**: highest on disk + 1, **measured**. Numbers get skipped, so "count + 1"
+   is wrong.
 5. **Register it and place it** at the planning phase's enact step, once the operator has approved
    the rows at its human gate, which is the one confirmation:
 
@@ -93,23 +93,18 @@ keel-state.ps1 order -Id W<n> -After <id>
 ```
 
 `-Goals` is **mandatory on a delivery workstream** (exit 98); a planning workstream declares none
-(charter P22). An epic may carry goals too, but the coverage query reads workstreams — an epic's
-goals are documentation, a workstream's are the claim.
+(charter P22). An epic may carry goals too, but coverage reads workstreams.
 
-**In a project that shares its progress through its repo** (`"progress": "repo"` in `keel.json`), two
-things change. A "Decided by the operator" label in the ledger or a Decision row names which person
-answered: *Decided by the operator, Person A (p-1a2b)*, the display name and person id from
+**In a project that shares its progress through its repo** (`"progress": "repo"` in `keel.json`), a
+"Decided by the operator" label in the ledger or a Decision row names which person answered:
+*Decided by the operator, Person A (p-1a2b)*, the display name and person id from
 `progress/people/<id>.json`. And once the operator approves what you registered, **commit and push
-it at once** - the ledger and the new nodes under `progress/` - and report the commit and the push
-rather than previewing them: an epic or workstream number is taken by whoever pushes it first, and
-one taken twice is a git conflict at the second pull. It is reversible in part, observable with
-`git ls-remote`, and inside what the operator has just approved (`keel-orchestrator/SKILL.md`,
-"Whether to ask, or to act and report"). The wrapper never pushes; this step does.
+it at once**, the ledger and the new nodes under `progress/`, and report both without a preview: an
+epic or workstream number is taken by whoever pushes it first, and one taken twice is a git
+conflict at the second pull. The wrapper never pushes; this step does.
 
-Then **stop**. Do not plan its phases. `keel-plan-workstream` writes the spec and the next runnable
-phase's prompt — only that one — when that workstream is actually picked up, and it should run
-*then*, against the world as it will be by then. Phases planned months ahead describe a situation
-that will have moved.
+Then **stop**. Do not plan its phases: `keel-plan-workstream` writes the spec and the one prompt
+when that workstream is picked up, against the world as it is then.
 
 ## Order and dependencies
 

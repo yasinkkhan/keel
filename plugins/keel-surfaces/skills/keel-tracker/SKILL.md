@@ -1,6 +1,6 @@
 ---
 name: keel-tracker
-description: Projects a keel project's plan onto its chosen tracker - Trello, Jira or GitHub Projects - and reads it for at-a-glance triage. Dispatched by keel-orchestrator or keel-close-workstream; the tracker a project uses is declared in its keel.json and is never guessed. The files are ALWAYS the authority and the tracker is ALWAYS a projection of them: nothing is decided on a board, and a card is never read back as truth about what a phase is or whether it is delivered. Loads the deferred MCP tools by exact name via ToolSearch before any call. EVERY write - create, move, update, archive - shows the exact final text and target list and waits for explicit confirmation; uncertainty defaults to SKIP, never CREATE. Refuses to project identifying detail out of a project whose keel.json has quarantine on. A project whose tracker is "none" has nothing to do here and that is the common case.
+description: Projects a keel project's plan onto its chosen tracker - Trello, Jira or GitHub Projects - and reads it for triage. Dispatched by keel-orchestrator or keel-close-workstream; the tracker is declared in keel.json, never guessed. The files are ALWAYS the authority and the tracker a projection: a card is never read back as truth. Loads the deferred MCP tools by exact name. EVERY write shows the exact final text and target and waits for confirmation; uncertainty defaults to SKIP, never CREATE. Nothing identifying leaves a quarantined project. A tracker of "none" leaves nothing to do.
 ---
 
 # Tracker projection

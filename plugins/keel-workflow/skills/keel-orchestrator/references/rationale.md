@@ -21,7 +21,7 @@ to abandon the mechanism in order to ask. A menu makes the cheapest possible res
 makes it a sentence.
 
 **Why the fifth obligation exists.** A `self` phase whose whole job was a human judgement over two
-records the human had never read put its question with **all four** of the obligations above
+records the human had never read put its question with **all four** of the other obligations
 satisfied: every identifier expanded on first mention, the stake in one sentence before the options,
 irreversibility named in the option text, every unmeasured claim labelled *unmeasured* in the
 option's own words. The operator replied that they did not understand it, and asked to be assumed
@@ -44,13 +44,13 @@ exactly one place, a membership test on the gate name, so nothing requires a `hu
 before `enact` is recorded; and `confirmEveryAct` appears nowhere in the wrapper at all. Nothing in
 it can observe whether a confirmation happened, and an `APPROVED` it never saw is indistinguishable
 from one it did. That `keel.json` key is prose-enforced exactly like a charter line, which is why
-"Whether to ask, or to act and report — reversibility decides" below already says so in its own
+"Whether to ask, or to act and report — reversibility decides" already says so in its own
 words. Charter P6 constrains the **fidelity** of a preview to the act; it says nothing about the
 truth of the reasoning offered alongside it, and obligations 1 to 3 govern only how a question is
 rendered. **A false guarantee passes all three of them and still decides the answer.** That is the
 gap this one closes, and it is why the obligation is not satisfied by writing the claim more clearly.
 
-**What this does not change: the question still carries a recommendation.** The requirement below,
+**What this does not change: the question still carries a recommendation.** The requirement in the skill,
 and in `keel-plan-project`, stands unaltered. The defect this repairs is comprehension, not
 decisiveness — a convention that turned questions open-ended would trade one defect for another and
 leave the human with more to read and less to go on.
@@ -62,7 +62,7 @@ requirement that the recommended option be written ahead of the others, and sect
 recommendation, describe the same shape from two ends and neither excludes the other.
 
 **What this does not change.** It adds no sixth obligation and weakens none of the five; obligation
-5's recap is carried into the shape above rather than displaced by it. It does not reintroduce a
+5's recap is carried into the shape rather than displaced by it. It does not reintroduce a
 control the operator answers by picking: the reply is still prose, the standing invitation to
 question an option instead of selecting one is untouched, and a question that is beautifully laid
 out and cannot be argued with is the failure this section was written for.
@@ -75,7 +75,7 @@ failing at its current one with the failure cited.
 options to the operator in keel's own vocabulary, a role name and a hazard named only by a number in
 a list the operator had not read, expanding none of it inside the question. The operator had to ask
 for each to be explained. Both were answered in one round once expanded, so the cost was two
-turns rather than a wrong decision, but it was a violation of obligation 1 above, and that is the
+turns rather than a wrong decision, but it was a violation of obligation 1, and that is the
 citation P13 requires. The rung taken is a **template a question is built from**, not a second
 statement of the obligations to grade one against:
 
@@ -155,7 +155,7 @@ leave out; read the bound there rather than here.
 
 Why: a question once satisfied all four of the other obligations, and the operator replied that
 they did not understand and asked to be assumed confused about what was currently happening. The
-second attempt supplied exactly the three things below and was answered in one round.
+second attempt supplied exactly the three things this section asks for and was answered in one round.
 
 Skip it only when the question rests on nothing they have not seen - a choice about the next hour's
 work, made from a conversation they are in. If you are unsure whether they have read something, they
@@ -171,7 +171,7 @@ Obligation 3. Irreversibility is named in the words they are choosing between, n
 attached to the question. "Close the issue and resolve the signal?" does not say that the call can
 never be made again.
 
-The two values below already exist - they are the answers collected at the enact gate before the
+The two values already exist - they are the answers collected at the enact gate before the
 act (charter P21). Copy them; do not re-derive them, and do not soften them because the softer
 answer is the one that avoids asking.
 
@@ -195,7 +195,7 @@ one, and that a convention turning questions open-ended "would trade one defect 
 leave the human with more to read and less to go on". It is a bold label inside this section rather
 than a heading of its own, because it is a statement about the options.
 
-The literal text put to the operator, built from 1 to 5 above. This is the artifact the five
+The literal text put to the operator, built from sections 1 to 5. This is the artifact the five
 sections exist to produce, and it is what makes this file a shape rather than a list.
 
 Order: the stake sentence, then the recap from section 3, then irreversibility if section 4 named
@@ -205,7 +205,7 @@ comes from section 2's right-hand column.
 Then ask it - as plain text in your reply, the recommended option first, in the form the section
 "Asking the human" in keel-orchestrator/SKILL.md defines.
 
-Fill the shape below. It is this order rendered: the layout clause in that same section states the
+Fill the shape. It is this order rendered: the layout clause in that same section states the
 contract, and the shape is what meeting it looks like rather than a second statement of it
 (charter P10). The clause is where the marks and the blank lines are specified; read it there.
 
