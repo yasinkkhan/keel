@@ -1,6 +1,6 @@
 ---
 name: keel-plan-project
-description: Creates a NEW keel project - its folder, its keel.json, its CHARTER.md and its goals. The ONLY keel skill permitted to run outside a project folder, because it is the one that creates the folder. Dispatched by keel-orchestrator only; never a session entry point. Use when an ask has no project to belong to yet - "I want to sort out my tax returns", "let's plan the crypto apps", "I need to handle the house sale". Settles the three per-project choices that every later session reads before anything else - git, tracker, quarantine - and writes the goals that all future work must claim. It does NOT decompose into epics or workstreams and never plans a phase; it registers only the first planning work, so that status names the next session; a project that ends its first session with goals and a scope boundary is complete work.
+description: Creates a NEW keel project - its folder, its keel.json, its CHARTER.md and its goals. The ONLY keel skill that runs outside a project folder, which it creates. Dispatched by keel-orchestrator only; never a session entry point. Use when an ask has no project to belong to yet - "I want to sort out my tax returns", "I need to handle the house sale". Settles the three per-project choices - git, tracker, quarantine - and writes the goals all later work must claim. It does NOT decompose or plan a phase; it registers only the first planning work.
 ---
 
 # Plan a new project
@@ -142,13 +142,12 @@ and reported under "Whether to ask, or to act and report — reversibility decid
 
 ## Step 3b — declare the repos, if there are any
 
-**A project may span several repos, and they do not all have to live inside its folder.** Declare
-each one by a logical name; the name becomes part of `changes-<name>.patch`, so a phase's evidence
-is unambiguous across repos.
+**A project may span several repos, and they need not live inside its folder.** Declare each by a
+logical name, which becomes part of `changes-<name>.patch`, and **declare its branch**:
 
 ```
 keel-state.ps1 add-repo -Name wallet-app -RepoPath repos/wallet-app -Branch main
-keel-state.ps1 add-repo -Name legacy-api -RepoPath "<absolute path to a repo that lives elsewhere>" -Branch master -Detail "external - another estate's; tracks master, not main"
+keel-state.ps1 add-repo -Name legacy-api -RepoPath "<absolute path to a repo that lives elsewhere>" -Branch master -Detail "external; tracks master, not main"
 ```
 
 | Path form | Means | Use for |
@@ -156,83 +155,52 @@ keel-state.ps1 add-repo -Name legacy-api -RepoPath "<absolute path to a repo tha
 | **relative, staying inside** (`repos/wallet-app`) | inside the project folder | repos this project creates and owns |
 | **absolute** (`C:\...\legacy-api`), or **relative and leaving the folder** (`../legacy-api`) | **external**: referenced, never moved | repos that already exist elsewhere, or are shared between projects |
 
-**Never move or copy an existing repo into the project folder to satisfy the layout.** It has its
-own remote, its own CI and its own history; keel references it where it is and does not own it.
-Nothing is written to an external repo without a preview, same as anything else outward-facing.
+**Never move or copy an existing repo into the project folder to satisfy the layout**: keel
+references it where it is, and nothing is written to an external repo without a preview.
 
-**Declare the branch.** Per-repo branch differences are a real source of the multi-repo trap — one
-estate on this machine has repos tracking `master` while the rest track `main`. `repos` reports a
-mismatch, a detached HEAD, a missing path, or a directory that is not a repo at all:
+`keel-state.ps1 repos` reports, measured live, a branch mismatch, a detached HEAD, a missing path
+or a directory that is not a repo. **A phase may only declare a registered repo** (exit 94 on an
+unknown name).
 
-```
-keel-state.ps1 repos
-```
-
-That is measured live, every time. A repo declared but gone is a phase that cannot produce its
-patch, and it is better to learn that now than at the implement gate.
-
-**A phase may only declare a registered repo** — the wrapper refuses an unknown name with exit 94.
-That is what stops `walletapp` quietly becoming a repo whose patch never arrives.
-
-**Then build the document index**, so the project is findable from its first session. Run the
+**Then build the document index**: run the
 command under "Rebuilding the index" in `keel-project-context`, loading that skill first if this
-session has not; only that skill can give the path to `keel-index.ps1` for the copy of keel on this
-machine.
-
-This is what makes the project's own documentation accumulate into something a session six months
-from now can search rather than re-read. It indexes `CHARTER.md`, every plan and record document,
-and everything close-out routes into `reference/` — by **heading**, never by line number.
-`repos/` and `private/` are deliberately excluded, and the quarantine is never touched.
+session has not. It indexes `CHARTER.md`, every plan and record document and everything under
+`reference/`, by heading; `repos/` and `private/` are excluded, and the quarantine is never touched.
 
 ## Step 4 — the charter: what "done" means, why it is worth doing, and what it excludes
 
 Fill `CHARTER.md` from the template. Three sections carry the weight:
 
 **What done means.** Concrete and falsifiable. *"Sort out my taxes"* is not done-able; *"all five
-outstanding returns filed and accepted, and a monthly routine that stops this recurring"* is.
+outstanding returns filed and accepted, and a monthly routine that stops this recurring"* is. It is
+the operator's standard, so say whose words it is in; when new work collides with it, put the
+collision to them, and do not refuse the work on its strength.
 
-**It is the operator's standard, so say whose words it is in**, and when new work collides with it,
-put the collision to them rather than refusing the work on its strength - see "An earlier decision is
-a tradeoff to show, not a rule to enforce" in `keel-orchestrator/SKILL.md`.
+**Why this is worth doing: the value statement.** Ask for **all three parts, by name**, and write
+each into the charter:
 
-**Why this is worth doing — the value statement.** Keel will plan, gate, verify and ship whatever it
-is asked for, to a high standard, and without this section there would be no moment at which the
-ask itself was examined. Ask for **all three parts, by name**, and
-write each into the charter:
-
-1. **Who benefits** — and how, concretely. A named person or role, and the difference it makes to
+1. **Who benefits**, and how, concretely: a named person or role and the difference it makes to
    them. Not "users", and not "me, later".
-2. **How the benefit is recognised** — what would be observably different if this worked. Something
-   you could check without re-reading the plan.
-3. **What would make abandoning this the right call** — the abandonment condition.
+2. **How the benefit is recognised**: what would be observably different if this worked, checkable
+   without re-reading the plan.
+3. **What would make abandoning this the right call**: the abandonment condition.
 
-**The third part is the one that does the work, and it is the one that gets dropped.** A project
-with no stated abandonment condition cannot be abandoned on evidence, only on exhaustion — it runs
-until whoever is running it is tired of it, which is a worse reason and arrives much later. Do not
-accept two of the three. If the honest answer is *"nothing would make abandoning this right"*, that
-is an answer — write it down with its reason, because a project someone would finish regardless is a
-different thing from one nobody has thought about stopping.
+**Do not accept two of the three.** The third is the one that gets dropped, and a project without
+it can be abandoned only on exhaustion. *"Nothing would make abandoning this right"* is an answer:
+write it down with its reason.
 
-**Ask; do not draft it for them.** These are three questions the human answers, not a process keel
-runs. Keel does no research and validates no premise — `DESIGN-CHARTER.md`'s practice table rejects
-the apparatus around this in rows 2, 4, 5 and 6, and P12 is why nothing heavier is here. It is
-answered **once**, at intake: a project's charter records that its value goal is deliberately not a
-per-phase gate, and a value question asked eight times per workstream is the ceremony P13 predicts
-will be routed around. Close-out reads it back after delivery.
+**Ask; do not draft it for them.** The human answers these three questions **once**, at intake, and
+close-out reads them back after delivery. Keel researches and validates nothing here. That covers
+these three answers only: whether to research the project's own subject is the operator's call, and
+a plan that would rule research out asks them first.
 
-**"No research" above means these three answers only:** whether to research the project's own
-subject, and how far, is the operator's call like any other, and a plan that would rule research out
-asks them first - see "An earlier decision is a tradeoff to show, not a rule to enforce" in
-`keel-orchestrator/SKILL.md`.
+**The scope boundary.** What this project does **not** cover, argued. Point excluded work at
+another project or at "not doing"; never leave it implied. An exclusion the operator could
+plausibly want back is theirs to make: ask before you write it, and record a preference they want
+every workstream to respect once, in the charter's Decisions, labelled as theirs.
 
-**The scope boundary.** What this project does **not** cover, argued. At project scale this is the
-most valuable section in the document — the boundary is what stops a project growing a new area
-every month. Point excluded work at another project or at "not doing", never leave it implied.
-
-**An exclusion the operator could plausibly want back is theirs to make, not yours:** ask before you
-write it, and record a preference they want every workstream to respect once, in the charter's
-Decisions, labelled as theirs - see "An earlier decision is a tradeoff to show, not a rule to enforce"
-in `keel-orchestrator/SKILL.md`.
+Each ask of the operator here follows "An earlier decision is a tradeoff to show, not a rule to
+enforce" in `keel-orchestrator/SKILL.md`.
 
 ## Step 5 — goals
 

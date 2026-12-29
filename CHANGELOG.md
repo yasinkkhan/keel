@@ -4,6 +4,65 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.107.0 - 2026-12-28
+
+- **`keel-workflow` 0.95.0: the planning and close-out skills, two of their templates and every skill's
+  description are shorter.** The three skills every working session loads were cut down in 0.94.0; the skill a
+  planning session adds was still 43,405 bytes, and the descriptions every session carries, of every skill, were
+  11,083.
+  - **`keel-plan-workstream/SKILL.md` is 21,481 bytes, down from 43,405.** A planning session's four skill bodies
+    (`using-keel`, `keel-orchestrator`, `keel-run-phase` and this one) now total 92,668 bytes. The eight skill
+    bodies other than the three every session loads total 102,455, down from 150,373; those three change in
+    their `description:` line only.
+  - **Three new files under `keel-plan-workstream/references/`.** Two are read when a line in the body says so:
+    `amend.md` for a workstream in flight that is shaped wrong, and `meeting.md` for a change that comes from a
+    meeting; each heading that other files cite stays in the body, over a line that names the file and the one
+    rule that must hold for a session that never opens it. The third, `rationale.md`, holds the failure behind
+    eleven of the body's seventeen rules for writing a check. No line of the body names it. Its own opening says
+    no session reads it while a phase runs, and that a session that proposes to change one of those rules reads
+    that rule's entry first.
+  - **The eleven `description:` lines total 7,154 bytes, down from 11,083.** Each of the five stage skills says
+    it is dispatched by `keel-orchestrator` only and is never a session entry point, and `using-keel` says it
+    is the first skill for any work in a project folder, however small.
+  - **The spec and prompt templates are shorter**: `SPEC_TEMPLATE.md` 6,498 bytes, down from 9,698, and
+    `PHASE_PROMPT_TEMPLATE.md` 3,709, down from 5,523.
+  - **The spec template says what the record gate does since 0.94.0**: when a phase ships, one line naming its
+    delivery record's path is added under the phase, where the template told a session to append the record.
+    `keel-close-workstream/SKILL.md` says the same of the records a close-out re-measures.
+  - **Three more rules for writing a check**, in `keel-plan-workstream/SKILL.md`. A check or a control names a
+    fixed commit or a tag, never `HEAD` or a branch, because it is run phases later, after the repository has
+    moved. A check over what a document says leaves that document out of the files it searches, since a search
+    that includes it finds the document's own sentence. And a control that depends on the working tree, the
+    index or the current branch says so and says what ends that state, and the phase that uses it runs it again.
+  - **A planning phase's third fixed check now runs the controls a spec states**
+    (`keel-plan-workstream/templates/FIXED_CHECKS_PLAN.md`): the verifier runs each control, ten of them where a
+    spec holds more than ten, and a stated output the command does not print fails the check, unless the control
+    is marked as depending on a state that has since ended. This is a tighter contract. It reaches planning
+    phases run after this release; a spec already delivered is not checked again.
+  - **`keel-close-workstream/SKILL.md` states the rules for pushing a signal once, by pointing**: its section on
+    filing keeps that filing is local, that a signal with no destination chosen stays on this machine and the
+    hand-back says so, and that `-Apply` is never run unprompted, and sends a session to
+    `keel-orchestrator/references/signals.md` before a push. The file is 25,689 bytes, down from 26,872; its other
+    sections are unchanged but for the one sentence named above.
+  - **Ten pointers repaired in two files of 0.94.0.** Nine phrases of `keel-orchestrator/references/rationale.md`
+    said "above" or "below" of text that is in another file, and one line of
+    `keel-orchestrator/references/shared-progress.md` named another file for a section of its own.
+  - **Known limits.** "Read this file when" is an instruction to a model, and nothing refuses a session that
+    does not. Four templates are unchanged: `EPIC_TEMPLATE.md`, `FIXED_CHECKS_PLANNING_WORKSTREAM.md`,
+    `PROJECT_CHARTER_TEMPLATE.md` and `FIXED_CHECKS_REPLAN.md`. What a session carries after this release has
+    not been measured in a real session.
+- **`keel-project` 0.5.0: `keel-project-context/SKILL.md` is 5,995 bytes, down from 16,806.** A session reads it
+  to ground itself, and more than half of it was two sections about writing documentation. How the
+  documentation accumulates and what a current-state page may say are now in a new file,
+  `keel-project-context/references/documentation.md`, read before writing or judging a page under a project's
+  docs root; both headings stay in the body over a line that names it. The command that rebuilds the index is
+  still in the body.
+- **`keel-surfaces` 0.10.0: `keel-dashboard/SKILL.md` is 11,581 bytes, down from 21,549.** The sessions the server
+  starts and the record it keeps of each are now in a new file, `keel-dashboard/references/server-sessions.md`,
+  read when a session is asked about such a session, its record or its cost; the body keeps both headings
+  and the rules that stopping the server ends the sessions it started and that a record holds no text of a
+  session. `keel-documents` and `keel-tracker` change in their `description:` line only.
+
 ## marketplace 0.106.0 - 2026-12-28
 
 - **`keel-workflow` 0.94.0: the three skills every working session loads are half their size, and a helper reads
