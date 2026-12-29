@@ -1,0 +1,50 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2026-12-29T01:41:29Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "verify-report-round-1.md":  "5a33389a812fb9dd3d7905a598e903b38597f6e5169fe063d65a5f278a0e414f",
+                                   "verify-report-round-3.md":  "8ed2b79ea1d94053308f379a8f7267dc3b65a2f417bfebd2658eed291c40de41",
+                                   "reader-b-answers.md":  "91bd09cc40b5c774ef8dd484b77ae7b4e4b0bbb462d2a4b371b46aaf59b1b080",
+                                   "grounding.md":  "e970c767de107e269f585fb6cc8fdad08fb4403536f58a9430ea300a67373940",
+                                   "plan.md":  "58dc33feec4ecc5c1a9ef42042a1cbdbc81ea75355b1777386186f26de7ce933",
+                                   "verify-report.md":  "1285eb07d79bba7fb063ad74fade93b9374ff2281e2cf52dc9cbb7a4c93b651b",
+                                   "investigation.md":  "6dd7ad711deb101c9df9443d824ae9fc14c049796ae3fcac75f84a6316d4e62a",
+                                   "reader-c-answers.md":  "02ad5c7e533b693eb63a3f2204edf31db97ea1771575f8f5c7f43e8a89ccef66",
+                                   "changes-keel.patch":  "aa3c012045dc554cdbb9bfeb5f56b50478c229aa1c3693c424d99a3101d7779b",
+                                   "reader-a2-answers.md":  "fa9779302dec8d48013e82dd63026e6e5964225172f44ffd011e79574f21cd47",
+                                   "reader-a-answers.md":  "c22d8b23c0d785befa6bd419db626f5d4f3517cb6805e12982e4ff5830b005af",
+                                   "resolutions.md":  "cbcd758be62024d39a2231eb565515dc2354d444f8c0415349b2f3cc31df9c56",
+                                   "verify-report-round-2.md":  "c633b6cc25b93da0d0356b6788739d6578d23c915775e7b5f64611156efa7853",
+                                   "probe-log.md":  "7f0267a496dc15cbc5c77a3c7749b56685601955e9619eebf5aaa2e3b516e314"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "98c33a9d388c1d338f9b6bdcb3eddaa463bdb5bd",
+                                      "count":  7,
+                                      "digest":  "b235f457286db0a43069f421607514fb12c2c03f69e7bc39c178158cb031ef1d",
+                                      "files":  {
+                                                    "progress/phases/W100.4/friction/20261229T012739Z-p-3f0f-46a9.json":  "66e67bad950d46f3c2020129a498c0a9aef19396",
+                                                    "progress/phases/W100.4/artifacts/changes-keel.patch":  "bd3b76a13e9f14f1b787f9f6c810cd9ccb3833df",
+                                                    "progress/phases/W100.4/artifacts/plan.md":  "ab56082ff3b1ce7f2c7b6783b677cdd6d880086a",
+                                                    "progress/phases/W100.4/artifacts/verify-report.md":  "86f69f0bbc2f479507a1ece21fbfd027e2695951",
+                                                    "progress/phases/W100.4/artifacts/resolutions.md":  "2fe0703d34329d4d499561768667d91f9194492d",
+                                                    "progress/phases/W100.4/run.json":  "8d1b75578081b96b1ab738cf928a48af286400a7",
+                                                    "progress/phases/W100.4/cap-lifts/20261229T012730Z-p-3f0f-58f5.json":  "e7f71e15f44eaf4c61c1af8f3658f6c18d8d4989"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T01:41:29Z"
+}

@@ -56,18 +56,19 @@ index a6f67c7..26c9ef7 100644
    </table>
    </div>
 diff --git a/CHANGELOG.md b/CHANGELOG.md
-index c557220..dd1dda7 100644
+index c557220..cd32ee3 100644
 --- a/CHANGELOG.md
 +++ b/CHANGELOG.md
-@@ -4,6 +4,63 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
+@@ -4,6 +4,65 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
  at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
  changed and why.
  
 +## marketplace 0.107.0 - 2026-12-28
 +
-+- **`keel-workflow` 0.95.0: the planning and close-out skills, their templates and every skill's description are
-+  shorter.** The three skills every working session loads were cut down in 0.94.0; the skill a planning session
-+  adds was still 43,405 bytes, and the descriptions every session carries, of every skill, were 11,083.
++- **`keel-workflow` 0.95.0: the planning and close-out skills, two of their templates and every skill's
++  description are shorter.** The three skills every working session loads were cut down in 0.94.0; the skill a
++  planning session adds was still 43,405 bytes, and the descriptions every session carries, of every skill, were
++  11,083.
 +  - **`keel-plan-workstream/SKILL.md` is 21,481 bytes, down from 43,405.** A planning session's four skill bodies
 +    (`using-keel`, `keel-orchestrator`, `keel-run-phase` and this one) now total 92,668 bytes. The eight skill
 +    bodies other than the three every session loads total 102,455, down from 150,373; those three change in
@@ -76,11 +77,12 @@ index c557220..dd1dda7 100644
 +    `amend.md` for a workstream in flight that is shaped wrong, and `meeting.md` for a change that comes from a
 +    meeting; each heading that other files cite stays in the body, over a line that names the file and the one
 +    rule that must hold for a session that never opens it. The third, `rationale.md`, holds the failure behind
-+    each rule for writing a check. No line of the body names it and no session reads it while a phase runs; its
-+    own opening says a session that proposes to change one of those rules reads that rule's entry first.
-+  - **The eleven `description:` lines total 7,154 bytes, down from 11,083.** Each of the five stage skills still
-+    says it is dispatched by `keel-orchestrator` only and is never a session entry point, and `using-keel` still
-+    says it is the first skill for any work in a project folder, however small.
++    eleven of the body's seventeen rules for writing a check. No line of the body names it. Its own opening says
++    no session reads it while a phase runs, and that a session that proposes to change one of those rules reads
++    that rule's entry first.
++  - **The eleven `description:` lines total 7,154 bytes, down from 11,083.** Each of the five stage skills says
++    it is dispatched by `keel-orchestrator` only and is never a session entry point, and `using-keel` says it
++    is the first skill for any work in a project folder, however small.
 +  - **The spec and prompt templates are shorter**: `SPEC_TEMPLATE.md` 6,498 bytes, down from 9,698, and
 +    `PHASE_PROMPT_TEMPLATE.md` 3,709, down from 5,523.
 +  - **The spec template says what the record gate does since 0.94.0**: when a phase ships, one line naming its

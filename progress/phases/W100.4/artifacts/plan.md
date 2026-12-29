@@ -656,3 +656,32 @@ and W100.4-C9 are INCONCLUSIVE by declaration.
   since Part 4 answers none of the five questions and was asked for by a session that knew which item
   was missing; one item of the 190 rests on Part 4 alone. And in the routing check, one session's
   stream holds the `Skill` call for `using-keel` and not the text it loaded.
+
+## Verify, round 3, and the round limit
+
+A third fresh verifier returned FAIL on 2026-12-28 on the same row, W100.4-C8, for a different sentence;
+its report is kept as `verify-report-round-3.md`. Nine checks passed (W100.4-C3 at 190 of 190 items) and
+two are INCONCLUSIVE by declaration. Every figure of the changelog entry matched its command. The phase
+had then used its three rounds, was set to escalated, and the finding went to the operator, who
+answered "proceed with recommendation" to a question recommending one more full round; the limit was
+raised by one round for this phase with `lift-cap`.
+
+What round 3 found, each re-taken, and what the entry says now:
+
+- "The third, `rationale.md`, holds the failure behind each rule for writing a check" was false: under
+  `### Checks that can fail` the built body lists 17 rules (`grep -c -E '^- \*\*'` over the section)
+  and the rationale file holds 11 entries (`grep -c -E '^\*\*'` over its section). It now reads "eleven
+  of the body's seventeen rules", and gives the two statements about who reads the file as what the
+  file's own opening says.
+- The heading said the skills' templates "are shorter"; two of the seven are, four are unchanged and
+  `FIXED_CHECKS_PLAN.md` is 14 bytes longer. It now reads "two of their templates".
+- "still says it is dispatched by `keel-orchestrator` only": the close-out skill's description did not
+  hold "only" at `e939c97`. The two "still" are removed, so the sentence states what the built lines say.
+- `CHANGELOG.md` was staged again, `check-suite-docs.ps1` and its `-CommitGate` form each exited 0 in the
+  worktree, and `changes-keel.patch` was taken again. No other file of the build changed.
+- In `resolutions.md`, deciding no check: an unsourced clause of the S0202 text is removed, and one
+  sentence of the S0180 text now follows its source's wording.
+- The reading rule "an item counts as given when the reader states its substance, in any words" was
+  given to the verifiers by their brief and attributed there to this plan, which did not hold it. It is
+  the rule check W100.4-C3 has been read by in all three rounds, and it is stated here so that the plan
+  holds it.
