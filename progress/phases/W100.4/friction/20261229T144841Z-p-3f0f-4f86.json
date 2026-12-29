@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The release was held up twice by one case of the dashboard runner suite on the hosted machine: a case that allows 2,000 ms of elapsed time took 6,164 ms and then 2,723 ms there, and passed on a third run and on this machine (149 cases, 0 failures). The build changed no script. A case that measures elapsed time on a shared machine can fail with nothing wrong, and the release script rightly refuses until the run for that exact commit succeeds, so each such failure costs a re-run and a question to the operator.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T14:48:41Z"
+}

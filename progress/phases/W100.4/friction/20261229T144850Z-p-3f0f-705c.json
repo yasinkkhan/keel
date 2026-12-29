@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The check on the changelog entry was worded as every figure equals its command, and three verify rounds failed it on a statement that holds no figure, each time rightly. The entry\u0027s figures were right from the first round; its prose was not. A check on a changelog entry should name its statements as well as its figures, and the entry should be read sentence by sentence against the tree before the first verify round, not after a round fails on it.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T14:48:50Z"
+}

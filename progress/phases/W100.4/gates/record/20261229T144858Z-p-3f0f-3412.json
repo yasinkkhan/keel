@@ -1,0 +1,25 @@
+{
+    "gate":  "record",
+    "verdict":  "DONE",
+    "artifact":  "delivery-record.md",
+    "bindingCheck":  {
+                         "at":  "2026-12-29T14:48:58Z",
+                         "count":  28,
+                         "moved":  [
+                                       "(project):.claude-plugin/marketplace.json (new since PASS)",
+                                       "(project):ARCHITECTURE.html (new since PASS)",
+                                       "(project):CHANGELOG.md (new since PASS)",
+                                       "(project):plugins/keel-project/.claude-plugin/plugin.json (new since PASS)",
+                                       "(project):plugins/keel-project/skills/keel-project-context/references/documentation.md (new since PASS)",
+                                       "(project):plugins/keel-project/skills/keel-project-context/SKILL.md (new since PASS)",
+                                       "(project):plugins/keel-surfaces/.claude-plugin/plugin.json (new since PASS)",
+                                       "(project):plugins/keel-surfaces/skills/keel-dashboard/references/server-sessions.md (new since PASS)",
+                                       "(project):plugins/keel-surfaces/skills/keel-dashboard/SKILL.md (new since PASS)",
+                                       "(project):plugins/keel-surfaces/skills/keel-documents/SKILL.md (new since PASS)"
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T14:48:58Z"
+}

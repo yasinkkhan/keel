@@ -951,6 +951,8 @@ refuses it, and its prompt carries the decision.
 
 Delivery record - W100.3 (2026-12-28): `progress/phases/W100.3/artifacts/delivery-record.md`.
 
+Delivery record - W100.4 (2026-12-29): `progress/phases/W100.4/artifacts/delivery-record.md`.
+
 ## 6. Out of scope
 
 - The state tool and its output: W110 (D3, proposed by the planning session).

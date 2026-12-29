@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: fecff0acb4bb8e05
+Inputs hash: ee8dea5889a11e32
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -66,7 +66,7 @@ E5 - keel's design reassessed, then run on other AI models and by voice  (19687 
 ## spec
 
 ### `plan/workstreams/W100_what-every-session-carries-cut-down.md`
-W100 - What every session carries, cut down  (91654 bytes, modified 2026-12-28, sha e042c197ac02)
+W100 - What every session carries, cut down  (91749 bytes, modified 2026-12-29, sha a04d5ac3f0ff)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
@@ -723,6 +723,11 @@ Handoff - run-w106-0-the-planning-phase-of-w106-phase-sess  (1198 bytes, modifie
 
 ### `plan/handoffs/p-3f0f-run-w107-0-the-planning-phase-of-w107-the-dashbo.md`
 Handoff - run-w107-0-the-planning-phase-of-w107-the-dashbo  (1558 bytes, modified 2026-12-26, sha 64d9b332cffa)
+- Next
+- Why this is next
+
+### `plan/handoffs/p-3f0f-run-w110-0-the-planning-phase-of-w110-the-state.md`
+Handoff - run-w110-0-the-planning-phase-of-w110-the-state  (2140 bytes, modified 2026-12-29, sha 1fcae1a7d00d)
 - Next
 - Why this is next
 
