@@ -27,6 +27,11 @@
 *.py    text eol=lf
 *.jsonl text eol=lf
 
+# The state tool's two launchers. A shell script with CRLF does not start on any system, and cmd
+# can misread a batch file with LF where it jumps to a label.
+plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel text eol=lf
+*.cmd text eol=crlf
+
 # A patch is a byte record of a diff and must keep its bytes. Under text=auto git strips
 # the carriage returns from a patch's blob, so a committed patch of a CRLF file no longer
 # matches the change it records. -text stores it exactly as written.

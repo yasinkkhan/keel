@@ -4,6 +4,66 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.108.0 - 2026-12-29
+
+- **`keel-workflow` 0.96.0: the reading half of a second state tool, written in Python. Nothing uses it yet.**
+  The state tool, `keel-state.ps1`, is one PowerShell file of more than ten thousand lines that runs on Windows
+  alone. It is being rewritten in modules that can run on Linux and macOS too, in several releases. The PowerShell
+  tool is unchanged in this one and stays the tool every skill and hook calls.
+  - **The new tool is the package `keel-orchestrator/wrappers/keel_state/`**, in the standard library of Python 3.9
+    or newer and nothing else. It reads both state layouts, and answers every verb and form that only reads:
+    `resolve`, `list`, `repos`, `status`, `tree`, `goal-coverage`, `order`, `signals`, `items`, `signals-target` and
+    `signals-name` without an option that changes something, and the previews of `signals-push` and
+    `signals-relink`. A verb or form that writes exits 90, says that it is not built yet, and writes nothing.
+  - **It prints what the PowerShell tool prints, with the same exit codes**, on every case the comparison below
+    runs. Two kinds of line differ on purpose. A command line that PowerShell itself refuses to read, and an error
+    PowerShell raises inside the script (over a stored date that is none, an empty state file, a file that is not
+    JSON, a progress file whose `id` line a merge lost, a `-Path` such as `a|b`), get PowerShell's message after
+    `KEEL-STATE: `, without the script path and position PowerShell adds; the exit code is 1 in both. A dash
+    standing alone ends both with exit 2 and no text. And `-?` prints the verb list. A stored file is read as
+    PowerShell reads it: a key that a merge left twice, or a name in single quotes, is taken, a file saved by
+    PowerShell's own `>` is read by its mark, a hidden file is left out of a listing, and a file that is not JSON is
+    refused in the same words. An id is found in any case, as there: a phase declared `w2.1` is the one a need on
+    `W2.1` names.
+  - **Two launchers start it**, `wrappers/keel` for a shell and `wrappers/keel.cmd` for Windows. Each takes the
+    first of `python3`, `python` and, on Windows, `py -3` that runs and is new enough, and exits 90 naming the
+    version where there is none. Each passes the tool's exit code on. Python's compiled files go to the user's own
+    cache folder, never into the plugin.
+  - **`keel_state/forward.ps1` passes a PowerShell command line on to it** with each argument whole: spaces, double
+    quotes, a trailing backslash, an empty string and a line break. A script that calls it can capture what the
+    tool prints. It is for the day the old path has to go on working, and nothing calls it.
+  - **`scripts/compare-state-tools.py` runs both tools on the same input** and reports what differs in the exit code,
+    the output, the calls to gh and the stored bytes; for the two kinds of line above it compares the exit code and
+    PowerShell's whole message. It builds its own projects in a scratch folder;
+    `--projects` compares copies of the projects on the machine and prints counts alone, and `--self-test` plants
+    four faults that must be found.
+  - **Known limits.** The package and the shell launcher have run on Windows only. `keel.cmd` is a batch file, so
+    cmd reads the arguments first: it cuts one at a line break, replaces a variable's name between two `%`, and
+    outside double quotes acts on `^` and `&`; the other two pass each argument whole, save that a bare `-`, `--` or
+    `--%` does not reach the tool through `forward.ps1` as it was written. From PowerShell the launcher is
+    `keel.cmd`, or `keel` found on the path: a full path to `keel` with no extension starts nothing there. A `-Path`
+    on a PowerShell drive that is not a disk, such as `env:`, is refused with exit 90, where the PowerShell tool
+    walks up from it and exits 91; `-Path FileSystem::<folder>` is refused with exit 90 where the PowerShell tool
+    takes it, and for a `-Path` that starts with `\\?\` the project's folder is printed in another form; and in a
+    folder whose name holds square brackets, where PowerShell cannot start, the new tool finds the project.
+    `-OutBuffer 1` or more can make the PowerShell tool print less, or nothing, and changes nothing here.
+    `-OutVariable` and its three siblings set nothing here, so a name PowerShell will not set, such as `true`, `?`
+    or `global:`, ends the PowerShell tool and not this one. An option name that holds a digit or a mark of a script
+    other than Latin is refused by both with exit 1, and the message can name it differently; where it holds a
+    non-breaking blank, the PowerShell tool's message leaves that blank out. Any stored stamp written
+    with a small `t` or `z`, a handoff's among them, is read by the PowerShell tool and not by this one. For a
+    project on a network share, `\\server\share\project`, this tool prints the root as that path, where the
+    PowerShell tool puts `Microsoft.PowerShell.Core\FileSystem::` before it; `repos` names the branch checked out
+    there, where that tool says `unknown`; and a project there that shares its progress is read, where that tool
+    exits 90. Other input that no skill gives and nobody working normally types may still be answered differently.
+  - **Damaged stored data can still be answered differently**, in ways no command of either tool stores. Where a
+    list or an object stands in place of a single value, or a value of another type where a list or an object
+    belongs, the new tool may print other text, print more or fewer lines before it stops, or stop where the
+    PowerShell tool goes on or go on where it stops; a line that starts `this tool failed in` is such a case. Where
+    an item in a stored state has lost its id, or holds an empty one, this tool may do the same. And the two read
+    these texts apart: a string of the form `"\/Date(0)\/"`, a key named `__type` or `PSObject`, nesting past 100
+    levels, a superscript digit as a number, and a number nearer nought than 1e-28 or written `-0E02`.
+
 ## marketplace 0.107.0 - 2026-12-28
 
 - **`keel-workflow` 0.95.0: the planning and close-out skills, two of their templates and every skill's

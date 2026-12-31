@@ -1,0 +1,42 @@
+#!/bin/sh
+# Starts keel's state tool with the first Python on the path that is new enough: keel <verb> ...
+# Shell built-ins alone until Python is found, so that a path with nothing on it still gets the message below.
+
+self=$0
+while [ -L "$self" ]; do
+    to=$(readlink "$self")
+    case $to in
+        /*) self=$to ;;
+        *) self=${self%/*}/$to ;;
+    esac
+done
+case $self in
+    */*) here=${self%/*} ;;
+    *) here=. ;;
+esac
+
+# Python's compiled files go to the user's own cache: the plugin's folder is not to be written to.
+if [ "${OS-}" = Windows_NT ]; then
+    here=$(cd "$here" && pwd -W)
+    cache=${LOCALAPPDATA-}
+    launcher=py
+else
+    here=$(cd "$here" && pwd -P)
+    cache=${XDG_CACHE_HOME:-${HOME:+$HOME/.cache}}
+    launcher=
+fi
+
+# A name on the path proves nothing: Windows puts a python3 there that only opens its store.
+for python in python3 python $launcher; do
+    three=
+    if [ "$python" = py ]; then three=-3; fi
+    if "$python" $three -I -S -c 'import sys; sys.exit(sys.version_info < (3, 9))' </dev/null >/dev/null 2>&1; then
+        if [ -n "$cache" ]; then
+            exec "$python" $three -I -S -X "pycache_prefix=$cache/keel/pycache" "$here/keel_state/main.py" "$@"
+        fi
+        exec "$python" $three -I -S -B "$here/keel_state/main.py" "$@"
+    fi
+done
+
+echo "KEEL-STATE: keel's state tool needs Python 3.9 or newer, and none was found on the path. Install it and run this again." >&2
+exit 90
