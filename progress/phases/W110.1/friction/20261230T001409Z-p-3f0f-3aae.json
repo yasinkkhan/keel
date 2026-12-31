@@ -1,0 +1,7 @@
+{
+    "kind":  "correction",
+    "detail":  "The verifier of round 4 cleared its scratch from the temp folder with a pattern that was too wide and deleted entries it had not made, without looking inside two folders first. A brief should give each helper one scratch folder and forbid deleting by pattern outside it.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-30T00:14:09Z"
+}

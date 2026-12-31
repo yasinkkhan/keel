@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: 8 findings, 3 in a measured fact: keel.cmd returned exit 0 for every refusal; stored JSON the old tool reads was refused; damaged-data cases compared more loosely than the amended check allows; four changelog statements false; the message comparison accepted a shortened text; the projects run raised a false alarm; the busy lock had no case; small undeclared differences.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T18:21:21Z"
+}

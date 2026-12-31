@@ -1,0 +1,8 @@
+{
+    "question":  "Can Python 3.9 be run here to prove the lowest version?",
+    "answer":  "Yes. 3.9.25 was installed into a scratch folder with uv and runs; the floor stays 3.9.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T16:29:36Z"
+}

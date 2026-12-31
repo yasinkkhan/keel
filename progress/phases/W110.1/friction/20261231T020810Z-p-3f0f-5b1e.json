@@ -1,0 +1,7 @@
+{
+    "kind":  "correction",
+    "detail":  "The control stated in round 9\u0027s brief was false: its 4 differences came from a version number missing in a bare copy of the package, not from the planted fault. The fixture case added for a name over 255 characters does not reach the repaired line. Found by the verifier; the operator had been told the case catches the fault, and was corrected.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T02:08:10Z"
+}

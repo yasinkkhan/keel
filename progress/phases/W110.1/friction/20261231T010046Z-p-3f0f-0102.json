@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 9 triggered by verify: 1 finding, none in a measured fact, W110.1-C4: the repair for a name over 255 characters counts an emoji as one where Windows counts two, so a Produced: sentence of 253 to 255 characters with 3 emoji still brings the false warning. Six share differences carried to the next phase. The other eight checks pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T01:00:46Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 8 triggered by verify: 3 findings, none in a measured fact, all W110.1-C4: a relative -Path ending in a slash prints the root with a closing backslash; a project on a network share gets another root and list marks it missing; a Produced: piece over 255 characters is taken as a missing file. The other eight checks pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-30T22:45:13Z"
+}

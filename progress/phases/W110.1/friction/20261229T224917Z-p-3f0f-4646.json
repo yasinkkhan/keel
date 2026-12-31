@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 4 triggered by verify: 3 findings against C4, none in a measured fact the session stated: a needs cycle holding one item alone is worded differently in a shared project (decides the verdict); two phases whose ids differ only in case are both listed in status -Report folders; -Issue -0x1 and -ErrorAction stop,suspend are accepted where the old tool exits 1. Also one changelog sentence on -OutBuffer is not true as written.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T22:49:17Z"
+}

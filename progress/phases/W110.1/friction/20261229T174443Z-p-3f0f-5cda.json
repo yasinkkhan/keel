@@ -1,0 +1,7 @@
+{
+    "kind":  "gap",
+    "detail":  "The amended check C4 covers a command line PowerShell refuses to read. Three fixture cases reach an error PowerShell raises inside the old tool while it reads damaged stored data: a due date that is no date, a state file that is not JSON, an empty signal file. Both tools exit 1; the new one prints the message on one line, and for the file that is not JSON in the words of Python\u0027s parser. To be put to the operator at the human gate.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T17:44:43Z"
+}

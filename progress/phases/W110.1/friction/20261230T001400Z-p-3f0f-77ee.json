@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 5 triggered by verify: 6 findings against C4, none in a measured fact the session stated, all in how options.py reads a command line: five shortened option names refused as ambiguous; two hyphens with a colon; a number of blanks alone; which of two faults on one line is named; two messages of the action options; a dash followed by blanks. The changelog\u0027s sentence on refused command lines is not true until they are repaired.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-30T00:14:00Z"
+}

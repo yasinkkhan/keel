@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The first full run of the comparison script reached the real gh in three cases meant to run with no gh: Windows gives each new process its own ProgramFiles, so emptying it in the parent hid nothing. The calls only read, for repositories with made-up names. The variable is now set inside the process under test, and the cases answer gh not found.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T17:44:33Z"
+}

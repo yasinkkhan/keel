@@ -1,0 +1,8 @@
+{
+    "question":  "The old source rejects a second outward block inside the process function; check C8 asks for one there. Which holds?",
+    "answer":  "Both: the callers keep asking first and keep their messages, and the one function refuses with an error of its own kind that no caller can read as gh failing.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T16:29:54Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 7 triggered by verify: 6 findings against C4 as amended by D11, none in a measured fact the session stated; the changelog holds 2 untrue statements. A file saved as UTF-16 is not read; a repo path in keel.json with single backslashes; a pasted -Path with quotes, a tab, a blank or a full stop; repos as a list or a text; a progress file that lost its id line; hidden files are listed. 11 more differences judged rarer.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-30T18:42:25Z"
+}

@@ -1,0 +1,8 @@
+{
+    "question":  "What should a command line PowerShell cannot bind print from the new tool, when the old text is PowerShell\u0027s own and carries the script\u0027s path?",
+    "answer":  "The same exit code 1 and PowerShell\u0027s first sentence after \u0027KEEL-STATE: \u0027. Stated in the plan as a difference and compared on those two.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-29T16:29:45Z"
+}

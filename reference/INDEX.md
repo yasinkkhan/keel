@@ -4,7 +4,7 @@
 command under "Rebuilding the index" in the keel-project-context skill, which gives the path
 to keel-index.ps1 for the copy of keel installed on this machine.
 
-Inputs hash: 77e0cd45e78a7ae3
+Inputs hash: 8fe649d183112ad1
 
 Headings are ANCHORS, not line numbers, so they survive edits above them (charter P8).
 This index says what EXISTS and where. It never says what is currently TRUE - for that,
@@ -188,7 +188,7 @@ W107 - The dashboard's last items are built together, then the whole dashboard i
 - 9. Was it worth it
 
 ### `plan/workstreams/W110_the-state-tool-rewritten.md`
-W110 - The state tool rewritten: cross-platform, in modules, short output, a structured interface assessed first  (30082 bytes, modified 2026-12-29, sha fa36c6a11915)
+W110 - The state tool rewritten: cross-platform, in modules, short output, a structured interface assessed first  (35399 bytes, modified 2026-12-30, sha f7ee2544c9c4)
 - 1. The finding
 - 2. Scope decision - what this workstream does not repair
 - 3. Decisions
