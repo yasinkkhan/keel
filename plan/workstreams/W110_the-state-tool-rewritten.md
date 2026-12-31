@@ -108,6 +108,8 @@ before W110.5.
 
 **Delivery record of W110.0** (planning): `progress/phases/W110.0/artifacts/delivery-record.md`
 
+**Delivery record of W110.1** (the reading half): `progress/phases/W110.1/artifacts/delivery-record.md`
+
 ### Phase W110.1 - the foundation and the reading half
 
 Builds the package beside the old tool, in modules by subject (options, paths and project resolution, the two
