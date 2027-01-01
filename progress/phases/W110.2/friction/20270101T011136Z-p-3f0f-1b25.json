@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 5 triggered by verify: 4 findings in what is stored, all in C8, none in a measured fact: a file renamed in letter case alone is named in either case (sort of equal names); no USERPROFILE; no COMPUTERNAME; two files of one id in a shared project. Apart: three differences of forward.ps1 inside a PowerShell session. C1 to C7 pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T01:11:36Z"
+}

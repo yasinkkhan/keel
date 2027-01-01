@@ -1,0 +1,8 @@
+{
+    "question":  "Which rows of the eight old suites cannot run against another program?",
+    "answer":  "Four, listed by name in plan.md; found by sweeping the suites for uses of the parser, reads of the tool\u0027s text, copies and calls in process.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T06:43:09Z"
+}

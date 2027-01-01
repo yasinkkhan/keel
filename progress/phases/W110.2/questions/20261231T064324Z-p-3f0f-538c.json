@@ -1,0 +1,8 @@
+{
+    "question":  "What happens to the Python process when the PowerShell that started it is killed?",
+    "answer":  "Left alone it would live on and keep the write lock; test-concurrent-writes.ps1 kills the PowerShell process and expects the lock to be free, so the forwarder hands over its process number and the tool ends with it.",
+    "resolvedBy":  "agent",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T06:43:24Z"
+}

@@ -1,0 +1,16 @@
+{
+    "gate":  "human",
+    "verdict":  "APPROVED",
+    "artifact":  null,
+    "bindingCheck":  {
+                         "at":  "2027-01-01T19:02:35Z",
+                         "count":  0,
+                         "moved":  [
+
+                                   ],
+                         "error":  null
+                     },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T19:02:34Z"
+}

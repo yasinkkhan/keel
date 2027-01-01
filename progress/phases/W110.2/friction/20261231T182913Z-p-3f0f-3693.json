@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "A repair for damaged data (a stored list read as PowerShell hands one on) changed how repos reads a keel.json with a list inside a list; the full comparison run found it before the third verify round.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T18:29:13Z"
+}

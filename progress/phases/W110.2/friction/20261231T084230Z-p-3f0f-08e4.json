@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "The first full run of the writing cases read 1 difference, but every write in a shared project was refused by both tools because the fixture\u0027s machine was not registered, so that half had compared nothing. The worktree cases of the reading half had the same fault since the phase before. The script now counts a writing case in which the old tool refuses everything as a difference.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T08:42:30Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 6 triggered by verify: Round 5: 4 findings, all on W110.2-C8, each a measured difference in what is stored on sound files: device-like file names, deleting read-only files, USERPROFILE on a drive that is not there, and an accented folder in another letter case. C1 to C7 pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T12:34:25Z"
+}

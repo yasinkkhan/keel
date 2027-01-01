@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 4 triggered by verify: Round 3: 3 findings, all under C8, none in a measured fact of the plan: the new tool stores where the old one refuses, for share-progress on a network share, for a date with a digit of another script, and for an id with a digit outside the first 65,536 characters. Beside them, not failing a check: the comparison script reports a false difference at random, and known limits 4 and 7 are worded inexactly. C1 to C7 pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T20:32:46Z"
+}

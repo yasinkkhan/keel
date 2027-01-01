@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 7 triggered by verify: round 6: 1 finding that fails C8, in a measured fact: forward.ps1 exits 0 with nothing stored when Windows refuses to start Python, as for a command line over about 32,700 characters; reproduced. 6 rarer stored differences listed, none failing the bound",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T16:58:10Z"
+}

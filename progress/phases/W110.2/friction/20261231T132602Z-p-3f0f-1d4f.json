@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 2 triggered by verify: 9 findings, 1 in a measured fact: six kinds of difference in what is stored (words Windows calls equal, the lock\u0027s name for some letters and so a lost write, the handoff\u0027s and a dispatch record\u0027s file name, numbers in a hand-edited state, a keel.json that is a list), one suite edit the check does not allow, a self-test that exits 1 where the plan said 0 (the measured fact), and a known limit worded too narrowly",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T13:26:02Z"
+}

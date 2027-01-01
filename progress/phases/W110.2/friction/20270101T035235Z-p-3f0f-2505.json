@@ -1,0 +1,7 @@
+{
+    "kind":  "correction",
+    "detail":  "A probe of the implementing session reached the real GitHub: it took PATHEXT out of the environment, which hid the fake gh, a .cmd file, and the new tool then found the installed gh. Three commands called it for a made-up repository; gh answered each with exit 1 and nothing was seen to be created. The comparison script now refuses a case that changes PATHEXT.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T03:52:35Z"
+}

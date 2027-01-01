@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 3 triggered by verify: Round 2: 11 findings, 1 in a measured fact: the changelog said the new tool takes the same lock by the same name, which is not so for a path in Windows\u0027 short form. C3 fails (short-form state home, another lock, a lost write) and C8 fails (an issue title cut at an emoji, a short-form folder\u0027s project name, and rarer stored differences). C1, C2, C4, C5, C6 and C7 pass.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T16:48:04Z"
+}

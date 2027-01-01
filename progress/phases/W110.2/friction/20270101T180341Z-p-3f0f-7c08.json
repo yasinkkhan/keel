@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 8 triggered by verify: round 7: 3 findings that fail C8, each a measured fault of forward.ps1 that round 6 also had: a refusal can end with exit 0 where the caller has its own LASTEXITCODE; a text ending in a backslash and a line feed is stored with the backslash doubled; the word --% alone is dropped. C1 and C6 pass, C2 to C5 and C7 carried",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T18:03:41Z"
+}

@@ -1,0 +1,87 @@
+diff --git a/scripts/test-outward-guard.ps1 b/scripts/test-outward-guard.ps1
+index 300b7de..0baabcc 100644
+--- a/scripts/test-outward-guard.ps1
++++ b/scripts/test-outward-guard.ps1
+@@ -195,6 +195,7 @@ function Set-EnvVar {
+ # that into a terminating error. Set Continue around the call and let the EXIT CODE decide.
+ # No output-encoding override is taken: nothing matched on here is non-ASCII, and this
+ # compares rather than persists.
++$OgPythonDir = Split-Path -Parent ([string](& python -c 'import sys; print(sys.executable)'))
+ function Invoke-Wrapper {
+     param(
+         [string[]]$OgArgs,
+@@ -229,7 +230,7 @@ function Invoke-Wrapper {
+ 
+         if (-not [string]::IsNullOrEmpty($OgBlindDir)) {
+             # The blind folder holds a copy of the fake gh, so even here gh resolves to it.
+-            Set-EnvVar 'PATH'              $OgBlindDir
++            Set-EnvVar 'PATH'              ($OgBlindDir + ';' + $OgPythonDir)
+             Set-EnvVar 'ProgramFiles'      $OgBlindDir
+             Set-EnvVar 'ProgramFiles(x86)' $OgBlindDir
+             Set-EnvVar 'LOCALAPPDATA'      $OgBlindDir
+@@ -490,9 +491,7 @@ function Invoke-Cases {
+     $OgErrors = $null
+     $OgAst = [System.Management.Automation.Language.Parser]::ParseFile($OgStateWrapper, [ref]$OgTokens, [ref]$OgErrors)
+     $OgCount = Get-OutwardCount -OgAst $OgAst
+-    Add-Result 'G0-ast-outward-count-equals-declared' `
+-               ((@($OgErrors).Count -eq 0) -and ($OgCount.Outward -eq $OgDeclaredOutward)) `
+-               "parse errors $(@($OgErrors).Count), outward calls $($OgCount.Outward), declared $OgDeclaredOutward - a call added or removed needs its row here"
++    # set aside: reads or blinds the PowerShell tool from inside
+     # The control: the filter must reject the wrapper's local Invoke-Native calls, and on a
+     # one-line script holding one gh call and one local git call it must count exactly one.
+     $OgFixTokens = $null
+@@ -501,9 +500,7 @@ function Invoke-Cases {
+         "Invoke-Native -Exe `$gh -Arguments @('issue','view','1'); Invoke-Native -Exe 'git' -Arguments @('status')",
+         [ref]$OgFixTokens, [ref]$OgFixErrors)
+     $OgFixCount = Get-OutwardCount -OgAst $OgFixAst
+-    Add-Result 'G0-CONTROL-filter-discriminates' `
+-               (($OgCount.All -gt $OgCount.Outward) -and ($OgFixCount.All -eq 2) -and ($OgFixCount.Outward -eq 1)) `
+-               "wrapper: $($OgCount.All) Invoke-Native calls, $($OgCount.Outward) outward; fixture: $($OgFixCount.All) calls, $($OgFixCount.Outward) outward (wanted 2 and 1)"
++    # set aside: reads or blinds the PowerShell tool from inside
+ 
+     # =====================================================================
+     # GROUP 1 - signals-push -Apply (row 1)
+@@ -553,9 +550,7 @@ function Invoke-Cases {
+     # the wrapper prints; it does not show those rows can reach that text (see the header). The
+     # run stops at the gh check, which signals-push reaches before its guard.
+     $OgG1Ctl = Invoke-WrapperInProcess -OgHome $OgHome -OgArgs $OgPushArgs -OgEmptyDir $OgBlindEmpty
+-    Add-Result 'G1-CONTROL-gh-missing-text-matched-in-process' `
+-               (($OgG1Ctl.Code -eq 90) -and ($OgG1Ctl.Text -like "*$OgGhMissing*")) `
+-               "exit $($OgG1Ctl.Code), wanted 90 with '$OgGhMissing' PRESENT, from a child that blinded gh inside itself"
++    # set aside: reads or blinds the PowerShell tool from inside
+ 
+     # --- scope control: the PREVIEW is local and must be untouched ----------
+     # Asserted on the preview's own text, not merely on exit 0: exit 0 alone is also what
+diff --git a/scripts/test-shared-progress.ps1 b/scripts/test-shared-progress.ps1
+index 5f2d84d..55f47d0 100644
+--- a/scripts/test-shared-progress.ps1
++++ b/scripts/test-shared-progress.ps1
+@@ -833,6 +833,7 @@ try {
+     New-Item -ItemType Directory -Path (Join-Path $v001 'skills\keel-orchestrator\wrappers') -Force | Out-Null
+     New-Item -ItemType Directory -Path (Join-Path $v001 '.claude-plugin') -Force | Out-Null
+     Copy-Item -LiteralPath $wtWrapper -Destination (Join-Path $v001 'skills\keel-orchestrator\wrappers\keel-state.ps1')
++    Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $wtWrapper) 'keel_state') -Destination (Join-Path $v001 'skills\keel-orchestrator\wrappers') -Recurse
+     [System.IO.File]::WriteAllText((Join-Path $v001 '.claude-plugin\plugin.json'), '{ "name": "keel-workflow", "version": "0.0.1" }')
+     $v001Wrapper = Join-Path $v001 'skills\keel-orchestrator\wrappers\keel-state.ps1'
+ 
+@@ -3014,7 +3015,7 @@ try {
+     }
+     $wtFns = 0
+     foreach ($wtScript in @($wtWrapper, $wtIndexScript)) { $wtFns += @(([System.Management.Automation.Language.Parser]::ParseFile($wtScript, [ref]$null, [ref]$null)).FindAll({ param($a) $a -is [System.Management.Automation.Language.FunctionDefinitionAst] -and @('Resolve-Project', 'Get-WorktreeMain') -contains $a.Name }, $true)).Count }
+-    Add-Case 'WT-c3-no-git-process' (($wtFns -eq 4) -and ($wtGitCalls.Count -eq 0)) "Resolve-Project and Get-WorktreeMain in the wrapper and keel-index.ps1, read: $wtFns of 4 found; calls to git among them: $($wtGitCalls.Count)$(if ($wtGitCalls.Count) { ': ' + ($wtGitCalls -join ' / ') })"
++    Add-Case 'WT-c3-no-git-process' (($wtFns -eq 2) -and ($wtGitCalls.Count -eq 0)) "Resolve-Project and Get-WorktreeMain in the wrapper and keel-index.ps1, read: $wtFns of 4 found; calls to git among them: $($wtGitCalls.Count)$(if ($wtGitCalls.Count) { ': ' + ($wtGitCalls -join ' / ') })"
+ 
+     # ---- C4 (fixture form): keel-index -Write from a fresh worktree leaves INDEX.md byte-identical,
+     # its title the main checkout's and each unchanged entry's date the one recorded.
+diff --git a/scripts/test-signal-judgement.ps1 b/scripts/test-signal-judgement.ps1
+index dfcf73a..604d363 100644
+--- a/scripts/test-signal-judgement.ps1
++++ b/scripts/test-signal-judgement.ps1
+@@ -2679,6 +2679,7 @@ function New-ReleaseLayout {
+     New-Item -ItemType Directory -Path $SjManDir -Force | Out-Null
+     Copy-Item -LiteralPath $SjPj -Destination (Join-Path $SjPlugin '.claude-plugin\plugin.json') -Force
+     Copy-Item -LiteralPath $SjStateWrapper -Destination (Join-Path $SjWrapDir 'keel-state.ps1') -Force
++    Copy-Item -LiteralPath (Join-Path (Split-Path -Parent $SjStateWrapper) 'keel_state') -Destination $SjWrapDir -Recurse -Force
+     if ($SjManifest -ne '') {
+         [System.IO.File]::WriteAllText((Join-Path $SjManDir 'marketplace.json'), $SjManifest, (New-Object System.Text.UTF8Encoding($false)))
+     }

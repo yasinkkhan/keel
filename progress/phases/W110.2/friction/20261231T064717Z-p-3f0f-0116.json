@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 10 findings, 1 in a measured fact: the cause given for three of the six share differences was wrong; the rest are gaps in how checks run, two set-aside rows, and three points for the operator",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T06:47:17Z"
+}

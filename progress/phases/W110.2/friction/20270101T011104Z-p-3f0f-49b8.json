@@ -1,0 +1,7 @@
+{
+    "kind":  "dispatch-write",
+    "detail":  "dispatch \u0027verifier round 4\u0027, out from 2026-12-31T18:21:30 to 2026-12-31T20:11:04: 1 path(s) written while it was out: phase folder: plan.md (changed)",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T01:11:04Z"
+}

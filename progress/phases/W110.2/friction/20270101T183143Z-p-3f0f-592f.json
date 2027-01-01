@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 9 triggered by verify: round 8: 1 finding, in prose about a measured fact: the changelog\u0027s line on the dropped word --% names one silent case where there are several, one of which overwrites a stored scope with another option\u0027s value. C1 to C7 pass",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T18:31:43Z"
+}

@@ -1,0 +1,7 @@
+{
+    "kind":  "assertion",
+    "detail":  "A probe of the old tool assumed the state home is set by a variable it does not read, and made a stray project in this machine\u0027s real state home. The folder held one file, made by the probe; both were removed and the probe re-run in a scratch home. The scratch home is set through USERPROFILE, and a probe must check the path before its first write.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2026-12-31T06:51:38Z"
+}
