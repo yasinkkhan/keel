@@ -7,11 +7,12 @@ back, so they form no cycle.
 import re
 import types
 
-from . import stamps
+from . import nethash, stamps
+from .out import fail
 from .paths import is_shared
 from .plan_items import (find_node, finished, id_key, is_ws, is_ws_id, nodes, phase_kind, phases, run_key, stage,
                          ws_finished)
-from .psrules import Table, eq, lst, prop, s, sort_by
+from .psrules import Obj, Table, cmatch, eq, lst, match, prop, s, sort_by, trim
 
 
 def index(state):
@@ -44,9 +45,11 @@ def chain(idx, phase_id):
     return links, None
 
 
-def _targets(idx, need_id):
+def _targets(idx, need_id, new_id="", new_ws=""):
+    """The phases a need stands for. new_id is a phase about to be added to new_ws."""
     if is_ws_id(need_id):
-        return list(idx.ws.get(need_id, ()))
+        out = list(idx.ws.get(need_id, ()))
+        return out + [new_id] if new_id and eq(new_ws, need_id) and new_id not in out else out
     return [s(phase["id"]) for phase in chain(idx, need_id)[0]]
 
 
@@ -171,6 +174,24 @@ def held_need_ids(rows):
     return [s(prop(row.need, "id", "")) for row in rows]
 
 
+def _path_back(start, edges):
+    """The shortest way from an item back to itself, each step on it, None when there is none."""
+    before, queue = Table([(start, "")]), [start]
+    while queue:
+        current = queue.pop(0)
+        for target in edges(current):
+            if eq(target, start):
+                path = [start]
+                while not eq(current, start):
+                    path.insert(0, current)
+                    current = before[current]
+                return [start] + path
+            if target not in before:
+                before[target] = current
+                queue.append(target)
+    return None
+
+
 def _reach(start, edges):
     seen, queue = Table(), [start]
     while queue:
@@ -194,9 +215,9 @@ def phase_cycles(state):
 
     reach = Table((s(p["id"]), _reach(s(p["id"]), edges)) for p in starts)
     groups = Table()
-    for one in sort_by(reach):
+    for one in nethash.in_order(reach):
         if one in reach[one]:
-            members = sort_by([k for k in reach if k in reach[one] and one in reach[k]])
+            members = sort_by([k for k in nethash.listed(reach.keys()) if k in reach[one] and one in reach[k]])
             groups["|".join(members)] = members
     return list(groups.values())
 
@@ -205,27 +226,35 @@ def any_ws_needs(state):
     return any(is_ws(node) and need_ids(node) for node in nodes(state))
 
 
-def _ws_edges(idx, state, vertex):
+def _ws_edges(idx, state, vertex, asked=None, new=("", "")):
     """What a vertex waits on: 'P:<phase>' its needs and its workstream's, 'W:<workstream>' its
-    unfinished phases, since it closes after them, and its needs."""
+    unfinished phases, since it closes after them, and its needs.
+
+    asked holds needs about to be written, by vertex; new is a phase about to be added and its workstream.
+    """
+    asked = asked or Table()
     kind, item_id = vertex[0], vertex[2:]
     out, wanted = [], []
     if kind == "P":
         phase = idx.phase.get(item_id)
-        if phase is None:
+        if phase is not None and finished(phase):
             return []
-        if finished(phase):
-            return []
-        wanted += need_ids(phase)
-        node = find_node(state, s(prop(phase, "ws", "")))
-        if node is not None and not ws_finished(node):
-            wanted += need_ids(node)
+        ws = s(prop(phase, "ws", "")) if phase is not None else new[1] if eq(item_id, new[0]) else ""
+        wanted += asked[vertex] if vertex in asked else need_ids(phase)
+        if "W:" + ws in asked:
+            wanted += asked["W:" + ws]
+        elif ws:
+            node = find_node(state, ws)
+            if node is not None and not ws_finished(node):
+                wanted += need_ids(node)
     else:
         node = find_node(state, item_id)
         if node is not None and ws_finished(node):
             return []
         out += ["P:" + i for i in idx.ws.get(item_id, ()) if not finished(idx.phase[i])]
-        wanted += need_ids(node)
+        if new[0] and eq(new[1], item_id):
+            out.append("P:" + new[0])
+        wanted += asked[vertex] if vertex in asked else need_ids(node)
     for need in wanted:
         if is_ws_id(need):
             out.append("W:" + need)
@@ -246,3 +275,88 @@ def ws_cycles(state):
             members = [v for v in vertices if v in reach[one] and one in reach[v]]
             groups["|".join(members)] = members
     return list(groups.values())
+
+
+# ------------------------------------------------------------ needs as they are given --
+
+def _read_ids(state, slug, raw, refuse_own):
+    """The ids of a -Needs value, each one that exists on this copy. refuse_own refuses one of the item's own."""
+    ids = list(dict.fromkeys(part for part in (trim(p) for p in raw.split(",")) if not eq(part, "")))
+    if not ids:
+        fail(90, "-Needs names no id. Give phase or workstream ids, comma-separated, or none for no needs. Nothing was "
+                 "written.")
+    pull = " If someone else added it, pull first." if is_shared(slug) else ""
+    idx = index(state)
+    for one in ids:
+        if not cmatch(r"^W\d+$", one) and not cmatch(r"^W\d+\.\d+[a-z]?$", one):
+            fail(90, "-Needs '%s' is not a phase or workstream id. Expected W<n>.<p> for a phase (e.g. W4.2 or W4.5b) or W<n> "
+                     "for a whole workstream (e.g. W4). Nothing was written." % one)
+        refuse_own(one)
+        if is_ws_id(one):
+            if not is_ws(find_node(state, one)):
+                fail(94, "-Needs '%s' names no workstream on this copy.%s Nothing was written." % (one, pull))
+        elif one not in idx.phase:
+            fail(94, "-Needs '%s' names no phase on this copy.%s Nothing was written." % (one, pull))
+    return idx, ids
+
+
+def _refuse_cycle(path, what):
+    if path:
+        fail(90, "-Needs would close a cycle of needs: %s. %s in it could ever be named as next. Nothing was written."
+             % (" -> ".join(path), what))
+
+
+def _stored_needs(ids):
+    at = stamps.now()
+    return [Obj([("id", one), ("at", at)]) for one in ids]
+
+
+def read_phase_needs(state, slug, phase_id, ws, raw, is_new):
+    """The needs -Needs gives a phase, as they are stored. Refuses its own workstream, and a cycle."""
+    if eq(trim(raw), "none"):
+        return []
+
+    def refuse_own(one):
+        if one == phase_id:
+            fail(90, "Phase '%s' cannot need itself. Nothing was written." % phase_id)
+        if one == ws:
+            fail(90, "Phase '%s' cannot need its own workstream %s: it is part of it, so the need could never be met. Order "
+                     "the phases of one workstream by run order. Nothing was written." % (phase_id, ws))
+
+    idx, ids = _read_ids(state, slug, raw, refuse_own)
+    new = (phase_id, ws) if is_new else ("", "")
+
+    def edges(one):
+        if eq(one, phase_id):
+            wanted = ids
+        else:
+            phase = idx.phase.get(one)
+            wanted = [] if phase is None or finished(phase) else need_ids(phase)
+        return [target for need in wanted for target in _targets(idx, need, new[0], ws)]
+
+    _refuse_cycle(_path_back(phase_id, edges), "No phase")
+    if any_ws_needs(state):
+        start = "P:" + phase_id
+        path = _path_back(start, lambda vertex: _ws_edges(idx, state, vertex, Table([(start, ids)]), new))
+        _refuse_cycle([one[2:] for one in path or ()], "No phase")
+    return _stored_needs(ids)
+
+
+def read_ws_needs(state, slug, ws, raw):
+    """The needs -Needs gives a workstream, as they are stored."""
+    if eq(trim(raw), "none"):
+        return []
+
+    def refuse_own(one):
+        if one == ws:
+            fail(90, "Workstream '%s' cannot need itself. Nothing was written." % ws)
+        if match(r"^W\d+\.", one) and one.split(".")[0] == ws:
+            fail(90, "Workstream '%s' cannot need its own phase %s: the phase is part of it, so the need could never be met. "
+                     "Order the phases of one workstream by run order. Nothing was written." % (ws, one))
+
+    idx, ids = _read_ids(state, slug, raw, refuse_own)
+    asked = Table([("W:" + ws, ids)])
+    for start in ["W:" + ws] + ["P:" + i for i in idx.ws.get(ws, ()) if not finished(idx.phase[i])]:
+        path = _path_back(start, lambda vertex: _ws_edges(idx, state, vertex, asked))
+        _refuse_cycle([one[2:] for one in path or ()], "Nothing")
+    return _stored_needs(ids)

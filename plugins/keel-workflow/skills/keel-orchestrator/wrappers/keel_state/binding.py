@@ -8,13 +8,13 @@ import hashlib
 import re
 import types
 
-from . import paths, stamps
+from . import nethash, paths, stamps
 from .out import say
 from .plan_items import find_node, ws_of_phase
 from .proc import git
 from .psjson import decode, dumps, parse, read_json
-from .psrules import (Obj, PSError, Table, blank, eq, full, full_or_none, has, is_file, join, list_dir, lst, match,
-                      net, prop, rooted, s, sort_by, sort_unique, trim)
+from .psrules import (Obj, PSError, Table, blank, content_bytes, eq, full, full_or_none, has, is_file, join, list_dir,
+                      lower_local, lst, match, net, prop, read_bytes, replace, rooted, s, sort_by, sort_unique, starts, trim)
 
 FOLDER_EXEMPT = ("enact-record.md", "delivery-record.md")
 FOLDER_ARTIFACT = r"^(changes-.+\.patch|act-log\.md)$"
@@ -26,19 +26,18 @@ class Problem(Exception):
     """A reading that could not be taken; its text is what is printed."""
 
 
-def _stored(held):
+def as_table(held):
     return Table((name, s(value)) for name, value in held.items()) if isinstance(held, Obj) else Table()
 
 
-def _sha(data):
+def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
 def _folded(path):
     """A file's bytes with CRLF as LF, so that a line-ending repair is not a change."""
     try:
-        with open(path, "rb") as handle:
-            return handle.read().replace(b"\r\n", b"\n")
+        return read_bytes(path).replace(b"\r\n", b"\n")
     except OSError as problem:
         raise Problem("Could not read '%s': %s" % (path, problem.strerror)) from None
 
@@ -64,8 +63,8 @@ def _git_message(answer, mask, names):
 def exempt(path, ws, epics=()):
     """The writes the gates after verify require, in the project tree. A row missing here is loud: a
     warning that names the path."""
-    path = path.replace("\\", "/").lower()
-    ws = ws.lower()
+    path = lower_local(path.replace("\\", "/"))
+    ws = lower_local(ws)
     if path == "reference/index.md" or path.startswith("progress/"):
         return True
     if re.match(r"^plan/handoffs/.*\.md\Z", path, re.DOTALL):
@@ -74,7 +73,7 @@ def exempt(path, ws, epics=()):
         return True
     if path.startswith("plan/prompts/%s." % ws) and path.endswith("-prompt.md"):
         return True
-    return any(path.startswith("plan/epics/%s_" % epic.lower()) and path.endswith(".md") for epic in epics if epic)
+    return any(path.startswith("plan/epics/%s_" % lower_local(epic)) and path.endswith(".md") for epic in epics if epic)
 
 
 def _epics_above(state, ws):
@@ -117,7 +116,7 @@ def _patch_sha(path, ws):
         found = re.match(net(r"^diff --git a/(\S+) b/(\S+)"), section, re.IGNORECASE)
         if not (found and exempt(found.group(2), ws)):
             kept.append(section)
-    return _sha("".join(kept).encode("latin-1"))
+    return sha("".join(kept).encode("latin-1"))
 
 
 def folder_files(folder, ws):
@@ -125,9 +124,9 @@ def folder_files(folder, ws):
     out = Table()
     for name in list_dir(folder, lambda n: True):
         path = join(folder, name)
-        low = name.lower()
+        low = lower_local(name)
         is_patch = low.startswith("changes-") and low.endswith(".patch")
-        out[name] = _patch_sha(path, ws) if is_patch else _sha(_folded(path))
+        out[name] = _patch_sha(path, ws) if is_patch else sha(_folded(path))
     return out
 
 
@@ -135,9 +134,10 @@ def _nul_names(text):
     return [n for n in (part.strip("\r\n") for part in text.split("\0")) if n]
 
 
-def tree_files(folder, base, mask):
+def tree_files(folder, base, mask, no_renames=False):
     """What differs from a base in a work tree, untracked files included, each by git's own hash."""
-    diff = git(folder, "diff", "--name-only", "--relative", "-z", base, split=True)
+    both = ["--no-renames"] if no_renames else []
+    diff = git(folder, "diff", "--name-only", "--relative", "-z", *both, base, split=True)
     if diff.code != 0:
         raise Problem("git diff against %s failed in '%s' (exit %d)%s"
                       % (base, folder, diff.code, _git_message(diff, mask, ())))
@@ -166,9 +166,9 @@ def tree_files(folder, base, mask):
     return out
 
 
-def _digest(files):
+def digest(files):
     lines = ["%s\0%s" % (name, files[name]) for name in sorted(files.keys(), key=lambda n: n.encode("utf-16-be"))]
-    return _sha("\n".join(lines).encode("utf-8"))
+    return sha("\n".join(lines).encode("utf-8"))
 
 
 def _tree_folder(root, folder):
@@ -178,9 +178,9 @@ def _tree_folder(root, folder):
     return full(join(root, folder)).rstrip("\\")
 
 
-def _safe_text(text, project):
+def safe_text(text, project, shared=None):
     """An error's text for a project that shares its progress, with no folder of this machine in it."""
-    if not paths.is_shared(project.slug) or not text:
+    if not (paths.is_shared(project.slug) if shared is None else shared) or not text:
         return text
     root = full(project.root).rstrip("\\")
     pairs = []
@@ -197,22 +197,21 @@ def _safe_text(text, project):
     pairs.append((root, "."))
     for long, short in pairs:
         for form in (long, long.replace("\\", "/")):
-            text = re.sub(re.escape(form), lambda _m, short=short: short, text, flags=re.IGNORECASE)
-    text = re.sub(net(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'\"\s]+"), "~", text, flags=re.IGNORECASE)
-    return re.sub(net(r"/[A-Za-z]/Users/[^/'\"\s]+"), "~", text, flags=re.IGNORECASE)
+            text = replace(re.escape(form), short, text)
+    text = replace(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'\"\s]+", "~", text)
+    return replace(r"/[A-Za-z]/Users/[^/'\"\s]+", "~", text)
 
 
-def _produced(folder, root, trees):
+def produced(folder, root, trees):
     """The files an act log says were produced and that no bound tree covers."""
     out = Table()
     log = join(folder, "act-log.md")
     if not is_file(log):
         return out
-    with open(log, "rb") as handle:
-        lines = re.split(r"\r\n|\n|\r", decode(handle.read()))
-    quarantine = (full(join(paths.HOME, "quarantine")).rstrip("\\") + "\\").lower()
+    lines = re.split(r"\r\n|\n|\r", decode(content_bytes(log)))
+    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip("\\") + "\\")
     for text in lines:
-        found = re.match(net(r"^\s*(?:[-*]\s*)?\**Produced\**\s*:\s*(.+)$"), text, re.IGNORECASE)
+        found = match(r"^\s*(?:[-*]\s*)?\**Produced\**\s*:\s*(.+)$", text)
         for token in re.split("[,;]", found.group(1)) if found else ():
             name = trim(trim(token).strip("`*"))
             if not name:
@@ -225,20 +224,20 @@ def _produced(folder, root, trees):
                 continue
             covered = False
             for tree in trees:
-                start = tree.folder.rstrip("\\").lower() + "\\"
-                if path.lower().startswith(start):
+                start = lower_local(tree.folder.rstrip("\\")) + "\\"
+                if starts(lower_local(path), start):
                     inside = path[len(start):].replace("\\", "/")
                     if git(tree.folder, "check-ignore", "-q", "--", inside, split=True).code != 0:
                         covered = True
             if covered:
                 continue
-            if path.lower().startswith(quarantine):
-                name = "quarantine-store file " + _sha(path.lower().encode("utf-8"))[:12]
-            out[name] = _sha(_folded(path)) if is_file(path) else "missing"
+            if starts(lower_local(path), quarantine):
+                name = "quarantine-store file " + sha(lower_local(path).encode("utf-8"))[:12]
+            out[name] = sha(_folded(path)) if is_file(path) else "missing"
     return out
 
 
-def _move(where, path, how):
+def move(where, path, how):
     return types.SimpleNamespace(where=where, path=path, how=how)
 
 
@@ -246,13 +245,13 @@ def _compare_trees(trees, mask, ws, epics, moved):
     for tree in trees:
         now = tree_files(tree.folder, tree.base, mask)
         if tree.files is None:  # over the cap at verify: only the digest was stored
-            if not eq(_digest(now), tree.digest):
-                moved.append(_move(tree.name, "(%s paths bound, over the %d cap - not itemised)" % (s(tree.count), CAP),
+            if not eq(digest(now), tree.digest):
+                moved.append(move(tree.name, "(%s paths bound, over the %d cap - not itemised)" % (s(tree.count), CAP),
                                    "changed"))
             continue
-        before = _stored(tree.files)
+        before = as_table(tree.files)
         in_project = eq(tree.name, PROJECT_TREE)
-        for name in sort_unique(before.keys() + now.keys()):
+        for name in nethash.all_names(before, now):
             if in_project and exempt(name, ws, epics):
                 continue
             was, is_now = before.get(name), now.get(name)
@@ -261,7 +260,7 @@ def _compare_trees(trees, mask, ws, epics, moved):
             if in_project and eq(name, "keel.json") and was is None and _version_ack_only(tree.folder, tree.base):
                 continue
             how = "new since PASS" if was is None else "reverted since PASS" if is_now is None else "changed"
-            moved.append(_move(tree.name, name, how))
+            moved.append(move(tree.name, name, how))
 
 
 def compare(binding, project, phase, state):
@@ -276,32 +275,32 @@ def compare(binding, project, phase, state):
         folder = paths.phase_dir(project.slug, s(phase["id"]))
         config = paths.read_config(project.config)
         mask = config is None or paths.is_quarantined(config)
-        before = _stored(prop(binding, "folder"))
+        before = as_table(prop(binding, "folder"))
         now = folder_files(folder, ws)
-        for name in sort_by(before.keys()):
+        for name in nethash.in_order(before):
             if has(FOLDER_EXEMPT, name):
                 continue
             if name not in now:
-                moved.append(_move("phase folder", name, "removed"))
+                moved.append(move("phase folder", name, "removed"))
             elif not eq(now[name], before[name]):
-                moved.append(_move("phase folder", name, "changed"))
-        for name in sort_by(now.keys()):
+                moved.append(move("phase folder", name, "changed"))
+        for name in nethash.in_order(now):
             if name not in before and not has(FOLDER_EXEMPT, name) and match(FOLDER_ARTIFACT, name):
-                moved.append(_move("phase folder", name, "new"))
+                moved.append(move("phase folder", name, "new"))
         trees = [types.SimpleNamespace(name=s(prop(t, "name", "")),
                                        folder=_tree_folder(project.root, s(prop(t, "dir", ""))),
                                        base=s(prop(t, "base", "")), count=prop(t, "count", 0),
                                        digest=s(prop(t, "digest", "")), files=prop(t, "files"))
                  for t in lst(prop(binding, "trees"))]
         _compare_trees(trees, mask, ws, epics, moved)
-        before = _stored(prop(binding, "produced"))
-        now = _produced(folder, project.root, trees)
-        for name in sort_unique(before.keys() + now.keys()):
+        before = as_table(prop(binding, "produced"))
+        now = produced(folder, project.root, trees)
+        for name in nethash.all_names(before, now):
             if not eq(before.get(name), now.get(name)):
-                moved.append(_move("Produced", name, "changed"))
+                moved.append(move("Produced", name, "changed"))
         return moved, None, False
     except (Problem, PSError, OSError) as problem:
-        return [], _safe_text(str(problem), project), False
+        return [], safe_text(str(problem), project), False
 
 
 def say_status(project, phase, state):
@@ -326,7 +325,7 @@ def say_open_dispatches(project):
     root = join(paths.PROJECTS, project.slug, "phases")
     for name in sort_by(list_dir(root, lambda n: True, files=False)):
         folder = join(root, name, "dispatch")
-        for record in sort_by(list_dir(folder, lambda n: n.lower().endswith(".json"))):
+        for record in sort_by(list_dir(folder, lambda n: lower_local(n).endswith(".json"))):
             held = paths.read_config(join(folder, record))
             if held is None:
                 say("  WARNING: %s dispatch record '%s' could not be read, so a dispatch there may never have been closed."

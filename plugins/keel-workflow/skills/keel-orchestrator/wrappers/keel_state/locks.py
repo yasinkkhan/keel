@@ -10,7 +10,7 @@ import time
 
 from . import paths
 from .out import fail
-from .psrules import WINDOWS, leaf, path_key
+from .psrules import WINDOWS, leaf, path_key, read_bytes
 
 # The slowest measured hold of a project is over a second; the signal store is held across GitHub
 # calls of about a second each.
@@ -24,8 +24,7 @@ _written = []
 def content_sha(path):
     """The SHA-256 of a file, '' when it does not exist."""
     try:
-        with open(path, "rb") as handle:
-            return hashlib.sha256(handle.read()).hexdigest()
+        return hashlib.sha256(read_bytes(path)).hexdigest()
     except FileNotFoundError:
         return ""
 
@@ -34,7 +33,7 @@ def lock_name(target):
     return "Global\\keel-write-" + hashlib.sha256(path_key(target).encode("utf-8")).hexdigest()
 
 
-def _written_note():
+def written_note():
     if not _written:
         return "Nothing was written."
     return "This command had already written %s; nothing more was written." % ", ".join(_written)
@@ -97,11 +96,11 @@ def enter(target, what):
     if handle is None:
         fail(89, "The write lock for %s exists but this process may not open it; most likely another user or an "
                  "elevated session created it and is still running. %s Re-run the command when that session has "
-                 "finished." % (what, _written_note()))
+                 "finished." % (what, written_note()))
     if not _take(handle):
         _drop(handle, False)
         fail(89, "Another keel command is writing %s and did not finish within %d seconds. %s Re-run the command."
-                 % (what, WAIT_SECONDS, _written_note()))
+                 % (what, WAIT_SECONDS, written_note()))
     _held[name] = handle
 
 
@@ -128,9 +127,14 @@ def assert_unchanged(path):
     before = _read_shas.get(path_key(path))
     if before is not None and content_sha(path) != before:
         fail(89, "'%s' changed after this command read it, so writing now would erase another command's write. %s "
-                 "Re-run the command." % (leaf(path), _written_note()))
+                 "Re-run the command." % (leaf(path), written_note()))
+
+
+def wrote(path):
+    """Name a file as written, for a refusal that comes after it."""
+    _written.append(leaf(path))
 
 
 def note_written(path):
     note_read(path)
-    _written.append(leaf(path))
+    wrote(path)

@@ -6,14 +6,16 @@ preference and a need is a dependency: a held item is passed over wherever it st
 """
 import re
 import types
+from decimal import Decimal
 
 from . import needs, stamps
-from .out import say
+from .netdecimal import add, over, times
+from .out import fail, say
 from .plan_items import (find_node, find_phase, finished, goals, has_run_order, id_key, is_ws, nodes, order_value,
                          phase_kind, phases, run_key, run_order, stage, ws_finished)
 from .proc import git
 from .psjson import read_json
-from .psrules import PSError, Table, eq, exists, join, net, prop, s, sort_by
+from .psrules import PSError, Table, eq, exists, join, lower, net, prop, s, sort_by
 
 
 def open_replans(state):
@@ -65,6 +67,42 @@ def sequence(state):
     for place, item in enumerate(items, 1):
         item.pos = place
     return types.SimpleNamespace(items=items, unplaced=unplaced, pos=Table((i.id, i.pos) for i in items))
+
+
+def descendants(state, epic_id):
+    """The unfinished workstreams under an epic, nested epics included."""
+    out, queue, seen = [], [epic_id], Table()
+    while queue:
+        current = queue.pop(0)
+        if current in seen:
+            continue
+        seen[current] = True
+        for node in nodes(state):
+            if not eq(s(prop(node, "parent", "")), current):
+                continue
+            if eq(s(prop(node, "role", "")), "epic"):
+                queue.append(s(node["id"]))
+            elif is_ws(node) and not ws_finished(node):
+                out.append(node)
+    return out
+
+
+def between(low, high, count):
+    """Evenly spaced places between two, either of which may be the end of the order (None)."""
+    if low is None and high is None:
+        return [Decimal(i) for i in range(1, count + 1)]
+    if low is None:
+        low = add(high, count + 1, -1)
+    elif high is None:
+        high = add(low, count + 1)
+    out, gap = [low], add(high, low, -1)
+    for i in range(1, count + 1):
+        value = add(low, over(times(gap, i), count + 1))
+        if value <= out[-1] or value >= high:
+            fail(90, "There is no number left between these two places in the order: they have been split too many times. "
+                     "Number the whole order again with: order -Set <ids in order>. Nothing was written.")
+        out.append(value)
+    return out[1:]
 
 
 def _named(kind, item_id, obj):
@@ -250,7 +288,7 @@ def _dropped_keys(root):
             continue
         path, deleted, removed, added = None, False, {}, set()
         for text in answer.output + ["\x01END"]:
-            is_file_line = text.lower().startswith("diff --git ")
+            is_file_line = lower(text).startswith("diff --git ")
             if (is_file_line or text.startswith("\x01")) and path is not None:
                 if not deleted:
                     for key in _table_order(removed):
@@ -264,7 +302,7 @@ def _dropped_keys(root):
                 continue
             if path is None:
                 continue
-            if text.lower().startswith("deleted file mode"):
+            if lower(text).startswith("deleted file mode"):
                 deleted = True
             elif not text.startswith(("---", "+++")):
                 found = _KEY_LINE.match(text)
@@ -277,9 +315,9 @@ def _dropped_keys(root):
 
 def _dropped_item(state, path, key):
     """(the unfinished item whose file lost the key, its kind), else (None, '')."""
-    node = re.match(r"^progress/nodes/(W\d+)\.json$", path)
-    phase = re.match(r"^progress/phases/(W\d+\.\d+[a-z]?)/phase\.json$", path)
-    goal = re.match(r"^progress/goals/(G\d+)\.json$", path)
+    node = re.match(net(r"^progress/nodes/(W\d+)\.json$"), path)
+    phase = re.match(net(r"^progress/phases/(W\d+\.\d+[a-z]?)/phase\.json$"), path)
+    goal = re.match(net(r"^progress/goals/(G\d+)\.json$"), path)
     if node and key != "revisions":
         item = find_node(state, node.group(1))
         return (None, "") if item is None or ws_finished(item) else (item, "ws")

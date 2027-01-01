@@ -1,24 +1,16 @@
-"""The signal and item listings, and the previews of what 'signals-push' and 'signals-relink' would do."""
+"""The signal and item listings, where reports go, and the previews of a push and of a moved link."""
 import types
 
-from . import locks, outbound, paths, stamps, stores
+from . import outbound, paths, send_signal, stamps, stores, write_signal
 from .out import Stop, fail, line, say
 from .proc import blocked_message, find_gh, outward_blocked
 from .psjson import read_json
-from .psrules import (blank, by, eq, exists, has, join, lst, match, one_line, pad, prop, s, sort_by, sort_unique,
-                      split_lines, trim)
+from .psrules import (Obj, blank, by, eq, exists, has, join, lower, lst, match, one_line, pad, prop, s, sort_by,
+                      sort_unique, split_lines, trim)
 
 _SENT_NOTHING = " Nothing was written and nothing was sent."
 _GH_FOUND = ("gh WAS found and a destination WAS chosen - this refusal says nothing about either. Nothing was read and no "
              "signal record was written.")
-
-
-def _signal_path(signal_id):
-    return join(paths.SIGNALS, signal_id + ".json")
-
-
-def _is_signal_id(text):
-    return match(r"^S\d{4}$", text) is not None
 
 
 def _destination_or_fail(options):
@@ -60,9 +52,9 @@ def signals(options):
         fail(90, "-Kind '%s' is not valid. Expected one of: %s." % (options.Kind, ", ".join(stores.SIGNAL_KINDS)))
     only = "" if blank(options.Id) else options.Id
     if only:
-        if not _is_signal_id(only):
-            fail(90, "-Id '%s' is not a signal id. Expected S<nnnn>, e.g. S0007." % only)
-        if not exists(_signal_path(only)):
+        if not write_signal.is_id(only):
+            write_signal.not_an_id(only)
+        if not exists(write_signal.path_of(only)):
             fail(94, "Signal '%s' does not exist." % only)
     some = [x for x in stores.signals(options.Project, options.Kind) if not only or eq(x["id"], only)]
     still_open = [x for x in some if stores.is_open(x)]
@@ -198,9 +190,12 @@ def _print_item(item):
 
 # --------------------------------------------------- where reports go, and names --
 
-def signals_target(_options):
+def signals_target(options):
+    if options.given("Repo") or options.Clear:
+        write_signal.set_target(options)
+        return
     stored = outbound.stored_destination()
-    if stored == "":
+    if eq(stored, ""):
         say("No report destination is chosen. Signals stay on this machine until one is: keel-state.ps1 signals-target "
             "-Repo owner/name")
     elif outbound.is_repo(stored):
@@ -210,26 +205,36 @@ def signals_target(_options):
             "owner/name, or remove it with -Clear." % paths.SIGNALS_TARGET)
 
 
-def signals_name(_options):
-    """How a published report names each project this machine knows: by its code, or by name once allowed."""
+def _known_names():
+    """(every project this machine knows by any record of it, the entries of the code store)."""
     names = {}
     for folder in stores.project_folders():
         if stores.known_project(join(paths.PROJECTS, folder)) is not None:
-            names.setdefault(folder.lower(), folder)
+            names.setdefault(lower(folder), folder)
     for signal in stores.signals():
         name = s(prop(signal, "project", ""))
         if name:
-            names.setdefault(name.lower(), name)
+            names.setdefault(lower(name), name)
     outbound.enter_codes()
     entries = outbound.read_codes()
     outbound.leave_codes()
     for entry in entries:
-        names.setdefault(s(entry["project"]).lower(), s(entry["project"]))
+        names.setdefault(lower(s(entry["project"])), s(entry["project"]))
+    return list(names.values()), entries
+
+
+def signals_name(options):
+    """How a published report names each project this machine knows: by its code, or by name once allowed."""
+    write_signal.check_name_options(options)
+    names, entries = _known_names()
+    if options.given("Project"):
+        write_signal.set_name(options, names)
+        return
     say("How a published signal report names each project this machine knows: by its code, kept in the state home and made "
         "at the first push or preview that needs one, or by its name once allowed.")
     if not names:
         say("  No project is known on this machine yet.")
-    for name in sort_by(names.values()):
+    for name in sort_by(names):
         entry = outbound.find_code(entries, name)
         code, how = "none yet", "code"
         if entry is not None:
@@ -244,7 +249,7 @@ def signals_name(_options):
 # --------------------------------------------------------- the preview of a push --
 
 def signals_push(options):
-    """What a push would send: each open record with no issue, and each sighting not yet posted."""
+    """What a push sends: each open record with no issue, and each sighting not yet posted."""
     repo = _destination_or_fail(options)
     gh = _gh_or_fail("pass -Repo and push by hand.")
     clears = options.given("Clearance")
@@ -254,6 +259,8 @@ def signals_push(options):
     if clears and blank(options.Clearance):
         fail(95, "-Clearance needs the reason this signal's findings may be published, in the operator's words. Nothing was "
                  "sent and no record was written.")
+    if options.Apply:
+        write_signal.lock_store()
     pending = [x for x in stores.signals() if stores.is_open(x) and (prop(x, "issue") is None or _unposted(x))]
     if not blank(options.Id):
         pending = [_one_to_push(options.Id)]
@@ -261,6 +268,9 @@ def signals_push(options):
         say("Nothing to push - every open signal already has an issue, and no sighting is waiting to be sent.")
         return
     plan = [_texts(signal, repo) for signal in pending]
+    if options.Apply:
+        send_signal.push(options, gh, repo, plan)
+        return
     say("PREVIEW ONLY. %d signal(s) would become issues on %s. Re-run with -Apply to create them."
         % (sum(1 for p in plan if p.is_new), repo))
     comments = sum(len(p.comments) for p in plan)
@@ -274,7 +284,7 @@ def signals_push(options):
         signal_id = s(one.signal["id"])
         cleared = clears and eq(signal_id, options.Id)
         _print_texts(one, signal_id)
-        outbound.print_findings(signal_id, one.found, cleared, "-Apply sends nothing until it is cleared")
+        outbound.print_findings(signal_id, one.found, cleared, send_signal.HELD)
         if one.found and not cleared:
             held.append(signal_id)
     line()
@@ -290,14 +300,14 @@ def _unposted(signal):
 
 
 def _one_to_push(signal_id):
-    if not _is_signal_id(signal_id):
-        fail(90, "-Id '%s' is not a signal id. Expected S<nnnn>, e.g. S0007." % signal_id)
-    path = _signal_path(signal_id)
+    if not write_signal.is_id(signal_id):
+        write_signal.not_an_id(signal_id)
+    path = write_signal.path_of(signal_id)
     if not exists(path):
         fail(94, "Signal '%s' does not exist." % signal_id)
     signal = read_json(path)
     if signal is None:
-        fail(96, "Signal '%s' did not parse to an object. The file at '%s' is empty or truncated." % (signal_id, path))
+        write_signal.unreadable(signal_id, path)
     if not stores.is_open(signal):
         fail(90, "Signal '%s' is %s, not OPEN. Only an open signal is pushed." % (signal_id, s(signal["state"])))
     if prop(signal, "issue") is not None and not _unposted(signal):
@@ -325,7 +335,7 @@ def _print_texts(one, signal_id):
     line("--- %s ------------------------------------------------------------" % signal_id)
     if one.is_new:
         line("TITLE: " + one.title)
-        if blank(prop(one.signal, "title", "")):
+        if eq(trim(s(prop(one.signal, "title", ""))), ""):
             line("       (title taken from the detail's first sentence - the whole detail is in the body below)")
         line("BODY:")
         line(one.body)
@@ -341,7 +351,7 @@ def _print_texts(one, signal_id):
 # ------------------------------------------------------- the preview of a relink --
 
 def signals_relink(options):
-    """Whether each record's link can be moved to where its issue went, checked by title."""
+    """Move each record's link to where its issue went, checked by title; without -Apply, say what would move."""
     if options.Issue != 0:
         _attach(options)
         return
@@ -356,11 +366,11 @@ def signals_relink(options):
                  "they moved to with -Repo.%s" % (target, _SENT_NOTHING))
     named = [] if blank(options.Id) else [trim(part) for part in options.Id.split(",")]
     for one in named:
-        if not _is_signal_id(one):
+        if not write_signal.is_id(one):
             fail(90, "-Id '%s' is not a signal id. Expected S<nnnn>, e.g. S0007, or several separated by commas.%s"
                      % (one, _SENT_NOTHING))
     gh = _gh_or_fail("re-point the links from a shell where gh resolves.")
-    locks.enter(paths.SIGNALS, "the signal store")
+    write_signal.lock_store()
     some = sort_by([x for x in stores.signals() if prop(x, "issue") is not None
                     and outbound.same_repo(outbound.url_repo(s(prop(x, "issueUrl", ""))) or "", origin)], by("id"))
     for one in named:
@@ -374,9 +384,9 @@ def signals_relink(options):
     if blocked is not None:
         fail(90, blocked_message(blocked, ["gh issue view <n> --repo %s, once for each of %d record(s)"
                                            % (target, len(some))], _GH_FOUND))
-    counts = {"MATCH": 0, "MISMATCH": 0, "NOT READ": 0}
+    counts, written = {"MATCH": 0, "MISMATCH": 0, "NOT READ": 0}, 0
     for signal in some:
-        number = signal["issue"]
+        number, is_named = signal["issue"], has(named, signal["id"])
         read, title, why = outbound.read_issue(gh, target, number)
         if not read:
             status, note = "NOT READ", why
@@ -387,11 +397,19 @@ def signals_relink(options):
         counts[status] += 1
         line("%s  #%s  %s -> %s  %s%s%s" % (s(signal["id"]), s(number), s(prop(signal, "issueUrl", "")),
                                             outbound.issue_link(target, number), status, "  (%s)" % note if note else "",
-                                            "  [named]" if has(named, signal["id"]) else ""))
+                                            "  [named]" if is_named else ""))
+        if options.Apply and (status == "MATCH" or (status == "MISMATCH" and is_named)):
+            signal["issueUrl"] = outbound.issue_link(target, number)
+            write_signal.write_fields(write_signal.path_of(s(signal["id"])), signal, "issueUrl")
+            written += 1
     line()
-    say("PREVIEW ONLY. %d record(s) link to issues on %s: %d MATCH, %d MISMATCH, %d NOT READ on %s. Re-run with -Apply to "
-        "re-point the MATCH records. A MISMATCH record is re-pointed only when named with -Id; a NOT READ record never is."
-        % (len(some), origin, counts["MATCH"], counts["MISMATCH"], counts["NOT READ"], target))
+    summary = ("%d record(s) link to issues on %s: %d MATCH, %d MISMATCH, %d NOT READ on %s."
+               % (len(some), origin, counts["MATCH"], counts["MISMATCH"], counts["NOT READ"], target))
+    if options.Apply:
+        say("%s Re-pointed %d record(s) to %s; only issueUrl changed." % (summary, written, target))
+    else:
+        say("PREVIEW ONLY. %s Re-run with -Apply to re-point the MATCH records. A MISMATCH record is re-pointed only when named "
+            "with -Id; a NOT READ record never is." % summary)
     if counts["NOT READ"]:
         raise Stop(99)  # a read that did not complete is an outward act that did not complete
 
@@ -406,18 +424,18 @@ def _attach(options):
         fail(90, "-Issue must be a positive GitHub issue number, e.g. -Issue 12." + _SENT_NOTHING)
     if blank(signal_id):
         fail(90, "-Id is required for '%s'." % options.Command)
-    if not _is_signal_id(signal_id):
+    if not write_signal.is_id(signal_id):
         fail(90, "-Id '%s' is not one signal id. The attach form takes exactly one, e.g. -Id S0007.%s"
                  % (signal_id, _SENT_NOTHING))
     repo = _destination_or_fail(options)
     gh = _gh_or_fail("attach the issue from a shell where gh resolves.")
-    locks.enter(paths.SIGNALS, "the signal store")
-    path = _signal_path(signal_id)
+    write_signal.lock_store()
+    path = write_signal.path_of(signal_id)
     if not exists(path):
         fail(94, "Signal '%s' does not exist.%s" % (signal_id, _SENT_NOTHING))
     signal = read_json(path)
     if signal is None:
-        fail(96, "Signal '%s' did not parse to an object. The file at '%s' is empty or truncated." % (signal_id, path))
+        write_signal.unreadable(signal_id, path)
     if not stores.is_open(signal):
         fail(90, "Signal '%s' is %s, not OPEN. Only an open record is attached to an issue.%s"
                  % (signal_id, s(signal["state"]), _SENT_NOTHING))
@@ -434,14 +452,27 @@ def _attach(options):
     read, title, why = outbound.read_issue(gh, repo, number)
     if not read:
         fail(90, "Could not read issue #%d on %s: %s. Nothing was written." % (number, repo, why))
-    if s(prop(signal, "issueTitle", "")):
+    if not eq(s(prop(signal, "issueTitle", "")), ""):
         wanted = [outbound.published_title(signal)]
     else:  # pushed by either title builder, if it was pushed at all
         wanted = [outbound.old_issue_title(signal), outbound.issue_title(signal)]
-    if title in [one_line(text) for text in wanted]:
-        line("%s  attach #%d on %s  MATCH" % (signal_id, number, repo))
-        say("PREVIEW ONLY. Re-run with -Apply to attach issue #%d on %s to %s." % (number, repo, signal_id))
+    same = title in [one_line(text) for text in wanted]
+    line("%s  attach #%d on %s  %s" % (signal_id, number, repo,
+                                       "MATCH" if same else "MISMATCH  (title there: %s)" % title))
+    if not options.Apply:
+        if same:
+            say("PREVIEW ONLY. Re-run with -Apply to attach issue #%d on %s to %s." % (number, repo, signal_id))
+        else:
+            say("PREVIEW ONLY. The titles differ. Attach it only if this issue IS this record's report: re-run with -Apply "
+                "-Detail '<why it is this record's issue>'.")
         return
-    line("%s  attach #%d on %s  MISMATCH  (title there: %s)" % (signal_id, number, repo, title))
-    say("PREVIEW ONLY. The titles differ. Attach it only if this issue IS this record's report: re-run with -Apply -Detail "
-        "'<why it is this record's issue>'.")
+    if not same and blank(options.Detail):
+        fail(90, "The issue's title does not match signal '%s', so it is not attached without a reason: re-run with -Detail "
+                 "'<why it is this record's issue>', which is recorded on it. Nothing was written." % signal_id)
+    names = ["issue", "issueUrl", "issueTitle"]
+    signal["issue"], signal["issueUrl"], signal["issueTitle"] = number, outbound.issue_link(repo, number), title
+    if not same:
+        signal["attachReason"] = Obj([("at", stamps.now()), ("reason", trim(options.Detail))])
+        names.append("attachReason")
+    write_signal.write_fields(path, signal, *names)
+    say("Attached issue #%d on %s to %s: the record now holds its number, link and title." % (number, repo, signal_id))

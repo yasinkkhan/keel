@@ -13,8 +13,8 @@ from . import files, locks, paths, stamps
 from .out import err, fail, line, say
 from .proc import outward_blocked, run
 from .psjson import decode, parse, read_json, read_plain
-from .psrules import (Obj, PSError, WHITE, blank, eq, exists, is_file, join, match, net, one_line, prop, s, trim,
-                      truth, ucut, ulen)
+from .psrules import (WHITE, Obj, PSError, blank, caseless, content_bytes, delete_file, eq, exists, is_file, join,
+                      last_blank, lower, match, net, one_line, prop, s, starts, trim, truth, ucut, ulen)
 
 NO_DESTINATION = ("No report destination is chosen, so nothing was sent. Choose one with: keel-state.ps1 signals-target "
                   "-Repo owner/name (or pass -Repo owner/name on this call).")
@@ -60,7 +60,7 @@ def url_repo(link):
 
 
 def same_repo(a, b):
-    return not blank(a) and not blank(b) and trim(a).lower() == trim(b).lower()
+    return not blank(a) and not blank(b) and lower(trim(a)) == lower(trim(b))
 
 
 def issue_link(repo, number):
@@ -73,19 +73,21 @@ def derived_title(detail):
     """The detail's first sentence, cut to whole words."""
     first = re.split(r"\r?\n", trim(detail))[0]
     found = re.match(net(r"^(.*?[.!?])(?=\s|$)"), first)
-    first = one_line(found.group(1) if found else first) or "(no detail)"
+    first = one_line(found.group(1) if found else first)
+    if eq(first, ""):  # so is a text of characters that show nothing
+        first = "(no detail)"
     if ulen(first) <= TITLE_TEXT_MAX:
         return first
     room = TITLE_TEXT_MAX - 3
     cut = ucut(first, room)
-    if not first[len(cut):].startswith(" ") and cut.rfind(" ") > 0:
-        cut = cut[:cut.rfind(" ")]
+    if ucut(first, room + 1) != cut + " " and last_blank(cut) > 0:
+        cut = ucut(cut, last_blank(cut))
     return cut.rstrip(WHITE) + "..."
 
 
 def issue_title(signal):
     stored = trim(s(prop(signal, "title", "")))
-    return "[signal:%s] %s" % (s(signal["kind"]), stored or derived_title(s(signal["detail"])))
+    return "[signal:%s] %s" % (s(signal["kind"]), derived_title(s(signal["detail"])) if eq(stored, "") else stored)
 
 
 def old_issue_title(signal):
@@ -96,8 +98,8 @@ def old_issue_title(signal):
 
 def published_title(signal):
     """The title a record's issue was published with."""
-    return (s(prop(signal, "issueTitle", "")) or s(prop(prop(signal, "origin"), "issueTitle", ""))
-            or old_issue_title(signal))
+    titles = s(prop(signal, "issueTitle", "")), s(prop(prop(signal, "origin"), "issueTitle", ""))
+    return next((title for title in titles if not eq(title, "")), None) or old_issue_title(signal)
 
 
 def read_issue(gh, repo, number):
@@ -122,7 +124,7 @@ def read_issue(gh, repo, number):
 _MACHINE_CODE = re.compile(r"^m-[0-9a-f]{8}$")
 
 
-def _new_code(prefix):
+def new_code(prefix):
     return prefix + uuid.uuid4().hex[:8]
 
 
@@ -134,7 +136,14 @@ def machine_code_if_any():
     return text if _MACHINE_CODE.search(text) else "BAD"
 
 
-def machine_code():
+def bad_code_for_shared():
+    fail(96, "'%s' does not hold a machine code (m- and eight lowercase hex characters). In a project that shares its "
+             "progress this machine is named by that code, so it is not replaced on its own: deleting the file makes a new "
+             "code, and this machine is then a new machine in every such project, registered again there with 'join -As "
+             "<person id>'. Nothing was written." % paths.MACHINE_CODE)
+
+
+def machine_code(shared=False):
     """The code a published report names this machine by, made on first need.
 
     Made through a temporary file and a move that refuses a name that exists, so two first uses at
@@ -143,19 +152,21 @@ def machine_code():
     """
     if not is_file(paths.MACHINE_CODE):
         made = join(paths.HOME, "machine-code.%s.tmp" % uuid.uuid4().hex)
-        files.write_text(made, _new_code("m-"))
+        files.write_text(made, new_code("m-"))
         try:
-            _move_new(made, paths.MACHINE_CODE)
+            move_new(made, paths.MACHINE_CODE)
         except OSError:
-            _remove(made)
+            remove(made)
     code = machine_code_if_any()
     if code in (None, "BAD"):
+        if shared:
+            bad_code_for_shared()
         fail(96, "'%s' does not hold a machine code (m- and eight lowercase hex characters). Delete it and a new code is "
                  "made on the next push. Nothing was sent." % paths.MACHINE_CODE)
     return code
 
 
-def _move_new(source, target):
+def move_new(source, target):
     if os.name == "nt":
         os.rename(source, target)  # refuses a target that exists
     else:
@@ -163,10 +174,10 @@ def _move_new(source, target):
         os.unlink(source)
 
 
-def _remove(path):
+def remove(path):
     try:
         if exists(path):
-            os.remove(path)
+            delete_file(path)
     except OSError as problem:
         err("KEEL-STATE: could not remove temp file '%s' (%s). It is harmless; delete it by hand."
             % (path, problem.strerror))
@@ -224,22 +235,30 @@ def name_allowed(entry):
     return truth(prop(entry, "nameAllowed", False))
 
 
+def new_entry(entries, project):
+    taken = [s(prop(e, "code", "")) for e in entries]
+    code = new_code("proj-")
+    while code in taken:
+        code = new_code("proj-")
+    return Obj([("project", project), ("code", code), ("nameAllowed", False), ("allowedAt", None)])
+
+
+def write_codes(entries):
+    files.write_guarded_json(paths.PROJECT_CODES, Obj([("projects", entries)]))
+
+
 def public_name(project):
     """What a published line names a project by: its name once allowed, else its code."""
     if blank(project) or project == "?":
         return "?"
-    key = project.lower()
+    key = lower(project)
     if key not in _shown:
         enter_codes()
         entries = read_codes()
         entry = find_code(entries, project)
         if entry is None:
-            taken = [s(prop(e, "code", "")) for e in entries]
-            code = _new_code("proj-")
-            while code in taken:
-                code = _new_code("proj-")
-            entry = Obj([("project", project), ("code", code), ("nameAllowed", False), ("allowedAt", None)])
-            files.write_guarded_json(paths.PROJECT_CODES, Obj([("projects", entries + [entry])]))
+            entry = new_entry(entries, project)
+            write_codes(entries + [entry])
         leave_codes()
         _shown[key] = project if name_allowed(entry) else s(entry["code"])
     return _shown[key]
@@ -259,13 +278,12 @@ def _private_names():
     entries = []
     _list["missing"] = not is_file(paths.PRIVATE_NAMES)
     if not _list["missing"]:
-        with open(paths.PRIVATE_NAMES, "rb") as handle:
-            rows = re.split(r"\r\n|\n|\r", decode(handle.read()))
+        rows = re.split(r"\r\n|\n|\r", decode(content_bytes(paths.PRIVATE_NAMES)))
         for number, row in enumerate(rows, 1):
             text = trim(row)
-            if not text or text.startswith("#"):
+            if eq(text, "") or starts(text, "#"):
                 continue
-            word = text.startswith("word:")
+            word = starts(text, "word:")
             if word:
                 text = trim(text[5:])
             usable = text != "" and text.isascii() and '"' not in text
@@ -303,7 +321,7 @@ def findings(title, body, body_name, more=()):
         if pattern is None:
             places = ["every text, until that list line is rewritten"]
         else:
-            places = [place for place, text in parts if pattern.search(text)]
+            places = [place for place, text in parts if pattern.search(caseless(text))]
         if places:
             out.append(types.SimpleNamespace(category=category, line=number, places=places))
     return out
@@ -337,7 +355,7 @@ def _visibility(gh, repo):
         return "could not tell", "gh exited %d" % answer.code
     said = next((trim(text) for text in answer.output if not blank(text)), "")
     if said in ("PUBLIC", "PRIVATE"):
-        return said.lower(), ""
+        return lower(said), ""
     if re.search(r"^[A-Z]{1,20}$", said):
         return "could not tell", "GitHub answered " + said
     return "could not tell", "an answer that is neither PUBLIC nor PRIVATE"

@@ -12,7 +12,10 @@ if sys.version_info < (3, 9):
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from keel_state import watch  # noqa: E402
 from keel_state.cli import main  # noqa: E402
+from keel_state.options import typed_words  # noqa: E402
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    watch.start()
+    sys.exit(main(typed_words(sys.argv[1:], getattr(sys, "_xoptions", {}).get("keel_typed"))))

@@ -9,10 +9,11 @@ import types
 
 from .out import fail
 from .psjson import decode, read_json
-from .psrules import (WINDOWS, Obj, PSError, blank, env, eq, exists, full, is_file, join, leaf, lst, net, parent,
-                      prop, resolve, s)
+from .psrules import (WINDOWS, Obj, PSError, blank, env, env_folder, eq, exists, full, handed_on, here, is_file, join, leaf, lower, lst, match,
+                      parent, prop, read_bytes, resolve, s)
 
-USER_HOME = env("USERPROFILE") if WINDOWS else env("HOME")
+_HOME_VARIABLE = "USERPROFILE" if WINDOWS else "HOME"
+USER_HOME = env(_HOME_VARIABLE)
 HOME = join(USER_HOME, ".keel")
 PROJECTS = join(HOME, "projects")
 SIGNALS = join(HOME, "signals")
@@ -21,7 +22,7 @@ SIGNALS_TARGET = join(HOME, "signals-target.txt")
 MACHINE_CODE = join(HOME, "machine-code.txt")
 PROJECT_CODES = join(HOME, "project-codes.json")
 PRIVATE_NAMES = join(HOME, "private-names.txt")
-MACHINE_NAME = env("COMPUTERNAME") if WINDOWS else (os.uname().nodename if hasattr(os, "uname") else "")
+MACHINE_NAME = env("COMPUTERNAME", None) if WINDOWS else (os.uname().nodename if hasattr(os, "uname") else "")
 
 # The plugin's own folder: wrappers/keel_state is five levels down from it.
 _WRAPPERS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -31,12 +32,17 @@ PLUGIN = parent(parent(parent(_WRAPPERS)))
 shared_roots = {}
 
 
+def assert_home():
+    """Refuse a run whose environment names no user folder: the state home would land at the top of the drive."""
+    env_folder(_HOME_VARIABLE)
+
+
 def is_shared(slug):
-    return slug.lower() in shared_roots
+    return lower(slug) in shared_roots
 
 
 def shared_root(slug):
-    return shared_roots[slug.lower()]
+    return shared_roots[lower(slug)]
 
 
 def progress_dir(slug):
@@ -53,11 +59,10 @@ def worktree_main(folder):
     if not is_file(marker):
         return None
     try:
-        with open(marker, "rb") as handle:
-            lines = decode(handle.read())
-    except OSError:
+        lines = decode(read_bytes(marker))
+    except (PSError, OSError):
         return None
-    found = re.match(net(r"^gitdir:\s*(.+?)\s*$"), re.split(r"[\r\n]", lines, maxsplit=1)[0], re.IGNORECASE)
+    found = match(r"^gitdir:\s*(.+?)\s*$", re.split(r"[\r\n]", lines, maxsplit=1)[0])
     if not found:
         return None
     target = found.group(1)
@@ -73,11 +78,11 @@ def worktree_main(folder):
     return parent(common) or None
 
 
-def find_project(start):
-    """The project whose folder holds the given one, else None."""
+def folder_of(start):
+    """The folder a -Path names, or this one; refused when it is not there."""
     folder = start
     if blank(folder):
-        folder = os.getcwd()
+        folder = here()
     if re.match(r"^~($|[\\/])", folder):
         home = (env("HOMEDRIVE") + env("HOMEPATH") if WINDOWS else "") or USER_HOME
         folder = join(home, folder[2:]) if folder[2:] else home
@@ -85,7 +90,27 @@ def find_project(start):
             folder = start
     if not exists(folder):
         fail(90, "-Path '%s' does not exist." % folder)
-    folder = resolve(folder)
+    return resolve(folder)
+
+
+def stored(root, given=None):
+    """A folder as PowerShell writes it into the state, where one on a network share carries its provider's name.
+
+    One named by its whole path there is written as it was given, dots and separators included.
+    """
+    if WINDOWS and root.startswith("\\\\") and re.match(r"[\\/]{2}", given or ""):
+        root = given
+    return "Microsoft.PowerShell.Core\\FileSystem::" + root if WINDOWS and re.match(r"[\\/]{2}", root) else root
+
+
+def plain(root):
+    """A stored root as a path, without that name."""
+    return re.sub(r"^(?:Microsoft\.PowerShell\.Core\\)?FileSystem::", "", root, flags=re.IGNORECASE)
+
+
+def find_project(start):
+    """The project whose folder holds the given one, else None."""
+    folder = folder_of(start)
     while True:
         config = join(folder, "keel.json")
         if exists(config):
@@ -93,7 +118,7 @@ def find_project(start):
             slug = leaf(main if main is not None else folder)
             held = read_config(config)
             if held is not None and eq(s(prop(held, "progress", "")), "repo"):
-                shared_roots[slug.lower()] = folder
+                shared_roots[lower(slug)] = folder
             return types.SimpleNamespace(slug=slug, root=folder, config=config, worktree=main)
         above = parent(folder)
         if blank(above) or eq(above, folder):
@@ -105,7 +130,7 @@ def project_or_fail(start):
     project = find_project(start)
     if project is None:
         fail(91, "No keel project here. Walked up from '%s' and found no keel.json. Run 'init-project' in the project "
-                 "folder, or cd into one." % (start or os.getcwd()))
+                 "folder, or cd into one." % (start or here()))
     return project
 
 
@@ -127,11 +152,14 @@ def phase_dir(slug, phase_id):
 
 
 def read_config(path):
-    """keel.json, None when it is missing or not JSON."""
+    """keel.json, None when it is missing or not JSON. A list gives its one item, none for an empty one."""
     try:
-        return read_json(path)
+        config = read_json(path)
     except PSError:
         return None
+    while isinstance(config, list) and len(config) < 2:
+        config = handed_on(config)
+    return config
 
 
 def declared_repos(path):
@@ -141,10 +169,6 @@ def declared_repos(path):
     own properties; a list of one is its one item.
     """
     held = prop(read_config(path), "repos")
-    if held == []:
-        return Obj()
-    if isinstance(held, list) and len(held) == 1:
-        held = held[0]
     if isinstance(held, Obj):
         return held
     names = "Length" if isinstance(held, str) else ""
@@ -197,7 +221,7 @@ def keel_release():
     for place in places:
         held = read_config(place) if is_file(place) else None
         release = s(prop(held, "version", ""))
-        if not re.match(r"^\d+\.\d+\.\d+$", release):
+        if not re.match(r"^[0-9]+\.[0-9]+\.[0-9]+$", release):
             continue
         for entry in lst(prop(held, "plugins")):
             if s(prop(entry, "name", "")) == name and s(prop(entry, "version", "")) == version:

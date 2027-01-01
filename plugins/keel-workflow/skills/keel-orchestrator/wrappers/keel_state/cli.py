@@ -1,67 +1,59 @@
 """From a command line to a verb, and every way out: an exit code and one line."""
 import os
 
-from . import helptext, locks, outbound, verbs_plan, verbs_projects, verbs_signals, verbs_status
+from . import (helptext, locks, outbound, paths, send_signal, verbs_plan, verbs_projects, verbs_signals, verbs_status,
+               write_gate, write_item, write_phase, write_plan, write_project, write_signal)
 from .options import HelpAsked, read
 from .out import Stop, err, fail, flush
 from .proc import OutwardRefused
-from .psrules import PSError, blank, trim
+from .psrules import PSError, blank, eq, trim
 
-# Each verb built so far, with the options that make a call one that writes.
-READS = {
-    "resolve": (verbs_projects.resolve, ()),
-    "list": (verbs_projects.list_projects, ()),
-    "repos": (verbs_projects.repos, ()),
-    "status": (verbs_status.status, ()),
-    "tree": (verbs_plan.tree, ()),
-    "goal-coverage": (verbs_plan.goal_coverage, ()),
-    "order": (verbs_plan.show_order, ("Set", "Id", "Before", "After", "First", "Last")),
-    "signals": (verbs_signals.signals, ()),
-    "signals-target": (verbs_signals.signals_target, ("Repo", "Clear")),
-    "signals-name": (verbs_signals.signals_name, ("Project", "Allow", "Clear")),
-    "signals-push": (verbs_signals.signals_push, ("Apply",)),
-    "signals-relink": (verbs_signals.signals_relink, ("Apply",)),
-    "items": (verbs_signals.items, ()),
+VERBS = {
+    "init-project": write_project.init_project, "resolve": verbs_projects.resolve, "list": verbs_projects.list_projects,
+    "status": verbs_status.status, "ack-keel-version": write_project.ack_keel_version, "handoff": write_project.handoff,
+    "share-progress": write_project.share_progress, "join": write_project.join_project,
+    "conclude-project": write_project.conclude_project,
+    "add-repo": write_project.add_repo, "repos": verbs_projects.repos,
+    "add-goal": write_plan.add_goal, "set-goal-status": write_plan.set_goal_status, "revise-goal": write_plan.revise_goal,
+    "goal-coverage": verbs_plan.goal_coverage,
+    "add-epic": write_plan.add_epic, "revise-epic": write_plan.revise_epic, "add-workstream": write_plan.add_workstream,
+    "revise-workstream": write_plan.revise_workstream, "tree": verbs_plan.tree, "order": write_plan.order_verb,
+    "close": write_plan.close, "abandon": write_plan.abandon,
+    "add-phase": write_phase.add_phase, "revise-phase": write_phase.revise_phase, "hand-over": write_phase.hand_over,
+    "set-stage": write_phase.set_stage, "set-waiting": write_phase.set_waiting, "clear-waiting": write_phase.clear_waiting,
+    "new-iteration": write_phase.new_iteration, "lift-cap": write_phase.lift_cap,
+    "note-friction": write_phase.note_friction, "open-question": write_phase.open_question,
+    "record-verdict": write_gate.record_verdict, "dispatch-open": write_gate.dispatch_open,
+    "dispatch-close": write_gate.dispatch_close,
+    "signal": write_signal.signal, "judge-signal": write_signal.judge_signal, "signals": verbs_signals.signals,
+    "signals-target": verbs_signals.signals_target, "signals-name": verbs_signals.signals_name,
+    "signals-push": verbs_signals.signals_push, "signals-relink": verbs_signals.signals_relink,
+    "adopt-signal": send_signal.adopt_signal, "resolve-signal": send_signal.resolve_signal,
+    "send": write_item.send, "answer-item": write_item.answer_item, "items": verbs_signals.items,
 }
-
-# The verbs that write, still to come. The old tool runs them until then.
-WRITES = ("init-project ack-keel-version handoff share-progress join conclude-project add-repo add-goal set-goal-status "
-          "revise-goal add-epic add-workstream add-phase revise-epic revise-workstream revise-phase set-stage set-waiting "
-          "clear-waiting record-verdict new-iteration lift-cap note-friction open-question abandon hand-over close "
-          "dispatch-open dispatch-close signal adopt-signal judge-signal resolve-signal send answer-item").split()
-
-
-def _not_built(what):
-    fail(90, "%s is not built yet in this tool, so nothing was written. Use keel-state.ps1." % what)
 
 
 def run(options):
     if blank(options.Command):
         helptext.show()
         return
-    verb = options.Command.lower()
+    verb = next((known for known in VERBS if eq(known, options.Command)), options.Command)
     # Checked before any verb runs, so that no verb can refuse it after a write.
     if verb != "signals-target" and not blank(options.Repo) and not outbound.is_repo(trim(options.Repo)):
         fail(90, "-Repo '%s' is not owner/name (for example octo-org/keel-reports). Nothing was written and nothing was "
                  "sent." % options.Repo)
-    if verb in WRITES:
-        _not_built("'%s'" % verb)
-    if verb not in READS:
+    if verb not in VERBS:
         fail(90, "Unknown command '%s'. Run with no arguments for the verb list." % options.Command)
-    act, writing = READS[verb]
-    # An empty -Id, or a switch set to nothing, is none to the old tool; every other option here counts once it is given.
-    used = [name for name in writing if options.given(name) and getattr(options, name) is not False
-            and not (name == "Id" and options.Id == "")]
-    if used:
-        _not_built("'%s' with -%s" % (verb, used[0]))
-    act(options)
+    VERBS[verb](options)
 
 
 def main(argv):
     code = 0
     try:
         try:
-            run(read(argv))
+            options = read(argv)
+            paths.assert_home()
+            run(options)
         except HelpAsked:
             helptext.show()
         except (PSError, OutwardRefused, OSError) as problem:

@@ -1,6 +1,7 @@
 """Goals, nodes and phases: how each is found, what kind it is, and the line a phase prints as."""
 from decimal import Decimal, InvalidOperation
 
+from .netint import to_int
 from .paths import is_shared
 from .psrules import Obj, PSError, by, compare, eq, has, lst, match, pad, prop, s, ulen
 
@@ -12,6 +13,11 @@ ITERATION_CAP = 3
 def _rows(value):
     """A stored list's entries. One that is no object is read as an object with nothing in it, which it is to PowerShell."""
     return [row if isinstance(row, Obj) else Obj() for row in lst(value)]
+
+
+def add_row(state, name, row):
+    """Add an entry to a stored list, every other entry staying as it is written."""
+    state[name] = lst(state.raw(name)) + [row]
 
 
 def nodes(state):
@@ -46,7 +52,7 @@ def ws_of_phase(phase_id):
 
 def effective_cap(phase):
     """The iteration cap of one phase: the default plus every lift recorded on it."""
-    return ITERATION_CAP + sum(int(prop(lift, "rounds", 0)) for lift in lst(prop(phase, "capLifts")))
+    return ITERATION_CAP + sum(to_int(prop(lift, "rounds", 0)) for lift in lst(prop(phase, "capLifts")))
 
 
 def is_ws(node):
@@ -113,7 +119,7 @@ def order_value(item):
     between two neighbours.
     """
     value = prop(item, "order")
-    if value is None or s(value) == "":
+    if value is None or eq(s(value), ""):
         return None
     try:
         return Decimal(s(value))

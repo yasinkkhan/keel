@@ -1,19 +1,17 @@
 """'resolve', 'list' and 'repos': which project this is, which this machine knows, and its repos."""
-import os
-import re
 
 from . import paths, stores
 from .out import fail, line, say
 from .plan_items import phases
 from .proc import git
 from .psjson import dumps, quote, read_json
-from .psrules import Obj, PSError, blank, eq, exists, is_file, join, pad, prop, rooted, s, sort_by, trim, truth
+from .psrules import Obj, PSError, blank, eq, exists, here, is_file, join, pad, prop, rooted, s, sort_by, trim, truth
 
 
 def resolve(options):
     project = paths.find_project(options.Path)
     if project is None:
-        fail(91, "No keel project found by walking up from '%s'." % (options.Path or os.getcwd()))
+        fail(91, "No keel project found by walking up from '%s'." % (options.Path or here()))
     if options.Json:
         rows = [("slug", project.slug), ("root", project.root)]
         if project.worktree is not None:
@@ -23,11 +21,6 @@ def resolve(options):
     say("project '%s' at '%s'" % (project.slug, project.root))
     if project.worktree is not None:
         say(paths.worktree_line(project))
-
-
-def _folder(root):
-    """A stored root as a path: the PowerShell tool stores one on a network share after its provider's name."""
-    return re.sub(r"^(?:Microsoft\.PowerShell\.Core\\)?FileSystem::", "", root, flags=re.IGNORECASE)
 
 
 def _quarantine(root, missing):
@@ -61,7 +54,7 @@ def list_projects(options):
             continue
         state = Obj() if known.state is None else known.state
         root = s(prop(state, "root", ""))
-        at = _folder(root)
+        at = paths.plain(root)
         gone = blank(root) or not exists(at)
         total += 1
         missing += gone

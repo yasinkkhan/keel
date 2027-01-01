@@ -7,6 +7,8 @@ import os
 import re
 import sys
 
+from .psrules import net
+
 WINDOWS = os.name == "nt"
 EOL = "\r\n" if WINDOWS else "\n"
 
@@ -51,13 +53,16 @@ _pending = []
 
 
 def _write(stream, text):
-    if stream.isatty():
-        stream.write(text.replace("\r\n", "\n"))
+    try:
+        if stream.isatty():
+            stream.write(text.replace("\r\n", "\n"))
+            stream.flush()
+            return
         stream.flush()
-        return
-    stream.flush()
-    stream.buffer.write(encode(text))
-    stream.buffer.flush()
+        stream.buffer.write(encode(text))
+        stream.buffer.flush()
+    except OSError:  # whoever was reading has gone; what the command did stands, and so does its exit code
+        os.dup2(os.open(os.devnull, os.O_WRONLY), stream.fileno())
 
 
 def flush():
@@ -118,7 +123,7 @@ def say(message, act=False, kind="", more=False):
     line("KEEL: " + message)
 
 
-_IDS = re.compile(r"(?<![A-Za-z0-9])(?:G\d+|E\d+|W\d+(?:\.\d+[a-z]?)?|S\d{4}|I\d{4})(?![A-Za-z0-9])")
+_IDS = re.compile(net(r"(?<![A-Za-z0-9])(?:G\d+|E\d+|W\d+(?:\.\d+[a-z]?)?|S\d{4}|I\d{4})(?![A-Za-z0-9])"))
 
 
 def plan_ids(text):

@@ -1,12 +1,11 @@
 """The stores this machine keeps for every project: signals, items, and which projects it knows."""
 import os
-import re
 import types
 
 from . import paths, stamps
 from .out import fail
 from .psjson import read_json
-from .psrules import Obj, PSError, by, eq, exists, join, list_dir, lst, prop, s, sort_by
+from .psrules import Obj, PSError, by, eq, exists, join, list_dir, lower, lst, match, prop, s, sort_by
 
 SIGNAL_KINDS = ("unsafe", "refusal", "wrong-doc", "gap", "friction")
 
@@ -22,7 +21,7 @@ def _read_or_none(path):
 
 def signals(slug="", kind=""):
     out = []
-    for name in list_dir(paths.SIGNALS, lambda n: re.match(r"^S.*\.json\Z", n, re.IGNORECASE)):
+    for name in list_dir(paths.SIGNALS, lambda n: match(r"^S.*\.json\Z", n)):
         try:
             signal = read_json(join(paths.SIGNALS, name))
         except PSError:
@@ -72,7 +71,7 @@ def signal_review_state(signal, today):
 
 def items():
     out = []
-    for name in list_dir(paths.ITEMS, lambda n: re.match(r"^I\d{4}\.json\Z", n, re.IGNORECASE)):
+    for name in list_dir(paths.ITEMS, lambda n: match(r"^I\d{4}\.json\Z", n)):
         item = _read_or_none(join(paths.ITEMS, name))
         if item is not None:
             out.append(item)
@@ -109,7 +108,7 @@ def known_project(folder):
     path = join(folder, "state.json")
     if exists(path):
         return types.SimpleNamespace(shared=False, state=read_json(path))
-    copies = [join(folder, name) for name in list_dir(folder, lambda n: n.lower().startswith("state.json.shared-"))]
+    copies = [join(folder, name) for name in list_dir(folder, lambda n: lower(n).startswith("state.json.shared-"))]
     if not copies:
         return None
     state = _read_or_none(sort_by(copies, _written)[-1])

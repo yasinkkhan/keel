@@ -8,7 +8,8 @@ import re
 from decimal import Decimal
 
 from . import netjson
-from .psrules import WINDOWS, Obj, PSError, s
+from .netdecimal import fitted, to_double
+from .psrules import RESERVED, WINDOWS, Moment, Obj, PSError, content_bytes, lower, round_trip, s
 
 
 class _Unlike(ValueError):
@@ -18,26 +19,28 @@ class _Unlike(ValueError):
 def _number(text):
     # A plain decimal keeps its digits (2.50 stays 2.50); one with an exponent is a double.
     if "e" in text or "E" in text:
-        value = float(text)
+        value = to_double(text)
         if value in (float("inf"), float("-inf")):
             raise _Unlike()
         return value
-    value = Decimal(text)
+    value = fitted(Decimal(text))
+    if value is None:
+        return to_double(text)
     return value if value else abs(value)  # -0.0 is stored as 0.0
 
 
 def _integer(text):
     value = int(text)
     if abs(value) >= 1 << 96:
-        return float(text)
+        return to_double(text)
     return value
 
 
 def _pairs(pairs):
     seen = set()
     for name, _ in pairs:
-        low = name.lower()
-        if low in seen or name == "":
+        low = lower(name)
+        if low in seen or name in ("", "__type") or low in RESERVED:
             raise _Unlike()
         seen.add(low)
     return Obj(pairs)
@@ -59,14 +62,16 @@ def _objects(value):
         return value
     out = Obj()
     for name, held in value.items():
-        if out.has(name):
-            first = [known for known in out.names() if known.lower() == name.lower()][0]
+        if out.has(name) or lower(name) == "pstypenames":  # which each object has from the start
+            first = ([known for known in out.names() if lower(known) == lower(name)] or ["pstypenames"])[0]
             raise PSError("Cannot convert the JSON string because a dictionary that was converted from the string "
                           "contains the duplicated keys '%s' and '%s'." % (first, name))
         held = _objects(held)
         if name == "":
             raise PSError('Cannot process argument because the value of argument "name" is not valid. Change the value of '
                           'the "name" argument and run the operation again.')
+        if lower(name) in RESERVED:
+            raise PSError('The member name "%s" is reserved.' % name)
         out[name] = held
     return out
 
@@ -77,8 +82,8 @@ def parse(text):
     if plain == "":
         return None
     try:
-        # Half of a two-part character is replaced by the .NET reader and kept by Python's.
-        if not re.search(r"\\u[dD][89a-fA-F]", plain):
+        # Half of a two-part character is replaced by the .NET reader and kept by Python's, and a time is a time there.
+        if not re.search(r'\\u[dD][89a-fA-F]|"\\/Date\(', plain):
             value, end = _decoder.raw_decode(plain)
             if end == len(plain):
                 return value
@@ -94,19 +99,28 @@ _MARKS = ((b"\xef\xbb\xbf", "utf-8"), (b"\xff\xfe\x00\x00", "utf-32-le"), (b"\x0
           (b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be"))
 
 
+# Two bytes that can start no character: .NET replaces them by one mark, Python by two.
+_PAIR = re.compile(b"\xe0[\x80-\x9f]|\xed[\xa0-\xbf]|\xf0[\x80-\x8f]|\xf4[\x90-\xbf]")
+
+
+def from_utf8(data):
+    """[System.Text.UTF8Encoding]::GetString: a mark at the start is a character here."""
+    return _PAIR.sub(b"\xff", data).decode("utf-8", "replace")
+
+
 def decode(data, unmarked="utf-8"):
     """A file's bytes as text: by the mark it starts with, which PowerShell's own '>' writes, else as named."""
     for mark, name in _MARKS:
         if data.startswith(mark):
-            return data[len(mark):].decode(name, "replace")
-    return data.decode(unmarked, "replace")
+            data, unmarked = data[len(mark):], name
+            break
+    return from_utf8(data) if unmarked == "utf-8" else data.decode(unmarked, "replace")
 
 
 def read_text(path):
     """A file's text as Get-Content -Raw -Encoding UTF8 gives it."""
     try:
-        with open(path, "rb") as handle:
-            data = handle.read()
+        data = content_bytes(path)
     except OSError as err:
         raise PSError("Could not read '%s': %s" % (path, err.strerror)) from None
     return decode(data)
@@ -116,9 +130,8 @@ def read_plain(path):
     """A file's text as Get-Content -Raw gives it with no encoding named: by its mark, else in the
     machine's own code page. None when it is empty or cannot be read."""
     try:
-        with open(path, "rb") as handle:
-            data = handle.read()
-    except OSError:
+        data = content_bytes(path)
+    except (PSError, OSError):
         return None
     return decode(data, "mbcs" if WINDOWS else "utf-8") if data else None
 
@@ -144,13 +157,12 @@ def _scalar(value):
         return "true"
     if value is False:
         return "false"
+    if isinstance(value, Moment):
+        return '"\\/Date(%d)\\/"' % value.ms
     if isinstance(value, str):
         return quote(value)
     if isinstance(value, float):
-        text = repr(value)
-        if text.endswith(".0"):
-            text = text[:-2]
-        return s(value) if "e" in text else text
+        return round_trip(value)
     return s(value)
 
 

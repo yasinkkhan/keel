@@ -2,28 +2,9 @@
 from . import needs, order, paths, stamps
 from .merge import problems
 from .out import line, say
-from .plan_items import (finished, goals, is_ws, line_extras, nodes, phase_kind, phases, run_order, stage, ws_claims,
-                         ws_finished, ws_kind)
-from .psrules import Table, eq, has, lst, pad, prop, s, sort_by, ucut, ulen
+from .plan_items import (finished, goals, line_extras, nodes, phase_kind, phases, run_order, stage, ws_claims, ws_kind)
+from .psrules import eq, has, lst, pad, prop, s, sort_by, ucut, ulen
 from .state import read_state
-
-
-def _descendants(state, epic_id):
-    """The unfinished workstreams under an epic, nested epics included."""
-    out, queue, seen = [], [epic_id], Table()
-    while queue:
-        current = queue.pop(0)
-        if current in seen:
-            continue
-        seen[current] = True
-        for node in nodes(state):
-            if not eq(s(prop(node, "parent", "")), current):
-                continue
-            if eq(s(prop(node, "role", "")), "epic"):
-                queue.append(s(node["id"]))
-            elif is_ws(node) and not ws_finished(node):
-                out.append(node)
-    return out
 
 
 def tree(options):
@@ -69,7 +50,7 @@ def _show(state, slug, places, parent_id, depth):
         if is_workstream and eq(closed, "ABANDONED"):
             line("%s     abandoned: %s" % (indent, s(prop(node, "abandonedReason", ""))))
         if eq(role, "epic"):
-            held = [places[s(n["id"])] for n in _descendants(state, node_id) if s(n["id"]) in places]
+            held = [places[s(n["id"])] for n in order.descendants(state, node_id) if s(n["id"]) in places]
             line("%s     groups: %s%s" % (indent, s(prop(node, "groups", "")),
                                           "   order: from #%d" % min(held) if held else ""))
             _show(state, slug, places, node_id, depth + 1)

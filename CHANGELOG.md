@@ -4,6 +4,93 @@ All notable changes to the keel marketplace. Versions are per plugin; the market
 at the top of each entry is the one in `.claude-plugin/marketplace.json`. Each entry says what
 changed and why.
 
+## marketplace 0.109.0 - 2027-01-01
+
+- **`keel-workflow` 0.97.0: the writing half of the second state tool, written in Python. Nothing uses it yet.**
+  The package `keel-orchestrator/wrappers/keel_state/` now has every verb `keel-state.ps1` has. The PowerShell tool
+  is unchanged and stays the tool every skill and hook calls; the change over to the new one is a later release.
+  - **Either tool can go on where the other stopped.** The new one stores the same bytes: the same key order,
+    indentation, line endings and closing newline, the same escaped characters, the same forms of a time, the same
+    file names in a shared project. It takes the same lock, by the same name, and refuses with the same exit 89 when
+    a file moved between its reading and its writing, so the two can run at the same moment on one project. Windows itself
+    is asked how to fold a letter, whether two words are equal and what a folder's short name such as `MYPROJ~1` stands
+    for, since Python's own answer differs and a lock named after such a folder would be another lock.
+  - **Every outward act goes through one place.** The package starts a program in one function alone, and that
+    function refuses a call that would reach GitHub while `KEEL_OUTWARD` is `block`.
+  - **`keel_state/forward.ps1` is to stand at the PowerShell tool's own path later. Do not use it yet.** It
+    finds the package in its own folder or in the `keel_state` folder beside it, refuses PowerShell 7 with the same words
+    and exit 90, and names its own process to the tool, which ends when that process is killed: Windows would leave it running, with its lock held.
+    Typed inside a PowerShell session it reads `-Reopen:$true` and `-RunOrder 1kb` as the PowerShell tool does, and
+    refuses a list such as `-Text a,b`, where PowerShell refuses the line; the exit code is then 1. A text in quotes that
+    starts with a dash, such as `-Text '--'`, is taken as the text. A command line longer than Windows allows, about
+    32,700 characters, in which a quotation mark counts twice, is refused with exit 90, as is a text that
+    holds a NUL character; typed in such a session the PowerShell tool takes both. With `2>&1` such a
+    session wraps the tool's error text in its own, as it does for any program.
+    It has faults, and it is rewritten before anything uses it. These are known, and there may be more:
+    1. Called from a function or a script that has a `$LASTEXITCODE` of its own, it ends with exit 0 for a command the
+       tool refused when that variable is 0, and refuses a good command when it is empty or another number.
+    2. A text that ends in a backslash and a line feed is stored with the backslash twice, and nothing is said.
+    3. The word `--%` alone is dropped by PowerShell. Most such commands are then refused. Some are not: they answer
+       as if they had stored the text, or store the next option's value in its place, as
+       `revise-phase -Scope '--%' -Due <date>` does.
+    4. Output captured in a session, `$o = & <path> tree`, loses the letters the console's code page does not have.
+       What is stored is right.
+    5. After `| Select-Object -First 1` the exit code is -1, also for a command that was stored.
+  - **With no `USERPROFILE` the new tool refuses every command, as the PowerShell one does.** It would otherwise keep a
+    project's progress in a folder at the top of the drive. A `USERPROFILE` on a drive that is not there is refused too.
+  - **A file another program is writing at that moment is refused, as the PowerShell tool refuses it**, in the same words.
+    Python would read it half written, or write into it.
+  - **Files that Windows treats apart are handled as the PowerShell tool handles them.** A file named after a device, such
+    as `aux.txt`, is not handed to git, which cannot read it, so the fingerprint at the verify gate is still taken. A file
+    marked read-only that a command deletes is deleted.
+  - **`scripts/compare-state-tools.py` compares writing too.** A writing case, in `scripts/compare_state_writes.py`, is a
+    sequence of commands that each tool runs on its own copy of a scratch home and project. After each command the
+    script compares the exit code, both outputs, every stored file and what a stand-in for gh was sent. A time or an id
+    made in the run is replaced by which command made it and in which form, so a wrong form still shows. A case in
+    which the PowerShell tool refuses every command is reported, since two tools that refuse alike agree on nothing
+    that is written. `--trace` writes down what each command answered. `--self-test` plants a fault for each group
+    of writing verbs. The case for a file name of more than 255 characters in an act log now sits where a wrong count
+    shows.
+  - **Known limits.** Those of 0.96.0 stand, save that a stored time with a small `t` or `z` is now read as the PowerShell
+    tool reads it, and the one on damaged stored data covers writing too: where a stored value
+    has a shape no command stores, such as a list inside the list of goals, a write may store something else than the
+    PowerShell tool's does, or be refused where that one goes on. For a project on a network share, `\\server\share\project`, these answers
+    differ too. None is met on a drive letter:
+    1. `status` counts the commits not yet pushed; the PowerShell tool says nothing of them.
+    2. `status` names a handoff by its path within the project; the PowerShell tool gives its whole path.
+    3. A relative path under `Produced:` in an act log is watched for a change after the verify gate; the PowerShell tool
+       leaves it out, so the number of paths it counts as moved can be lower.
+    4. `-Path` with full stops in the path, such as `\\server\share\project\.` or `\\server\share\a\..\project`, finds the
+       project under its own name and folder; the PowerShell tool keeps the stops, and takes those at the end for the name.
+       `-Path \\server\share\project\..` names the folder above and exits 91, no project found; the PowerShell tool finds
+       the project.
+    5. `resolve -Path` with a `/` at the end prints the folder with a `\` at its end; the PowerShell tool prints the `/`.
+    6. `resolve -Path \` from a folder on a share exits 91, no project found; the PowerShell tool exits 90, no such path.
+    7. Every verb that writes works there but `share-progress`, which both tools refuse. In a project that keeps its
+       state on the machine, the PowerShell tool ends with an error on `handoff`, `add-repo` and `ack-keel-version`,
+       and at the verify gate and `dispatch-open` says that it could not read what the project's files hold. In a
+       project that shares its progress it refuses every command that reads the progress; `resolve`, `repos`, `list`,
+       `items`, `signals`, `signals-name` and `init-project` answer, and `add-repo` ends with an error.
+
+    `init-project` there stores the folder as the PowerShell tool does, with `Microsoft.PowerShell.Core\FileSystem::`
+    before it, and prints it without.
+
+    Both tools take two texts for the same when Windows does: `Strasse` and `Straße`, or an accented letter written as
+    one character and as two. An edit that changes no more than that is not stored, or is refused as no change. In a
+    project that shares its progress `set-waiting` does so for the case of letters too. In each case but the refusals the
+    answer still names the new text.
+    Dates are read and written in the ordinary calendar whatever region Windows is set to. The PowerShell tool follows the
+    region: with a Thai one a phase due next month shows as overdue and a new project's date is stored as the year 2569, and
+    with a Saudi one the same due date is refused. Where the language of Windows is Turkish or Azerbaijani, a text check that
+    ignores letter case may also treat an `i` differently.
+
+    Two things the PowerShell tool does not do the same way twice, so this one cannot match it. Of a file renamed in letter
+    case alone between two readings, one of the two names is told; in a project that shares its progress which one can
+    change from run to run. And a `COMPUTERNAME` that is set and empty is stored as nothing or as an empty text.
+
+    An empty line in an error gh prints shows as `System.Management.Automation.RemoteException` in the PowerShell tool
+    and as an empty line in this one.
+
 ## marketplace 0.108.0 - 2026-12-29
 
 - **`keel-workflow` 0.96.0: the reading half of a second state tool, written in Python. Nothing uses it yet.**

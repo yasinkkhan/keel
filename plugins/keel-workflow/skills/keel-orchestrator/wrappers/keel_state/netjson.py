@@ -8,9 +8,12 @@ import math
 import re
 from decimal import Decimal
 
-from .psrules import WHITE, net, trim
+from .netdecimal import fitted, to_double
+from .psrules import WHITE, Moment, net, trim
 
 _ESCAPES = {"b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", '"': '"', "'": "'", "/": "/"}
+_TIME = re.compile(r'"\\/Date\((-?[0-9]+)(?:[a-zA-Z]|[+-][0-9]{4})?\)\\/"')
+_FIRST_MS, _LAST_MS = -62135596800000, 253402300799999
 _OBJECT = "Invalid object passed in, ':' or '}' expected."
 
 
@@ -29,11 +32,13 @@ def number(text):
             if abs(value) < 1 << 96:
                 if value == value.to_integral_value() and "." not in text:
                     return int(value)
-                return value if value else abs(value)
+                value = fitted(value)
+                if value is not None:
+                    return value if value else abs(value)
     if text in ("NaN", "Infinity", "-Infinity"):
         return float(text)
     if re.match(r"^[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?\Z", text):
-        value = float(text)
+        value = to_double(text)
         if not math.isinf(value):
             return value
     return None
@@ -75,7 +80,7 @@ class Reader:
         if char == "[":
             return self._array()
         if char in "\"'":
-            return self._string()
+            return self._time() or self._string()
         word = self._word()
         if word in ("null", "true", "false"):
             return {"null": None, "true": True, "false": False}[word]
@@ -84,7 +89,30 @@ class Reader:
             raise Refused("Invalid JSON primitive: %s." % word)
         return value
 
+    def _time(self):
+        """A time as PowerShell stores one, None for any other text."""
+        found = _TIME.match(self.text, self.at)
+        if found is None or not -(1 << 63) <= int(found.group(1)) < 1 << 63:
+            return None
+        ms = int(found.group(1))
+        if not _FIRST_MS <= ms <= _LAST_MS:
+            raise Refused("Ticks must be between DateTime.MinValue.Ticks and DateTime.MaxValue.Ticks.\r\nParameter name: ticks")
+        self.at = found.end()
+        return Moment(ms)
+
     def _object(self):
+        out = self._members()
+        # .NET keeps this name for itself, and takes it out unless it is null.
+        kind = out.get("__type")
+        if isinstance(kind, dict):
+            raise Refused("No parameterless constructor defined for type of 'System.String'.")
+        if isinstance(kind, list):
+            raise Refused("Type 'System.String' is not supported for deserialization of an array.")
+        if kind is not None:
+            del out["__type"]
+        return out
+
+    def _members(self):
         self._next()
         out = None
         while True:

@@ -11,7 +11,7 @@ import types
 from . import shared
 from .out import report, say
 from .proc import blocked_message, git, outward_blocked
-from .psrules import blank, eq, match, net, prop, s, trim, truth
+from .psrules import blank, eq, lower, match, net, prop, s, trim, truth
 
 PATCH_RULE = "progress/**/*.patch -text"
 
@@ -45,7 +45,7 @@ def read_unpushed(project, config, is_shared):
     if len(found) < 2:
         return out
     local, ref = found[0], found[1]
-    if not ref.lower().startswith("refs/heads/"):
+    if not lower(ref).startswith("refs/heads/"):
         if is_shared and _has_origin(root):
             out.not_checked = "a detached HEAD has no branch to compare"
         return out
@@ -85,7 +85,7 @@ def read_unpushed(project, config, is_shared):
 
 def _number(text):
     text = trim(text)
-    return int(text) if re.match(r"^[+-]?\d+$", text) else 0
+    return int(text) if re.match(r"^[+-]?[0-9]+$", text) else 0
 
 
 def _compare(root, branch, remote, is_shared, out):

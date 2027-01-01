@@ -6,7 +6,7 @@ in a clash are kept, because 'status' never names one of them as next.
 """
 import types
 
-from . import needs, shared
+from . import needs, nethash, shared
 from .order import open_replans, sequence
 from .plan_items import (find_node, finished, format_order, goals, has_run_order, id_key, is_ws, is_ws_id, nodes, phases,
                          run_order, stage, ws_finished, ws_of_phase)
@@ -28,7 +28,7 @@ def _run_order_clashes(state, out):
         if not has_run_order(phase) or eq(stage(phase), "handed-over"):
             continue
         groups.setdefault("%s|%s" % (s(phase["ws"]), s(run_order(phase))), []).append(phase)
-    for key in sort_by(groups):
+    for key in nethash.in_order(groups):
         same = sort_by(groups[key], id_key)
         if len(same) < 2:
             continue
@@ -125,7 +125,7 @@ def _order_clashes(state, out):
 
 def _two_replans(state, out):
     held = open_replans(state)
-    for ws in sort_by(held):
+    for ws in nethash.in_order(held):
         ids = [s(p["id"]) for p in held[ws]]
         if len(ids) == 2:
             out.lines.append("%s and %s are both open re-plans of %s, so %s, the later, is not named as next. Abandon one, "
@@ -182,7 +182,7 @@ def _machines_twice(slug, out):
     for person in shared.people(slug):
         for machine in shared.machines(person):
             names.setdefault(s(machine), []).append(person)
-    for machine in sort_by(names):
+    for machine in nethash.in_order(names):
         if len(names[machine]) < 2:
             continue
         who = " and ".join("%s (%s)" % (s(prop(p, "id", "?")), s(prop(p, "name", "?"))) for p in names[machine])

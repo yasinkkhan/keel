@@ -4,17 +4,16 @@ Stamps are compared as instants: a stamp in UTC and an older bare local one do n
 Staleness is worked out on each read and never stored.
 """
 import os
-import re
 import types
 
 from . import shared, stamps
 from .out import say
 from .paths import handoff_dir, is_shared, read_config
 from .psjson import read_plain
-from .psrules import blank, exists, full, join, list_dir, net, prop, s, sort_by
+from .psrules import blank, exists, full, join, list_dir, lower, match, prop, s, sort_by, starts
 
-_STAMP = re.compile(net(r"^State revision:[ \t]*(\S+)[ \t\r]*$"), re.IGNORECASE | re.MULTILINE)
-_AUTHOR = re.compile(r"^Author:[ \t]*(.*?)[ \t]*\((p-[0-9a-f]{4})\)[ \t\r]*$", re.IGNORECASE | re.MULTILINE)
+_STAMP = r"(?m)^State revision:[ \t]*(\S+)[ \t\r]*$"
+_AUTHOR = r"(?m)^Author:[ \t]*(.*?)[ \t]*\((p-[0-9a-f]{4})\)[ \t\r]*$"
 
 
 def _written(path):
@@ -26,22 +25,22 @@ def _written(path):
 
 def _read(folder):
     """Each file with a readable stamp, in the order written. A note written by hand has none."""
-    paths = [full(join(folder, name)) for name in list_dir(folder, lambda n: n.lower().endswith(".md"))]
+    paths = [full(join(folder, name)) for name in list_dir(folder, lambda n: lower(n).endswith(".md"))]
     for path in sort_by(paths, _written):
         text = read_plain(path)
         if text is None or blank(text):
             continue
-        found = _STAMP.search(text)
+        found = match(_STAMP, text)
         when = stamps.instant(found.group(1)) if found else None
         if when is None:
             continue
-        author = _AUTHOR.search(text)
-        name, person = author.groups() if author else ("", "")
+        author = match(_AUTHOR, text)
+        name, person = (author.group(1), author.group(2)) if author else ("", "")
         yield types.SimpleNamespace(path=path, stamp=found.group(1), when=when, name=name, person=person)
 
 
 def _shown(path, root):
-    return path[len(root):].lstrip("\\/") if path.startswith(root) else path
+    return path[len(root):].lstrip("\\/") if starts(path, root) else path
 
 
 def _say_stale(entry, live):
@@ -84,7 +83,7 @@ def _say_shared(project, state, folder):
     if best is None:
         return
     rows = [("handoff", best)]
-    if mine is not None and mine.path.lower() != best.path.lower():
+    if mine is not None and lower(mine.path) != lower(best.path):
         rows.append(("your last handoff", mine))
     for label, entry in rows:
         stale = live is not None and live > entry.when

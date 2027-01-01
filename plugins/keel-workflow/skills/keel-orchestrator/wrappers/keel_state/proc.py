@@ -10,9 +10,11 @@ import os
 import re
 import subprocess
 
+from .files import utf8
 from .out import err, flush
 from .paths import HOME
-from .psrules import SEP, WINDOWS, blank, env, eq, full, is_file, join, trim
+from .psjson import from_utf8
+from .psrules import SEP, WINDOWS, PSError, blank, env, env_folder, eq, full, is_file, join, trim
 
 NO_WINDOW_INPUT = subprocess.DEVNULL
 _REMOTE_GIT = {"ls-remote", "push", "fetch", "pull", "clone", "submodule", "remote-https", "send-pack"}
@@ -76,7 +78,7 @@ def find(name):
         return name if is_file(name) else None
     endings = [""]
     if WINDOWS:
-        endings = [e for e in env("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";") if e]
+        endings = [e for e in env("PATHEXT").split(";") if e]
         if os.path.splitext(name)[1]:
             endings.insert(0, "")
     for folder in env("PATH").split(os.pathsep):
@@ -95,15 +97,14 @@ def find_gh():
     found = find("gh")
     if found or not WINDOWS:
         return found
-    for base, rest in (("ProgramFiles", "GitHub CLI\\gh.exe"), ("ProgramFiles(x86)", "GitHub CLI\\gh.exe"),
-                       ("LOCALAPPDATA", "Programs\\GitHub CLI\\gh.exe")):
-        if env(base) and is_file(join(env(base), rest)):
-            return join(env(base), rest)
-    return None
+    places = [join(env_folder(base), rest) for base, rest in (
+        ("ProgramFiles", "GitHub CLI\\gh.exe"), ("ProgramFiles(x86)", "GitHub CLI\\gh.exe"),
+        ("LOCALAPPDATA", "Programs\\GitHub CLI\\gh.exe"))]
+    return next((place for place in places if is_file(place)), None)
 
 
 def _lines(data):
-    lines = re.split(r"\r\n|\n|\r", data.decode("utf-8", "replace"))
+    lines = re.split(r"\r\n|\n|\r", from_utf8(data))
     if lines and lines[-1] == "":
         lines.pop()
     return lines
@@ -119,13 +120,15 @@ def run(exe, args, given=None, split=False, extra_env=None):
     if path is None:
         missing = exe + " was not found on PATH"
         return Result(text=missing, stderr=[missing], not_found=True)
+    if WINDOWS and not env("PATHEXT"):  # PowerShell starts no program then, and says it so
+        raise PSError("The variable '$LASTEXITCODE' cannot be retrieved because it has not been set.")
     if _is_outward(path, args):
         reason = _block_reason(False)
         if reason is not None:
             raise OutwardRefused("an outward command was started while outward acts are blocked: %s" % reason)
     flush()
     child_env = dict(os.environ, **extra_env) if extra_env else None
-    options = {"input": ("".join(line + "\n" for line in given)).encode("utf-8")} if given is not None else {
+    options = {"input": utf8("".join(line + "\n" for line in given))} if given is not None else {
         "stdin": NO_WINDOW_INPUT}
     done = subprocess.run([path] + list(args), stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE if split else subprocess.STDOUT, env=child_env, check=False, **options)

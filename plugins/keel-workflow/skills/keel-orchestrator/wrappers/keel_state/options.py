@@ -4,10 +4,10 @@ Every skill and every prompt of a project in flight was written against those ru
 case or cut short, '-Phase:W1.1', and a value that starts with a dash and names no option.
 """
 import re
-from decimal import ROUND_HALF_EVEN, Decimal
 
+from . import netint
 from .out import Stop, err
-from .psrules import WHITE, trim
+from .psrules import WHITE, lower, trim
 
 _TEXT = ("Command Path Project Title Id Text Parent Next Groups Goals Ws Phase Scope Actor").split()
 _MID = ("Repos Due PromptPath Stage Gate Verdict Artifact WaitingOn ReviewOn Trigger Detail Kind Evidence As "
@@ -75,13 +75,13 @@ def _find(name):
         raise Stop(2)  # a dash alone: PowerShell stops here, printing nothing
     if name[0] in _DASHES:
         name = name[1:]
-    low = name.lower()
+    low = lower(name)
     for known in _TYPES:
-        if known.lower() == low:
+        if lower(known) == low:
             return known
     if low in _ALIASES:
         return _ALIASES[low]
-    hits = [known for known in _TYPES if known.lower().startswith(low)]
+    hits = [known for known in _TYPES if lower(known).startswith(low)]
     hits += [known for alias, known in _ALIASES.items() if alias.startswith(low) and known not in hits]
     declared = [known for known in hits if known in _DECLARED]
     if len(hits) == 1 or len(declared) == 1:
@@ -92,47 +92,10 @@ def _find(name):
     return None
 
 
-def _hexadecimal(digits):
-    """(value, problem) of what follows 0x, &h or #."""
-    if digits == "":
-        return None, ("Index was out of range. Must be non-negative and less than the size of the collection.\r\n"
-                      "Parameter name: startIndex")
-    if digits.startswith("-"):
-        return None, "String cannot contain a minus sign if the base is not 10."
-    digits = re.sub(r"^0x", "", digits, flags=re.IGNORECASE)
-    found = re.match(r"[0-9a-f]+", digits, re.IGNORECASE)
-    if not found:
-        return None, "Could not find any recognizable digits."
-    value = int(found.group(0), 16)
-    if value >= 2 ** 32:
-        return None, "Value was either too large or too small for a UInt32."
-    if found.end() < len(digits):
-        return None, "Additional non-parsable characters are at the end of the string."
-    return value - 2 ** 32 if value >= 2 ** 31 else value, None  # its top bit is the sign
-
-
-def _decimal(text):
-    """(value, problem) of a number that is not hexadecimal."""
-    if re.match(r"^[+-]?([0-9][0-9,]*\.?[0-9]*|\.[0-9]+)(e[+-]?[0-9]+)?$", text, re.IGNORECASE):
-        value = Decimal(text.replace(",", ""))
-        if abs(value) < 2 ** 32:
-            value = value.quantize(Decimal(1), rounding=ROUND_HALF_EVEN)
-        if -(2 ** 31) <= value < 2 ** 31:
-            return int(value), None
-        if re.match(r"^[+-]?[0-9]+$", text):
-            return None, "Value was either too large or too small for an Int32."
-    return None, "Input string was not in a correct format."
-
-
 def _number(text, name):
-    if text in ("", None):
+    if text is None:
         return 0
-    clean = trim(text)
-    prefix = re.match(r"^(0x|&h|#)", clean, re.IGNORECASE)
-    if clean == "":
-        value, problem = None, "Index was outside the bounds of the array."
-    else:
-        value, problem = _hexadecimal(clean[prefix.end():]) if prefix else _decimal(clean)
+    value, problem = netint.read(text)
     if problem:
         doing = "bind parameter" if name == "OutBuffer" else "process argument transformation on parameter"
         raise BindError("Cannot %s '%s'. Cannot convert value \"%s\" to type \"System.Int32\". Error: \"%s\""
@@ -144,14 +107,14 @@ _ACTIONS = ["SilentlyContinue", "Stop", "Continue", "Inquire", "Ignore", "Suspen
 
 
 def _actions_named(word):
-    low = word.lower()
-    return [a for a in _ACTIONS if a.lower() == low] or [a for a in _ACTIONS if a.lower().startswith(low)]
+    low = lower(word)
+    return [a for a in _ACTIONS if lower(a) == low] or [a for a in _ACTIONS if lower(a).startswith(low)]
 
 
 def _listed(text):
     """A list of whole words is the one action their numbers make joined bit by bit, None for no such list."""
-    low = [a.lower() for a in _ACTIONS]
-    parts = [trim(part).lower() for part in text.split(",")]
+    low = [lower(a) for a in _ACTIONS]
+    parts = [lower(trim(part)) for part in text.split(",")]
     if len(parts) < 2 or any(part not in low for part in parts):
         return None
     number = 0
@@ -196,7 +159,7 @@ def _variable(text, name):
                         % name)
     named = (text or "")[1:] if (text or "").startswith("+") else text or ""
     scope, colon, _ = named.partition(":")
-    if colon and scope and scope.lower() not in ("global", "script", "local", "private", "variable"):
+    if colon and scope and lower(scope) not in ("global", "script", "local", "private", "variable"):
         raise BindError("Cannot validate argument on parameter '%s'. Cannot validate argument '%s' because it is not a "
                         "valid variable name." % (name, named))
     return text
@@ -213,6 +176,27 @@ def _buffer(text):
                         "allowed range of 0. Supply an argument that is greater than or equal to 0 and then try the "
                         "command again." % value)
     return value
+
+
+class Typed(str):
+    """A word that was a value of its own type in the PowerShell session that wrote it, such as $true or 1kb, or a
+    text in quotes there, which names no option however it starts."""
+    typed = None
+    quoted = False
+
+
+def typed_words(argv, notes):
+    """The line with its typed words marked, from forward.ps1's note of them: '<position>:<value>', comma between."""
+    out = list(argv)
+    for note in (notes if isinstance(notes, str) else "").split(","):
+        at, _, value = note.partition(":")
+        if at.isascii() and at.isdigit() and int(at) < len(out):
+            out[int(at)] = word = Typed(out[int(at)])
+            if value == "text":
+                word.quoted = True
+                continue
+            word.typed = {"True": True, "False": False, "null": False}.get(value, value)
+    return out
 
 
 class _Word:
@@ -234,7 +218,7 @@ def _words(argv):
         if waiting is not None:
             out.append(_Word("", waiting, arg, True))
             waiting = None
-        elif arg and arg[0] in _DASHES:
+        elif arg and arg[0] in _DASHES and not getattr(arg, "quoted", False):
             split = re.match(r"^.(\w+):", arg)
             if split and split.end() == len(arg):
                 waiting = split.group(1)
@@ -275,10 +259,12 @@ def _join_values(words):
 
 
 def _value(found, value):
-    kind = _TYPES[found]
+    kind, typed = _TYPES[found], getattr(value, "typed", None)
     if kind == "switch":
         if value in (None, True):
             return bool(value)
+        if isinstance(typed, bool):
+            return typed
         if found not in _DECLARED:
             raise BindError("Cannot convert 'System.String' to the type 'System.Management.Automation.SwitchParameter' "
                             "required by parameter '%s'." % found)
@@ -291,7 +277,9 @@ def _value(found, value):
         return _variable(value, found)
     if found == "OutBuffer":
         return _buffer(value)
-    return _number(value, found) if kind == "int" else value or ""
+    if kind == "int":
+        return int(typed) if isinstance(typed, bool) else _number(typed or value, found)
+    return str(value or "")
 
 
 def _left_over(words, takes_first):
