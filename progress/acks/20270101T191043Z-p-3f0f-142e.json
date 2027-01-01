@@ -1,0 +1,8 @@
+{
+    "from":  "0.96.0",
+    "to":  "0.97.0",
+    "detail":  "Read the changelog entry for keel-workflow 0.97.0: it completes a second state tool that nothing calls, and changes no skill, gate, artifact contract or stored format.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T19:10:43Z"
+}
