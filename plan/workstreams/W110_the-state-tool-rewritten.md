@@ -120,6 +120,8 @@ before W110.5.
 
 **Delivery record of W110.2** (the writing half): `progress/phases/W110.2/artifacts/delivery-record.md`
 
+**Delivery record of W110.3** (the smaller suites, on three systems): `progress/phases/W110.3/artifacts/delivery-record.md`
+
 ### Phase W110.1 - the foundation and the reading half
 
 Builds the package beside the old tool, in modules by subject (options, paths and project resolution, the two
