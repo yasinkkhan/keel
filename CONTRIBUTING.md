@@ -113,7 +113,8 @@ needs no release.
   seconds. The suites run on GitHub (`.github/workflows/suites.yml`) after a push to `main`
   that changes a path outside the records paths (`keel.json`, `CHARTER.md`, `plan/`, `record/`,
   `reference/`, `progress/`, and a docs root `keel.json` declares), not after a push holding only
-  those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour.
+  those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour. The
+  same workflow runs the Python suites on Windows, Linux and macOS, in minutes.
 - Run a new suite, or one that now starts processes or reads system folders, on GitHub's runner from a
   temporary branch before it is pushed to `main`, with the branch's workflow cut to that suite so it
   takes minutes; delete the branch afterwards. A local run cannot show what only the runner lacks.
@@ -156,6 +157,25 @@ push to `main` that changes code, and by hand. A new suite must also pass on Git
 where `-Strict` runs under Windows PowerShell 5.1 in a fresh checkout, with no keel state home, no
 signal store and no private-names list. A suite is evidence only if each of its rows could fail;
 these rules are the ways rows were found unable to.
+
+### The Python suites
+
+The suites of the Python state tool are under `scripts/tests/`, standard library only, and run on Windows,
+Linux and macOS with Python 3.9 and the newest. The rules of the sections below hold for them too.
+
+```
+python scripts/tests/run.py              every suite, side by side
+python scripts/tests/run.py items        one of them
+python scripts/tests/faults.py           each suite on a copy of the tool that holds a fault
+```
+
+- A suite declares its rows by name and records a result for each in one scenario; a declared row that was
+  never recorded fails. `scripts/tests/harness.py` gives the scratch home, the fakes of `gh` and git, two
+  writers released together and the held lock; start every command through it, or it can reach the real home.
+- A new suite needs a fault in `scripts/tests/faults.py`, with the row that must see it: a suite without one
+  is reported there.
+- Write a path in a row with `os.path.join`, and skip a row that one system cannot run with its reason, so
+  that the log shows the gap.
 
 ### Isolation
 

@@ -9,8 +9,8 @@ from .binding import (CAP, PROJECT_TREE, Problem, as_table, digest, folder_files
 from .out import say
 from .plan_items import ws_of_phase
 from .proc import find, git
-from .psrules import (Obj, PSError, Table, eq, full, is_file, join, lower_local, lst, match, prop, rooted, s,
-                      starts, trim, ucut)
+from .psrules import (SEP, WINDOWS, Obj, PSError, Table, eq, full, is_file, join, lower_local, lst, match, prop, rooted,
+                      s, starts, trim, ucut)
 
 _NO_COMMIT = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # git's empty tree, for a repo with no commit yet
 _ERRORS = (Problem, PSError, OSError)
@@ -30,12 +30,12 @@ def _trees(project, config, repos):
     The quarantine folder is never read.
     """
     out, seen = [], Table()
-    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip("\\")) + "\\"
-    root = full(project.root).rstrip("\\")
+    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip(SEP)) + SEP
+    root = full(project.root).rstrip(SEP)
     has_git = bool(prop(config, "git", False))
     if (has_git or repos) and find("git") is None:
         raise Problem("git not found on PATH")
-    if has_git and not starts(lower_local(root) + "\\", quarantine):
+    if has_git and not starts(lower_local(root) + SEP, quarantine):
         inside, code = _is_work_tree(root)
         if not inside:
             raise Problem("the project root is not a git work tree (rev-parse exit %d)" % code)
@@ -46,8 +46,8 @@ def _trees(project, config, repos):
         where = s(prop(prop(declared, name), "path", ""))
         if not where:
             continue
-        folder = full(where if rooted(where) else join(root, where)).rstrip("\\")
-        if folder in seen or starts(lower_local(folder) + "\\", quarantine) or not os.path.isdir(folder):
+        folder = full(where if rooted(where) else join(root, where)).rstrip(SEP)
+        if folder in seen or starts(lower_local(folder) + SEP, quarantine) or not os.path.isdir(folder):
             continue
         if _is_work_tree(folder)[0]:
             out.append(types.SimpleNamespace(name=name, folder=folder))
@@ -68,9 +68,9 @@ def _read_trees(project, config, trees, stored_dir, no_renames=False):
 
 
 def _relative(root, path):
-    """Uri.MakeRelativeUri between two folders: plain letters alone match in either case."""
+    """Uri.MakeRelativeUri between two folders: on Windows, plain letters alone match in either case."""
     a, b = (p.replace("\\", "/") + "/" for p in (root, path))
-    low_a, low_b = ("".join(ch.lower() if ch.isascii() else ch for ch in p) for p in (a, b))
+    low_a, low_b = ("".join(ch.lower() if WINDOWS and ch.isascii() else ch for ch in p) for p in (a, b))
     same = len(os.path.commonprefix([low_a, low_b]))
     if same <= (b.find("/", 2) if b.startswith("//") else 0):
         return path  # on another drive, or another computer's share
@@ -81,14 +81,14 @@ def _relative(root, path):
 def shared_dir(project, config, folder):
     """A tree's folder as a committed file holds it: against the project, since a clone lies elsewhere."""
     try:
-        root = full(project.root).rstrip("\\")
-        path = full(folder).rstrip("\\")
+        root = full(project.root).rstrip(SEP)
+        path = full(folder).rstrip(SEP)
         if lower_local(path) == lower_local(root):
             return "."
         declared = prop(config, "repos")
         for _, held in declared.items() if isinstance(declared, Obj) else ():
             where = s(prop(held, "path", ""))
-            if where and lower_local(full(where if rooted(where) else join(root, where)).rstrip("\\")) == lower_local(path):
+            if where and lower_local(full(where if rooted(where) else join(root, where)).rstrip(SEP)) == lower_local(path):
                 return where
         return _relative(root, path)
     except (PSError, OSError):

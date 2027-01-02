@@ -10,7 +10,7 @@ from .out import fail, say
 from .plan_items import phases
 from .proc import git
 from .psjson import from_utf8, read_json
-from .psrules import (Obj, PSError, blank, delete_folder, eq, exists, full, give, has, is_file, join, leaf, list_dir,
+from .psrules import (SEP, Obj, PSError, blank, delete_folder, eq, exists, full, give, has, is_file, join, leaf, list_dir,
                       lower, lower_local, lst, match, parent, prop, read_bytes, rooted, s, trim, truth, write_bytes)
 from .state import lock, read_state, write_state
 
@@ -31,7 +31,7 @@ def _refuse_known(slug, root):
     same = ""
     if blank(other):
         other = "(not readable from its state file)"
-    elif eq(paths.plain(other).rstrip("\\"), root.rstrip("\\")):
+    elif eq(paths.plain(other).rstrip(SEP), root.rstrip(SEP)):
         same = " That project is this folder, so its keel.json is missing: restore it rather than initialising again."
     fail(90, "A project named '%s' already has its state on this machine ('%s'), for the project at '%s'. A project's name comes "
              "from its folder's name, so initialising this folder would replace that project's state. Rename this folder and run "

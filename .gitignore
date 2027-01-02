@@ -3,6 +3,7 @@
 # to be gitignored for privacy reasons - if it does, it is in the wrong place.
 
 *.log
+__pycache__/
 Thumbs.db
 .DS_Store
 

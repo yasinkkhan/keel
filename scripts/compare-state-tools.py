@@ -1494,8 +1494,8 @@ FAULTS = (
     ("a file by a device's name copied", "write_project.py", "if not exists(join(source, name)):", "if False:",
      "writing: an artifact by a device's name"),
     ("a user folder on no drive taken", "psrules.py", "    _assert_drive(held)\n", "", "writing: a user folder on no drive"),
-    ("an accented letter in either case", "binding_write.py", "ch.lower() if ch.isascii() else ch", "ch.lower()",
-     "writing: a tree in a folder of another letter case"),
+    ("an accented letter in either case", "binding_write.py", "ch.lower() if WINDOWS and ch.isascii() else ch",
+     "ch.lower()", "writing: a tree in a folder of another letter case"),
     ("an empty machine name", "paths.py", "env(\"COMPUTERNAME\", None)", "env(\"COMPUTERNAME\")",
      "writing: no computer name"),
 )

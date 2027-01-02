@@ -15,6 +15,15 @@ changed and why.
     a file moved between its reading and its writing, so the two can run at the same moment on one project. Windows itself
     is asked how to fold a letter, whether two words are equal and what a folder's short name such as `MYPROJ~1` stands
     for, since Python's own answer differs and a lock named after such a folder would be another lock.
+  - **It has suites of its own, in Python, for Windows, Linux and macOS.** `scripts/tests/` holds the five smaller of
+    the eight suites of the PowerShell tool with the same row names (concurrent writes, dispatch check, items,
+    outward guard and quarantine) and one for the launcher. `scripts/tests/run.py` runs them side by side,
+    `scripts/tests/faults.py` shows that each fails on a tool that holds a fault, and GitHub runs them on the three
+    systems with Python 3.9 and the newest. The PowerShell suites stay and go on testing the PowerShell tool.
+  - **The verify gate and `dispatch-open` compare folders rightly on Linux and macOS.** They took a folder's end to
+    be a `\`, so there a file named under `Produced:` counted as outside its work tree, and a quarantined folder was not
+    passed over. A project that shares its progress holds a work tree's folder as Windows writes it, and the
+    other systems now read that. On Windows nothing changes, and the stored bytes are the same.
   - **Every outward act goes through one place.** The package starts a program in one function alone, and that
     function refuses a call that would reach GitHub while `KEEL_OUTWARD` is `block`.
   - **`keel_state/forward.ps1` is to stand at the PowerShell tool's own path later. Do not use it yet.** It

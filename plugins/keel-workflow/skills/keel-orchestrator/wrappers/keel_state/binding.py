@@ -13,8 +13,9 @@ from .out import say
 from .plan_items import find_node, ws_of_phase
 from .proc import git
 from .psjson import decode, dumps, parse, read_json
-from .psrules import (Obj, PSError, Table, blank, content_bytes, eq, full, full_or_none, has, is_file, join, list_dir,
-                      lower_local, lst, match, net, prop, read_bytes, replace, rooted, s, sort_by, sort_unique, starts, trim)
+from .psrules import (SEP, WINDOWS, Obj, PSError, Table, blank, content_bytes, eq, full, full_or_none, has, is_file, join,
+                      list_dir, lower_local, lst, match, net, prop, read_bytes, replace, rooted, s, sort_by, sort_unique,
+                      starts, trim)
 
 FOLDER_EXEMPT = ("enact-record.md", "delivery-record.md")
 FOLDER_ARTIFACT = r"^(changes-.+\.patch|act-log\.md)$"
@@ -175,14 +176,16 @@ def _tree_folder(root, folder):
     """A stored tree folder in full: a relative one against the project, never the working folder."""
     if blank(folder) or rooted(folder):
         return folder
-    return full(join(root, folder)).rstrip("\\")
+    if not WINDOWS:  # it is stored as Windows writes it, whichever system took the reading
+        folder = folder.replace("\\", "/")
+    return full(join(root, folder)).rstrip(SEP)
 
 
 def safe_text(text, project, shared=None):
     """An error's text for a project that shares its progress, with no folder of this machine in it."""
     if not (paths.is_shared(project.slug) if shared is None else shared) or not text:
         return text
-    root = full(project.root).rstrip("\\")
+    root = full(project.root).rstrip(SEP)
     pairs = []
     for _, held in paths.declared_repos(project.config).items():
         where = s(prop(held, "path", ""))
@@ -191,7 +194,7 @@ def safe_text(text, project, shared=None):
         except PSError:
             return text
         if long is not None:
-            pairs.append((long.rstrip("\\"), where))
+            pairs.append((long.rstrip(SEP), where))
         elif where and not rooted(where):
             return text
     pairs.append((root, "."))
@@ -199,7 +202,8 @@ def safe_text(text, project, shared=None):
         for form in (long, long.replace("\\", "/")):
             text = replace(re.escape(form), short, text)
     text = replace(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'\"\s]+", "~", text)
-    return replace(r"/[A-Za-z]/Users/[^/'\"\s]+", "~", text)
+    text = replace(r"/[A-Za-z]/Users/[^/'\"\s]+", "~", text)
+    return text if WINDOWS else re.sub(r"(?<![\w.~-])/(?:home|Users)/[^/'\"\s]+", "~", text)
 
 
 def produced(folder, root, trees):
@@ -209,7 +213,7 @@ def produced(folder, root, trees):
     if not is_file(log):
         return out
     lines = re.split(r"\r\n|\n|\r", decode(content_bytes(log)))
-    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip("\\") + "\\")
+    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip(SEP) + SEP)
     for text in lines:
         found = match(r"^\s*(?:[-*]\s*)?\**Produced\**\s*:\s*(.+)$", text)
         for token in re.split("[,;]", found.group(1)) if found else ():
@@ -224,7 +228,7 @@ def produced(folder, root, trees):
                 continue
             covered = False
             for tree in trees:
-                start = lower_local(tree.folder.rstrip("\\")) + "\\"
+                start = lower_local(tree.folder.rstrip(SEP)) + SEP
                 if starts(lower_local(path), start):
                     inside = path[len(start):].replace("\\", "/")
                     if git(tree.folder, "check-ignore", "-q", "--", inside, split=True).code != 0:
