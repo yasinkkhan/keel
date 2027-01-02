@@ -1,0 +1,2501 @@
+diff --git a/.github/workflows/suites.yml b/.github/workflows/suites.yml
+index dbb4d06..f9608fb 100644
+--- a/.github/workflows/suites.yml
++++ b/.github/workflows/suites.yml
+@@ -42,3 +42,30 @@ jobs:
+         run: |
+           powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/check-suite-docs.ps1 -Strict
+           exit $LASTEXITCODE
++
++  # The suites of the Python state tool (scripts/tests/), on each system keel is to run on, with the oldest Python it
++  # accepts and the newest. Minutes, side by side with the job above.
++  python-suites:
++    strategy:
++      # Each of the six says on its own what fails there.
++      fail-fast: false
++      matrix:
++        os: [windows-latest, ubuntu-latest, macos-latest]
++        python: ['3.9', '3.x']
++        # GitHub has no Python 3.9 for the newest Ubuntu.
++        exclude:
++          - os: ubuntu-latest
++            python: '3.9'
++        include:
++          - os: ubuntu-24.04
++            python: '3.9'
++    runs-on: ${{ matrix.os }}
++    timeout-minutes: 30
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-python@v7
++        with:
++          python-version: ${{ matrix.python }}
++          check-latest: true
++      - name: scripts/tests/run.py
++        run: python -B scripts/tests/run.py
+diff --git a/.gitignore b/.gitignore
+index e2581ce..39c4017 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -3,6 +3,7 @@
+ # to be gitignored for privacy reasons - if it does, it is in the wrong place.
+ 
+ *.log
++__pycache__/
+ Thumbs.db
+ .DS_Store
+ 
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 7385be4..6b22f72 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -15,6 +15,15 @@ changed and why.
+     a file moved between its reading and its writing, so the two can run at the same moment on one project. Windows itself
+     is asked how to fold a letter, whether two words are equal and what a folder's short name such as `MYPROJ~1` stands
+     for, since Python's own answer differs and a lock named after such a folder would be another lock.
++  - **It has suites of its own, in Python, for Windows, Linux and macOS.** `scripts/tests/` holds the five smaller of
++    the eight suites of the PowerShell tool with the same row names (concurrent writes, dispatch check, items,
++    outward guard and quarantine) and one for the launcher. `scripts/tests/run.py` runs them side by side,
++    `scripts/tests/faults.py` shows that each fails on a tool that holds a fault, and GitHub runs them on the three
++    systems with Python 3.9 and the newest. The PowerShell suites stay and go on testing the PowerShell tool.
++  - **The verify gate and `dispatch-open` compare folders rightly on Linux and macOS.** They took a folder's end to
++    be a `\`, so there a file named under `Produced:` counted as outside its work tree, and a quarantined folder was not
++    passed over. A project that shares its progress holds a work tree's folder as Windows writes it, and the
++    other systems now read that. On Windows nothing changes, and the stored bytes are the same.
+   - **Every outward act goes through one place.** The package starts a program in one function alone, and that
+     function refuses a call that would reach GitHub while `KEEL_OUTWARD` is `block`.
+   - **`keel_state/forward.ps1` is to stand at the PowerShell tool's own path later. Do not use it yet.** It
+diff --git a/CONTRIBUTING.md b/CONTRIBUTING.md
+index a65057c..e69a095 100644
+--- a/CONTRIBUTING.md
++++ b/CONTRIBUTING.md
+@@ -113,7 +113,8 @@ needs no release.
+   seconds. The suites run on GitHub (`.github/workflows/suites.yml`) after a push to `main`
+   that changes a path outside the records paths (`keel.json`, `CHARTER.md`, `plan/`, `record/`,
+   `reference/`, `progress/`, and a docs root `keel.json` declares), not after a push holding only
+-  those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour.
++  those; `gh workflow run suites.yml --ref <branch>` runs them on demand. They take about an hour. The
++  same workflow runs the Python suites on Windows, Linux and macOS, in minutes.
+ - Run a new suite, or one that now starts processes or reads system folders, on GitHub's runner from a
+   temporary branch before it is pushed to `main`, with the branch's workflow cut to that suite so it
+   takes minutes; delete the branch afterwards. A local run cannot show what only the runner lacks.
+@@ -157,6 +158,25 @@ where `-Strict` runs under Windows PowerShell 5.1 in a fresh checkout, with no k
+ signal store and no private-names list. A suite is evidence only if each of its rows could fail;
+ these rules are the ways rows were found unable to.
+ 
++### The Python suites
++
++The suites of the Python state tool are under `scripts/tests/`, standard library only, and run on Windows,
++Linux and macOS with Python 3.9 and the newest. The rules of the sections below hold for them too.
++
++```
++python scripts/tests/run.py              every suite, side by side
++python scripts/tests/run.py items        one of them
++python scripts/tests/faults.py           each suite on a copy of the tool that holds a fault
++```
++
++- A suite declares its rows by name and records a result for each in one scenario; a declared row that was
++  never recorded fails. `scripts/tests/harness.py` gives the scratch home, the fakes of `gh` and git, two
++  writers released together and the held lock; start every command through it, or it can reach the real home.
++- A new suite needs a fault in `scripts/tests/faults.py`, with the row that must see it: a suite without one
++  is reported there.
++- Write a path in a row with `os.path.join`, and skip a row that one system cannot run with its reason, so
++  that the log shows the gap.
++
+ ### Isolation
+ 
+ - A suite works in a scratch home under the temp folder, overriding `USERPROFILE`, and refuses to run
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding.py b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding.py
+index c390c82..65e4757 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding.py
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding.py
+@@ -13,8 +13,9 @@ from .out import say
+ from .plan_items import find_node, ws_of_phase
+ from .proc import git
+ from .psjson import decode, dumps, parse, read_json
+-from .psrules import (Obj, PSError, Table, blank, content_bytes, eq, full, full_or_none, has, is_file, join, list_dir,
+-                      lower_local, lst, match, net, prop, read_bytes, replace, rooted, s, sort_by, sort_unique, starts, trim)
++from .psrules import (SEP, WINDOWS, Obj, PSError, Table, blank, content_bytes, eq, full, full_or_none, has, is_file, join,
++                      list_dir, lower_local, lst, match, net, prop, read_bytes, replace, rooted, s, sort_by, sort_unique,
++                      starts, trim)
+ 
+ FOLDER_EXEMPT = ("enact-record.md", "delivery-record.md")
+ FOLDER_ARTIFACT = r"^(changes-.+\.patch|act-log\.md)$"
+@@ -175,14 +176,16 @@ def _tree_folder(root, folder):
+     """A stored tree folder in full: a relative one against the project, never the working folder."""
+     if blank(folder) or rooted(folder):
+         return folder
+-    return full(join(root, folder)).rstrip("\\")
++    if not WINDOWS:  # it is stored as Windows writes it, whichever system took the reading
++        folder = folder.replace("\\", "/")
++    return full(join(root, folder)).rstrip(SEP)
+ 
+ 
+ def safe_text(text, project, shared=None):
+     """An error's text for a project that shares its progress, with no folder of this machine in it."""
+     if not (paths.is_shared(project.slug) if shared is None else shared) or not text:
+         return text
+-    root = full(project.root).rstrip("\\")
++    root = full(project.root).rstrip(SEP)
+     pairs = []
+     for _, held in paths.declared_repos(project.config).items():
+         where = s(prop(held, "path", ""))
+@@ -191,7 +194,7 @@ def safe_text(text, project, shared=None):
+         except PSError:
+             return text
+         if long is not None:
+-            pairs.append((long.rstrip("\\"), where))
++            pairs.append((long.rstrip(SEP), where))
+         elif where and not rooted(where):
+             return text
+     pairs.append((root, "."))
+@@ -199,7 +202,8 @@ def safe_text(text, project, shared=None):
+         for form in (long, long.replace("\\", "/")):
+             text = replace(re.escape(form), short, text)
+     text = replace(r"[A-Za-z]:[\\/]+Users[\\/]+[^\\/'\"\s]+", "~", text)
+-    return replace(r"/[A-Za-z]/Users/[^/'\"\s]+", "~", text)
++    text = replace(r"/[A-Za-z]/Users/[^/'\"\s]+", "~", text)
++    return text if WINDOWS else re.sub(r"(?<![\w.~-])/(?:home|Users)/[^/'\"\s]+", "~", text)
+ 
+ 
+ def produced(folder, root, trees):
+@@ -209,7 +213,7 @@ def produced(folder, root, trees):
+     if not is_file(log):
+         return out
+     lines = re.split(r"\r\n|\n|\r", decode(content_bytes(log)))
+-    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip("\\") + "\\")
++    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip(SEP) + SEP)
+     for text in lines:
+         found = match(r"^\s*(?:[-*]\s*)?\**Produced\**\s*:\s*(.+)$", text)
+         for token in re.split("[,;]", found.group(1)) if found else ():
+@@ -224,7 +228,7 @@ def produced(folder, root, trees):
+                 continue
+             covered = False
+             for tree in trees:
+-                start = lower_local(tree.folder.rstrip("\\")) + "\\"
++                start = lower_local(tree.folder.rstrip(SEP)) + SEP
+                 if starts(lower_local(path), start):
+                     inside = path[len(start):].replace("\\", "/")
+                     if git(tree.folder, "check-ignore", "-q", "--", inside, split=True).code != 0:
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding_write.py b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding_write.py
+index 239a7fc..9a8a56b 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding_write.py
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding_write.py
+@@ -9,8 +9,8 @@ from .binding import (CAP, PROJECT_TREE, Problem, as_table, digest, folder_files
+ from .out import say
+ from .plan_items import ws_of_phase
+ from .proc import find, git
+-from .psrules import (Obj, PSError, Table, eq, full, is_file, join, lower_local, lst, match, prop, rooted, s,
+-                      starts, trim, ucut)
++from .psrules import (SEP, WINDOWS, Obj, PSError, Table, eq, full, is_file, join, lower_local, lst, match, prop, rooted,
++                      s, starts, trim, ucut)
+ 
+ _NO_COMMIT = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"  # git's empty tree, for a repo with no commit yet
+ _ERRORS = (Problem, PSError, OSError)
+@@ -30,12 +30,12 @@ def _trees(project, config, repos):
+     The quarantine folder is never read.
+     """
+     out, seen = [], Table()
+-    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip("\\")) + "\\"
+-    root = full(project.root).rstrip("\\")
++    quarantine = lower_local(full(join(paths.HOME, "quarantine")).rstrip(SEP)) + SEP
++    root = full(project.root).rstrip(SEP)
+     has_git = bool(prop(config, "git", False))
+     if (has_git or repos) and find("git") is None:
+         raise Problem("git not found on PATH")
+-    if has_git and not starts(lower_local(root) + "\\", quarantine):
++    if has_git and not starts(lower_local(root) + SEP, quarantine):
+         inside, code = _is_work_tree(root)
+         if not inside:
+             raise Problem("the project root is not a git work tree (rev-parse exit %d)" % code)
+@@ -46,8 +46,8 @@ def _trees(project, config, repos):
+         where = s(prop(prop(declared, name), "path", ""))
+         if not where:
+             continue
+-        folder = full(where if rooted(where) else join(root, where)).rstrip("\\")
+-        if folder in seen or starts(lower_local(folder) + "\\", quarantine) or not os.path.isdir(folder):
++        folder = full(where if rooted(where) else join(root, where)).rstrip(SEP)
++        if folder in seen or starts(lower_local(folder) + SEP, quarantine) or not os.path.isdir(folder):
+             continue
+         if _is_work_tree(folder)[0]:
+             out.append(types.SimpleNamespace(name=name, folder=folder))
+@@ -68,9 +68,9 @@ def _read_trees(project, config, trees, stored_dir, no_renames=False):
+ 
+ 
+ def _relative(root, path):
+-    """Uri.MakeRelativeUri between two folders: plain letters alone match in either case."""
++    """Uri.MakeRelativeUri between two folders: on Windows, plain letters alone match in either case."""
+     a, b = (p.replace("\\", "/") + "/" for p in (root, path))
+-    low_a, low_b = ("".join(ch.lower() if ch.isascii() else ch for ch in p) for p in (a, b))
++    low_a, low_b = ("".join(ch.lower() if WINDOWS and ch.isascii() else ch for ch in p) for p in (a, b))
+     same = len(os.path.commonprefix([low_a, low_b]))
+     if same <= (b.find("/", 2) if b.startswith("//") else 0):
+         return path  # on another drive, or another computer's share
+@@ -81,14 +81,14 @@ def _relative(root, path):
+ def shared_dir(project, config, folder):
+     """A tree's folder as a committed file holds it: against the project, since a clone lies elsewhere."""
+     try:
+-        root = full(project.root).rstrip("\\")
+-        path = full(folder).rstrip("\\")
++        root = full(project.root).rstrip(SEP)
++        path = full(folder).rstrip(SEP)
+         if lower_local(path) == lower_local(root):
+             return "."
+         declared = prop(config, "repos")
+         for _, held in declared.items() if isinstance(declared, Obj) else ():
+             where = s(prop(held, "path", ""))
+-            if where and lower_local(full(where if rooted(where) else join(root, where)).rstrip("\\")) == lower_local(path):
++            if where and lower_local(full(where if rooted(where) else join(root, where)).rstrip(SEP)) == lower_local(path):
+                 return where
+         return _relative(root, path)
+     except (PSError, OSError):
+diff --git a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/write_project.py b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/write_project.py
+index bde9271..5d78e49 100644
+--- a/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/write_project.py
++++ b/plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/write_project.py
+@@ -10,7 +10,7 @@ from .out import fail, say
+ from .plan_items import phases
+ from .proc import git
+ from .psjson import from_utf8, read_json
+-from .psrules import (Obj, PSError, blank, delete_folder, eq, exists, full, give, has, is_file, join, leaf, list_dir,
++from .psrules import (SEP, Obj, PSError, blank, delete_folder, eq, exists, full, give, has, is_file, join, leaf, list_dir,
+                       lower, lower_local, lst, match, parent, prop, read_bytes, rooted, s, trim, truth, write_bytes)
+ from .state import lock, read_state, write_state
+ 
+@@ -31,7 +31,7 @@ def _refuse_known(slug, root):
+     same = ""
+     if blank(other):
+         other = "(not readable from its state file)"
+-    elif eq(paths.plain(other).rstrip("\\"), root.rstrip("\\")):
++    elif eq(paths.plain(other).rstrip(SEP), root.rstrip(SEP)):
+         same = " That project is this folder, so its keel.json is missing: restore it rather than initialising again."
+     fail(90, "A project named '%s' already has its state on this machine ('%s'), for the project at '%s'. A project's name comes "
+              "from its folder's name, so initialising this folder would replace that project's state. Rename this folder and run "
+diff --git a/scripts/compare-state-tools.py b/scripts/compare-state-tools.py
+index ecb91e2..8398a16 100644
+--- a/scripts/compare-state-tools.py
++++ b/scripts/compare-state-tools.py
+@@ -1494,8 +1494,8 @@ FAULTS = (
+     ("a file by a device's name copied", "write_project.py", "if not exists(join(source, name)):", "if False:",
+      "writing: an artifact by a device's name"),
+     ("a user folder on no drive taken", "psrules.py", "    _assert_drive(held)\n", "", "writing: a user folder on no drive"),
+-    ("an accented letter in either case", "binding_write.py", "ch.lower() if ch.isascii() else ch", "ch.lower()",
+-     "writing: a tree in a folder of another letter case"),
++    ("an accented letter in either case", "binding_write.py", "ch.lower() if WINDOWS and ch.isascii() else ch",
++     "ch.lower()", "writing: a tree in a folder of another letter case"),
+     ("an empty machine name", "paths.py", "env(\"COMPUTERNAME\", None)", "env(\"COMPUTERNAME\")",
+      "writing: no computer name"),
+ )
+diff --git a/scripts/tests/faults.py b/scripts/tests/faults.py
+new file mode 100644
+index 0000000..f3c35e0
+--- /dev/null
++++ b/scripts/tests/faults.py
+@@ -0,0 +1,90 @@
++"""Shows that each suite can fail: runs it on a copy of the plugin that holds a fault, and names the row that must see it.
++
++    python scripts/tests/faults.py                every suite
++    python scripts/tests/faults.py items ...      those named
++    python scripts/tests/faults.py --self-test    gives each suite the unchanged plugin as its fault; each must be reported
++
++Each suite runs twice, on an unchanged copy, which must pass, and on the faulted one, where the row named below must fail.
++A new suite needs a fault here: one without is reported. Exit 0: every fault was seen. Exit 1: one was not.
++"""
++import argparse
++import concurrent.futures
++import os
++import re
++import sys
++import tempfile
++
++from harness import WRAPPERS, alter
++from run import names, run_suite
++
++_SH_RUN = 'exec "$python" $three -I -S -X "pycache_prefix=$cache/keel/pycache" "$here/keel_state/main.py" "$@"\n'
++
++
++def _cmd_run(name, command):
++    run = ':%s\r\n%s %%KEEL_FLAGS%% "%%~dp0keel_state\\main.py" %%*\r\nexit /b ' % (name, command)
++    return "keel.cmd", run + "%errorlevel%", run + "0"
++
++
++# Suite: (the row that must fail, the edits that make the fault).
++FAULTS = {
++    "concurrent_writes": ("HELD-exit-89", [
++        ("keel_state/locks.py", "def enter(target, what):\n", "def enter(target, what):\n    return\n\n\ndef _unused(target, what):\n")]),
++    "dispatch_check": ("a-case-new-file-named", [
++        ("keel_state/binding_write.py", 'return "new" if there and not before else "removed" if before and not there else "changed"',
++         'return "changed"')]),
++    "items": ("f-case-quarantine-two-line-detail-97", [
++        ("keel_state/write_item.py", "        _refuse_content(project, options.Detail)\n", "        pass\n")]),
++    "outward_guard": ("HARNESS-CONTROL-signals-push-guarded", [
++        ("keel_state/proc.py", "    if full(HOME).lower().startswith(", "    if False and full(HOME).lower().startswith(")]),
++    "quarantine": ("R1-quarantined-handoff-outside-repo", [
++        ("keel_state/paths.py", "    return bool(value)\n", "    return False\n")]),
++    "launcher": ("LAUNCH-refusal-code-passed-on", [
++        ("keel", _SH_RUN, _SH_RUN[len("exec "):] + "            exit 0\n"),
++        _cmd_run("python3", "python3"), _cmd_run("python", "python"), _cmd_run("py", "py -3")]),
++}
++
++
++def check(base, suite, unchanged):
++    """(whether the fault was seen, what to print)."""
++    if suite not in FAULTS:
++        return False, "no fault is written for it"
++    row, edits = FAULTS[suite]
++    clean = alter(WRAPPERS, os.path.join(base, suite, "clean"), ())
++    code, ran, _, _, log = run_suite(suite, {"KEEL_TEST_WRAPPERS": clean})
++    if code != 0 or not ran:
++        return False, "it does not pass on the unchanged plugin, so a failure below would prove nothing\n" + log
++    faulted = clean if unchanged else alter(WRAPPERS, os.path.join(base, suite, "faulted"), edits)
++    code, ran, _, _, log = run_suite(suite, {"KEEL_TEST_WRAPPERS": faulted})
++    failed = sorted(set(re.findall(r"(?m)^(?:FAIL|ERROR): test_(\S+)", log)))
++    text = "%d test(s) run on the fault, exit %d, %d row(s) failed: %s" % (ran, code, len(failed), ", ".join(failed) or "none")
++    return code != 0 and row in failed, "%s must fail. %s" % (row, text)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("suites", nargs="*")
++    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
++    parser.add_argument("--self-test", action="store_true")
++    options = parser.parse_args()
++    chosen = options.suites or names()
++    unknown = [name for name in chosen if name not in names()]
++    if unknown:
++        parser.error("no suite named %s; there are %s" % (", ".join(unknown), ", ".join(names())))
++    missed = []
++    with tempfile.TemporaryDirectory(prefix="keel-faults-") as base, concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
++        running = {pool.submit(check, os.path.realpath(base), name, options.self_test): name for name in chosen}
++        for future in concurrent.futures.as_completed(running):
++            name, (seen, text) = running[future], future.result()
++            print("%-20s %s  %s" % (name, "seen    " if seen else "NOT SEEN", text), flush=True)
++            if not seen:
++                missed.append(name)
++    if options.self_test:
++        good = len(missed) == len(chosen)
++        print("self-test: %d of %d unchanged plugins reported as a fault nobody saw" % (len(missed), len(chosen)))
++        return 0 if good else 1
++    print("%d of %d faults seen" % (len(chosen) - len(missed), len(chosen)))
++    return 1 if missed else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/tests/harness.py b/scripts/tests/harness.py
+new file mode 100644
+index 0000000..a4714c2
+--- /dev/null
++++ b/scripts/tests/harness.py
+@@ -0,0 +1,468 @@
++"""What the suites of keel's state tool share: a scratch world, fakes of gh and git, writers, and the rows.
++
++A suite declares its rows, a list of names. Its scenario runs once and records a result for each; every name is one
++test, so the log names it and the count of tests is the count of rows. A declared row that was never recorded fails,
++and so does one recorded without being declared.
++
++Nothing here may reach a real project or GitHub. A suite starts only where its scratch folder resolves inside the
++system's temp folder. Each child gets the scratch home as its user folder, a fake gh first on its path, and
++KEEL_OUTWARD=block unless the row is about the block. A suite whose fake gh was called fails.
++
++KEEL_TEST_WRAPPERS names another copy of the 'wrappers' folder to test, in the plugin's own layout.
++"""
++import hashlib
++import json
++import os
++import re
++import shutil
++import subprocess
++import sys
++import tempfile
++import time
++import traceback
++import types
++import unittest
++import uuid
++
++sys.dont_write_bytecode = True
++
++WINDOWS = os.name == "nt"
++LINUX = sys.platform.startswith("linux")
++REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
++WRAPPERS = os.path.realpath(os.environ.get("KEEL_TEST_WRAPPERS") or os.path.join(
++    REPO, "plugins", "keel-workflow", "skills", "keel-orchestrator", "wrappers"))
++# Not a virtual environment's own python: on Windows that one is a second process in front of the real one, and a
++# row that kills a writer would kill the wrong process.
++PYTHON = getattr(sys, "_base_executable", None) or sys.executable
++LOCK_WAIT = 10  # seconds, as the tool's own refusal states
++CHILD_LIMIT = 120
++
++# The time of day in nanoseconds, the same in every process. Python 3.9 has no clock on Windows that is both that and
++# fine: its time_ns moves in steps of a sixtieth of a second there, and its perf_counter starts anew in each process.
++_CLOCK = """import os, time
++if os.name == "nt":
++    import ctypes
++    def now():
++        held = ctypes.c_ulonglong()
++        ctypes.windll.kernel32.GetSystemTimePreciseAsFileTime(ctypes.byref(held))
++        return held.value * 100
++else:
++    now = time.time_ns
++"""
++exec(_CLOCK)  # gives now()
++
++# Runs one command in this process at the moment it is given, so that two of them start together.
++_WRITER = _CLOCK + """import sys
++sys.path.insert(0, sys.argv.pop(1))
++from keel_state.cli import main
++print("READY", flush=True)
++at = int(sys.stdin.readline())
++while now() < at:
++    pass
++start = now()
++code = main(sys.argv[1:])
++print("WRITER code=%d start=%d end=%d" % (code, start, now()), flush=True)
++"""
++
++_FAKE_GH = """import sys
++with open(%r, "a", encoding="utf-8") as log:
++    log.write(" ".join(sys.argv[1:]) + "\\n")
++sys.stderr.write("fake gh: these suites never call GitHub\\n")
++sys.exit(7)
++"""
++
++# Says that it was reached, waits to be let go, and fails. Every later call fails at once.
++_PAUSING_GIT = """import os, sys, time
++here = os.path.dirname(os.path.abspath(__file__))
++try:
++    os.close(os.open(os.path.join(here, "paused.flag"), os.O_CREAT | os.O_EXCL))
++except FileExistsError:
++    sys.exit(1)
++end = time.time() + 60
++while not os.path.exists(os.path.join(here, "go.flag")) and time.time() < end:
++    time.sleep(0.02)
++sys.exit(1)
++"""
++
++
++# ------------------------------------------------------------------------ rows --
++
++class Suite(unittest.TestCase):
++    """One scenario, run once. A subclass gives ROWS, and SKIP for the rows a system cannot run, with the reason."""
++
++    ROWS = ()
++    SKIP = {}
++    world = None
++
++    @classmethod
++    def scenario(cls):
++        raise NotImplementedError
++
++    @classmethod
++    def record(cls, name, passed, info=""):
++        """info: a measurement, printed in the log, or a finished command, printed only where the row fails."""
++        if name not in cls.ROWS:
++            raise AssertionError("row %s is not declared" % name)
++        if name in cls.results:
++            raise AssertionError("row %s was recorded twice" % name)
++        cls.results[name] = (bool(passed), info)
++
++    @classmethod
++    def setUpClass(cls):
++        cls.results, cls.stopped = {}, None
++        cls.world = World()
++        try:
++            cls.scenario()
++        except Exception:  # the rows already recorded keep their results, the others say why they have none
++            cls.stopped = traceback.format_exc()
++
++    @classmethod
++    def tearDownClass(cls):
++        called = cls.world.gh_calls()
++        cls.world.remove()
++        if called:
++            raise AssertionError("gh was called: %s" % " || ".join(called))
++
++    def shortDescription(self):
++        info = self.results.get(self._testMethodName[len("test_"):], (None, None))[1]
++        return info if isinstance(info, str) and info else None
++
++
++def rows(cls):
++    """Makes each declared row of a suite a test of its own."""
++    if len(set(cls.ROWS)) != len(cls.ROWS):
++        raise AssertionError("a row is declared twice")
++    for name in cls.ROWS:
++        def test(self, name=name):
++            if name in self.SKIP:
++                self.skipTest(self.SKIP[name])
++            if name not in self.results:
++                self.fail("this row was not reached. %s" % (self.stopped or "The scenario never recorded it."))
++            passed, info = self.results[name]
++            self.assertTrue(passed, info if isinstance(info, str) else brief(info))
++        setattr(cls, "test_" + name, test)
++    return cls
++
++
++def brief(done):
++    return "exit %d; printed: [%s]" % (done.code, done.text)
++
++
++def main():
++    unittest.main(verbosity=2)
++
++
++# ------------------------------------------------------------------- the world --
++
++class World:
++    """A scratch folder, and every command run in it."""
++
++    def __init__(self):
++        if not os.path.isfile(os.path.join(WRAPPERS, "keel_state", "main.py")):
++            raise AssertionError("no keel_state/main.py in the wrappers folder under test")
++        temp = os.path.realpath(tempfile.gettempdir())
++        # realpath: the temp folder can be given in a short form on Windows and through a link on macOS.
++        self.base = os.path.realpath(tempfile.mkdtemp(prefix="keel-suite-", dir=temp))
++        if os.path.dirname(self.base) != temp:
++            raise AssertionError("refusing to run: the scratch folder does not resolve inside the temp folder")
++        self.home = self.folder("home")
++        self.gh_log = os.path.join(self.base, "fake-gh.log")
++        self.fakes = self.fake("fake-gh", "gh", _FAKE_GH % self.gh_log)
++        write(os.path.join(self.base, "gitconfig"), "[user]\n\tname = Suite Person\n\temail = suite@example.invalid\n"
++              "[core]\n\tautocrlf = false\n[init]\n\tdefaultBranch = main\n")
++        drop = re.compile(r"^(GIT_|KEEL_|PYTHON|GH_|GITHUB_TOKEN$|PSMODULEPATH$|XDG_)", re.IGNORECASE)
++        self.clean = {name: value for name, value in os.environ.items() if not drop.match(name)}
++        self.clean.update({
++            "TEMP": self.base, "TMP": self.base, "TMPDIR": self.base, "COMPUTERNAME": "KEEL-SUITE",
++            "LOCALAPPDATA": self.folder("appdata", "local"), "APPDATA": self.folder("appdata", "roaming"),
++            "GH_CONFIG_DIR": self.folder("gh-config"), "GIT_CONFIG_NOSYSTEM": "1",
++            "GIT_CONFIG_GLOBAL": os.path.join(self.base, "gitconfig")})
++
++    def remove(self):
++        for _ in range(20):  # a program that was just stopped can hold a file a moment longer
++            shutil.rmtree(self.base, ignore_errors=True)
++            if not os.path.exists(self.base):
++                return
++            time.sleep(0.25)
++
++    def folder(self, *names):
++        made = os.path.join(self.base, *names)
++        os.makedirs(made, exist_ok=True)
++        return made
++
++    def fake(self, folder, name, program):
++        """A folder holding a program of this name, for the front of a path."""
++        made = self.folder(folder)
++        write(os.path.join(made, name + "-fake.py"), program)
++        if WINDOWS:
++            write(os.path.join(made, name + ".cmd"), '@"%s" -I -S "%%~dp0%s-fake.py" %%*\r\n' % (PYTHON, name))
++        else:
++            path = os.path.join(made, name)
++            write(path, '#!/bin/sh\nexec "%s" -I -S "%s-fake.py" "$@"\n' % (PYTHON, path))
++            os.chmod(path, 0o755)
++        return made
++
++    def gh_calls(self):
++        return read(self.gh_log).splitlines() if os.path.exists(self.gh_log) else []
++
++    def env(self, home=None, outward="block", path=None, first=None, more=None):
++        """A child's environment. path: the whole path in place of the usual one. first: a folder in front of it."""
++        home = home or self.home
++        out = dict(self.clean, USERPROFILE=home, HOME=home)
++        if outward:
++            out["KEEL_OUTWARD"] = outward
++        out["PATH"] = self.fakes + os.pathsep + self.clean.get("PATH", "") if path is None else path
++        if first:
++            out["PATH"] = first + os.pathsep + out["PATH"]
++        out.update(more or {})
++        return out
++
++    def python(self, *args):
++        return [PYTHON, "-I", "-S", "-X", "pycache_prefix=" + os.path.join(self.base, "pycache")] + list(args)
++
++    def keel(self, *args, wrappers=None, **around):
++        """One command of the tool under test."""
++        return run(self.python(os.path.join(wrappers or WRAPPERS, "keel_state", "main.py"), *args), self.env(**around),
++                   self.base)
++
++    def must(self, *args, **around):
++        """A step of a fixture: a refusal stops the scenario."""
++        done = self.keel(*args, **around)
++        if done.code != 0:
++            raise AssertionError("fixture step '%s' failed: %s" % (" ".join(args), brief(done)))
++        return done
++
++    def git(self, folder, *args):
++        done = run(["git", "-C", folder] + list(args), self.env(), self.base)
++        if done.code != 0:
++            raise AssertionError("git %s failed: %s" % (" ".join(args), brief(done)))
++        return done
++
++    def repo(self, folder):
++        os.makedirs(folder, exist_ok=True)
++        self.git(folder, "init", "-q")
++        self.git(folder, "checkout", "-q", "-B", "main")
++        return folder
++
++    def commit(self, folder, *paths):
++        self.git(folder, "add", *(("--",) + paths if paths else ("-A",)))
++        self.git(folder, "commit", "-q", "-m", "fixture")
++
++    def writer(self, *args, wrappers=None, **around):
++        return Writer(self.python("-c", _WRITER, wrappers or WRAPPERS, *args), self.env(**around), self.base)
++
++    def pausing_git(self):
++        return Pause(self.fake("fake-git-" + uuid.uuid4().hex[:8], "git", _PAUSING_GIT))
++
++    def altered(self, name, *edits):
++        """A copy of the plugin with each (file of keel_state, text, text in its place) applied; its wrappers folder."""
++        return alter(WRAPPERS, self.folder("altered", name), edits)
++
++
++def alter(wrappers, folder, edits):
++    """Copies the plugin that holds a wrappers folder and edits it. Each text must be there exactly once."""
++    plugin = os.path.dirname(os.path.dirname(os.path.dirname(wrappers)))
++    copy = os.path.join(folder, os.path.basename(plugin))
++    shutil.copytree(plugin, copy, ignore=shutil.ignore_patterns("__pycache__"))
++    out = os.path.join(copy, os.path.relpath(wrappers, plugin))
++    for name, find, put in edits:
++        path = os.path.join(out, *name.split("/"))
++        with open(path, encoding="utf-8", newline="") as file:
++            text = file.read()
++        if text.count(find) != 1:
++            raise AssertionError("the text to edit in %s is there %d time(s), not once" % (name, text.count(find)))
++        with open(path, "w", encoding="utf-8", newline="") as file:
++            file.write(text.replace(find, put))
++    return out
++
++
++def run(command, env, folder):
++    done = subprocess.run(command, env=env, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
++                          stderr=subprocess.STDOUT, timeout=CHILD_LIMIT, check=False)
++    return types.SimpleNamespace(code=done.returncode, text=_text(done.stdout))
++
++
++def _text(data):
++    return data.decode("utf-8", "replace").replace("\r\n", "\n")
++
++
++# --------------------------------------------------------------------- writers --
++
++class Writer:
++    """One command in a process that is ready to run it and waits for the word."""
++
++    def __init__(self, command, env, folder):
++        self.process = subprocess.Popen(command, env=env, cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++                                        stderr=subprocess.STDOUT)
++
++    def ready(self):
++        line = self.process.stdout.readline().decode("utf-8", "replace").strip()
++        if line != "READY":
++            raise AssertionError("a writer did not start: %s" % (line + _text(self.process.communicate()[0])))
++        return self
++
++    def go(self, at=0):
++        """Starts it at this reading of now(), at once without one."""
++        self.process.stdin.write(b"%d\n" % at)
++        self.process.stdin.flush()
++        return self
++
++    def start(self):
++        return self.ready().go()
++
++    def running(self):
++        return self.process.poll() is None
++
++    def kill(self):
++        """Stops it and lets its pipes go unread: a program it started can hold the other end for longer."""
++        self.process.kill()
++        self.process.wait(CHILD_LIMIT)
++        self.process.stdin.close()
++        self.process.stdout.close()
++
++    def done(self):
++        text = _text(self.process.communicate(timeout=CHILD_LIMIT)[0])
++        found = re.search(r"(?m)^WRITER code=(-?\d+) start=(\d+) end=(\d+)$", text)
++        code, start, end = (int(part) for part in found.groups()) if found else (-1, 0, 0)
++        return types.SimpleNamespace(code=code, start=start, end=end, text=text)
++
++
++def overlapped(one, two):
++    return one.start < two.end and two.start < one.end
++
++
++def together(make, rounds=20, more=20, after=None):
++    """Rounds of two writers released together. make(round, side) gives a writer; after(round) reads between rounds.
++
++    Rounds that did not overlap are made up for, up to 'more' of them.
++    """
++    out, count = [], 0
++    while count < rounds or (count < rounds + more and sum(overlapped(*pair) for pair in out) < rounds):
++        pair = [make(count, side) for side in "AB"]
++        for writer in pair:
++            writer.ready()
++        at = now() + 30_000_000  # time enough for both to have read it
++        for writer in pair:
++            writer.go(at)
++        out.append([writer.done() for writer in pair])
++        if after:
++            after(count)
++        count += 1
++    return out
++
++
++class Pause:
++    """A git that stops whoever calls it until release()."""
++
++    def __init__(self, folder):
++        self.folder = folder
++
++    def reached(self, seconds=30):
++        end = time.time() + seconds
++        while not os.path.exists(os.path.join(self.folder, "paused.flag")):
++            if time.time() > end:
++                raise AssertionError("the writer never reached git")
++            time.sleep(0.02)
++
++    def release(self):
++        write(os.path.join(self.folder, "go.flag"), "go")
++
++
++# ------------------------------------------------------------------- the lock --
++
++class HeldLock:
++    """The tool's own write lock, held by the suite.
++
++    Its name is worked out here and not asked of the tool: 'keel-write-' and the SHA-256 of the guarded path, whole and
++    in lower case. If the two ever differ, the rows that hold it fail, because nobody waits for this one.
++    """
++
++    def __init__(self, home, target):
++        self.home = home
++        self.mark = hashlib.sha256(os.path.abspath(target).lower().encode("utf-8")).hexdigest()
++
++    if WINDOWS:
++        def __enter__(self):
++            import ctypes
++            from ctypes import wintypes
++            self.kernel = ctypes.WinDLL("kernel32", use_last_error=True)
++            self.kernel.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
++            self.kernel.CreateMutexW.restype = wintypes.HANDLE
++            for name in ("ReleaseMutex", "CloseHandle"):
++                getattr(self.kernel, name).argtypes = [wintypes.HANDLE]
++            self.kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
++            self.handle = self.kernel.CreateMutexW(None, False, "Global\\keel-write-" + self.mark)
++            if not self.handle or self.kernel.WaitForSingleObject(self.handle, 0) not in (0, 0x80):
++                raise AssertionError("the suite could not take the lock itself")
++            return self
++
++        def __exit__(self, *_):
++            self.kernel.ReleaseMutex(self.handle)
++            self.kernel.CloseHandle(self.handle)
++    else:
++        def __enter__(self):
++            import fcntl
++            folder = os.path.join(self.home, ".keel", "locks")
++            os.makedirs(folder, exist_ok=True)
++            self.handle = os.open(os.path.join(folder, self.mark + ".lock"), os.O_RDWR | os.O_CREAT, 0o600)
++            fcntl.flock(self.handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
++            return self
++
++        def __exit__(self, *_):
++            os.close(self.handle)
++
++
++# ----------------------------------------------------------------------- files --
++
++def write(path, text):
++    os.makedirs(os.path.dirname(path), exist_ok=True)
++    with open(path, "wb") as file:
++        file.write(text.encode("utf-8"))
++
++
++def read(path):
++    with open(path, encoding="utf-8-sig", newline="") as file:
++        return file.read()
++
++
++def read_json(path):
++    return json.loads(read(path))
++
++
++def change_json(path, **fields):
++    """Sets fields no verb can set without reaching GitHub, or that no verb sets at all."""
++    held = read_json(path)
++    held.update(fields)
++    write(path, json.dumps(held, indent=4))
++
++
++def listed(folder, ending=".json"):
++    return sorted(name for name in os.listdir(folder) if name.endswith(ending)) if os.path.isdir(folder) else []
++
++
++def file_hash(path):
++    """A file's hash, '' when there is none."""
++    if not os.path.isfile(path):
++        return ""
++    with open(path, "rb") as file:
++        return hashlib.sha256(file.read()).hexdigest()
++
++
++def tree_hash(folder):
++    """One hash over every file's place and bytes, '' for a folder that is not there."""
++    if not os.path.isdir(folder):
++        return ""
++    lines = []
++    for where, _, names in os.walk(folder):
++        for name in names:
++            path = os.path.join(where, name)
++            lines.append("%s:%s" % (os.path.relpath(path, folder), file_hash(path)))
++    return hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()
++
++
++def state_folder(home, slug):
++    return os.path.join(home, ".keel", "projects", slug)
++
++
++def has(text, *parts):
++    return all(part in text for part in parts)
+diff --git a/scripts/tests/run.py b/scripts/tests/run.py
+new file mode 100644
+index 0000000..c5c1608
+--- /dev/null
++++ b/scripts/tests/run.py
+@@ -0,0 +1,70 @@
++"""Runs the suites of keel's state tool, side by side, and prints every test and the totals.
++
++    python scripts/tests/run.py               all of them
++    python scripts/tests/run.py items ...     those named, without 'test_' and '.py'
++    python scripts/tests/run.py --jobs 1      one after another
++
++Each suite is a program of its own (python scripts/tests/test_items.py runs one alone). Exit 0: every suite ran at
++least one test and none failed. Exit 1: one failed, or ran no test.
++"""
++import argparse
++import concurrent.futures
++import glob
++import os
++import re
++import subprocess
++import sys
++import time
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++LIMIT = 1200
++
++
++def names():
++    return sorted(os.path.basename(path)[len("test_"):-len(".py")] for path in glob.glob(os.path.join(HERE, "test_*.py")))
++
++
++def run_suite(name, extra_env=None):
++    """(its exit code, tests run, tests skipped, seconds, its log)."""
++    start = time.time()
++    try:
++        done = subprocess.run([sys.executable, "-B", os.path.join(HERE, "test_%s.py" % name)], stdout=subprocess.PIPE,
++                              stderr=subprocess.STDOUT, env=dict(os.environ, **(extra_env or {})), timeout=LIMIT, check=False)
++        code, log = done.returncode, done.stdout
++    except subprocess.TimeoutExpired as late:
++        code, log = 1, (late.stdout or b"") + b"\nstopped: it ran too long\n"
++    log = log.decode("utf-8", "replace").replace("\r\n", "\n")
++    ran = re.findall(r"(?m)^Ran (\d+) tests? in", log)
++    skipped = re.findall(r"(?m)^(?:OK|FAILED) \(.*?skipped=(\d+)", log)
++    return code, int(ran[-1]) if ran else 0, int(skipped[-1]) if skipped else 0, time.time() - start, log
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("suites", nargs="*")
++    parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
++    options = parser.parse_args()
++    unknown = [name for name in options.suites if name not in names()]
++    if unknown:
++        parser.error("no suite named %s; there are %s" % (", ".join(unknown), ", ".join(names())))
++    chosen = options.suites or names()
++    if hasattr(sys.stdout, "reconfigure"):
++        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
++    print("Python %s on %s" % (sys.version.split()[0], sys.platform), flush=True)
++    totals, failed = [], False
++    with concurrent.futures.ThreadPoolExecutor(options.jobs) as pool:
++        running = {pool.submit(run_suite, name): name for name in chosen}
++        for future in concurrent.futures.as_completed(running):
++            name, (code, ran, skipped, seconds, log) = running[future], future.result()
++            print("\n===== %s =====\n%s" % (name, log), flush=True)
++            # A suite whose every test was skipped has tested nothing either.
++            bad = code != 0 or ran - skipped <= 0
++            failed = failed or bad
++            totals.append("%-20s %s  %d test(s) run, %d skipped, %.0f s"
++                          % (name, "FAILED" if bad else "ok    ", ran - skipped, skipped, seconds))
++    print("\n===== totals =====\n" + "\n".join(sorted(totals)))
++    return 1 if failed or not chosen else 0
++
++
++if __name__ == "__main__":
++    sys.exit(main())
+diff --git a/scripts/tests/test_concurrent_writes.py b/scripts/tests/test_concurrent_writes.py
+new file mode 100644
+index 0000000..3319ce6
+--- /dev/null
++++ b/scripts/tests/test_concurrent_writes.py
+@@ -0,0 +1,324 @@
++"""The suite for the write lock: two commands writing the same thing at once both land, or one is refused with exit 89.
++
++Never does a write vanish while its command reports success.
++
++  STATE, REPO, SIGNAL  rounds of two writers released together, on a project's state, its keel.json and the signal store.
++                       Each write carries a token of its own, looked for afterwards. Each has a sequential control: as many
++                       writes one after another, which must all land.
++  HELD                 the suite holds the project's lock past the tool's wait: exit 89, a message that says to re-run,
++                       nothing written; after the release the same write lands.
++  LOCK-OFF             the same held lock against a copy whose lock is switched off: it writes and exits 0. So 89 above
++                       comes from the lock.
++  PAUSED               a writer is stopped while it holds the lock: recording a verify verdict on a phase with a repo calls
++                       git, and the git it finds waits.
++      CHANGED          the file is rewritten meanwhile, as a writer without the lock would: exit 89 and that write kept
++      KILLED           the holder is killed while a second writer waits: the second lands, well within its wait
++
++PerMachine keeps the project's state under the state home. Shared runs the same rows on projects that share their progress
++through their repo, where nearly every write is a file of its own, and adds
++  ITEM                 both writers rewrite one file, each another field of it, looked at after every round
++  ITEM-UNLOCKED        the same against a copy with the lock and the check of the file's text taken out, and a wait in that
++                       check's place, longer for the second writer, so that it writes over the first from what it read
++                       before: a write must be lost, or ITEM proves nothing
++
++A writer killed in the middle of writing a file is not covered: that instant cannot be hit on purpose.
++Each part has a state home of its own, and up to four run side by side.
++"""
++import concurrent.futures
++import os
++import re
++import time
++
++from harness import LOCK_WAIT, HeldLock, Suite, file_hash, listed, main, now, overlapped, read_json, rows, state_folder, together, tree_hash, write
++
++ROUNDS = 20
++RERUN = re.compile("re-run", re.IGNORECASE)
++LOCK_OFF = ("keel_state/locks.py", "def enter(target, what):\n", "def enter(target, what):\n    return\n\n\ndef _unused(target, what):\n")
++UNCHECKED = ("keel_state/shared_write.py", "\n    _assert_as_read(batch)\n", "\n    import sys, time\n"
++             "    time.sleep(0.5 if '-Scope' in sys.argv else 1.5)\n")
++
++BOTH = tuple(
++    "%s-%s" % (family, row) for family in ("STATE", "REPO", "SIGNAL")
++    for row in ("overlapped", "no-silent-loss", "every-write-landed", "sequential-control")) + (
++    "SIGNAL-no-shared-id", "SIGNAL-file-name-is-id",
++    "HELD-exit-89", "HELD-waited-the-bound", "HELD-names-the-rerun", "HELD-state-unchanged", "HELD-control-after-release",
++    "LOCK-OFF-exit-0",
++    "PAUSED-CHANGED-exit-89", "PAUSED-CHANGED-names-the-rerun", "PAUSED-CHANGED-foreign-write-kept", "PAUSED-CHANGED-control",
++    "PAUSED-KILLED-next-write-landed", "PAUSED-KILLED-was-waiting", "PAUSED-KILLED-within-the-wait",
++    "PAUSED-KILLED-control-live-holder-waits")
++
++
++class Project:
++    """A project in a state home of its own, with two phases. 'bound' gives the first a repo, so a verify verdict calls git."""
++
++    def __init__(self, world, name, shared, bound=False):
++        self.world, self.name, self.shared = world, name, shared
++        self.home, self.root = world.folder("homes", name), world.folder("work", name)
++        self.state = os.path.join(state_folder(self.home, name), "state.json")  # the lock's name in either layout
++        self.progress = os.path.join(self.root, "progress")
++        if shared:
++            world.repo(self.root)
++        self.must("init-project", "-Title", "suite " + name, *(() if shared else ("-NoGit",)))
++        self.must("add-goal", "-Id", "G1", "-Text", "suite goal")
++        self.must("add-workstream", "-Id", "W1", "-Title", "suite workstream", "-Parent", "root", "-Goals", "G1")
++        for number in "12":
++            self.must("add-phase", "-Phase", "W1." + number, "-Scope", "suite phase", "-Actor", "agent", "-RunOrder", number)
++        if bound:
++            self.must("add-repo", "-Name", "bound", "-RepoPath", ".")
++            self.must("revise-phase", "-Phase", "W1.1", "-Repos", "bound")
++        if shared:
++            world.commit(self.root)
++            self.must("share-progress")
++        if os.path.exists(self.state) == shared:
++            raise AssertionError("the fixture's state is not where its layout keeps it")
++        if bound:
++            folder = os.path.join(state_folder(self.home, name), "phases", "W1.1")
++            if shared:
++                folder = os.path.join(self.progress, "phases", "W1.1", "artifacts")
++            write(os.path.join(folder, "verify-report.md"),
++                  "| W1.1-C1 | PASS | run-by: agent |\r\n\r\nPositive control: suite fixture\r\n")
++            write(os.path.join(folder, "changes-bound.patch"), "suite fixture\r\n")
++
++    def must(self, *args):
++        return self.world.must(*args, "-Path", self.root, home=self.home)
++
++    def keel(self, *args, **more):
++        return self.world.keel(*args, "-Path", self.root, home=self.home, **more)
++
++    def writer(self, *args, **more):
++        return self.world.writer(*args, "-Path", self.root, home=self.home, **more)
++
++    def state_hash(self):
++        return tree_hash(self.progress) if self.shared else file_hash(self.state)
++
++    def phase_files(self, phase, *names):
++        folder = os.path.join(self.progress, "phases", phase, *names)
++        return [read_json(os.path.join(folder, name)) for name in listed(folder)]
++
++    def phases(self):
++        return read_json(self.state)["phases"]
++
++    def friction(self):
++        """The text of every friction entry."""
++        if self.shared:
++            return [one["detail"] for phase in ("W1.1", "W1.2") for one in self.phase_files(phase, "friction")]
++        return [one["detail"] for phase in self.phases() for one in phase.get("friction") or []]
++
++    def repos(self):
++        return list(read_json(os.path.join(self.root, "keel.json"))["repos"])
++
++    def signals(self):
++        folder = os.path.join(self.home, ".keel", "signals")
++        return {name[:-len(".json")]: read_json(os.path.join(folder, name)) for name in listed(folder) if re.match(r"S\d{4}", name)}
++
++    def item(self):
++        held = read_json(os.path.join(self.progress, "phases", "W1.1", "phase.json"))
++        return [held["scope"], held["promptPath"]]
++
++    def verdict(self):
++        """The verdict of the verify gate, '' for none."""
++        if self.shared:
++            held = self.phase_files("W1.1", "gates", "verify")
++            return held[-1]["verdict"] if held else ""
++        (phase,) = [one for one in self.phases() if one["id"] == "W1.1"]
++        return ((phase.get("gates") or {}).get("verify") or {}).get("verdict") or ""
++
++
++def friction(token, side="A"):
++    return ("note-friction", "-Phase", "W1.1" if side == "A" else "W1.2", "-Kind", "gap", "-Detail", token)
++
++
++def add_repo(token, side="A"):
++    return ("add-repo", "-Name", token, "-RepoPath", ".")
++
++
++def signal(token, side="A"):
++    return ("signal", "-Phase", "W1.1" if side == "A" else "W1.2", "-Kind", "gap", "-Detail", token, "-Evidence", "suite evidence")
++
++
++def one_item(token, side="A"):
++    return ("revise-phase", "-Phase", "W1.1", "-Scope" if side == "A" else "-PromptPath", token)
++
++
++VERDICT = ("record-verdict", "-Phase", "W1.1", "-Gate", "verify", "-Verdict", "PASS")
++
++
++class Concurrent(Suite):
++    SHARED = False
++
++    @classmethod
++    def project(cls, name, bound=False):
++        return Project(cls.world, name, cls.SHARED, bound)
++
++    @classmethod
++    def parts(cls):
++        return [lambda: cls.family("STATE", friction, Project.friction), lambda: cls.family("REPO", add_repo, Project.repos),
++                lambda: cls.family("SIGNAL", signal, lambda one: [held["detail"] for held in one.signals().values()]),
++                cls.held, cls.changed, cls.killed]
++
++    @classmethod
++    def scenario(cls):
++        with concurrent.futures.ThreadPoolExecutor(4) as pool:
++            for future in [pool.submit(part) for part in cls.parts()]:
++                future.result()
++
++    # ---------------------------------------------------------- two at a time --
++
++    @classmethod
++    def race(cls, project, words, present, name, rounds=ROUNDS, more=ROUNDS, each_round=False, wrappers=None):
++        """(rounds, rounds that overlapped, writes, writes refused, writes found, writes lost with exit 0, the writers)."""
++        def token(number, side):
++            return "%s-%03d-%s" % (name, number, side)
++
++        seen = set()
++        pairs = together(lambda number, side: project.writer(*words(token(number, side), side), wrappers=wrappers), rounds, more,
++                         after=(lambda number: seen.update(present(project))) if each_round else None)
++        seen.update(present(project))
++        sent = [(token(number, side), writer) for number, pair in enumerate(pairs) for side, writer in zip("AB", pair)]
++        return (len(pairs), sum(overlapped(*pair) for pair in pairs), len(sent), sum(writer.code != 0 for _, writer in sent),
++                sum(name in seen for name, _ in sent), sum(writer.code == 0 and name not in seen for name, writer in sent),
++                [writer for _, writer in sent])
++
++    @classmethod
++    def family(cls, label, words, present):
++        record, project = cls.record, cls.project(label.lower() + "-pairs")
++        rounds, both, writes, refused, found, lost, sent = cls.race(project, words, present, label)
++        text = "%d rounds, %d overlapped: %d of %d writes found, %d refused, %d lost with exit 0" % (
++            rounds, both, found, writes, refused, lost)
++        record(label + "-overlapped", both >= ROUNDS, text)
++        record(label + "-no-silent-loss", lost == 0, text)
++        record(label + "-every-write-landed", refused == 0 and found == writes, text)
++        if label == "SIGNAL":
++            ids = re.findall(r"Filed signal (S\d{4})", "\n".join(writer.text for writer in sent))
++            record("SIGNAL-no-shared-id", len(ids) == writes and len(set(ids)) == writes,
++                   "%d ids printed, %d of them distinct" % (len(ids), len(set(ids))))
++            held = project.signals()
++            record("SIGNAL-file-name-is-id", bool(held) and all(one["id"] == name for name, one in held.items()),
++                   "%d signal files" % len(held))
++        cls.sequential(label, words, present)
++
++    @classmethod
++    def sequential(cls, label, words, present):
++        project = cls.project(label.lower() + "-one-by-one")
++        codes, seen = [], set()
++        tokens = ["%s-SEQ-%03d" % (label, number) for number in range(2 * ROUNDS)]
++        for token in tokens:
++            codes.append(project.keel(*words(token)).code)
++            if label == "ITEM":  # each write replaces the last one's text
++                seen.update(present(project))
++        seen.update(present(project))
++        found = sum(token in seen for token in tokens)
++        cls.record(label + "-sequential-control", not any(codes) and found == len(tokens),
++                   "%d of %d found, %d exited 0" % (found, len(tokens), codes.count(0)))
++
++    # ----------------------------------------------------------- the held lock --
++
++    @classmethod
++    def held(cls):
++        record, project = cls.record, cls.project("held")
++        off = cls.world.altered("lock-off", LOCK_OFF)
++        before = project.state_hash()
++        with HeldLock(project.home, project.state):
++            did = project.writer(*friction("HELD-1")).start().done()
++            after = project.state_hash()
++            unlocked = project.keel(*friction("HELD-2"), wrappers=off)
++            there = "HELD-2" in project.friction()
++        waited = (did.end - did.start) / 1e9
++        record("HELD-exit-89", did.code == 89, did)
++        # The tool's own clock can step by a sixtieth of a second.
++        record("HELD-waited-the-bound", waited >= LOCK_WAIT - 0.1, "gave up after %.2f seconds" % waited)
++        record("HELD-names-the-rerun", RERUN.search(did.text) is not None, did)
++        record("HELD-state-unchanged", before != "" and before == after and "HELD-1" not in project.friction(),
++               "the same hash before and after the refused write: %s" % (before == after))
++        record("LOCK-OFF-exit-0", unlocked.code == 0 and there,
++               "with the same lock held, a copy without one exited %d and its write is there: %s" % (unlocked.code, there))
++        did = project.keel(*friction("HELD-1"))
++        record("HELD-control-after-release", did.code == 0 and "HELD-1" in project.friction(), did)
++
++    # ------------------------------------------------------- the paused writer --
++
++    @classmethod
++    def paused(cls, name):
++        """(a project, its writer stopped with the lock held, what lets it go on)."""
++        project, pause = cls.project(name, bound=True), cls.world.pausing_git()
++        writer = project.writer(*VERDICT, first=pause.folder).start()
++        pause.reached()
++        return project, writer, pause
++
++    @classmethod
++    def changed(cls):
++        record = cls.record
++        project, writer, pause = cls.paused("changed")
++        path = os.path.join(project.progress, "phases", "W1.1", "run.json") if cls.SHARED else project.state
++        with open(path, "ab") as file:  # the same JSON with a space after it: still valid, and another file
++            file.write(b" ")
++        foreign = file_hash(path)
++        pause.release()
++        did = writer.done()
++        record("PAUSED-CHANGED-exit-89", did.code == 89, did)
++        record("PAUSED-CHANGED-names-the-rerun", RERUN.search(did.text) is not None, did)
++        record("PAUSED-CHANGED-foreign-write-kept", file_hash(path) == foreign and project.verdict() == "", did)
++        project, writer, pause = cls.paused("changed-control")
++        pause.release()
++        did = writer.done()
++        record("PAUSED-CHANGED-control", did.code == 0 and project.verdict() == "PASS", did)
++
++    @classmethod
++    def killed(cls):
++        record = cls.record
++        project, writer, pause = cls.paused("killed")
++        second = project.writer(*friction("KILLED-1", "B")).start()
++        time.sleep(2.5)
++        waiting, at = second.running(), now()
++        writer.kill()
++        did = second.done()
++        pause.release()
++        seconds = (did.end - at) / 1e9
++        record("PAUSED-KILLED-next-write-landed", did.code == 0 and "KILLED-1" in project.friction(), did)
++        # Not by the times: where a clock moves in steps, a quick end can carry the time of the kill.
++        record("PAUSED-KILLED-was-waiting", waiting, "2.5 seconds after it started and just before the kill, it was still "
++               "running: %s" % waiting)
++        record("PAUSED-KILLED-within-the-wait", did.end > 0 and seconds < LOCK_WAIT, "it finished %.2f seconds after the kill" % seconds)
++
++        project, writer, pause = cls.paused("killed-control")
++        second = project.writer(*friction("LIVE-1", "B")).start()
++        time.sleep(2.5)
++        waiting, at = second.running(), now()
++        pause.release()
++        first, did = writer.done(), second.done()
++        record("PAUSED-KILLED-control-live-holder-waits",
++               first.code == 0 and did.code == 0 and waiting and "LIVE-1" in project.friction(),
++               "the holder exited %d, the second %d, %.2f seconds after the release" % (first.code, did.code, (did.end - at) / 1e9))
++
++
++@rows
++class PerMachine(Concurrent):
++    ROWS = BOTH
++
++
++@rows
++class Shared(Concurrent):
++    SHARED = True
++    ROWS = BOTH + ("ITEM-overlapped", "ITEM-no-silent-loss", "ITEM-UNLOCKED-loses-a-write", "ITEM-sequential-control")
++
++    @classmethod
++    def parts(cls):
++        return super().parts() + [cls.items]
++
++    @classmethod
++    def items(cls):
++        record = cls.record
++        rounds, both, writes, refused, _, lost, _ = cls.race(cls.project("item-pairs"), one_item, Project.item, "ITEM", each_round=True)
++        text = "%d rounds, %d overlapped: %d writes, %d refused, %d lost with exit 0" % (rounds, both, writes, refused, lost)
++        record("ITEM-overlapped", both >= ROUNDS, text)
++        record("ITEM-no-silent-loss", lost == 0, text)
++        rounds, both, writes, refused, _, lost, _ = cls.race(
++            cls.project("item-unlocked"), one_item, Project.item, "UNLOCKED", rounds=5, more=0, each_round=True,
++            wrappers=cls.world.altered("no-guards", LOCK_OFF, UNCHECKED))
++        record("ITEM-UNLOCKED-loses-a-write", lost >= 1,
++               "%d rounds without the guards: %d writes, %d refused, %d lost with exit 0" % (rounds, writes, refused, lost))
++        cls.sequential("ITEM", one_item, Project.item)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/tests/test_dispatch_check.py b/scripts/tests/test_dispatch_check.py
+new file mode 100644
+index 0000000..113587c
+--- /dev/null
++++ b/scripts/tests/test_dispatch_check.py
+@@ -0,0 +1,339 @@
++"""The suite for dispatch-open and dispatch-close, which name what was written while a helper was out.
++
++A helper (an advisor, a plan reviewer, a verifier) is told that it reads and does not write, and nothing stops one that
++writes anyway. The two verbs take a reading of the project folder, each repo keel.json names and the phase folder before
++and after, and name each path that changed, in the output and in one 'dispatch-write' friction entry.
++
++Each case stands beside a control on the same fixture that must behave differently:
++  a  a new file is named and recorded once / nothing written: no line, no entry
++  b  a second edit to a file already modified at open is 'changed' / no second edit: not named
++  c  a write in a named repo the phase does not declare / in a folder no tree covers: not named
++  d  a file committed inside the window is still named / one committed before it is not
++  e  in a project that shares its progress, a project write and a phase-folder write / a stray file under progress/ is not
++  f  status names a dispatch never closed / not once it is closed
++  g  the refusals, each with its message / a success on the same store
++  h  a project with no git tree says so at open / a git project does not
++  i  a git-ignored file is not named, a stated limit / the same write to a file git does not ignore is
++  j  a tracked file deleted is 'removed' / an untouched one, or one deleted before open, is not named
++  k  an edit to plan.md in the phase folder is named / a new verify-report.md is not
++  l  a clean tracked file edited and a modified one restored are 'changed' / a file the base lacks is 'new'
++  m  an untracked file deleted is 'removed' / one left alone is not named
++  n  the rest of the labels, by whether the file was there at open and at close
++  o  git mv names the old name 'removed' and the new one 'new' / a rename before open is not named
++  p  a rename that changes only letter case, a stated limit / an ordinary rename names both
++  q  the same of a file already edited at open, a stated limit / a marker in that window is named
++  r  a write in a subfolder of the phase folder is not named, a stated limit / one at its top level is
++  s  over 2000 paths, a write is one line that names no path, a stated limit / no write prints nothing
++
++Every row that says a path is not named also asks that the close exited 0 and named the window's other write, so no row
++can pass on a tool that refuses the verbs.
++
++On Linux two spellings of a name are two files, and the tool, which folds letter case as Windows does, reads them as one.
++There p is named once, as the old name removed or the new one new, and q at most once, as the old name removed.
++"""
++import os
++import re
++import types
++
++from harness import LINUX, Suite, has, main, read_json, rows, state_folder, write
++
++
++def read_writes(world, slug):
++    """The dispatch-write entries of a project whose state is this machine's."""
++    phases = read_json(os.path.join(state_folder(world.home, slug), "state.json"))["phases"]
++    (phase,) = [one for one in phases if one["id"] == "W1.1"]
++    return [one for one in phase.get("friction") or [] if one["kind"] == "dispatch-write"]
++
++
++def declare(world, root, title, git=True, share=False):
++    if git:
++        world.repo(root)
++    os.makedirs(root, exist_ok=True)
++    world.must("init-project", "-Path", root, "-Title", title, *(() if git else ("-NoGit",)))
++    world.must("add-goal", "-Path", root, "-Id", "G1", "-Text", "fixture goal")
++    world.must("add-workstream", "-Path", root, "-Id", "W1", "-Title", "fixture workstream", "-Parent", "root", "-Goals", "G1",
++               "-Express")
++    if share:
++        world.commit(root)
++        world.must("share-progress", "-Path", root)
++    world.must("add-phase", "-Path", root, "-Phase", "W1.1", "-Scope", "fixture phase", "-Actor", "agent", "-RunOrder", "1")
++
++
++@rows
++class DispatchCheck(Suite):
++    ROWS = (
++        "HARNESS-state-in-scratch-home", "h-control-git-project-no-line",
++        "a-control-nothing-written-silent", "a-case-new-file-named", "a-case-one-friction-entry",
++        "b-control-no-second-edit-not-named", "b-case-second-edit-named-changed",
++        "c-control-unregistered-folder-not-named", "c-case-registered-repo-named",
++        "d-control-committed-before-not-named", "d-case-committed-inside-named",
++        "i-case-ignored-not-named-stated-limit", "i-control-unignored-named",
++        "j-case-deleted-named-removed", "j-control-untouched-not-named", "j-control-deleted-before-open-not-named",
++        "l-case-clean-tracked-edit-changed", "l-case-restored-to-base-changed", "l-control-file-base-lacks-new",
++        "m-case-untracked-deleted-removed", "m-control-untracked-left-not-named",
++        "n-case-deleted-at-open-restored-new", "n-case-deleted-at-open-recreated-new", "n-case-modified-deleted-removed",
++        "n-case-untracked-edited-changed", "n-control-deleted-at-open-left-not-named",
++        "o-case-git-mv-names-both", "o-control-rename-before-open-not-named",
++        "p-case-case-only-rename-named-once-stated-limit", "p-control-ordinary-rename-both-names",
++        "q-case-case-only-rename-of-edited-file-not-named-stated-limit", "q-control-marker-named",
++        "r-case-phase-subfolder-not-named-stated-limit", "r-control-phase-top-level-named",
++        "k-case-plan-edit-named", "k-control-verify-report-not-named",
++        "f-case-status-names-unclosed", "f-control-status-silent-once-closed",
++        "g-case-close-none-open-90", "g-control-close-after-open-0", "g-case-open-twice-90", "g-control-first-open-0",
++        "g-case-unknown-phase-94", "g-case-missing-name-90", "g-control-declared-phase-with-name-0",
++        "h-case-no-git-tree-says-so", "s-control-over-cap-no-write-silent", "s-case-over-cap-one-line-stated-limit",
++        "e-case-project-write-named", "e-case-phase-folder-under-progress-named", "e-control-progress-write-not-named",
++    )
++
++    @classmethod
++    def dispatch(cls, verb, name, root, phase="W1.1"):
++        return cls.world.keel("dispatch-" + verb, "-Phase", phase, *(("-Name", name) if name else ()), "-Path", root)
++
++    @classmethod
++    def window(cls, root, name, act=None):
++        """Open, the writes, close. 'text' is what the close printed, 'ran' whether both exited 0."""
++        opened = cls.dispatch("open", name, root)
++        if act:
++            act()
++        closed = cls.dispatch("close", name, root)
++        return types.SimpleNamespace(ran=opened.code == 0 and closed.code == 0, opened=opened.text, text=closed.text,
++                                     code=closed.code)
++
++    @classmethod
++    def scenario(cls):
++        world = cls.world
++        root = os.path.join(world.base, "p", "projp")
++        cls.p = root
++        other, loose = os.path.join(world.base, "p", "other"), os.path.join(world.base, "p", "loose")
++        world.repo(root)
++        for name in ("tracked", "clean", "keep"):
++            cls.put(name + ".md", name + "\n")
++        cls.put(".gitignore", "ignored.txt\n")
++        world.commit(root)
++        world.repo(other)
++        write(os.path.join(other, "o.md"), "other\n")
++        world.commit(other)
++        declare(world, root, "dispatch fixture P")
++        world.must("add-repo", "-Path", root, "-Name", "other", "-RepoPath", other)
++
++        done = world.keel("status", "-Path", root)
++        cls.record("HARNESS-state-in-scratch-home",
++                   done.code == 0 and os.path.isfile(os.path.join(state_folder(world.home, "projp"), "state.json")), done)
++        cls.first_cases(loose, other)
++        cls.label_cases()
++        cls.rename_cases()
++        cls.phase_folder_cases()
++        cls.refusal_cases()
++        cls.other_projects()
++
++    @classmethod
++    def put(cls, name, text):
++        write(os.path.join(cls.p, *name.split("/")), text)
++
++    @classmethod
++    def drop(cls, name):
++        os.remove(os.path.join(cls.p, name))
++
++    @classmethod
++    def first_cases(cls, loose, other):
++        world, record, put, root = cls.world, cls.record, cls.put, cls.p
++        did = cls.window(root, "h0")
++        record("h-control-git-project-no-line", did.ran and "no git tree" not in did.opened, did)
++
++        before = len(read_writes(world, "projp"))
++        did = cls.window(root, "a0")
++        after = len(read_writes(world, "projp"))
++        record("a-control-nothing-written-silent", did.ran and not did.text.strip() and after == before, did)
++        did = cls.window(root, "a1", lambda: put("sim/doc.md", "simulation\n"))
++        record("a-case-new-file-named", did.ran and has(did.text, "(project): sim/doc.md (new)", "dispatch 'a1'"), did)
++        entries = read_writes(world, "projp")
++        record("a-case-one-friction-entry",
++               did.ran and len(entries) == after + 1 and has(entries[-1]["detail"], "dispatch 'a1'", "sim/doc.md"), did)
++
++        put("tracked.md", "tracked, edit one\n")
++        did = cls.window(root, "b0", lambda: put("b0-marker.md", "marker\n"))
++        record("b-control-no-second-edit-not-named",
++               did.ran and "(project): b0-marker.md (new)" in did.text and "tracked.md" not in did.text, did)
++        did = cls.window(root, "b1", lambda: put("tracked.md", "tracked, edit two\n"))
++        record("b-case-second-edit-named-changed", did.ran and "(project): tracked.md (changed)" in did.text, did)
++
++        did = cls.window(root, "c0", lambda: (write(os.path.join(loose, "x.txt"), "loose\n"), put("c0-marker.md", "marker\n")))
++        record("c-control-unregistered-folder-not-named",
++               did.ran and "(project): c0-marker.md (new)" in did.text and "x.txt" not in did.text, did)
++        did = cls.window(root, "c1", lambda: write(os.path.join(other, "new.txt"), "written in other\n"))
++        record("c-case-registered-repo-named", did.ran and "other: new.txt (new)" in did.text, did)
++
++        put("d0-committed.md", "committed before\n")
++        world.commit(root)
++        did = cls.window(root, "d0", lambda: put("d0-marker.md", "marker\n"))
++        record("d-control-committed-before-not-named",
++               did.ran and "(project): d0-marker.md (new)" in did.text and "d0-committed.md" not in did.text, did)
++        did = cls.window(root, "d1", lambda: (put("d1-committed.md", "committed inside\n"), world.commit(root, "d1-committed.md")))
++        record("d-case-committed-inside-named", did.ran and "(project): d1-committed.md (new)" in did.text, did)
++
++        did = cls.window(root, "i1", lambda: (put("ignored.txt", "same text\n"), put("i1-unignored.txt", "same text\n")))
++        named = did.ran and "(project): i1-unignored.txt (new)" in did.text
++        record("i-case-ignored-not-named-stated-limit", named and "(project): ignored.txt" not in did.text, did)
++        record("i-control-unignored-named", named, did)
++
++        did = cls.window(root, "j1", lambda: cls.drop("clean.md"))
++        named = did.ran and "(project): clean.md (removed)" in did.text
++        record("j-case-deleted-named-removed", named, did)
++        record("j-control-untouched-not-named", named and "keep.md" not in did.text, did)
++        did = cls.window(root, "j2", lambda: put("j2-marker.md", "marker\n"))
++        record("j-control-deleted-before-open-not-named",
++               did.ran and "(project): j2-marker.md (new)" in did.text and "clean.md" not in did.text, did)
++
++    @classmethod
++    def label_cases(cls):
++        """A reading holds only what differs from the base, so a file can be missing from either one for two reasons."""
++        world, record, put, root = cls.world, cls.record, cls.put, cls.p
++        put("tracked.md", "tracked, edit three\n")  # its base is 'edit two', committed before d0
++        did = cls.window(root, "l1", lambda: (put("keep.md", "keep, edited by a helper\n"), put("tracked.md", "tracked, edit two\n"),
++                                              put("l1-new.md", "new\n")))
++        record("l-case-clean-tracked-edit-changed",
++               did.ran and "(project): keep.md (changed)" in did.text and "keep.md (new)" not in did.text, did)
++        record("l-case-restored-to-base-changed",
++               did.ran and "(project): tracked.md (changed)" in did.text and "tracked.md (removed)" not in did.text, did)
++        record("l-control-file-base-lacks-new", did.ran and "(project): l1-new.md (new)" in did.text, did)
++
++        put("m-goes.md", "goes\n")
++        put("m-stays.md", "stays\n")
++        did = cls.window(root, "m1", lambda: cls.drop("m-goes.md"))
++        named = did.ran and "(project): m-goes.md (removed)" in did.text
++        record("m-case-untracked-deleted-removed", named, did)
++        record("m-control-untracked-left-not-named", named and "m-stays.md" not in did.text, did)
++
++        names = ("n-restore.md", "n-recreate.md", "n-moddel.md", "n-left.md")
++        for name in names:
++            put(name, name + " at base\n")
++        world.commit(root, *names)
++        for name in ("n-restore.md", "n-recreate.md", "n-left.md"):
++            cls.drop(name)
++        put("n-moddel.md", "modified before open\n")
++        put("n-untracked.md", "untracked at open\n")
++        did = cls.window(root, "n1", lambda: (
++            put("n-restore.md", "n-restore.md at base\n"), put("n-recreate.md", "recreated with other text\n"),
++            cls.drop("n-moddel.md"), put("n-untracked.md", "untracked, edited by a helper\n")))
++        for row, line in (("deleted-at-open-restored-new", "n-restore.md (new)"), ("deleted-at-open-recreated-new", "n-recreate.md (new)"),
++                          ("modified-deleted-removed", "n-moddel.md (removed)"), ("untracked-edited-changed", "n-untracked.md (changed)")):
++            record("n-case-" + row, did.ran and "(project): " + line in did.text, did)
++        record("n-control-deleted-at-open-left-not-named",
++               did.ran and "(project): n-restore.md (new)" in did.text and "n-left.md" not in did.text, did)
++
++    @classmethod
++    def rename_cases(cls):
++        world, record, put, root = cls.world, cls.record, cls.put, cls.p
++
++        def move(old, new):
++            world.git(root, "mv", old, new)
++
++        for name in ("o-old.md", "o-pre-old.md"):
++            put(name, name + " at base\n")
++        world.commit(root, "o-old.md", "o-pre-old.md")
++        move("o-pre-old.md", "o-pre-new.md")
++        did = cls.window(root, "o1", lambda: move("o-old.md", "o-new.md"))
++        record("o-case-git-mv-names-both", did.ran and has(did.text, "(project): o-old.md (removed)", "(project): o-new.md (new)"), did)
++        record("o-control-rename-before-open-not-named",
++               did.ran and "(project): o-new.md (new)" in did.text and "o-pre-" not in did.text, did)
++
++        # Which spelling is kept depends on what else differs from the base, so nothing more may lie in the folder here.
++        for name in ("p-case.md", "p-plain.md"):
++            put(name, name + " at base\n")
++        world.commit(root, "p-case.md", "p-plain.md")
++        did = cls.window(root, "p1", lambda: (move("p-case.md", "P-Case.md"), move("p-plain.md", "p-plain-renamed.md")))
++        named = re.findall(r"(?i)\(project\): (p-case\.md \(\w+\))", did.text)
++        wanted = ("p-case.md (removed)", "P-Case.md (new)") if LINUX else ("p-case.md (changed)",)
++        record("p-case-case-only-rename-named-once-stated-limit", did.ran and len(named) == 1 and named[0] in wanted,
++               "named as %s%s" % (named, "" if did.ran else "; the close exited %d" % did.code))
++        record("p-control-ordinary-rename-both-names",
++               did.ran and has(did.text, "(project): p-plain.md (removed)", "(project): p-plain-renamed.md (new)"), did)
++
++        put("q-case.md", "q-case.md at base\n")
++        world.commit(root, "q-case.md")
++        put("q-case.md", "q-case.md, edited before open\n")
++        did = cls.window(root, "q1", lambda: (move("q-case.md", "Q-Case.md"), put("q1-marker.md", "marker\n")))
++        marked = did.ran and "(project): q1-marker.md (new)" in did.text
++        named = re.findall(r"(?i)q-case\.md(?: \(\w+\))?", did.text)
++        record("q-case-case-only-rename-of-edited-file-not-named-stated-limit",
++               marked and (not named or LINUX and named == ["q-case.md (removed)"]), "named as %s; marker named: %s" % (named, marked))
++        record("q-control-marker-named", marked, did)
++
++    @classmethod
++    def phase_folder_cases(cls):
++        world, record, root = cls.world, cls.record, cls.p
++        folder = os.path.join(state_folder(world.home, "projp"), "phases", "W1.1")
++
++        def note(name, text):
++            write(os.path.join(folder, *name.split("/")), text)
++
++        did = cls.window(root, "r1", lambda: (note("evidence/helper-note.md", "in a subfolder\n"), note("r1-top.md", "at the top\n")))
++        named = did.ran and "phase folder: r1-top.md (new)" in did.text
++        record("r-case-phase-subfolder-not-named-stated-limit", named and "helper-note.md" not in did.text, did)
++        record("r-control-phase-top-level-named", named, did)
++
++        note("plan.md", "# plan\n")
++        did = cls.window(root, "k1", lambda: (note("plan.md", "# plan, edited by a helper\n"), note("verify-report.md", "# report\n"),
++                                              note("verify-report-round1.md", "# report\n")))
++        named = did.ran and "phase folder: plan.md (changed)" in did.text
++        record("k-case-plan-edit-named", named, did)
++        record("k-control-verify-report-not-named", named and "verify-report" not in did.text, did)
++
++    @classmethod
++    def refusal_cases(cls):
++        world, record, root = cls.world, cls.record, cls.p
++        opened, done = cls.dispatch("open", "f1", root), world.keel("status", "-Path", root)
++        record("f-case-status-names-unclosed", opened.code == 0 and done.code == 0
++               and has(done.text, "WARNING: W1.1 dispatch 'f1' opened ", "was never closed"), done)
++        closed, done = cls.dispatch("close", "f1", root), world.keel("status", "-Path", root)
++        record("f-control-status-silent-once-closed",
++               closed.code == 0 and done.code == 0 and "dispatch 'f1'" not in done.text, done)
++
++        done = cls.dispatch("close", "g-none", root)
++        record("g-case-close-none-open-90", done.code == 90 and "No dispatch 'g-none' is open on W1.1" in done.text, done)
++        did = cls.window(root, "g1")
++        record("g-control-close-after-open-0", did.ran, did)
++        first, second, closed = (cls.dispatch(verb, "g2", root) for verb in ("open", "open", "close"))
++        record("g-case-open-twice-90", second.code == 90 and "Dispatch 'g2' is already open on W1.1" in second.text, second)
++        record("g-control-first-open-0", first.code == 0 and closed.code == 0, first)
++        done = cls.dispatch("open", "g3", root, phase="W9.9")
++        record("g-case-unknown-phase-94", done.code == 94 and "Phase 'W9.9' is not declared" in done.text, done)
++        done = cls.dispatch("open", "", root)
++        record("g-case-missing-name-90", done.code == 90 and "-Name is required for 'dispatch-open'" in done.text, done)
++        did = cls.window(root, "g3")
++        record("g-control-declared-phase-with-name-0", did.ran, did)
++
++    @classmethod
++    def other_projects(cls):
++        world, record = cls.world, cls.record
++        bare = os.path.join(world.base, "n", "projn")
++        declare(world, bare, "dispatch fixture N", git=False)
++        did = cls.window(bare, "h1")
++        record("h-case-no-git-tree-says-so", did.ran and "no git tree" in did.opened, did)
++
++        big = world.repo(os.path.join(world.base, "c", "projc"))
++        write(os.path.join(big, "base.md"), "base\n")
++        world.commit(big)
++        declare(world, big, "dispatch fixture C")
++        for number in range(2001):
++            write(os.path.join(big, "bulk", "b%d.txt" % number), "bulk %d\n" % number)
++        did = cls.window(big, "s0")
++        record("s-control-over-cap-no-write-silent", did.ran and not did.text.strip(), did)
++        did = cls.window(big, "s1", lambda: write(os.path.join(big, "s1-new.md"), "new\n"))
++        record("s-case-over-cap-one-line-stated-limit",
++               did.ran and "over the 2000 cap - not itemised) (changed)" in did.text and "s1-new.md" not in did.text, did)
++
++        shared = os.path.join(world.base, "s", "projs")
++        declare(world, shared, "dispatch fixture S", share=True)
++        progress = os.path.join(shared, "progress")
++        did = cls.window(shared, "e1", lambda: (
++            write(os.path.join(shared, "notes.md"), "notes\n"), write(os.path.join(progress, "stray.txt"), "stray\n"),
++            write(os.path.join(progress, "phases", "W1.1", "artifacts", "plan.md"), "# plan\n")))
++        named = did.ran and "(project): notes.md (new)" in did.text
++        record("e-case-project-write-named", named, did)
++        record("e-case-phase-folder-under-progress-named", did.ran and "phase folder: plan.md (new)" in did.text, did)
++        record("e-control-progress-write-not-named", named and "stray.txt" not in did.text, did)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/tests/test_items.py b/scripts/tests/test_items.py
+new file mode 100644
+index 0000000..6e02118
+--- /dev/null
++++ b/scripts/tests/test_items.py
+@@ -0,0 +1,389 @@
++"""The suite for the item store: send, answer-item, items, and the two blocks status shows.
++
++A session writes only in the project it works in, so work it finds for another project on this machine is sent as an
++item: one record in a store under the state home. The receiving project's status shows it until it is answered there,
++accepted into a plan item or declined with a reason; the sending project's status shows what still waits.
++
++Each case stands beside a control on the same fixture that must behave differently:
++  a  send writes one record with every field and prints its id, and touches neither project / the hash sees a planted write
++  b  the receiver's status shows the block / a third project's shows neither
++  c  the sender's status shows the block / once every item is answered neither does
++  d  accepted into an unfinished workstream, an unfinished phase, a delivered phase / an unanswered item is SENT
++  e  declined with a reason / an accepted item has none
++  f  every refusal, by its code, its message and nothing written / a success of each verb on the same store
++  g  the listing both ways, one item in full, an unknown id / a project with none prints the none line
++  h  a receiver that shares its progress, and one with no phases yet / a folder with no state is refused
++  i  with the store's lock held, send exits 89 and writes nothing / after the release it sends; 20 rounds of two writers
++     give 40 ids
++  j  every child finds the fake gh, and none calls it
++
++Every refusal row asks for the message as well as the code, and a row that says something is not printed also asks for
++exit 0 and a line its fixture prints.
++"""
++import os
++import re
++import shutil
++
++from harness import (HeldLock, Suite, file_hash, has, listed, main, overlapped, read_json, rows, run, state_folder, together,
++                     tree_hash, write)
++
++ROUNDS = 20
++FIELDS = "id from fromPhase to title detail created keelVersion state answeredAt into reason".split()
++
++
++def sent_id(text):
++    found = re.search(r"Sent item (I\d{4})", text)
++    return found.group(1) if found else "none"
++
++
++@rows
++class Items(Suite):
++    ROWS = (
++        "HARNESS-fake-gh-first-on-path", "HARNESS-state-in-scratch-home", "HARNESS-receiver-fixture-stages",
++        "a-case-send-prints-id", "a-case-one-record-with-every-field", "a-case-both-projects-unchanged",
++        "a-control-hash-sees-a-write", "b-case-receiver-status-block", "b-control-third-project-silent",
++        "c-case-sender-status-block", "d-control-unanswered-item-is-sent", "d-case-accepted-into-unfinished-workstream",
++        "d-case-accepted-into-unfinished-phase", "d-case-accepted-into-delivered-phase", "e-case-declined-records-reason",
++        "e-control-accepted-has-no-reason", "c-control-answered-sender-silent", "c-control-answered-receiver-silent",
++        "f-case-send-without-to-90", "f-case-send-without-title-90", "f-case-send-without-detail-90",
++        "f-case-send-title-over-100-90", "f-case-send-title-line-break-90", "f-case-send-unknown-project-91",
++        "f-case-send-to-itself-90", "f-case-send-unknown-phase-94", "f-case-quarantine-two-line-detail-97",
++        "f-case-quarantine-detail-over-240-97", "f-control-quarantine-reference-sent",
++        "f-control-send-succeeds-on-the-same-store", "f-case-answer-unknown-id-94", "f-case-answer-malformed-id-90",
++        "f-case-answer-not-the-receiver-90", "f-case-answer-already-answered-90", "f-case-answer-as-neither-value-90",
++        "f-case-answer-accepted-without-into-90", "f-case-answer-into-malformed-90", "f-case-answer-into-no-workstream-94",
++        "f-case-answer-into-no-phase-94", "f-case-answer-into-abandoned-workstream-90",
++        "f-case-answer-into-abandoned-phase-90", "f-case-answer-into-phase-under-abandoned-workstream-90",
++        "f-case-answer-declined-without-detail-95", "f-case-answer-into-on-declined-90",
++        "f-case-answer-detail-on-accepted-90", "f-control-answer-succeeds-on-the-same-store",
++        "f-case-answer-unparseable-item-96", "f-case-items-unparseable-item-96",
++        "f-control-listing-skips-an-unparseable-item", "g-case-receiver-listing", "g-case-sender-listing",
++        "g-case-items-id-prints-the-detail", "g-case-items-unknown-id-94", "g-case-items-malformed-id-90",
++        "g-control-third-project-none-line", "HARNESS-shared-fixture-exported", "h-case-send-to-a-shared-receiver",
++        "h-case-shared-receiver-status-block", "h-control-folder-with-no-state-91",
++        "f-case-answer-into-handed-over-phase-90", "h-control-accepted-into-the-successor",
++        "h-control-no-phases-before-a-send-silent", "h-case-no-phases-receiver-status-block",
++        "i-case-held-lock-89-nothing-written", "i-control-after-release-sent", "i-case-two-writers-distinct-ids",
++        "HARNESS-fake-gh-never-called",
++    )
++
++    # ------------------------------------------------------------- the store --
++
++    @classmethod
++    def count(cls):
++        return len([name for name in listed(cls.store) if re.match(r"^I\d{4}\.json$", name)])
++
++    @classmethod
++    def item(cls, item_id):
++        path = os.path.join(cls.store, item_id + ".json")
++        return read_json(path) if os.path.isfile(path) else {}
++
++    @classmethod
++    def send(cls, origin, to, title, detail, *more):
++        return cls.world.keel("send", "-Path", origin, "-To", to, "-Title", title, "-Detail", detail, *more)
++
++    @classmethod
++    def answer(cls, root, item_id, word, *more):
++        return cls.world.keel("answer-item", "-Path", root, "-Id", item_id, "-As", word, *more)
++
++    @classmethod
++    def status(cls, root):
++        return cls.world.keel("status", "-Path", root)
++
++    @classmethod
++    def refused(cls, row, code, message, *args, watch=None):
++        """A refusal: its code, its message, no new record, and the named item's bytes as they were."""
++        count, path = cls.count(), os.path.join(cls.store, "%s.json" % watch)
++        held = file_hash(path)
++        done = cls.world.keel(*args)
++        cls.record(row, done.code == code and message in done.text and cls.count() == count
++                   and (watch is None or held != "" and held == file_hash(path)), done)
++
++    # ---------------------------------------------------------- the fixtures --
++
++    @classmethod
++    def project(cls, letter, *flags, git=False):
++        world = cls.world
++        root = os.path.join(world.base, letter, "proj" + letter)
++        os.makedirs(root)
++        if git:
++            world.repo(root)
++        world.must("init-project", "-Path", root, "-Title", "items fixture " + letter.upper(), *(() if git else ("-NoGit",)), *flags)
++        world.must("add-goal", "-Path", root, "-Id", "G1", "-Text", "fixture goal")
++        cls.workstream(root, "W1")
++        return root
++
++    @classmethod
++    def workstream(cls, root, ws):
++        cls.world.must("add-workstream", "-Path", root, "-Id", ws, "-Title", "fixture " + ws, "-Parent", "root", "-Goals", "G1",
++                       "-Express")
++
++    @classmethod
++    def phase(cls, root, phase):
++        if not phase.startswith("W1."):
++            cls.workstream(root, phase.split(".")[0])
++        cls.world.must("add-phase", "-Path", root, "-Phase", phase, "-Scope", "fixture phase", "-Actor", "agent", "-RunOrder", "1")
++
++    @classmethod
++    def deliver(cls, root, slug, phase):
++        """Takes a phase through all eight gates, each with the artifact its contract asks for."""
++        folder = os.path.join(state_folder(cls.world.home, slug), "phases", phase)
++        for gate, verdict, name, text in (
++                ("ground", "DONE", "grounding.md", "Measured: a fixture\nNot read: nothing else\n"),
++                ("investigate", "DONE", "investigation.md", "Positive control: a fixture\n"),
++                ("plan", "APPROVED", "plan.md", "# plan\n\n## Changes\n\n- one fixture change\n"),
++                ("implement", "DONE", "act-log.md", "Done by: claude\nDone on: 2026-01-01\nProduced: nothing\n"),
++                ("verify", "PASS", "verify-report.md",
++                 "| %s-C1 | PASS | run-by: suite |\n\nPositive control: a fixture\n" % phase),
++                ("human", "APPROVED", None, None), ("enact", "N/A", None, None),
++                ("record", "DONE", "delivery-record.md",
++                 "%s delivered.\n\nDocs impact: none\nRemaining phases: unchanged\n" % phase)):
++            if name:
++                write(os.path.join(folder, name), text)
++            cls.world.must("record-verdict", "-Path", root, "-Phase", phase, "-Gate", gate, "-Verdict", verdict)
++
++    @classmethod
++    def scenario(cls):
++        world, record = cls.world, cls.record
++        cls.store = os.path.join(world.home, ".keel", "items")
++        found = run(world.python("-c", "import sys; sys.path.insert(0, %r); from keel_state.proc import find; print(find('gh'))"
++                                 % cls.wrappers()), world.env(), world.base)
++        record("HARNESS-fake-gh-first-on-path", os.path.dirname(found.text.strip()) == world.fakes, found)
++
++        cls.a, cls.b = cls.project("a"), cls.project("b")
++        cls.q, cls.r, cls.t = cls.project("q", "-Quarantine"), cls.project("r"), cls.project("t")
++        for root in (cls.a, cls.b, cls.q, cls.r, cls.t):
++            cls.phase(root, "W1.1")
++        cls.phase(cls.b, "W2.1")
++        cls.deliver(cls.b, "projb", "W2.1")
++        cls.phase(cls.b, "W3.1")
++        cls.phase(cls.b, "W4.1")
++        for what in (("-Phase", "W3.1"), ("-Ws", "W3"), ("-Phase", "W4.1")):  # a workstream only once its phases are
++            world.must("abandon", "-Path", cls.b, *what, "-Detail", "fixture: never ran")
++
++        done = cls.status(cls.a)
++        record("HARNESS-state-in-scratch-home",
++               done.code == 0 and os.path.isfile(os.path.join(state_folder(world.home, "proja"), "state.json")), done)
++        stages = {one["id"]: one["stage"] for one in read_json(os.path.join(state_folder(world.home, "projb"), "state.json"))["phases"]}
++        record("HARNESS-receiver-fixture-stages", [stages[name] for name in ("W2.1", "W3.1", "W4.1")]
++               == ["delivered", "abandoned", "abandoned"], str(stages))
++        cls.answers()
++        cls.refusals()
++        cls.listings()
++        cls.receivers()
++        cls.lock_and_writers()
++        calls = world.gh_calls()
++        record("HARNESS-fake-gh-never-called", not calls, "calls to gh: %d" % len(calls))
++
++    @staticmethod
++    def wrappers():
++        from harness import WRAPPERS
++        return WRAPPERS
++
++    # ------------------------------------------------------------- the cases --
++
++    @classmethod
++    def answers(cls):
++        world, record, a, b = cls.world, cls.record, cls.a, cls.b
++        title = "Follow-up: point the monthly report at the ledger export"
++        detail = "Replace the line 'reads totals from the old CSV' in the report spec\nwith 'reads totals from the ledger export'."
++        folders = [a, b, state_folder(world.home, "proja"), state_folder(world.home, "projb")]
++        before, count = [tree_hash(one) for one in folders], cls.count()
++        done = cls.send(a, "projb", title, detail, "-Phase", "W1.1")
++        cls.first = first = sent_id(done.text)
++        record("a-case-send-prints-id", done.code == 0 and first != "none", done)
++        held = cls.item(first)
++        wanted = {"from": "proja", "fromPhase": "W1.1", "to": "projb", "title": title, "detail": detail, "state": "SENT",
++                  "answeredAt": None, "into": None, "reason": None}
++        record("a-case-one-record-with-every-field",
++               cls.count() == count + 1 and list(held) == FIELDS and all(held[name] == value for name, value in wanted.items())
++               and bool(held["created"]) and bool(held["keelVersion"]), str(list(held)))
++        record("a-case-both-projects-unchanged", done.code == 0 and "" not in before and before == [tree_hash(one) for one in folders],
++               done)
++        copy = os.path.join(world.base, "copy", "projb")
++        shutil.copytree(b, copy)
++        same = tree_hash(copy) == before[1]
++        write(os.path.join(copy, "plan", "spec.md"), "a planted write\n")
++        record("a-control-hash-sees-a-write", same and tree_hash(copy) != before[1],
++               "the copy hashed the same: %s; it differs after a planted write: %s" % (same, tree_hash(copy) != before[1]))
++
++        done = cls.status(b)
++        record("b-case-receiver-status-block", done.code == 0 and has(
++            done.text, "1 item(s) received and not yet answered:", "%s from proja: %s" % (first, title), " items -Id <id>"), done)
++        done = cls.status(cls.t)
++        record("b-control-third-project-silent", done.code == 0 and "root:" in done.text
++               and "item(s) received" not in done.text and "item(s) sent" not in done.text, done)
++        done = cls.status(a)
++        record("c-case-sender-status-block", done.code == 0 and has(
++            done.text, "1 item(s) sent and not yet answered:", "%s to projb: %s" % (first, title)), done)
++
++        second, third, cls.fourth = (sent_id(cls.send(a, "projb", name + " follow-up", "a piece of work").text)
++                                     for name in ("second", "third", "fourth"))
++        held = cls.item(first)
++        record("d-control-unanswered-item-is-sent", held["state"] == "SENT" and held["into"] is None, str(held["state"]))
++        for what, item_id, into in (("unfinished-workstream", first, "W1"), ("unfinished-phase", second, "W1.1"),
++                                    ("delivered-phase", third, "W2.1")):
++            done, held = cls.answer(b, item_id, "accepted", "-Into", into), cls.item(item_id)
++            record("d-case-accepted-into-" + what, done.code == 0 and "ACCEPTED into " + into in done.text
++                   and held["state"] == "ACCEPTED" and held["into"] == into and bool(held["answeredAt"]), done)
++
++        cls.reason = "Already tracked in this project as a ticket of its own."
++        done, held = cls.answer(b, cls.fourth, "declined", "-Detail", cls.reason), cls.item(cls.fourth)
++        record("e-case-declined-records-reason", done.code == 0
++               and (held["state"], held["reason"], held["into"]) == ("DECLINED", cls.reason, None), done)
++        held = cls.item(first)
++        record("e-control-accepted-has-no-reason", held["state"] == "ACCEPTED" and held["reason"] is None, str(held["state"]))
++        for side, root, block in (("sender", a, "item(s) sent"), ("receiver", b, "item(s) received")):
++            done = cls.status(root)
++            record("c-control-answered-%s-silent" % side, done.code == 0 and "root:" in done.text and block not in done.text, done)
++
++    @classmethod
++    def refusals(cls):
++        world, record, a, b, q = cls.world, cls.record, cls.a, cls.b, cls.q
++        to, title, detail = ("-To", "projb"), ("-Title", "t"), ("-Detail", "d")
++        one_line = "-Title must be one line of 1 to 100 characters"
++        for row, code, message, words in (
++                ("without-to-90", 90, "-To is required for 'send'", title + detail),
++                ("without-title-90", 90, "-Title is required for 'send'", to + detail),
++                ("without-detail-90", 90, "-Detail is required for 'send'", to + title),
++                ("title-over-100-90", 90, one_line, to + ("-Title", "x" * 101) + detail),
++                ("title-line-break-90", 90, one_line, to + ("-Title", "two\nlines") + detail),
++                ("unknown-project-91", 91, "No project 'nosuch' is known on this machine", ("-To", "nosuch") + title + detail),
++                ("to-itself-90", 90, "-To 'proja' is this project", ("-To", "proja") + title + detail),
++                ("unknown-phase-94", 94, "Phase 'W9.9' is not declared", to + title + detail + ("-Phase", "W9.9"))):
++            cls.refused("f-case-send-" + row, code, message, "send", "-Path", a, *words)
++        for row, text in (("two-line-detail-97", "line one\nline two"), ("detail-over-240-97", "y" * 241)):
++            cls.refused("f-case-quarantine-" + row, 97, "has quarantine on, so an item's detail must be a REFERENCE",
++                        "send", "-Path", q, "-To", "projr", *title, "-Detail", text)
++        count = cls.count()
++        done = cls.send(q, "projr", "a quarantined follow-up", "notes/follow-up.md - the report follow-up, one line")
++        record("f-control-quarantine-reference-sent", done.code == 0 and cls.count() == count + 1, done)
++        done = cls.send(a, "projb", "fifth follow-up", "the item the answer refusals use")
++        fifth = sent_id(done.text)
++        record("f-control-send-succeeds-on-the-same-store", done.code == 0 and cls.count() == count + 2, done)
++
++        because, accept = ("-Detail", "x"), ("-As", "accepted")
++        decline = ("-As", "declined")
++        for row, code, message, root, item_id, words in (
++                ("unknown-id-94", 94, "Item 'I0999' does not exist on this machine", b, "I0999", decline + because),
++                ("malformed-id-90", 90, "-Id 'x1' is not an item id", b, "x1", decline + because),
++                ("not-the-receiver-90", 90, "was sent to 'projb', not to this project 'proja'", a, fifth, decline + because),
++                ("already-answered-90", 90, "is already ACCEPTED into W1", b, cls.first, decline + because),
++                ("as-neither-value-90", 90, "-As 'maybe' is not valid", b, fifth, ("-As", "maybe") + because),
++                ("accepted-without-into-90", 90, "-Into is required to accept an item", b, fifth, accept),
++                ("into-malformed-90", 90, "-Into 'E1' is not a workstream or phase id", b, fifth, accept + ("-Into", "E1")),
++                ("into-no-workstream-94", 94, "-Into 'W9' names no workstream", b, fifth, accept + ("-Into", "W9")),
++                ("into-no-phase-94", 94, "-Into 'W9.9' names no phase", b, fifth, accept + ("-Into", "W9.9")),
++                ("into-abandoned-workstream-90", 90, "-Into 'W3' is ABANDONED", b, fifth, accept + ("-Into", "W3")),
++                ("into-abandoned-phase-90", 90, "-Into 'W4.1' is abandoned", b, fifth, accept + ("-Into", "W4.1")),
++                ("into-phase-under-abandoned-workstream-90", 90, "under the ABANDONED workstream W3", b, fifth,
++                 accept + ("-Into", "W3.1")),
++                ("declined-without-detail-95", 95, "-Detail is required to decline an item", b, fifth, decline),
++                ("into-on-declined-90", 90, "a declined item lands nowhere", b, fifth, decline + because + ("-Into", "W1")),
++                ("detail-on-accepted-90", 90, "-Detail is the reason an item is declined", b, fifth,
++                 accept + ("-Into", "W1") + because)):
++            cls.refused("f-case-answer-" + row, code, message, "answer-item", "-Path", root, "-Id", item_id, *words,
++                        watch=item_id if item_id in (fifth, cls.first) else None)
++        done = cls.answer(b, fifth, "accepted", "-Into", "W1.1")
++        record("f-control-answer-succeeds-on-the-same-store", done.code == 0 and cls.item(fifth)["state"] == "ACCEPTED", done)
++
++        # A record that is not JSON, in a home of its own so that it never meets this store's ids.
++        home = world.folder("home2")
++        path = os.path.join(home, ".keel", "items", "I0001.json")
++        write(path, "{ not json")
++        held = file_hash(path)
++        done = world.keel("answer-item", "-Path", b, "-Id", "I0001", *decline, *because, home=home)
++        broken = "Item 'I0001' did not parse to an object"
++        record("f-case-answer-unparseable-item-96", done.code == 96 and broken in done.text and file_hash(path) == held, done)
++        done = world.keel("items", "-Path", b, "-Id", "I0001", home=home)
++        record("f-case-items-unparseable-item-96", done.code == 96 and broken in done.text, done)
++        done = world.keel("items", "-Path", b, home=home)
++        record("f-control-listing-skips-an-unparseable-item",
++               done.code == 0 and "No items sent from or to 'projb' on this machine." in done.text, done)
++
++    @classmethod
++    def listings(cls):
++        keel, record, a, b, first = cls.world.keel, cls.record, cls.a, cls.b, cls.first
++        done = keel("items", "-Path", b)
++        record("g-case-receiver-listing", done.code == 0
++               and has(done.text, first + "  from proja", "ACCEPTED", "DECLINED", "into W2.1"), done)
++        done = keel("items", "-Path", a)
++        record("g-case-sender-listing", done.code == 0
++               and has(done.text, cls.fourth + "  to projb", "reason: " + cls.reason, "into W1"), done)
++        done = keel("items", "-Path", a, "-Id", first)
++        record("g-case-items-id-prints-the-detail", done.code == 0 and has(
++            done.text, "Replace the line 'reads totals from the old CSV' in the report spec",
++            "with 'reads totals from the ledger export'.", "accepted into W1"), done)
++        done = keel("items", "-Path", a, "-Id", "I0999")
++        record("g-case-items-unknown-id-94", done.code == 94 and "Item 'I0999' does not exist on this machine" in done.text, done)
++        done = keel("items", "-Path", a, "-Id", "x1")
++        record("g-case-items-malformed-id-90", done.code == 90 and "-Id 'x1' is not an item id" in done.text, done)
++        done = keel("items", "-Path", cls.t)
++        record("g-control-third-project-none-line", done.code == 0
++               and "No items sent from or to 'projt' on this machine." in done.text and not re.search(r"I\d{4}", done.text), done)
++
++    @classmethod
++    def receivers(cls):
++        """A receiver that shares its progress and has handed a phase over, a folder with no state, and one with no phases."""
++        world, record, r = cls.world, cls.record, cls.r
++        s = cls.project("s", git=True)
++        world.commit(s)
++        world.must("share-progress", "-Path", s)
++        cls.phase(s, "W1.1")
++        world.must("set-stage", "-Path", s, "-Phase", "W1.1", "-Stage", "grounding")
++        (person,) = listed(os.path.join(s, "progress", "people"))
++        world.must("hand-over", "-Path", s, "-Phase", "W1.1", "-To", person[:-len(".json")], "-Detail", "fixture: handed over")
++        names = os.listdir(state_folder(world.home, "projs"))
++        record("HARNESS-shared-fixture-exported",
++               any(name.startswith("state.json.shared-") for name in names) and "state.json" not in names, str(names))
++        done = cls.send(r, "projs", "work for the shared project", "a follow-up for S")
++        sent = sent_id(done.text)
++        record("h-case-send-to-a-shared-receiver", done.code == 0 and cls.item(sent).get("to") == "projs", done)
++        done = cls.status(s)
++        record("h-case-shared-receiver-status-block", done.code == 0 and has(
++            done.text, "1 item(s) received and not yet answered:", sent + " from projr: work for the shared project"), done)
++        os.makedirs(os.path.join(state_folder(world.home, "ghost"), "phases"))
++        cls.refused("h-control-folder-with-no-state-91", 91, "No project 'ghost' is known on this machine",
++                    "send", "-Path", r, "-To", "ghost", "-Title", "t", "-Detail", "d")
++        cls.refused("f-case-answer-into-handed-over-phase-90", 90,
++                    "-Into 'W1.1' was handed over and is finished: W1.1b continues it",
++                    "answer-item", "-Path", s, "-Id", sent, "-As", "accepted", "-Into", "W1.1", watch=sent)
++        done = cls.answer(s, sent, "accepted", "-Into", "W1.1b")
++        record("h-control-accepted-into-the-successor", done.code == 0 and cls.item(sent)["into"] == "W1.1b", done)
++
++        n = os.path.join(world.base, "n", "projn")
++        os.makedirs(n)
++        world.must("init-project", "-Path", n, "-Title", "items fixture N", "-NoGit")
++        done = cls.status(n)
++        record("h-control-no-phases-before-a-send-silent", done.code == 0 and "No phases declared yet." in done.text
++               and "item(s) received" not in done.text, done)
++        sent = sent_id(cls.send(r, "projn", "work for a new project", "a follow-up for N").text)
++        done = cls.status(n)
++        record("h-case-no-phases-receiver-status-block", done.code == 0 and has(
++            done.text, "No phases declared yet.", sent + " from projr: work for a new project"), done)
++
++    @classmethod
++    def lock_and_writers(cls):
++        world, record, q = cls.world, cls.record, cls.q
++        count = cls.count()
++        with HeldLock(world.home, cls.store):
++            done = cls.send(q, "projr", "held", "sent while the lock is held")
++        record("i-case-held-lock-89-nothing-written",
++               done.code == 89 and "is writing the item store" in done.text and cls.count() == count, done)
++        done = cls.send(q, "projr", "released", "sent once the lock is free")
++        record("i-control-after-release-sent", done.code == 0 and cls.count() == count + 1, done)
++
++        count = cls.count()
++        pairs = together(lambda number, side: world.writer(
++            "send", "-Path", q, "-To", "projr", "-Title", "concurrent %s %d" % (side, number), "-Detail", "a reference, round %d"
++            % number), ROUNDS, more=0)
++        sent = [writer for pair in pairs for writer in pair]
++        ids = {sent_id(writer.text) for writer in sent} - {"none"}
++        record("i-case-two-writers-distinct-ids",
++               all(writer.code == 0 for writer in sent) and len(ids) == 2 * ROUNDS and cls.count() == count + 2 * ROUNDS,
++               "%d rounds, %d overlapped; %d of %d ids distinct, %d records added"
++               % (len(pairs), sum(overlapped(*pair) for pair in pairs), len(ids), 2 * ROUNDS, cls.count() - count))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/tests/test_launcher.py b/scripts/tests/test_launcher.py
+new file mode 100644
+index 0000000..d136bf8
+--- /dev/null
++++ b/scripts/tests/test_launcher.py
+@@ -0,0 +1,63 @@
++"""The suite for the launcher: 'keel' on Linux and macOS, 'keel.cmd' on Windows.
++
++It finds a Python that is new enough, starts the tool with the words it was given and passes its exit code on. Run from a
++copy of the plugin in a folder whose name holds a space.
++"""
++import os
++
++from harness import PYTHON, WINDOWS, WRAPPERS, Suite, alter, main, rows, run, tree_hash, write
++
++
++@rows
++class Launcher(Suite):
++    ROWS = ("LAUNCH-same-text-as-the-tool", "LAUNCH-from-a-folder-with-a-space", "LAUNCH-refusal-code-passed-on",
++            "LAUNCH-passes-over-a-python-that-fails", "LAUNCH-no-python-90", "LAUNCH-writes-nothing-in-the-plugin")
++
++    @classmethod
++    def launch(cls, wrappers, *args, **around):
++        name = os.path.join(wrappers, "keel.cmd" if WINDOWS else "keel")
++        command = [name] if WINDOWS else ["/bin/sh", name]
++        return run(command + list(args), cls.world.env(**around), cls.world.base)
++
++    @classmethod
++    def scenario(cls):
++        world, record = cls.world, cls.record
++        wrappers = alter(WRAPPERS, world.folder("a folder"), ())
++        before = tree_hash(wrappers)
++        # The Python that runs the suite, found by name as a user's would be.
++        found = {"first": os.path.dirname(PYTHON)}
++        root = world.folder("project")
++        done = cls.launch(wrappers, "init-project", "-Path", root, "-Title", "launcher fixture", "-NoGit", **found)
++        record("LAUNCH-from-a-folder-with-a-space", done.code == 0 and os.path.isfile(os.path.join(root, "keel.json")), done)
++        asked = ("status", "-Path", root)
++        done, direct = cls.launch(wrappers, *asked, **found), world.keel(*asked, wrappers=wrappers)
++        record("LAUNCH-same-text-as-the-tool", done.code == 0 and "root:" in done.text and done.text == direct.text, done)
++        done = cls.launch(wrappers, "set-stage", "-Path", root, "-Phase", "W9.9", "-Stage", "planning", **found)
++        record("LAUNCH-refusal-code-passed-on", done.code == 94 and "is not declared" in done.text, done)
++
++        # Windows puts a python3 on the path that only opens its store; another system can have one that is too old.
++        broken = world.folder("broken")
++        for name in ("python3", "python"):
++            path = os.path.join(broken, name + (".cmd" if WINDOWS else ""))
++            write(path, "@exit /b 1\r\n" if WINDOWS else "#!/bin/sh\nexit 1\n")
++            os.chmod(path, 0o755)
++        only = world.folder("only")
++        # One name of each that fails, and under the next name one that works.
++        if WINDOWS:
++            write(os.path.join(only, "python3.cmd"), "@exit /b 1\r\n")
++            write(os.path.join(only, "python.cmd"), '@"%s" %%*\r\n' % PYTHON)
++        else:
++            write(os.path.join(only, "python3"), "#!/bin/sh\nexit 1\n")
++            write(os.path.join(only, "python"), '#!/bin/sh\nexec "%s" "$@"\n' % PYTHON)
++            for name in ("python3", "python"):
++                os.chmod(os.path.join(only, name), 0o755)
++        done = cls.launch(wrappers, *asked, path=only)
++        record("LAUNCH-passes-over-a-python-that-fails", done.code == 0 and "root:" in done.text, done)
++        done = cls.launch(wrappers, *asked, path=broken)
++        record("LAUNCH-no-python-90", done.code == 90 and "needs Python 3.9 or newer" in done.text, done)
++        record("LAUNCH-writes-nothing-in-the-plugin", before != "" and tree_hash(wrappers) == before,
++               "the same files before and after: %s" % (tree_hash(wrappers) == before))
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/tests/test_outward_guard.py b/scripts/tests/test_outward_guard.py
+new file mode 100644
+index 0000000..e7620ba
+--- /dev/null
++++ b/scripts/tests/test_outward_guard.py
+@@ -0,0 +1,329 @@
++"""The suite for the calls that leave this machine: gh, and git's reading of the remote.
++
++A test run that moves the state home into the temp folder moves the state and nothing else, so gh and the git remote
++would still be the real ones. The tool refuses outward acts there, and KEEL_OUTWARD ('allow' or 'block') decides where it
++is set. The package makes such a call in six places, which group 0 counts in its source, so that one more fails here:
++
++  outbound.py     the issue read (adopt-signal's own is in send_signal.py), and the destination's visibility
++  send_signal.py  one posting function, for an issue, a sighting's comment and a closing comment; the issue read of
++                  adopt-signal; the issue close
++  remote.py       git ls-remote
++
++Each group holds three kinds of row, and none touches the network:
++  the case             a scratch home and KEEL_OUTWARD unset: the guard's message, and the verb's own exit code
++  the scope control    the same home and a local act: exit 0 and no guard text. A guard that refused everything would pass
++                       every case
++  the reason control   the same home, KEEL_OUTWARD=allow and the verb's other refusal provoked: that text and not the
++                       guard's, so the text a case asserts absent is one the suite can produce
++
++The reason controls clear the chosen destination and check that its file is gone. Every child finds a fake gh first, which
++logs and exits 7, and the suite fails if it was called. The one child with no gh at all empties its path inside itself and
++runs with the block on. The fixture's git remote is a folder that is not there, so a reading of it fails on this machine.
++"""
++import ast
++import glob
++import os
++import re
++
++from harness import WINDOWS, WRAPPERS, Suite, change_json, has, main, read_json, rows, run, write
++
++DECLARED = 6
++GUARD = "Outward acts are blocked"
++NO_GH = "GitHub CLI not found"
++UNREACHABLE = "COULD NOT REACH the remote"
++NO_TARGET = "No report destination is chosen"
++NOT_A_REPO = "is not owner/name"
++VISIBILITY = "Destination visibility: could not tell"
++TARGET = "example/fixture-target"
++
++# main.py with the path emptied inside it, so that Python is found and gh is not.
++_BLIND = """import os, sys
++folder, main = sys.argv[1], sys.argv[2]
++for name in ("PATH", "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
++    os.environ[name] = folder
++sys.path.insert(0, os.path.dirname(os.path.dirname(main)))
++from keel_state.cli import main
++sys.exit(main(sys.argv[3:]))
++"""
++
++
++def outward_calls(source):
++    """(every call of run() or git(), those that leave the machine): gh is always passed as a variable of that name."""
++    every = outward = 0
++    for node in ast.walk(ast.parse(source)):
++        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in ("run", "git") and node.args:
++            every += 1
++            words = [one.value for one in ast.walk(node) if isinstance(one, ast.Constant)]
++            first = node.args[0]
++            outward += isinstance(first, ast.Name) and first.id == "gh" or "gh" in words or "ls-remote" in words
++    return every, outward
++
++
++@rows
++class OutwardGuard(Suite):
++    ROWS = (
++        "G0-ast-outward-count-equals-declared", "G0-CONTROL-filter-discriminates", "HARNESS-CONTROL-signals-push-guarded",
++        "G1-case-signals-push-apply-refused-90", "G1-case-names-the-declined-command", "G1-case-does-NOT-claim-gh-missing",
++        "G1-CONTROL-gh-missing-text-matched-in-process", "G1-scope-control-preview-not-guarded",
++        "G1-scope-control-handoff-not-guarded", "G1-reason-control-other-refusal-still-produced",
++        "G2-case-adopt-signal-refused-90", "G2-case-names-the-declined-command", "G2-case-does-NOT-claim-gh-missing",
++        "G2-scope-control-signal-not-guarded", "G2-reason-control-other-refusal-still-produced",
++        "G3-case-resolve-signal-continues-0", "G3-case-names-row3-comment-call", "G3-case-names-row4-close-call",
++        "G3-case-does-NOT-claim-no-destination", "G3-case-local-resolution-still-recorded",
++        "G3-scope-control-signal-not-guarded", "G3-reason-control-no-destination-text-still-produced",
++        "G4-case-status-continues-0", "G4-case-names-the-declined-command", "G4-case-does-NOT-claim-remote-unreachable",
++        "G4-scope-control-rest-of-status-intact", "G4-reason-control-unreachable-still-produced",
++        "G5-case-block-engages-from-a-non-sandboxed-home", "G5-case-block-names-the-variable-as-the-reason",
++        "G5-control-unset-does-NOT-engage-from-the-same-home", "G6-case-bad-repo-refused-90-nothing-written",
++        "G6-control-good-repo-passes-the-check", "G7-case-signals-relink-refused-90", "G7-case-names-the-declined-command",
++        "G7-case-does-NOT-claim-gh-missing", "G7-scope-control-nothing-to-repoint-not-guarded",
++        "G7-reason-control-other-refusal-still-produced", "G8-case-preview-visibility-not-read",
++        "G8-case-block-names-its-reason", "G8-reason-control-other-refusal-still-produced",
++        "G9-case-sighting-comment-refused-90", "G9-case-does-NOT-claim-gh-missing",
++        "G9-scope-control-preview-shows-the-comment-unguarded", "G9-reason-control-other-refusal-still-produced",
++        "G9-case-attach-read-refused-90", "G9-reason-control-attach-other-refusal-still-produced",
++    )
++
++    # ------------------------------------------------------------- the calls --
++
++    @classmethod
++    def keel(cls, *args, outward=None, home=None, more=None):
++        return cls.world.keel(*args, outward=outward, home=home or cls.home, more=more)
++
++    @classmethod
++    def target(cls, home, *words):
++        done = cls.keel("signals-target", *words, home=home)
++        there = os.path.exists(os.path.join(home, ".keel", "signals-target.txt"))
++        if done.code != 0 or there != (words[0] == "-Repo"):
++            raise AssertionError("signals-target %s did not do it: %s" % (words[0], done.text))
++
++    @classmethod
++    def without_target(cls, home, *args):
++        """A reason control: the block is off, and the verb meets its own refusal for want of a destination."""
++        cls.target(home, "-Clear")
++        # Only the fake gh on the path, so that no git is reached either.
++        done = cls.world.keel(*args, outward="allow", home=home, path=cls.world.fakes)
++        cls.target(home, "-Repo", TARGET)
++        return done
++
++    @classmethod
++    def fixture(cls, name, home, git=False):
++        world, root = cls.world, cls.world.folder(name)
++        cls.must(home, "init-project", "-Title", "outward guard fixture", "-Path", root, "-Tracker", "none")
++        cls.must(home, "add-goal", "-Id", "G1", "-Text", "fixture goal", "-Path", root)
++        cls.must(home, "add-workstream", "-Id", "W1", "-Title", "fixture workstream", "-Parent", "root", "-Goals", "G1",
++                 "-Path", root)
++        cls.must(home, "add-phase", "-Phase", "W1.1", "-Scope", "fixture phase", "-Actor", "agent", "-RunOrder", "1",
++                 "-Path", root)
++        if git:
++            world.repo(root)
++            write(os.path.join(root, "fixture.txt"), "fixture\n")
++            world.commit(root)
++            world.git(root, "remote", "add", "origin", os.path.join(root, "no-such-remote-directory"))
++        return root
++
++    @classmethod
++    def must(cls, home, *args):
++        return cls.world.must(*args, outward=None, home=home)
++
++    @classmethod
++    def signal(cls, root, home, detail, **fields):
++        """Files a signal and returns its id and its file. Fields such as its issue number only a push would write."""
++        done = cls.must(home, "signal", "-Kind", "gap", "-Phase", "W1.1", "-Detail", detail, "-Evidence",
++                        "a fixture, no real defect", "-Path", root)
++        made = re.search(r"Filed signal\s+(S\d{4})", done.text).group(1)
++        path = os.path.join(home, ".keel", "signals", made + ".json")
++        if fields:
++            change_json(path, pushedAt="2026-01-01T00:00:00", **fields)
++        return made, path, done
++
++    # ------------------------------------------------------------- the cases --
++
++    @classmethod
++    def scenario(cls):
++        cls.home = cls.world.home
++        cls.root, cls.git_root = cls.fixture("fixture-project", cls.home), cls.fixture("fixture-gitrepo", cls.home, git=True)
++        cls.target(cls.home, "-Repo", TARGET)
++        cls.the_count()
++        cls.push()
++        cls.adopt()
++        cls.resolve()
++        cls.remote()
++        cls.repo_shape()
++        cls.relink()
++        cls.visibility()
++        cls.comment_and_attach()
++
++    @classmethod
++    def refused(cls, group, name, done, command):
++        """The three rows of a verb that refuses: its code and the guard's text, the command it names, no false reason."""
++        cls.record("%s-case-%s-refused-90" % (group, name), done.code == 90 and GUARD in done.text, done)
++        cls.record(group + "-case-names-the-declined-command", re.search(command, done.text) is not None, done)
++        cls.record(group + "-case-does-NOT-claim-gh-missing", NO_GH not in done.text, done)
++
++    @classmethod
++    def reason(cls, row, home, *args):
++        done = cls.without_target(home, *args)
++        cls.record(row, NO_TARGET in done.text and GUARD not in done.text, done)
++
++    @classmethod
++    def the_count(cls):
++        every = outward = 0
++        for path in glob.glob(os.path.join(WRAPPERS, "keel_state", "*.py")):
++            with open(path, encoding="utf-8") as file:
++                counts = outward_calls(file.read())
++            every, outward = every + counts[0], outward + counts[1]
++        cls.record("G0-ast-outward-count-equals-declared", outward == DECLARED,
++                   "outward calls %d, declared %d; one added or removed needs its row here" % (outward, DECLARED))
++        one = outward_calls("run(gh, ['issue', 'view', '1'])\ngit(root, 'status')\n")
++        cls.record("G0-CONTROL-filter-discriminates", every > outward and one == (2, 1),
++                   "the package: %d calls, %d outward; the sample: %d and %d" % ((every, outward) + one))
++
++    @classmethod
++    def push(cls):
++        world, record, root, home = cls.world, cls.record, cls.root, cls.home
++        cls.signal(root, home, "outward guard fixture signal", issue=1)
++        # One with no issue has to wait to be sent, or the verb ends at 'Nothing to push', before the guard.
++        cls.signal(root, home, "outward guard fixture pending signal")
++        push = ("signals-push", "-Apply", "-Path", root)
++        done = cls.keel(*push)
++        # If the guard does not engage here, nothing below means anything.
++        record("HARNESS-CONTROL-signals-push-guarded", GUARD in done.text, done)
++        cls.refused("G1", "signals-push-apply", done, r"gh api --method POST repos/\S+/issues")
++
++        blind = run(world.python("-c", _BLIND, world.folder("empty"), os.path.join(WRAPPERS, "keel_state", "main.py"), *push),
++                    world.env(), world.base)
++        record("G1-CONTROL-gh-missing-text-matched-in-process", blind.code == 90 and NO_GH in blind.text, blind)
++        done = cls.keel("signals-push", "-Path", root)
++        record("G1-scope-control-preview-not-guarded",
++               done.code == 0 and "PREVIEW ONLY" in done.text and GUARD not in done.text, done)
++        done = cls.keel("handoff", "-Next", "fixture next", "-Detail", "fixture detail", "-Path", root)
++        record("G1-scope-control-handoff-not-guarded", done.code == 0 and GUARD not in done.text, done)
++        cls.reason("G1-reason-control-other-refusal-still-produced", home, *push)
++
++    @classmethod
++    def adopt(cls):
++        adopt = ("adopt-signal", "-Issue", "999999", "-Project", "fixture-project", "-Phase", "W1.1", "-Kind", "gap", "-Path",
++                 cls.root)
++        cls.refused("G2", "adopt-signal", cls.keel(*adopt), "gh issue view 999999")
++        _, _, done = cls.signal(cls.root, cls.home, "scope control signal")
++        cls.record("G2-scope-control-signal-not-guarded", done.code == 0 and GUARD not in done.text, done)
++        cls.reason("G2-reason-control-other-refusal-still-produced", cls.home, *adopt)
++
++    @classmethod
++    def close(cls, signal_id):
++        return ("resolve-signal", "-Id", signal_id, "-As", "PROMOTED", "-Detail", "fixture resolution", "-Addresses", "defect",
++                "-CloseIssue", "-Path", cls.root)
++
++    @classmethod
++    def resolve(cls):
++        """This verb does not refuse: it records the local half, says the other half was not done, and exits 0."""
++        record = cls.record
++        made, path, _ = cls.signal(cls.root, cls.home, "outward guard fixture signal", issue=424242)
++        done = cls.keel(*cls.close(made))
++        record("G3-case-resolve-signal-continues-0", done.code == 0 and GUARD in done.text, done)
++        # Two calls in one verb: naming one of them would leave the other untested.
++        record("G3-case-names-row3-comment-call",
++               re.search(r"gh api --method POST repos/\S+/issues/424242/comments", done.text) is not None, done)
++        record("G3-case-names-row4-close-call", "gh issue close 424242" in done.text, done)
++        record("G3-case-does-NOT-claim-no-destination", NO_TARGET not in done.text, done)
++        record("G3-case-local-resolution-still-recorded",
++               made + " -> PROMOTED" in done.text and read_json(path)["state"] == "PROMOTED", done)
++        _, _, done = cls.signal(cls.root, cls.home, "group 3 scope control")
++        record("G3-scope-control-signal-not-guarded", done.code == 0 and GUARD not in done.text, done)
++        made, _, _ = cls.signal(cls.root, cls.home, "outward guard fixture signal", issue=515151)
++        cls.reason("G3-reason-control-no-destination-text-still-produced", cls.home, *cls.close(made))
++
++    @classmethod
++    def remote(cls):
++        """status reads the remote. Under the guard it goes on and says that nothing was read, not that it failed."""
++        world, record = cls.world, cls.record
++        status = ("status", "-Path", cls.git_root)
++        done = cls.keel(*status)
++        record("G4-case-status-continues-0", done.code == 0 and GUARD in done.text, done)
++        record("G4-case-names-the-declined-command", "ls-remote origin" in done.text, done)
++        record("G4-case-does-NOT-claim-remote-unreachable", UNREACHABLE not in done.text, done)
++        record("G4-scope-control-rest-of-status-intact", has(done.text, "root:", "goals:"), done)
++        done = cls.keel(*status, outward="allow")
++        record("G4-reason-control-unreachable-still-produced", UNREACHABLE in done.text and GUARD not in done.text, done)
++
++        # With the temp folder moved the home is no longer inside it, so only the variable can engage the guard. Asked of
++        # status alone: if 'block' did nothing, the worst is a reading of a remote that is a folder on this machine.
++        away = world.folder("temp-elsewhere")
++        moved = {"TEMP": away} if WINDOWS else {"TMPDIR": away}
++        done = cls.keel(*status, outward="block", more=moved)
++        record("G5-case-block-engages-from-a-non-sandboxed-home",
++               done.code == 0 and GUARD in done.text and UNREACHABLE not in done.text, done)
++        record("G5-case-block-names-the-variable-as-the-reason", "KEEL_OUTWARD" in done.text, done)
++        done = cls.keel(*status, more=moved)
++        record("G5-control-unset-does-NOT-engage-from-the-same-home",
++               done.code == 0 and UNREACHABLE in done.text and GUARD not in done.text, done)
++
++    @classmethod
++    def repo_shape(cls):
++        """A -Repo of a wrong shape is refused before the verb that writes first has written anything."""
++        made, path, _ = cls.signal(cls.root, cls.home, "outward guard fixture signal", issue=616161)
++        done = cls.keel(*cls.close(made), "-Repo", "a/b/c")
++        cls.record("G6-case-bad-repo-refused-90-nothing-written",
++                   done.code == 90 and NOT_A_REPO in done.text and read_json(path)["state"] == "OPEN", done)
++        done = cls.keel(*cls.close(made), "-Repo", "example/fixture-other")
++        cls.record("G6-control-good-repo-passes-the-check",
++                   done.code == 0 and NOT_A_REPO not in done.text and read_json(path)["state"] != "OPEN", done)
++
++    @classmethod
++    def relink(cls):
++        cls.signal(cls.root, cls.home, "outward guard fixture signal", issue=717171,
++                   issueUrl="https://github.com/example/fixture-old/issues/717171")
++        relink = ("signals-relink", "-From", "example/fixture-old", "-Path", cls.root)
++        cls.refused("G7", "signals-relink", cls.keel(*relink), "gh issue view.*--repo " + TARGET)
++        done = cls.keel("signals-relink", "-From", "example/fixture-none", "-Path", cls.root)
++        cls.record("G7-scope-control-nothing-to-repoint-not-guarded",
++                   done.code == 0 and "Nothing to re-point" in done.text and GUARD not in done.text, done)
++        cls.reason("G7-reason-control-other-refusal-still-produced", cls.home, *relink)
++
++    @classmethod
++    def visibility(cls):
++        """The visibility read: under the guard the preview goes on and says that it could not tell, and why."""
++        record = cls.record
++        cls.signal(cls.root, cls.home, "visibility fixture signal")
++        preview = ("signals-push", "-Path", cls.root)
++        done = cls.keel(*preview)
++        record("G8-case-preview-visibility-not-read", done.code == 0 and has(done.text, VISIBILITY, "temp directory")
++               and GUARD not in done.text and not cls.world.gh_calls(), done)
++        done = cls.keel(*preview, outward="block")
++        record("G8-case-block-names-its-reason",
++               done.code == 0 and has(done.text, VISIBILITY, "KEEL_OUTWARD is set to 'block'"), done)
++        done = cls.without_target(cls.home, *preview)
++        record("G8-reason-control-other-refusal-still-produced",
++               done.code == 90 and NO_TARGET in done.text and "Destination visibility" not in done.text, done)
++
++    @classmethod
++    def comment_and_attach(cls):
++        """In a home of its own, so that the sighting is the only thing waiting to be sent."""
++        record, home = cls.record, cls.world.folder("home9")
++        root = cls.fixture("fixture-project9", home)
++        cls.target(home, "-Repo", TARGET)
++        made, _, _ = cls.signal(root, home, "outward guard fixture signal", issue=33,
++                                issueUrl="https://github.com/%s/issues/33" % TARGET)
++        cls.must(home, "signal", "-Id", made, "-Phase", "W1.1", "-Detail", "outward guard fixture sighting", "-Evidence",
++                 "a fixture, no real defect", "-Path", root)
++        push = ("signals-push", "-Apply", "-Path", root)
++        done = cls.keel(*push, home=home)
++        record("G9-case-sighting-comment-refused-90",
++               done.code == 90 and has(done.text, GUARD, "gh api --method POST repos/%s/issues/33/comments" % TARGET), done)
++        record("G9-case-does-NOT-claim-gh-missing", NO_GH not in done.text, done)
++        done = cls.keel("signals-push", "-Path", root, home=home)
++        record("G9-scope-control-preview-shows-the-comment-unguarded",
++               done.code == 0 and has(done.text, "PREVIEW ONLY", "COMMENT 1 -> ") and GUARD not in done.text, done)
++        cls.reason("G9-reason-control-other-refusal-still-produced", home, *push)
++
++        free, _, _ = cls.signal(root, home, "outward guard fixture unlinked signal")
++        attach = ("signals-relink", "-Id", free, "-Issue", "34", "-Path", root)
++        done = cls.keel(*attach, home=home)
++        record("G9-case-attach-read-refused-90",
++               done.code == 90 and has(done.text, GUARD, "gh issue view 34 --repo " + TARGET), done)
++        cls.reason("G9-reason-control-attach-other-refusal-still-produced", home, *attach)
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/scripts/tests/test_quarantine.py b/scripts/tests/test_quarantine.py
+new file mode 100644
+index 0000000..080bf5d
+--- /dev/null
++++ b/scripts/tests/test_quarantine.py
+@@ -0,0 +1,87 @@
++"""The suite for quarantine: what a project with "quarantine": true may not put in a tracked folder.
++
++  R1  its handoff goes to the quarantine store under the state home, not into the repo
++  R2  a signal's evidence longer than a reference is refused, exit 97
++  R3  a declared docs folder is refused by keel-index.ps1, exit 90, because the index copies headings into the repo
++
++Each row about the quarantined project stands beside the same call on a project without the flag, which must not be
++refused: a tool that refused everybody would otherwise pass. R3 also asks for the word in the message, since that
++script has ten other refusals with the same code.
++"""
++import os
++import re
++
++from harness import REPO, WINDOWS, Suite, change_json, main, rows, run, write
++
++INDEX = os.path.join(REPO, "plugins", "keel-project", "skills", "keel-project-context", "wrappers", "keel-index.ps1")
++LONG = "e" * 300
++
++
++def project(world, name, *flags):
++    root = world.folder(name)
++    write(os.path.join(root, "docs", "note.md"), "# Fixture note\n")
++    world.must("init-project", "-Title", "quarantine suite fixture", "-Path", root, "-Tracker", "none", *flags)
++    change_json(os.path.join(root, "keel.json"), docs="docs")
++    world.must("add-goal", "-Id", "G1", "-Text", "fixture goal", "-Path", root)
++    world.must("add-workstream", "-Id", "W1", "-Title", "fixture workstream", "-Parent", "root", "-Goals", "G1", "-Path", root)
++    world.must("add-phase", "-Phase", "W1.1", "-Scope", "fixture phase", "-Actor", "agent", "-RunOrder", "1", "-Path", root)
++    return root
++
++
++def in_quarantine(path):
++    return re.search(r"[\\/]quarantine[\\/]", path) is not None
++
++
++@rows
++class Quarantine(Suite):
++    ROWS = (
++        "HARNESS-CONTROL-quarantined-signal-refused",
++        "R1-quarantined-handoff-outside-repo", "R1-control-handoff-inside-repo",
++        "R2-quarantined-evidence-refused", "R2-control-evidence-accepted",
++        "R3-quarantined-docsroot-refused", "R3-control-docsroot-not-refused",
++    )
++    SKIP = {} if WINDOWS else {name: "keel-index.ps1 is a PowerShell script, for Windows" for name in ROWS[5:]}
++
++    @classmethod
++    def scenario(cls):
++        world, record = cls.world, cls.record
++        held, control = project(world, "fixture-quarantined", "-Quarantine"), project(world, "fixture-control")
++
++        def signal(root, detail):
++            return world.keel("signal", "-Kind", "gap", "-Phase", "W1.1", "-Detail", detail, "-Evidence", LONG, "-Path", root)
++
++        def handoff(root):
++            done = world.keel("handoff", "-Next", "fixture next", "-Detail", "fixture detail", "-Path", root)
++            found = re.search(r"(?m)Handoff written:\s*(.+?)\s*$", done.text)
++            return done, os.path.join(root, found.group(1)) if found else ""  # an absolute path stays as it is
++
++        # If this one is not refused, the suite is not reaching the mechanism and no row below means anything.
++        done = signal(held, "harness control")
++        record("HARNESS-CONTROL-quarantined-signal-refused", done.code == 97, done)
++
++        done, path = handoff(held)
++        record("R1-quarantined-handoff-outside-repo",
++               done.code == 0 and os.path.isfile(path) and not path.startswith(held + os.sep) and in_quarantine(path), done)
++        done, path = handoff(control)
++        record("R1-control-handoff-inside-repo",
++               done.code == 0 and os.path.isfile(path) and path.startswith(control + os.sep) and not in_quarantine(path), done)
++
++        done = signal(held, "r2 quarantined")
++        record("R2-quarantined-evidence-refused", done.code == 97 and "quarantine" in done.text, done)
++        done = signal(control, "r2 control")
++        record("R2-control-evidence-accepted", done.code == 0, done)
++
++        if WINDOWS:
++            def index(root):
++                return run(["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", INDEX, "-Path", root],
++                           world.env(), world.base)
++
++            done = index(held)
++            record("R3-quarantined-docsroot-refused", done.code == 90 and "quarantine" in done.text, done)
++            # Not 0: an index that was never built is exit 1, which has nothing to do with quarantine.
++            done = index(control)
++            record("R3-control-docsroot-not-refused", done.code in (0, 1) and "quarantine" not in done.text, done)
++
++
++if __name__ == "__main__":
++    main()

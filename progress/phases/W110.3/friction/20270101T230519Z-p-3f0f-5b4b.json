@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "iteration 1 triggered by plan: 3 findings, none in a measured fact: the Linux form of two letter-case rows was left to the first run; no run showed that stored bytes stay the same after the package repair; the copy without a lock did not name the second check it must lose",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-01T23:05:19Z"
+}

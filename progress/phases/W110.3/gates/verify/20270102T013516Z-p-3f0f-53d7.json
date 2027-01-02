@@ -1,0 +1,67 @@
+{
+    "gate":  "verify",
+    "verdict":  "INCONCLUSIVE",
+    "artifact":  "verify-report.md",
+    "binding":  {
+                    "takenAt":  "2027-01-02T01:35:16Z",
+                    "boundTo":  "INCONCLUSIVE",
+                    "folder":  {
+                                   "grounding.md":  "92e6a12b1a802314b908f03aff445d3acbdd4202938a637b39b846f9a7da6de7",
+                                   "changes-keel.patch":  "658fb3d45f2a97129edee64d394bf4fb86e2cdb43da8f66a5f2da9c9070602d9",
+                                   "compare_rows.py":  "9f1063e34bf0498f65b856e74ae2c71ad11dbb3e7f5862c0d30db68d664dbd5a",
+                                   "plan.md":  "6c8dbacd788cd19a0032a9abc75332e49c9113dbda4049e4b6e21ce5bd1c8a1a",
+                                   "hash_home.py":  "9552e430e17ea4431350bb6db6a576a15d0071c164f6fcb7f1070e4e445a9b72",
+                                   "investigation.md":  "3a6e8280469c8f862ec943ecd83c2085366a2cacb6bb0c713a1fd2613f36ef9d",
+                                   "verify-report.md":  "7650848bdf8dad1eba38fcf658b1dd8320309e66ae90441efe95932a54d3f3a6"
+                               },
+                    "trees":  [
+                                  {
+                                      "name":  "(project)",
+                                      "dir":  ".",
+                                      "base":  "961e3362ceb9e847fd7c21475943eced8c68276d",
+                                      "count":  31,
+                                      "digest":  "cffc883340cd54bee75c1bc7320f192ebb1aeb3dde577bc23051d8af5eca96a6",
+                                      "files":  {
+                                                    "progress/phases/W110.3/artifacts/plan.md":  "25c3e8c98a52e7bc0c3972693b33e1e813915f89",
+                                                    "progress/phases/W110.3/gates/ground/20270101T225903Z-p-3f0f-7eff.json":  "94a52ab17018615852db2b13070c1ff1e7b968ec",
+                                                    "progress/phases/W110.3/artifacts/investigation.md":  "776cd2613e7edda0e71d9fd74721a3006de1d306",
+                                                    ".gitignore":  "39c401790cf2402d5fed5390d6b68d32cca46fc0",
+                                                    "progress/phases/W110.3/gates/implement/20270102T003030Z-p-3f0f-420f.json":  "6d215d2778388c09206909a65e921c7e47aeb3c8",
+                                                    "progress/phases/W110.3/artifacts/grounding.md":  "8e55d32173e673415bb95f6835d5f24f39a52d12",
+                                                    "scripts/tests/faults.py":  "f3c35e01d49b577a4b9f932e8de4af1f4b82b1ae",
+                                                    "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding.py":  "65e475784f6745330531d0a05f22bf78ec8f4263",
+                                                    "scripts/tests/test_launcher.py":  "d136bf82943abe2e2b2f8ccfae2827f6f01f45cb",
+                                                    ".github/workflows/suites.yml":  "f9608fbfe6239b9126b489baed3827f4c24fe701",
+                                                    "scripts/tests/test_outward_guard.py":  "e7620bab3ac74a0c3a15ee298a79ff18bb938216",
+                                                    "progress/phases/W110.3/run.json":  "1e7a4f96618c625d0fb55cbc80458994bc923277",
+                                                    "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/write_project.py":  "5d78e490587496b2fc4ffa57d3275d3b40b32862",
+                                                    "progress/phases/W110.3/artifacts/verify-report.md":  "0f7e73dec566d59d1a20539643663b51cc904378",
+                                                    "progress/phases/W110.3/artifacts/compare_rows.py":  "e1fe80d4bddfcec98d804b675b31f2c7e84b6ade",
+                                                    "scripts/tests/test_quarantine.py":  "080bf5d166e6f1d810b7250ff29c637a0f289a16",
+                                                    "scripts/tests/harness.py":  "a4714c25b7624611008a31b57e48e258cbbae6eb",
+                                                    "progress/phases/W110.3/friction/20270101T230519Z-p-3f0f-5b4b.json":  "985fec11f4f4536bb4c7ba7247777ff3a0ac4673",
+                                                    "CHANGELOG.md":  "6b22f72575692d7ac8f3524bd2ada3992dba6a6a",
+                                                    "progress/phases/W110.3/artifacts/changes-keel.patch":  "00b4d147043c5a8722fa3ad082fe5059dd038b95",
+                                                    "scripts/tests/test_items.py":  "6e021188f2085cdf62a922b98c81417668820b76",
+                                                    "progress/phases/W110.3/gates/plan/20270101T230554Z-p-3f0f-7fdd.json":  "f5648eb07027d539c84304fd2ae9585aba31a6b7",
+                                                    "scripts/compare-state-tools.py":  "8398a161925f7dfb5d7eea661519de01656bd018",
+                                                    "scripts/tests/test_concurrent_writes.py":  "3319ce6a641de11be322ee7d00d2d501eabf6381",
+                                                    "plugins/keel-workflow/skills/keel-orchestrator/wrappers/keel_state/binding_write.py":  "9a8a56b9f056a0a44ac4c309258a68ce1c7c5986",
+                                                    "progress/phases/W110.3/friction/20270102T003021Z-p-3f0f-79ac.json":  "1ba4821ce0abf0ffad2a2ea352dd8f2ef9fdfceb",
+                                                    "scripts/tests/run.py":  "c5c16082ac2215ecf2f4b1c51ac3145d44cb7f8c",
+                                                    "progress/phases/W110.3/artifacts/hash_home.py":  "03061c615267c8fde0eabeed7c30090d7354a29b",
+                                                    "CONTRIBUTING.md":  "e69a0958204c3f6e7f5ffbd72bb487939cf0b3e9",
+                                                    "progress/phases/W110.3/gates/investigate/20270101T230143Z-p-3f0f-193f.json":  "b2828ce269d68d18fe912703c817be00f9ed5ca2",
+                                                    "scripts/tests/test_dispatch_check.py":  "113587c4e4ac33e2e10fe58961060422785a48a6"
+                                                }
+                                  }
+                              ],
+                    "produced":  {
+
+                                 },
+                    "error":  null
+                },
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-02T01:35:16Z"
+}

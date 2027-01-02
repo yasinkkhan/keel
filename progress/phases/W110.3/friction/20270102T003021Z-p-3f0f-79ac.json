@@ -1,0 +1,7 @@
+{
+    "kind":  "rework",
+    "detail":  "The ported concurrent-writes suite passed on this machine and failed on GitHub in three ways: a loss that was not certain, two times compared on a clock that steps by a sixtieth of a second on Python 3.9 for Windows, and writers released one after the other. The first repair of the clock used perf_counter, which starts anew in each process on Python 3.9 on Windows and macOS. Five trial commits on a temporary branch found and settled them.",
+    "by":  "p-3f0f",
+    "machine":  "m-a1dfa0e0",
+    "at":  "2027-01-02T00:30:21Z"
+}
